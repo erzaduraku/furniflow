@@ -101,10 +101,47 @@ Last updated: 2026-12-16
 - [ ] Employees only see themselves in the assignee filter (RLS on `user_roles`); fine for now
 - [ ] Version view shows other assignees/customers generically ("Another staff member"); resolve names if needed
 
+## Phase 5: 2D room builder ✅ (code complete; migration pending approval)
+
+### Database
+- [ ] `20261216090000_room_builder` written, **not applied yet** (the apply was blocked pending approval). Additive:
+  `walls.name`, obstacle types `water_connection`/`drainage`, `walls_room_sequence_key` made `deferrable initially deferred`,
+  column comments for the wall-relative obstacle convention, `create_room` and `save_room_layout` RPCs
+  (SECURITY INVOKER, one transaction, RLS applies; upsert by client UUID so repeated saves never duplicate; rows missing from the
+  payload are deleted; unchanged rows are not rewritten; stale `updated_at` → 40001; ids of another room → 23514)
+- [ ] After applying: regenerate `types/database.ts`, then the `callRoomRpc` shim and `select("*")` on walls in
+  `features/rooms/queries/room-queries.ts` can use the generated types; rename the migration file to the version recorded by the apply
+- [ ] Run `supabase/tests/room_builder_test.sql` (designer create/save, repeated save, stale save, foreign ids, viewer/client denied)
+
+### Application (`features/rooms/`, routes `/projects/[id]/rooms` and `/projects/[id]/rooms/[roomId]`)
+- [x] Coordinate system (`calculations/coordinates.ts`): integer mm, x right / y down, wall points = inner face, thickness outwards;
+  `mmToPixels`, `pixelsToMm`, `worldToScreen`, `screenToWorld`, zoom around pointer, fit, snapping. Pixels are never stored
+- [x] Pure geometry modules (walls loop, openings, obstacles, hit testing, validation) independent of React
+- [x] Zustand store: document vs UI state, snapshot undo/redo (100 steps), drags committed as one step, edits that add
+  validation problems are rejected with a message
+- [x] Creation flow (shape → width/length → height/thickness → create); custom polygon opens in outline-drawing mode
+- [x] Konva canvas (presentational only, client-only): grid, mitred walls, door swings, windows, obstacles, measurements,
+  selection, corner handles, obstacle resize/rotate handles; zoom (wheel/buttons), pan (drag empty space, middle mouse, space)
+- [x] Tools: select, draw outline, wall split, door, window, column, radiator, outlet, switch, water, drainage, vent, pipe, custom
+- [x] Properties panel (React Hook Form + Zod): room (incl. rectangle width/length, all-wall thickness), wall (length, thickness,
+  height, endpoints, add door/window, split), corner, opening (wall, type, hinge, direction, size, sill, offset), obstacle
+  (type, wall association, size, elevation, position, rotation), delete/duplicate, problems list
+- [x] Keyboard: Ctrl+S/Z/Shift+Z/Y/D/A, Delete, Esc, arrows (Shift = 100 mm), + − F/0, G, S, M, V R W D N, Enter closes outline
+- [x] Saving: Server Action validates (Zod + geometry) then one RPC; debounced autosave (1.5 s), manual save, saving/saved/
+  error/conflict states, localStorage recovery copy with restore banner, unsaved-changes warning on leave
+- [x] Read-only editor for viewer members; project page "Room design" module links to the rooms list
+- [x] Tests: `tests/rooms.test.ts` (58: coordinates, snapping, dimensions, walls, connectivity, openings, overlap, objects,
+  validation, document ops, hit testing, undo/redo, forms, mapping, server actions with mocked Supabase)
+
+### Open items
+- [ ] Apply the migration (see above) and verify in the browser that saved rooms persist after refresh
+- [ ] No room archive/delete UI yet (RLS: admins may delete)
+- [ ] Multi-select is shift-click only (no marquee); openings move to another wall via the properties panel only
+- [ ] Redrawing the outline removes openings and detaches wall objects (they stay on the floor)
+
 ## Next phases (not started)
 
 - [ ] User management UI (invite users, assign roles)
-- [ ] Room editor (2D)
 - [ ] Furniture engine and 3D visualization
 
 ## Notes

@@ -1,0 +1,34 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
+import { RoomEditor } from "@/features/rooms/components/room-editor";
+import { getRoomDocument } from "@/features/rooms/queries/room-queries";
+import { STAFF_ROLES } from "@/lib/auth/roles";
+import { requireUser } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Room editor" };
+
+export default async function RoomEditorPage({ params, searchParams }: PageProps<"/projects/[id]/rooms/[roomId]">) {
+  const user = await requireUser(STAFF_ROLES);
+  const { id, roomId } = await params;
+  const { draw } = await searchParams;
+  const supabase = await createClient();
+  const project = await getProject(supabase, id);
+  if (!project) notFound();
+
+  const [permissions, room] = await Promise.all([getProjectPermissions(supabase, user, project.id), getRoomDocument(supabase, project.id, roomId)]);
+  if (!room) notFound();
+
+  return (
+    <RoomEditor
+      doc={room.doc}
+      updatedAt={room.updatedAt}
+      canEdit={permissions.canEdit && !project.deleted_at}
+      startDrawing={draw === "1"}
+      backHref={`/projects/${project.id}/rooms`}
+      projectName={project.name}
+    />
+  );
+}

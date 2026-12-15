@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, LayoutTemplate } from "lucide-react";
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
+import { CreateRoomForm } from "@/features/rooms/components/create-room-form";
+import { formatMm, ROOM_TYPE_LABELS } from "@/features/rooms/format";
+import { listRooms } from "@/features/rooms/queries/room-queries";
+import { STAFF_ROLES } from "@/lib/auth/roles";
+import { requireUser } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Rooms" };
+
+export default async function ProjectRoomsPage({ params }: PageProps<"/projects/[id]/rooms">) {
+  const user = await requireUser(STAFF_ROLES);
+  const { id } = await params;
+  const supabase = await createClient();
+  const project = await getProject(supabase, id);
+  if (!project) notFound();
+
+  const [permissions, rooms] = await Promise.all([getProjectPermissions(supabase, user, project.id), listRooms(supabase, project.id)]);
+  const canEdit = permissions.canEdit && !project.deleted_at;
+
+  return (
+    <>
+      <Link href={`/projects/${project.id}`} className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden />
+        {project.name}
+      </Link>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Rooms</h1>
+        <p className="text-sm text-muted-foreground">
+          {project.code} · Room layouts with walls, openings and obstacles, in millimeters.
+        </p>
+      </div>
+
+      {rooms.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
+            <LayoutTemplate className="size-8 text-muted-foreground" aria-hidden />
+            <p className="font-medium">No rooms yet</p>
+            <p className="text-sm text-muted-foreground">{canEdit ? "Create the first room below." : "Rooms appear here once a designer adds them."}</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {rooms.map((room) => (
+            <li key={room.id}>
+              <Link href={`/projects/${project.id}/rooms/${room.id}`} className="block rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                <Card className="transition-colors hover:bg-muted/50">
+                  <CardHeader>
+                    <CardTitle className="text-base">{room.name}</CardTitle>
+                    <CardDescription>
+                      {ROOM_TYPE_LABELS[room.roomType]} · {room.wallCount} walls · height {formatMm(room.ceilingHeightMm)}
+                    </CardDescription>
+                  </CardHeader>
+                </Card>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {canEdit && (
+        <Card>
+          <CardHeader>
+            <CardTitle>New room</CardTitle>
+            <CardDescription>Enter the inside dimensions; walls, doors, windows and obstacles are edited in the room editor.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <CreateRoomForm projectId={project.id} />
+          </CardContent>
+        </Card>
+      )}
+    </>
+  );
+}

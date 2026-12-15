@@ -26,6 +26,8 @@ export const OBSTACLE_TYPES = [
   "switch",
   "vent",
   "window_sill",
+  "water_connection",
+  "drainage",
   "other",
 ] as const;
 
