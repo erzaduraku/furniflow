@@ -42,8 +42,20 @@ begin
                               (cli1_id, 'client'), (cli2_id, 'client')) v(u, k)
   join public.roles r on r.key = v.k;
 
-  insert into public.customers (name, internal_notes) values ('Customer One', 'secret') returning id into cust1;
-  insert into public.customers (name) values ('Customer Two') returning id into cust2;
+  insert into public.customers (first_name, last_name, name, email, city, internal_notes)
+    values ('Customer', 'One', 'ignored', 'one@test.invalid', 'Prishtina', 'secret') returning id into cust1;
+  insert into public.customers (first_name, last_name, name) values ('Customer', 'Two', 'ignored') returning id into cust2;
+
+  checks := checks + 1;
+  if (select name from public.customers where id = cust1) is distinct from 'Customer One' then
+    failures := failures || 'customer name not derived from first/last name'::text;
+  end if;
+
+  checks := checks + 1;
+  begin
+    insert into public.customers (first_name, last_name, name, email) values ('Dup', 'Email', 'x', 'ONE@test.invalid');
+    failures := failures || 'duplicate active customer email accepted'::text;
+  exception when unique_violation then null; end;
   insert into public.projects (customer_id, code, name) values (cust1, 'RLS-P1', 'Project One') returning id into proj1;
   insert into public.projects (customer_id, code, name) values (cust2, 'RLS-P2', 'Project Two') returning id into proj2;
   insert into public.project_financials (project_id, material_cost, quoted_price) values (proj1, 1000, 2500);
@@ -139,6 +151,15 @@ begin
   if n <> 1 then failures := failures || format('employee sees %s projects (expected 1)', n); end if;
   checks := checks + 1; select count(*) into n from public.customers where id in (cust1, cust2);
   if n <> 1 then failures := failures || format('employee sees %s customers (expected 1)', n); end if;
+  checks := checks + 1;
+  begin
+    insert into public.customers (first_name, last_name, name) values ('Emp', 'Created', 'x');
+    failures := failures || 'employee created a customer'::text;
+  exception when insufficient_privilege then null; end;
+  checks := checks + 1;
+  update public.customers set deleted_at = now(), internal_notes = 'x' where id = cust1;
+  get diagnostics n = row_count;
+  if n <> 0 then failures := failures || 'employee updated or archived a customer'::text; end if;
   checks := checks + 1; select count(*) into n from public.project_financials;
   if n <> 0 then failures := failures || 'employee can read financials'::text; end if;
   checks := checks + 1; select count(*) into n from public.rooms where id in (room1, room2);
@@ -199,6 +220,8 @@ begin
   if n <> 0 then failures := failures || 'client can read financials'::text; end if;
   checks := checks + 1; select count(*) into n from public.customers;
   if n <> 0 then failures := failures || 'client can read customers'::text; end if;
+  checks := checks + 1; select count(*) into n from public.customer_cities();
+  if n <> 0 then failures := failures || 'client can list customer cities'::text; end if;
   checks := checks + 1; select count(*) into n from public.project_members;
   if n <> 0 then failures := failures || 'client can read project members'::text; end if;
   checks := checks + 1; select count(*) into n from public.room_openings o join public.walls w on w.id = o.wall_id where w.room_id = room1;
@@ -242,6 +265,7 @@ begin
   execute 'reset role';
 
   -- ---------------------------------------------------------------- revoked share
+  perform set_config('request.jwt.claims', '', true); -- act as owner again: reset role keeps the last user's claims
   update public.client_shares set revoked_at = now() where project_id = proj1 and client_id = cli1_id;
   perform set_config('request.jwt.claims', json_build_object('sub', cli1_id, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
@@ -250,6 +274,7 @@ begin
   execute 'reset role';
 
   -- ---------------------------------------------------------------- deactivated employee
+  perform set_config('request.jwt.claims', '', true); -- act as owner again: reset role keeps the last user's claims
   update public.profiles set is_active = false where id = emp1_id;
   perform set_config('request.jwt.claims', json_build_object('sub', emp1_id, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';

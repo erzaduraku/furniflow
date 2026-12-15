@@ -45,13 +45,20 @@ describe("signInSchema", () => {
 });
 
 describe("customerInsertSchema", () => {
-  it("turns blank optional fields into null and upper-cases the country", () => {
-    const parsed = customerInsertSchema.parse({ name: " Ana ", email: "", country_code: "xk" });
-    expect(parsed).toMatchObject({ name: "Ana", email: null, country_code: "XK", customer_type: "individual" });
+  it("turns blank optional fields into null, upper-cases the country and derives the name", () => {
+    const parsed = customerInsertSchema.parse({ first_name: " Ana ", last_name: "Krasniqi", email: "", country_code: "xk" });
+    expect(parsed).toMatchObject({
+      first_name: "Ana",
+      name: "Ana Krasniqi",
+      email: null,
+      country_code: "XK",
+      customer_type: "individual",
+    });
   });
 
-  it("requires a name", () => {
-    expect(customerInsertSchema.safeParse({ name: "   " }).success).toBe(false);
+  it("requires first and last name", () => {
+    expect(customerInsertSchema.safeParse({ first_name: "   ", last_name: "K" }).success).toBe(false);
+    expect(customerInsertSchema.safeParse({ first_name: "Ana" }).success).toBe(false);
   });
 });
 

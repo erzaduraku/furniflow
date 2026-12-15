@@ -29,16 +29,41 @@ Last updated: 2026-12-15
 - [x] Zod schemas: profile, customer, project, room, wall, opening, obstacle (type-checked against DB types)
 
 ### Open items
-- [ ] Run `supabase/tests/rls_access_test.sql` against the database (needs approval: it inserts test users inside a transaction that always rolls back)
+- [x] Run `supabase/tests/rls_access_test.sql` against the database (passed, 47 checks)
 - [ ] Create the first admin account (see README → "First admin")
 - [ ] Disable public sign-ups in Supabase Auth settings (accounts are created by admins)
 - [ ] Split `for all` editor policies on walls/openings/obstacles into insert/update/delete (performance advisor warning)
 - [ ] End-to-end sign-in test once a real account exists
 
+## Phase 3: Customer management ✅
+
+### Database
+- [x] `20261215235900_customer_management` applied (via the SQL editor). Additive only:
+  `first_name`/`last_name` (NOT NULL, backfilled from `name`), `name` derived by trigger, `created_by default auth.uid()`,
+  length checks, unique active email (case-insensitive), sort indexes, `customer_cities()` RPC (security invoker, RLS applies)
+- [x] `types/database.ts` regenerated from the database; security advisor: 0 issues
+- Field mapping: notes → `internal_notes`, address → `address_line1` (existing columns reused)
+
+### Application (`features/customers/`, routes under `/customers`)
+- [x] List: server-side search (first/last name, email, phone; multi-word), city filter, sort (newest/oldest/name), pagination (20/page), loading/empty/error/out-of-range states
+- [x] Create / edit (React Hook Form + Zod, email lowercased, phone normalized, duplicate email → field error)
+- [x] Archive (soft delete) with confirmation dialog; blocked while the customer has open projects; projects keep their FK
+- [x] Details page: personal/contact info, notes, dates, RLS-visible projects with status and count, empty state
+- [x] "New project" entry point → `/projects/new?customer=<id>` (prefilled placeholder until project CRUD exists)
+- [x] Access: staff-only routes (`RoleGate`), admin-only mutations checked in Server Actions, RLS unchanged and never bypassed
+- [x] Tests: `tests/customers.test.ts` (validation, search params, query building, pagination, sorting, CRUD actions, unauthorized access); RLS SQL test extended with customer checks
+
+### Open items
+- [x] `supabase/tests/rls_access_test.sql` passed (47 checks)
+- [ ] Record the migration in history: `npx supabase migration repair --status applied 20261215235900` (the SQL editor does not record it; `db push` would retry it)
+- [ ] End-to-end browser test once the first admin account exists
+- [ ] Archived customers have no restore UI (admins can still read them via RLS)
+- [ ] Substring search uses `ilike` without trigram indexes: fine for workshop-sized data, add `pg_trgm` if it grows
+- [ ] Run Vitest from an upper-case `D:\` path on Windows: a lower-case `d:` working directory loads Vitest twice and every suite fails with "reading 'config'"
+
 ## Next phases (not started)
 
 - [ ] User management UI (invite users, assign roles)
-- [ ] Customer management
 - [ ] Project management
 - [ ] Room editor (2D)
 - [ ] Furniture engine and 3D visualization

@@ -131,8 +131,10 @@ export type Database = {
           customer_type: string
           deleted_at: string | null
           email: string | null
+          first_name: string
           id: string
           internal_notes: string | null
+          last_name: string
           name: string
           phone: string | null
           postal_code: string | null
@@ -150,8 +152,10 @@ export type Database = {
           customer_type?: string
           deleted_at?: string | null
           email?: string | null
+          first_name: string
           id?: string
           internal_notes?: string | null
+          last_name: string
           name: string
           phone?: string | null
           postal_code?: string | null
@@ -168,8 +172,10 @@ export type Database = {
           customer_type?: string
           deleted_at?: string | null
           email?: string | null
+          first_name?: string
           id?: string
           internal_notes?: string | null
+          last_name?: string
           name?: string
           phone?: string | null
           postal_code?: string | null
@@ -740,7 +746,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      customer_cities: { Args: Record<PropertyKey, never>; Returns: string[] }
     }
     Enums: {
       [_ in never]: never

@@ -38,10 +38,21 @@ export const optionalEmail = z
   .nullable()
   .optional();
 
-export const optionalPhone = optionalText(50).refine(
-  (value) => value == null || value.length >= 3,
-  "Phone number is too short.",
-);
+/** Collapses whitespace and turns a leading international "00" into "+". */
+export function normalizePhone(value: string): string {
+  return value.trim().replace(/\s+/g, " ").replace(/^00(?=\d)/, "+");
+}
+
+export const optionalPhone = optionalText(50)
+  .transform((value) => (value == null ? value : normalizePhone(value)))
+  .refine(
+    (value) => value == null || /^\+?[0-9(][0-9 ()./-]*$/.test(value),
+    "Use digits, spaces and + ( ) - . / only.",
+  )
+  .refine(
+    (value) => value == null || value.replace(/\D/g, "").length >= 3,
+    "Phone number is too short.",
+  );
 
 /** Flexible JSON object for configuration (`properties`, `snapshot`). */
 export const jsonObjectSchema = z.record(z.string(), z.json());

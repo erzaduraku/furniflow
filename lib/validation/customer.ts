@@ -5,9 +5,11 @@ import { optionalEmail, optionalPhone, optionalText, requiredText } from "./comm
 export const CUSTOMER_TYPES = ["individual", "company"] as const;
 
 // Fields without defaults, so partial updates never reset omitted values.
-const customerFields = z.object({
+// `name` is the display name, derived from first/last name (also enforced by a DB trigger).
+export const customerFields = z.object({
   customer_type: z.enum(CUSTOMER_TYPES),
-  name: requiredText(200),
+  first_name: requiredText(100),
+  last_name: requiredText(100),
   company_name: optionalText(200),
   email: optionalEmail,
   phone: optionalPhone,
@@ -25,9 +27,13 @@ const customerFields = z.object({
   internal_notes: optionalText(5000),
 });
 
-export const customerInsertSchema = customerFields.extend({
-  customer_type: customerFields.shape.customer_type.default("individual"),
-});
+export function customerDisplayName(customer: { first_name: string; last_name: string }): string {
+  return `${customer.first_name.trim()} ${customer.last_name.trim()}`.slice(0, 200);
+}
+
+export const customerInsertSchema = customerFields
+  .extend({ customer_type: customerFields.shape.customer_type.default("individual") })
+  .transform((customer) => ({ ...customer, name: customerDisplayName(customer) }));
 
 export const customerUpdateSchema = customerFields.partial();
 
