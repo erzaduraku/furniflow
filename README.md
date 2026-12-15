@@ -1,6 +1,6 @@
 # FurniFlow
 
-Furniture project management and design workspace. It is built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 and shadcn/ui, and uses the Supabase cloud project `afhvbsasmzqgzysrbqvw`. Docker is not required.
+Furniture project management and design workspace. It is built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 and shadcn/ui, and uses the Supabase cloud project . Docker is not required.
 
 ## Prerequisites
 
@@ -29,7 +29,7 @@ Open <http://localhost:3000>.
 
 | Variable | Where to find it |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://afhvbsasmzqgzysrbqvw.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https:.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Dashboard → Project Settings → API Keys (`sb_publishable_...`) |
 
 Never put the secret key or the service-role key in a `NEXT_PUBLIC_` variable.
