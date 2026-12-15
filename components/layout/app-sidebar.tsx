@@ -16,11 +16,13 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import type { Role } from "@/lib/auth/roles";
 
-import { isNavItemActive, mainNavigation } from "./navigation";
+import { getNavigationForRoles, isNavItemActive } from "./navigation";
 
-export function AppSidebar() {
+export function AppSidebar({ roles }: { roles: readonly Role[] }) {
   const pathname = usePathname();
+  const items = getNavigationForRoles(roles);
 
   return (
     <Sidebar collapsible="icon">
@@ -42,7 +44,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Workspace</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {mainNavigation.map((item) => (
+              {items.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton
                     tooltip={item.title}

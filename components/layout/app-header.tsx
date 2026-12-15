@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
 import { Separator } from "@/components/ui/separator";
@@ -7,7 +8,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 
 import { findNavItem } from "./navigation";
 
-export function AppHeader() {
+export function AppHeader({ userMenu }: { userMenu: ReactNode }) {
   const pathname = usePathname();
   const title = findNavItem(pathname)?.title ?? "FurniFlow";
 
@@ -16,6 +17,7 @@ export function AppHeader() {
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mr-2 h-4" />
       <h1 className="text-sm font-medium">{title}</h1>
+      <div className="ml-auto">{userMenu}</div>
     </header>
   );
 }

@@ -15,7 +15,726 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          new_data: Json | null
+          old_data: Json | null
+          project_id: string | null
+          record_id: string | null
+          table_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          project_id?: string | null
+          record_id?: string | null
+          table_name: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          project_id?: string | null
+          record_id?: string | null
+          table_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_shares: {
+        Row: {
+          client_id: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          permission: string
+          project_id: string
+          revoked_at: string | null
+          shared_by: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          permission?: string
+          project_id: string
+          revoked_at?: string | null
+          shared_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          permission?: string
+          project_id?: string
+          revoked_at?: string | null
+          shared_by?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_shares_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_shares_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_shares_shared_by_fkey"
+            columns: ["shared_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customers: {
+        Row: {
+          address_line1: string | null
+          address_line2: string | null
+          city: string | null
+          company_name: string | null
+          country_code: string | null
+          created_at: string
+          created_by: string | null
+          customer_type: string
+          deleted_at: string | null
+          email: string | null
+          id: string
+          internal_notes: string | null
+          name: string
+          phone: string | null
+          postal_code: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address_line1?: string | null
+          address_line2?: string | null
+          city?: string | null
+          company_name?: string | null
+          country_code?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_type?: string
+          deleted_at?: string | null
+          email?: string | null
+          id?: string
+          internal_notes?: string | null
+          name: string
+          phone?: string | null
+          postal_code?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address_line1?: string | null
+          address_line2?: string | null
+          city?: string | null
+          company_name?: string | null
+          country_code?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_type?: string
+          deleted_at?: string | null
+          email?: string | null
+          id?: string
+          internal_notes?: string | null
+          name?: string
+          phone?: string | null
+          postal_code?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customers_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          is_active: boolean
+          phone: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id: string
+          is_active?: boolean
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          is_active?: boolean
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      project_financials: {
+        Row: {
+          created_at: string
+          currency: string
+          internal_notes: string | null
+          labor_cost: number | null
+          material_cost: number | null
+          project_id: string
+          quoted_price: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          currency?: string
+          internal_notes?: string | null
+          labor_cost?: number | null
+          material_cost?: number | null
+          project_id: string
+          quoted_price?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          internal_notes?: string | null
+          labor_cost?: number | null
+          material_cost?: number | null
+          project_id?: string
+          quoted_price?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_financials_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_members: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          id: string
+          member_role: string
+          project_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          id?: string
+          member_role?: string
+          project_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          id?: string
+          member_role?: string
+          project_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_members_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_members_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          label: string | null
+          notes: string | null
+          project_id: string
+          snapshot: NonNullable<Json>
+          updated_at: string
+          version_number: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label?: string | null
+          notes?: string | null
+          project_id: string
+          snapshot?: NonNullable<Json>
+          updated_at?: string
+          version_number: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label?: string | null
+          notes?: string | null
+          project_id?: string
+          snapshot?: NonNullable<Json>
+          updated_at?: string
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_versions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_versions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          deleted_at: string | null
+          description: string | null
+          id: string
+          name: string
+          site_address: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          site_address?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          site_address?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roles: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          key: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          key: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          key?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      room_obstacles: {
+        Row: {
+          created_at: string
+          depth_mm: number
+          height_mm: number
+          id: string
+          label: string | null
+          obstacle_type: string
+          properties: NonNullable<Json>
+          room_id: string
+          rotation_deg: number
+          updated_at: string
+          wall_id: string | null
+          width_mm: number
+          x_mm: number
+          y_mm: number
+          z_mm: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          depth_mm: number
+          height_mm: number
+          id?: string
+          label?: string | null
+          obstacle_type: string
+          properties?: NonNullable<Json>
+          room_id: string
+          rotation_deg?: number
+          updated_at?: string
+          wall_id?: string | null
+          width_mm: number
+          x_mm: number
+          y_mm: number
+          z_mm?: number
+        }
+        Update: {
+          created_at?: string
+          depth_mm?: number
+          height_mm?: number
+          id?: string
+          label?: string | null
+          obstacle_type?: string
+          properties?: NonNullable<Json>
+          room_id?: string
+          rotation_deg?: number
+          updated_at?: string
+          wall_id?: string | null
+          width_mm?: number
+          x_mm?: number
+          y_mm?: number
+          z_mm?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_obstacles_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "room_obstacles_wall_id_fkey"
+            columns: ["wall_id"]
+            isOneToOne: false
+            referencedRelation: "walls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      room_openings: {
+        Row: {
+          created_at: string
+          height_mm: number
+          id: string
+          offset_mm: number
+          opening_type: string
+          properties: NonNullable<Json>
+          sill_height_mm: number
+          swing: string | null
+          updated_at: string
+          wall_id: string
+          width_mm: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          height_mm: number
+          id?: string
+          offset_mm: number
+          opening_type: string
+          properties?: NonNullable<Json>
+          sill_height_mm?: number
+          swing?: string | null
+          updated_at?: string
+          wall_id: string
+          width_mm: number
+        }
+        Update: {
+          created_at?: string
+          height_mm?: number
+          id?: string
+          offset_mm?: number
+          opening_type?: string
+          properties?: NonNullable<Json>
+          sill_height_mm?: number
+          swing?: string | null
+          updated_at?: string
+          wall_id?: string
+          width_mm?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_openings_wall_id_fkey"
+            columns: ["wall_id"]
+            isOneToOne: false
+            referencedRelation: "walls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rooms: {
+        Row: {
+          ceiling_height_mm: number
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          floor_level: number
+          id: string
+          name: string
+          notes: string | null
+          project_id: string
+          room_type: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ceiling_height_mm: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          floor_level?: number
+          id?: string
+          name: string
+          notes?: string | null
+          project_id: string
+          room_type?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          ceiling_height_mm?: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          floor_level?: number
+          id?: string
+          name?: string
+          notes?: string | null
+          project_id?: string
+          room_type?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rooms_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rooms_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          assigned_by: string | null
+          created_at: string
+          id: string
+          role_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          role_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          role_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      walls: {
+        Row: {
+          created_at: string
+          end_x_mm: number
+          end_y_mm: number
+          height_mm: number | null
+          id: string
+          room_id: string
+          sequence: number
+          start_x_mm: number
+          start_y_mm: number
+          thickness_mm: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          end_x_mm: number
+          end_y_mm: number
+          height_mm?: number | null
+          id?: string
+          room_id: string
+          sequence: number
+          start_x_mm: number
+          start_y_mm: number
+          thickness_mm?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          end_x_mm?: number
+          end_y_mm?: number
+          height_mm?: number | null
+          id?: string
+          room_id?: string
+          sequence?: number
+          start_x_mm?: number
+          start_y_mm?: number
+          thickness_mm?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "walls_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

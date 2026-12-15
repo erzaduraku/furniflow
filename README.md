@@ -34,6 +34,35 @@ Open <http://localhost:3000>.
 
 Never put the secret key or the service-role key in a `NEXT_PUBLIC_` variable.
 
+## Authentication and roles
+
+Sign-in uses Supabase Auth (email and password). Each user has a `profiles` row, created automatically, and one or more roles in `user_roles`:
+
+| Role | Access |
+| --- | --- |
+| `admin` | Everything, including costs (`project_financials`), customers, users and audit logs |
+| `employee` | Projects they are a member of (`project_members`), and those projects' customers |
+| `client` | Projects explicitly shared with them (`client_shares`), read-only; no costs or customers |
+
+Row Level Security enforces these rules in the database. The UI checks (`requireUser`, `<RoleGate>`) only decide what to show. A new account has **no role** until an admin assigns one, and nobody can change their own roles.
+
+### First admin
+
+1. Supabase Dashboard → Authentication → Users → **Add user**. Use an email and a strong password, and tick *Auto confirm*.
+2. In the SQL editor, assign the role:
+
+   ```sql
+   insert into public.user_roles (user_id, role_id)
+   select u.id, r.id from auth.users u, public.roles r
+   where u.email = 'you@example.com' and r.key = 'admin';
+   ```
+
+3. Recommended: Authentication → Sign In / Providers → turn off **Allow new users to sign up**. Admins create accounts.
+
+### RLS test
+
+`supabase/tests/rls_access_test.sql` checks constraints and per-role access with throwaway users. It always ends with an exception, so the transaction rolls back and nothing is kept. Run it in the SQL editor; the error message is the report (`RLS TEST PASSED (n checks)`).
+
 ### Database CLI (optional)
 
 The `db:types`, `db:link` and `db:push` scripts talk to the cloud project and need a one-time `npm run db:login`. Migrations live in `supabase/migrations/`.
@@ -68,6 +97,8 @@ engines/             Framework-independent domain logic (calculations, 2D/3D)
 hooks/               Shared React hooks
 lib/
   supabase/          Browser, server and proxy Supabase clients and env validation
+  auth/              Roles, route helpers, server session (getCurrentUser, requireUser)
+  validation/        Zod schemas mirroring the database constraints
 stores/              Client state stores
 types/               Shared types, including the generated database.ts
 supabase/            Supabase CLI config and migrations/
