@@ -227,7 +227,7 @@ describe("getCustomer", () => {
     const { client, calls } = fakeSupabase({ customers: [{ data: { id: uuid, projects: [] } }] });
     expect(await getCustomer(client as never, uuid)).toEqual({ id: uuid, projects: [] });
     const chain = calls.customers[0];
-    expect(find(chain, "select")[0][0]).toContain("projects(id, code, name, status, updated_at)");
+    expect(find(chain, "select")[0][0]).toContain("projects(id, code, name, status, project_type, created_at, updated_at)");
     expect(find(chain, "is")).toEqual([["deleted_at", null], ["projects.deleted_at", null]]);
   });
 });
@@ -307,7 +307,7 @@ describe("archiveCustomer", () => {
     supabaseServer.createClient.mockResolvedValue(client);
 
     expect((await archiveCustomer(uuid)).error).toMatch(/2 open projects/);
-    expect(find(calls.projects[0], "in")[0]).toEqual(["status", ["draft", "design", "review", "approved", "production"]]);
+    expect(find(calls.projects[0], "in")[0]).toEqual(["status", ["draft", "designing", "waiting_for_client_approval", "approved", "in_production", "ready_for_installation", "installed"]]);
     expect(calls.customers).toBeUndefined();
   });
 

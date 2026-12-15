@@ -17,7 +17,7 @@ const SEARCH_COLUMNS = ["first_name", "last_name", "email", "phone"] as const;
 const MAX_SEARCH_TERMS = 5;
 
 /** Escapes LIKE wildcards, then quotes the value for a PostgREST filter. */
-function ilikeContains(term: string): string {
+export function ilikeContains(term: string): string {
   const like = term.replace(/[\\%_]/g, (char) => `\\${char}`);
   return `"%${like.replace(/["\\]/g, (char) => `\\${char}`)}%"`;
 }
@@ -86,12 +86,12 @@ export async function getCustomer(supabase: Client, id: string): Promise<Custome
   const { data, error } = await supabase
     .from("customers")
     .select(
-      "id, first_name, last_name, email, phone, address_line1, city, internal_notes, created_at, updated_at, projects(id, code, name, status, updated_at)",
+      "id, first_name, last_name, email, phone, address_line1, city, internal_notes, created_at, updated_at, projects(id, code, name, status, project_type, created_at, updated_at)",
     )
     .eq("id", id)
     .is("deleted_at", null)
     .is("projects.deleted_at", null)
-    .order("updated_at", { referencedTable: "projects", ascending: false })
+    .order("created_at", { referencedTable: "projects", ascending: false })
     .maybeSingle();
 
   if (error) throw new Error("Failed to load customer", { cause: error });

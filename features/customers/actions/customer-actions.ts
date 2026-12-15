@@ -4,15 +4,13 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { OPEN_PROJECT_STATUSES } from "@/features/projects/status";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 
 import { customerFormSchema, toCustomerInsert, type CustomerFormField } from "../schemas/customer-form";
 import type { CustomerActionResult } from "../types";
-
-// Project statuses that still need the customer; archiving is blocked while any exist.
-const OPEN_PROJECT_STATUSES = ["draft", "design", "review", "approved", "production"];
 
 const NOT_ALLOWED: CustomerActionResult = { error: "You do not have permission to manage customers." };
 const NOT_FOUND: CustomerActionResult = { error: "This customer no longer exists or has been archived." };

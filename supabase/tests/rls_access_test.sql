@@ -13,6 +13,7 @@ declare
   cli2_id  uuid := gen_random_uuid();
   cust1 uuid; cust2 uuid; proj1 uuid; proj2 uuid;
   room1 uuid; room2 uuid; wall1 uuid; wall2 uuid;
+  proj3 uuid; ts timestamptz; txt text;
   n bigint;
   checks int := 0;
   failures text[] := '{}';
@@ -119,6 +120,28 @@ begin
     failures := failures || 'room moved to another project'::text;
   exception when check_violation then null; end;
 
+  -- ---------------------------------------------------------------- project management (as owner)
+  checks := checks + 1; select count(*) into n from public.project_versions where project_id = proj1 and version_number = 1;
+  if n <> 1 then failures := failures || 'no initial version on project creation'::text; end if;
+
+  checks := checks + 1;
+  if (select code from public.projects where id = proj1) <> 'RLS-P1'
+     or (select code from public.projects where id = (select id from public.projects order by created_at desc limit 1)) is null then
+    failures := failures || 'project code missing'::text;
+  end if;
+
+  checks := checks + 1;
+  begin
+    update public.projects set status = 'completed' where id = proj1;
+    failures := failures || 'invalid status transition draft -> completed accepted'::text;
+  exception when check_violation then null; end;
+
+  checks := checks + 1;
+  begin
+    update public.projects set assigned_to = cli1_id where id = proj2;
+    failures := failures || 'project assigned to a client'::text;
+  exception when check_violation then null; end;
+
   -- ---------------------------------------------------------------- admin
   perform set_config('request.jwt.claims', json_build_object('sub', admin_id, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
@@ -140,6 +163,46 @@ begin
   delete from public.user_roles where user_id = admin_id;
   get diagnostics n = row_count;
   if n <> 0 then failures := failures || 'admin removed own role'::text; end if;
+
+  -- create_project: one transaction for project, internals, costs, membership and version 1
+  checks := checks + 1;
+  proj3 := public.create_project(cust1, 'RPC Project', null, 'kitchen', 'draft', emp2_id, 1500, 'staff only', 2000);
+  if (select code from public.projects where id = proj3) !~ '^P[0-9]{2}-[0-9]{4,}$' then
+    failures := failures || 'generated project code has unexpected format'::text;
+  end if;
+  checks := checks + 1;
+  select count(*) into n from public.project_members where project_id = proj3 and user_id = emp2_id and member_role = 'lead';
+  if n <> 1 then failures := failures || 'assignee not added as project lead'::text; end if;
+  checks := checks + 1;
+  if (select estimated_price from public.project_internals where project_id = proj3) is distinct from 1500::numeric
+     or (select actual_price from public.project_financials where project_id = proj3) is distinct from 2000::numeric then
+    failures := failures || 'create_project did not store prices'::text;
+  end if;
+  checks := checks + 1;
+  if (select created_by from public.project_versions where project_id = proj3 and version_number = 1) is distinct from admin_id then
+    failures := failures || 'version 1 not attributed to admin'::text;
+  end if;
+
+  checks := checks + 1;
+  begin
+    perform public.update_project(proj3, now() - interval '1 day', 'Stale', null, 'kitchen', 'draft', emp2_id, null, null, null);
+    failures := failures || 'stale update overwrote the project'::text;
+  exception when serialization_failure then null; end;
+
+  checks := checks + 1;
+  select updated_at into ts from public.projects where id = proj3;
+  perform public.update_project(proj3, ts, 'RPC Project v2', null, 'kitchen', 'designing', emp1_id, 1600, 'x', 2100, 'Client call');
+  select count(*) into n from public.project_versions where project_id = proj3 and version_number = 2 and notes = 'Client call';
+  if n <> 1 then failures := failures || 'update_project did not create version 2 with note'::text; end if;
+  checks := checks + 1;
+  select count(*) into n from public.project_members where project_id = proj3 and user_id = emp2_id;
+  if n <> 0 then failures := failures || 'previous assignee kept lead membership'::text; end if;
+
+  checks := checks + 1;
+  select updated_at into ts from public.projects where id = proj3;
+  perform public.update_project(proj3, ts, 'RPC Project v2', null, 'kitchen', 'designing', emp1_id, 1700, 'y', 2100);
+  select count(*) into n from public.project_versions where project_id = proj3;
+  if n <> 2 then failures := failures || 'internal-only change created a version'::text; end if;
 
   execute 'reset role';
 
@@ -195,6 +258,28 @@ begin
     failures := failures || 'employee granted self admin'::text;
   exception when insufficient_privilege then null; end;
 
+  checks := checks + 1; select count(*) into n from public.project_internals where project_id in (proj1, proj2, proj3);
+  if n <> 2 then failures := failures || format('employee sees %s project internals (expected 2)', n); end if;
+
+  checks := checks + 1;
+  select updated_at into ts from public.projects where id = proj3;
+  perform public.update_project(proj3, ts, 'Designer edit', null, 'kitchen', 'waiting_for_client_approval', emp1_id, 1800, 'z', null);
+  select count(*) into n from public.projects where id = proj3 and name = 'Designer edit';
+  if n <> 1 then failures := failures || 'assigned employee cannot update project via update_project'::text; end if;
+
+  checks := checks + 1;
+  begin
+    select updated_at into ts from public.projects where id = proj3;
+    perform public.update_project(proj3, ts, 'Designer edit', null, 'kitchen', 'waiting_for_client_approval', null, 1800, 'z', null);
+    failures := failures || 'employee changed project assignee'::text;
+  exception when insufficient_privilege then null; end;
+
+  checks := checks + 1;
+  begin
+    update public.projects set deleted_at = now() where id = proj1;
+    failures := failures || 'employee archived a project'::text;
+  exception when insufficient_privilege then null; end;
+
   execute 'reset role';
 
   -- ---------------------------------------------------------------- employee 2 (viewer on P2)
@@ -207,6 +292,13 @@ begin
   if n <> 0 then failures := failures || 'viewer edited a room'::text; end if;
   checks := checks + 1; select count(*) into n from public.walls where id = wall2;
   if n <> 1 then failures := failures || 'viewer cannot read walls of assigned project'::text; end if;
+
+  checks := checks + 1;
+  begin
+    select updated_at into ts from public.projects where id = proj2;
+    perform public.update_project(proj2, ts, 'Viewer edit', null, 'custom_furniture', 'draft', null, null, null, null);
+    failures := failures || 'viewer updated project via update_project'::text;
+  exception when insufficient_privilege then null; end;
 
   execute 'reset role';
 
@@ -224,6 +316,17 @@ begin
   if n <> 0 then failures := failures || 'client can list customer cities'::text; end if;
   checks := checks + 1; select count(*) into n from public.project_members;
   if n <> 0 then failures := failures || 'client can read project members'::text; end if;
+  checks := checks + 1; select count(*) into n from public.project_internals;
+  if n <> 0 then failures := failures || 'client can read project internals'::text; end if;
+  checks := checks + 1;
+  select count(*) into n from public.project_versions
+  where project_id = proj1 and not (snapshot ?| array['internal_notes', 'estimated_price', 'actual_price']);
+  if n < 1 then failures := failures || 'client cannot read clean version snapshots'::text; end if;
+  checks := checks + 1;
+  begin
+    perform public.create_project(cust1, 'Client project', null, 'kitchen', 'draft', null, null, null, null);
+    failures := failures || 'client created a project'::text;
+  exception when insufficient_privilege then null; end;
   checks := checks + 1; select count(*) into n from public.room_openings o join public.walls w on w.id = o.wall_id where w.room_id = room1;
   if n <> 1 then failures := failures || 'client cannot read openings of shared project'::text; end if;
   checks := checks + 1; select count(*) into n from public.profiles;

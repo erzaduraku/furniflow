@@ -7,7 +7,10 @@ export type CustomerListItem = Pick<
   "id" | "first_name" | "last_name" | "email" | "phone" | "city" | "created_at"
 >;
 
-export type CustomerProject = Pick<Tables<"projects">, "id" | "code" | "name" | "status" | "updated_at">;
+export type CustomerProject = Pick<
+  Tables<"projects">,
+  "id" | "code" | "name" | "status" | "project_type" | "created_at" | "updated_at"
+>;
 
 export type CustomerDetails = Pick<
   Tables<"customers">,

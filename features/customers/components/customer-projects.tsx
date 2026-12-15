@@ -1,20 +1,12 @@
+import Link from "next/link";
 import { FolderOpen } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
+import { typeLabel } from "@/features/projects/status";
 
 import { formatDate } from "../format";
 import type { CustomerProject } from "../types";
-
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  design: "Design",
-  review: "Review",
-  approved: "Approved",
-  production: "Production",
-  completed: "Completed",
-  cancelled: "Cancelled",
-};
 
 export function CustomerProjects({ projects, action }: { projects: CustomerProject[]; action?: React.ReactNode }) {
   return (
@@ -39,14 +31,14 @@ export function CustomerProjects({ projects, action }: { projects: CustomerProje
             {projects.map((project) => (
               <li key={project.id} className="flex items-center justify-between gap-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{project.name}</p>
+                  <Link href={`/projects/${project.id}`} className="block truncate font-medium hover:underline">
+                    {project.name}
+                  </Link>
                   <p className="text-xs text-muted-foreground">
-                    {project.code} · updated {formatDate(project.updated_at)}
+                    {project.code} · {typeLabel(project.project_type)} · created {formatDate(project.created_at)}
                   </p>
                 </div>
-                <Badge variant={project.status === "cancelled" ? "outline" : "secondary"}>
-                  {STATUS_LABELS[project.status] ?? project.status}
-                </Badge>
+                <ProjectStatusBadge status={project.status} />
               </li>
             ))}
           </ul>

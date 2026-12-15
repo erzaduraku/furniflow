@@ -1,6 +1,6 @@
 # FurniFlow: Project Status
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 ## Phase 1: Project foundation ✅
 
@@ -61,10 +61,49 @@ Last updated: 2026-12-15
 - [ ] Substring search uses `ilike` without trigram indexes: fine for workshop-sized data, add `pg_trgm` if it grows
 - [ ] Run Vitest from an upper-case `D:\` path on Windows: a lower-case `d:` working directory loads Vitest twice and every suite fails with "reading 'config'"
 
+## Phase 4: Project management ✅
+
+### Database (applied to the cloud project via MCP, recorded in migration history)
+- [x] `20261215230720_project_management`: workflow statuses (old `design`/`review`/`production` remapped), `project_type`,
+  `assigned_to` (active admin/employee only), generated project code (`P26-0001`), `created_by default auth.uid()`,
+  status-transition trigger (mirrors `features/projects/status.ts`), active-customer check on create/restore,
+  assignee synced to `project_members` as `lead` (previous lead removed on reassignment), assignee change admin-only
+- [x] Staff-only `project_internals` (estimated price, internal notes): RLS admin or project member; clients can read
+  `projects`, so internal fields are never stored there. `project_financials.actual_price` (admin-only)
+- [x] Automatic versions (trigger) on create and on changes to name/status/type/description/assignee/customer/site address;
+  internal-only edits create no version. Mapping: `label` = generated change summary, `notes` = user change description,
+  `snapshot` = public project fields only (no internals/financials)
+- [x] `create_project` / `update_project` RPCs (SECURITY INVOKER, one transaction); `update_project` rejects stale saves
+  (`updated_at` check → 40001) so nothing is overwritten silently
+- [x] `20261215230938_project_rpc_defaults`: parameter defaults so optional RPC arguments can be omitted
+- [x] `types/database.ts` updated; security advisor: only the pre-existing "leaked password protection" Auth warning
+
+### Application (`features/projects/`, routes under `/projects`)
+- [x] List: search by name/code, search by customer name, filters (status, type, assignee incl. unassigned), newest/oldest,
+  server-side pagination (20/page), archived view (admins), empty/loading/out-of-range states
+- [x] Create (admins): React Hook Form + Zod, searchable customer combobox (server search, RLS), `?customer=` preselect
+- [x] Details: project + customer info, assignee, estimate, actual price (admins), notes, dates, quick status change
+  (allowed transitions only, cancel confirmation), versions list, audit history (admins), coming-soon module cards
+- [x] Edit (admins and lead/designer members): employees cannot reassign or see/set actual price; optional change description
+- [x] Read-only version view (`/projects/[id]/versions/[n]`)
+- [x] Archive / restore (admins) with confirmation; restore blocked while the customer is archived
+- [x] Customer details: projects with type, status, creation date and links; "New project" preselects the customer;
+  customer archive check uses the new open statuses
+- [x] Navigation: Projects (admins, employees)
+- [x] Tests: `tests/projects.test.ts` (validation, transitions, search params, query building, pagination, permissions,
+  create/edit/status/archive/restore actions, customer project list); RLS SQL test extended with project checks
+
+### Open items
+- [ ] Run the extended `supabase/tests/rls_access_test.sql` (project checks added; the run was declined this session)
+- [ ] Browser check that created/edited projects persist after refresh (needs the first admin account)
+- [ ] Migration file order: `project_management` (230720) sorts before `customer_management` (235900) although it was
+  applied after it; they are independent, but repair the customer migration's history entry before any `db push`
+- [ ] Employees only see themselves in the assignee filter (RLS on `user_roles`); fine for now
+- [ ] Version view shows other assignees/customers generically ("Another staff member"); resolve names if needed
+
 ## Next phases (not started)
 
 - [ ] User management UI (invite users, assign roles)
-- [ ] Project management
 - [ ] Room editor (2D)
 - [ ] Furniture engine and 3D visualization
 

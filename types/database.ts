@@ -227,6 +227,7 @@ export type Database = {
       }
       project_financials: {
         Row: {
+          actual_price: number | null
           created_at: string
           currency: string
           internal_notes: string | null
@@ -238,6 +239,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          actual_price?: number | null
           created_at?: string
           currency?: string
           internal_notes?: string | null
@@ -248,6 +250,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          actual_price?: number | null
           created_at?: string
           currency?: string
           internal_notes?: string | null
@@ -260,6 +263,39 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "project_financials_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_internals: {
+        Row: {
+          created_at: string
+          estimated_price: number | null
+          internal_notes: string | null
+          project_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          estimated_price?: number | null
+          internal_notes?: string | null
+          project_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          estimated_price?: number | null
+          internal_notes?: string | null
+          project_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_internals_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: true
             referencedRelation: "projects"
@@ -374,6 +410,7 @@ export type Database = {
       }
       projects: {
         Row: {
+          assigned_to: string | null
           code: string
           created_at: string
           created_by: string | null
@@ -382,13 +419,15 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          project_type: string
           site_address: string | null
           status: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          code: string
+          assigned_to?: string | null
+          code?: string
           created_at?: string
           created_by?: string | null
           customer_id: string
@@ -396,11 +435,13 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
+          project_type?: string
           site_address?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
+          assigned_to?: string | null
           code?: string
           created_at?: string
           created_by?: string | null
@@ -409,11 +450,19 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
+          project_type?: string
           site_address?: string | null
           status?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "projects_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "projects_created_by_fkey"
             columns: ["created_by"]
@@ -746,7 +795,37 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_project: {
+        Args: {
+          p_actual_price?: number
+          p_assigned_to?: string
+          p_customer_id: string
+          p_description?: string
+          p_estimated_price?: number
+          p_internal_notes?: string
+          p_name: string
+          p_project_type?: string
+          p_status?: string
+        }
+        Returns: string
+      }
       customer_cities: { Args: Record<PropertyKey, never>; Returns: string[] }
+      update_project: {
+        Args: {
+          p_actual_price?: number
+          p_assigned_to?: string
+          p_change_note?: string
+          p_description?: string
+          p_estimated_price?: number
+          p_expected_updated_at: string
+          p_internal_notes?: string
+          p_name: string
+          p_project_id: string
+          p_project_type?: string
+          p_status?: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
