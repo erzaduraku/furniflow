@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const MODULES: { title: string; description: string; icon: LucideIcon; path?: string }[] = [
   { title: "Room design", description: "2D room layout, walls, openings and obstacles.", icon: LayoutTemplate, path: "rooms" },
-  { title: "Furniture design", description: "Cabinets and furniture placed in the rooms.", icon: Box },
+  { title: "Furniture design", description: "Cabinets and furniture placed in the rooms.", icon: Box, path: "furniture" },
   { title: "Materials", description: "Boards, edging and hardware for the design.", icon: Layers },
   { title: "Quotations", description: "Prices and offers for the customer.", icon: Receipt },
   { title: "Manufacturing", description: "Cut lists and machining data.", icon: Calculator },

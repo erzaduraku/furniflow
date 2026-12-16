@@ -191,6 +191,86 @@ export type Database = {
           },
         ]
       }
+      furniture_items: {
+        Row: {
+          cabinet_type: string
+          category: string
+          components: NonNullable<Json>
+          config: NonNullable<Json>
+          created_at: string
+          created_by: string | null
+          depth_mm: number
+          engine_version: number
+          height_mm: number
+          id: string
+          name: string
+          project_id: string
+          room_id: string | null
+          sort_order: number
+          updated_at: string
+          width_mm: number
+        }
+        ComputedFields: never
+        Insert: {
+          cabinet_type: string
+          category: string
+          components?: NonNullable<Json>
+          config: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          depth_mm: number
+          engine_version: number
+          height_mm: number
+          id?: string
+          name: string
+          project_id: string
+          room_id?: string | null
+          sort_order?: number
+          updated_at?: string
+          width_mm: number
+        }
+        Update: {
+          cabinet_type?: string
+          category?: string
+          components?: NonNullable<Json>
+          config?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          depth_mm?: number
+          engine_version?: number
+          height_mm?: number
+          id?: string
+          name?: string
+          project_id?: string
+          room_id?: string | null
+          sort_order?: number
+          updated_at?: string
+          width_mm?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "furniture_items_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_items_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "furniture_items_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null

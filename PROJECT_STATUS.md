@@ -165,10 +165,58 @@ Last updated: 2026-12-16
 - [ ] Openings closer to a reflex (inside) corner than the wall thickness cut into the neighbouring wall's mitre area
 - [ ] Dimension labels are not occlusion-tested (labels behind walls stay visible)
 
+## Phase 7: Parametric furniture engine ✅
+
+### Engine (`engines/cabinet/`, pure TypeScript, no React/Three)
+- [x] Cabinet space: mm, origin back-left-bottom at floor, x right / y up / z back→front (same axes as the room viewer);
+  conversion to world units only in `engines/cabinet/geometry.ts` (reuses `features/rooms/three/units.ts`)
+- [x] Separated modules: `definitions` (16 types, defaults, category limits), `schema` (Zod config), `profiles` (construction
+  profiles), `layout` (external/carcass/internal dims, sections, columns, front rectangles), `build` (parts), `validation`,
+  `materials` (slot references and fallbacks), `manufacturing` (grouped part list, net board area, banding length, hardware counts)
+- [x] Types: base single/double door, drawers, sink (rails instead of top), open shelf, pull-out, blind corner; wall single/double
+  door, open shelf, lift-up (1–2 flaps), blind corner; tall pantry, integrated fridge housing, oven tower, storage
+- [x] Configurable: W/H/D, board/back/front thickness, overlay/inset fronts, plinth/legs/none, stacked sections with fixed dividers
+  (doors 1–2 + hinge side, drawers with custom proportions, flaps, open, appliance niche), shelves, partitions, handles
+  (bar/knob/handleless/none), blind corner side/width, material and hardware IDs, edge banding
+- [x] Profiles: `standard-grooved` (top/bottom between sides, 8 mm grooved back) and `overlay-back` (top over sides, sides on
+  bottom, back on the rear); gaps, shelf setback/clearance, runner lengths and clearances, plinth setback live in the profile
+- [x] Every part: id `<cabinetId>:<key>`, type, name, finished and cut size (banding subtracted when the profile says so),
+  thickness, quantity, material/hardware ID, grain, banding per edge (L1/L2/W1/W2 with physical position), position, size,
+  orientation, housings (grooves), notes. Machining is described in notes only; nothing is marked production-ready
+- [x] Validation (structured `{code, path, message}`): category limits, thicknesses, base, section/front rules, section heights,
+  column width, shelf spacing, front min/max sizes, runner fit, drawer box height, handle fit, zero/negative part sizes,
+  AABB collisions (declared grooves excepted). Invalid configurations generate no parts
+
+### Database
+- [x] `20261216120000_furniture_items`: `furniture_items` (project FK, optional room FK checked to
+  be in the same project, category/type, integer W/H/D, `config` JSONB, `components` JSONB snapshot, `engine_version`),
+  RLS view = `can_view_project`, insert/update/delete = `can_edit_project`, `set_updated_at`, parent-change guard
+- [x] Present in the cloud database (it had already been applied outside the migration tool, and matched the file exactly);
+  recorded in migration history on 2026-12-16. `types/database.ts` updated, shim removed. Security advisor: only the
+  pre-existing "leaked password protection" warning
+
+### Application (`features/furniture/`, routes `/projects/[id]/furniture` and `/projects/[id]/furniture/[itemId]`)
+- [x] List + create (type, name; starts from type defaults), configurator (all parameters, defaults reset, unsaved warning),
+  save regenerates server-side and rejects invalid configs, stale save → conflict, delete with confirmation
+- [x] R3F viewer: one mesh per part from the shared unit box, preview materials by slot, select part (3D or list), hide
+  parts/groups, exploded view, reset view; inspector shows dimensions, cut size, position, orientation, material, banding, notes;
+  net material quantities. Invalid configs keep the last valid cabinet visible with the problems listed
+- [x] Project module "Furniture design" links to the list
+- [x] Tests: `tests/cabinets.test.ts` (73: all types, known dimension sets, profiles, inset, drawers, wall/tall, sink, partitions,
+  validation, materials, part list, 3D boxes = part dims), `tests/furniture-actions.test.ts` (6)
+
+### Open items
+- [ ] Browser check of the configurator and saving (needs the first admin account)
+- [ ] No materials table yet: material IDs are strings in `config` (preview catalog in `features/furniture/preview-materials.ts`);
+  switch to FK references when the materials module exists
+- [ ] Corner units are blind-corner only (no L-shaped/diagonal); pull-out mechanism modelled as one drawer box
+- [ ] Machining (hinge bores, shelf-pin rows, connectors), hinge/runner hardware geometry, back-panel cut-outs not defined
+- [ ] Cabinets are not placed in rooms yet (no position/rotation; placement editor is a later phase)
+
 ## Next phases (not started)
 
 - [ ] User management UI (invite users, assign roles)
-- [ ] Furniture engine
+- [ ] Furniture placement editor
 
 ## Notes
 

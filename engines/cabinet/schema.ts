@@ -1,0 +1,105 @@
+import { z } from "zod";
+
+/*
+ * Cabinet configuration (Zod). Shape and value ranges only; rules that depend on the cabinet type, the construction
+ * profile or derived dimensions are checked in `validation.ts`. Lengths are millimeters.
+ */
+
+export const CABINET_TYPE_IDS = [
+  "base_single_door",
+  "base_double_door",
+  "base_drawer",
+  "base_sink",
+  "base_open_shelf",
+  "base_pullout",
+  "base_corner",
+  "wall_single_door",
+  "wall_double_door",
+  "wall_open_shelf",
+  "wall_lift_up",
+  "wall_corner",
+  "tall_pantry",
+  "tall_fridge",
+  "tall_oven",
+  "tall_storage",
+] as const;
+
+export type CabinetTypeId = (typeof CABINET_TYPE_IDS)[number];
+
+const length = (min: number, max: number) => z.number().finite().min(min).max(max);
+/** External dimensions are whole millimeters (stored as integers). */
+const wholeMm = (min: number, max: number) => z.number().int("Must be a whole number of millimeters.").min(min).max(max);
+const count = (max: number) => z.number().int().min(0).max(max);
+const materialRef = z.string().trim().min(1).max(100).nullable();
+
+/** A horizontal band of the carcass interior, stacked from the bottom; sections are separated by fixed dividers. */
+export const sectionSchema = z
+  .object({
+    /** Clear opening height; null shares the remaining height equally with the other null sections. */
+    height: length(1, 3000).nullable(),
+    /** doors: hinged doors; drawers; flap: lift-up front(s); open: no front; niche: appliance niche without front. */
+    front: z.enum(["doors", "drawers", "flap", "open", "niche"]),
+    /** Doors side by side (doors) or stacked flaps (flap). */
+    doorCount: count(2),
+    hingeSide: z.enum(["left", "right"]),
+    drawerCount: count(8),
+    /** Relative drawer front heights, bottom to top; null = equal fronts. */
+    drawerWeights: z.array(z.number().positive().max(100)).max(8).nullable(),
+    shelfCount: count(10),
+    partitionCount: count(4),
+    /** Appliance housed in this section (notes and validation only). */
+    appliance: z.enum(["fridge", "oven", "sink"]).nullable(),
+  })
+  .superRefine((s, ctx) => {
+    if (s.drawerWeights && s.drawerWeights.length !== s.drawerCount) {
+      ctx.addIssue({ code: "custom", path: ["drawerWeights"], message: "Give one weight per drawer." });
+    }
+  });
+
+export const cabinetConfigSchema = z.object({
+  id: z.string().trim().min(1).max(100),
+  type: z.enum(CABINET_TYPE_IDS),
+  profileId: z.string().min(1),
+  /** External width (outside of the sides). */
+  width: wholeMm(1, 3000),
+  /** Overall height from the floor (or the cabinet bottom for wall units) to the top of the carcass, base included. */
+  height: wholeMm(1, 3000),
+  /** Carcass depth: rear face to the front edge of the sides (fronts not included). */
+  depth: wholeMm(1, 1000),
+  boardThickness: length(8, 40),
+  backThickness: length(3, 25),
+  frontThickness: length(8, 40),
+  frontMounting: z.enum(["overlay", "inset"]),
+  base: z.object({ type: z.enum(["none", "plinth", "legs"]), height: length(0, 300) }),
+  sections: z.array(sectionSchema).min(1).max(6),
+  handle: z.object({
+    type: z.enum(["none", "bar", "knob", "edge-profile"]),
+    /** Bar handles: length along the front. */
+    length: length(10, 1500),
+  }),
+  blindCorner: z.object({ side: z.enum(["left", "right"]), width: length(1, 2000) }).nullable(),
+  materials: z.object({
+    body: materialRef,
+    front: materialRef,
+    back: materialRef,
+    shelf: materialRef,
+    drawerBox: materialRef,
+    drawerBottom: materialRef,
+    edgeBanding: materialRef,
+  }),
+  hardware: z.object({
+    hinge: materialRef,
+    runner: materialRef,
+    handle: materialRef,
+    legs: materialRef,
+    lift: materialRef,
+    pullout: materialRef,
+  }),
+  edgeBanding: z.object({
+    thickness: length(0, 3),
+    /** Front edges of sides, top, bottom, dividers and partitions. */
+    carcass: z.enum(["front", "none"]),
+    shelves: z.enum(["front", "none"]),
+    fronts: z.enum(["all", "none"]),
+  }),
+});

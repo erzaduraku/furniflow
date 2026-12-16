@@ -1,0 +1,61 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { cabinetConfigSchema, generateCabinet, type CabinetTypeId } from "@/engines/cabinet";
+import { uuidSchema } from "@/lib/validation/common";
+import type { Database } from "@/types/database";
+
+import type { FurnitureItem, FurnitureListItem } from "../types";
+
+type Client = SupabaseClient<Database>;
+
+export function furnitureTable(supabase: Client) {
+  return supabase.from("furniture_items");
+}
+
+// All reads use the caller's session: RLS decides which items are visible.
+
+export async function listFurniture(supabase: Client, projectId: string): Promise<FurnitureListItem[]> {
+  const { data, error } = await furnitureTable(supabase)
+    .select("id, name, category, cabinet_type, width_mm, height_mm, depth_mm, components, updated_at")
+    .eq("project_id", projectId)
+    .order("sort_order")
+    .order("created_at");
+  if (error) throw new Error("Failed to load furniture", { cause: error });
+  return data.map((r) => ({
+    id: r.id,
+    name: r.name,
+    category: r.category as FurnitureListItem["category"],
+    cabinetType: r.cabinet_type as CabinetTypeId,
+    widthMm: r.width_mm,
+    heightMm: r.height_mm,
+    depthMm: r.depth_mm,
+    partCount: Array.isArray(r.components) ? r.components.length : 0,
+    updatedAt: r.updated_at,
+  }));
+}
+
+export async function getFurnitureItem(supabase: Client, projectId: string, id: string): Promise<FurnitureItem | null> {
+  if (!uuidSchema.safeParse(id).success) return null;
+  const { data, error } = await furnitureTable(supabase)
+    .select("id, project_id, room_id, name, config, engine_version, updated_at")
+    .eq("project_id", projectId)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error("Failed to load the cabinet", { cause: error });
+  if (!data) return null;
+
+  const parsed = cabinetConfigSchema.safeParse(data.config);
+  if (!parsed.success) throw new Error("Stored cabinet configuration is not readable");
+  return {
+    id: data.id,
+    projectId: data.project_id,
+    roomId: data.room_id,
+    name: data.name,
+    config: parsed.data,
+    configValid: generateCabinet(parsed.data).ok,
+    engineVersion: data.engine_version,
+    updatedAt: data.updated_at,
+  };
+}
