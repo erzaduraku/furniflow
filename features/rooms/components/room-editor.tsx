@@ -2,7 +2,7 @@
 
 import { History, Info, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,7 +13,7 @@ import { PropertiesPanel } from "../properties/properties-panel";
 import { useRoomEditor } from "../store/editor-store";
 import { toolById } from "../tools/tool-config";
 import type { RoomDocument } from "../types";
-import { EditorToolbar } from "./editor-toolbar";
+import { EditorToolbar, type EditorView } from "./editor-toolbar";
 import { ToolSidebar } from "./tool-sidebar";
 
 // Konva needs the browser: render the canvas on the client only.
@@ -22,11 +22,18 @@ const EditorCanvas = dynamic(() => import("./canvas/editor-canvas"), {
   loading: () => <Skeleton className="absolute inset-0 rounded-none" />,
 });
 
+// Three.js is only downloaded when the 3D view is opened.
+const RoomViewer3D = dynamic(() => import("./viewer3d/room-viewer-3d"), {
+  ssr: false,
+  loading: () => <Skeleton className="h-full rounded-none" />,
+});
+
 type Props = {
   doc: RoomDocument;
   updatedAt: string;
   canEdit: boolean;
   startDrawing: boolean;
+  initialView?: EditorView;
   backHref: string;
   projectName: string;
 };
@@ -63,7 +70,8 @@ function CanvasOverlay() {
   );
 }
 
-export function RoomEditor({ doc, updatedAt, canEdit, startDrawing, backHref, projectName }: Props) {
+export function RoomEditor({ doc, updatedAt, canEdit, startDrawing, initialView = "2d", backHref, projectName }: Props) {
+  const [view, setView] = useState<EditorView>(startDrawing ? "2d" : initialView);
   const loaded = useRoomEditor((s) => s.doc?.id === doc.id);
   const recovery = useRoomEditor((s) => s.recovery);
   const setRecovery = useRoomEditor((s) => s.setRecovery);
@@ -87,7 +95,7 @@ export function RoomEditor({ doc, updatedAt, canEdit, startDrawing, backHref, pr
 
   return (
     <div className="-m-4 flex h-[calc(100svh-3.5rem)] flex-col md:-m-6">
-      <EditorToolbar backHref={backHref} projectName={projectName} />
+      <EditorToolbar backHref={backHref} projectName={projectName} view={view} onViewChange={setView} />
       {recovery && (
         <div role="status" className="flex flex-wrap items-center gap-2 border-b bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
           <History className="size-4" aria-hidden />
@@ -114,11 +122,14 @@ export function RoomEditor({ doc, updatedAt, canEdit, startDrawing, backHref, pr
         </div>
       )}
       <div className="flex min-h-0 flex-1">
-        {canEdit && <ToolSidebar />}
-        <div className="relative min-w-0 flex-1 overflow-hidden">
-          {loaded && <EditorCanvas />}
-          <CanvasOverlay />
-        </div>
+        {canEdit && view !== "3d" && <ToolSidebar />}
+        {view !== "3d" && (
+          <div className="relative min-w-0 flex-1 overflow-hidden">
+            {loaded && <EditorCanvas />}
+            <CanvasOverlay />
+          </div>
+        )}
+        {view !== "2d" && <div className="min-w-0 flex-1 border-l">{loaded && <RoomViewer3D />}</div>}
         {loaded && <PropertiesPanel />}
       </div>
     </div>

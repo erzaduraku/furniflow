@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Room editor" };
 export default async function RoomEditorPage({ params, searchParams }: PageProps<"/projects/[id]/rooms/[roomId]">) {
   const user = await requireUser(STAFF_ROLES);
   const { id, roomId } = await params;
-  const { draw } = await searchParams;
+  const { draw, view } = await searchParams;
   const supabase = await createClient();
   const project = await getProject(supabase, id);
   if (!project) notFound();
@@ -27,6 +27,7 @@ export default async function RoomEditorPage({ params, searchParams }: PageProps
       updatedAt={room.updatedAt}
       canEdit={permissions.canEdit && !project.deleted_at}
       startDrawing={draw === "1"}
+      initialView={view === "3d" || view === "split" ? view : "2d"}
       backHref={`/projects/${project.id}/rooms`}
       projectName={project.name}
     />

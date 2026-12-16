@@ -29,6 +29,13 @@ import { zoomBy, ZOOM_STEP } from "../editor/commands";
 import { saveRoomNow } from "../hooks/use-room-persistence";
 import { selectIsDirty, useRoomEditor } from "../store/editor-store";
 
+export type EditorView = "2d" | "split" | "3d";
+const VIEWS: { value: EditorView; label: string }[] = [
+  { value: "2d", label: "2D" },
+  { value: "split", label: "Split" },
+  { value: "3d", label: "3D" },
+];
+
 const GRID_SIZES = [10, 50, 100, 500].map((mm) => ({ value: String(mm), label: `${mm} mm` }));
 
 function IconButton({
@@ -86,7 +93,17 @@ function SaveStatus() {
   );
 }
 
-export function EditorToolbar({ backHref, projectName }: { backHref: string; projectName: string }) {
+export function EditorToolbar({
+  backHref,
+  projectName,
+  view,
+  onViewChange,
+}: {
+  backHref: string;
+  projectName: string;
+  view: EditorView;
+  onViewChange: (view: EditorView) => void;
+}) {
   const name = useRoomEditor((s) => s.doc?.name ?? "");
   const canEdit = useRoomEditor((s) => s.canEdit);
   const canUndo = useRoomEditor((s) => s.past.length > 0);
@@ -116,6 +133,16 @@ export function EditorToolbar({ backHref, projectName }: { backHref: string; pro
           <Separator orientation="vertical" className="mx-1 h-6" />
         </>
       )}
+      <div role="group" aria-label="View" className="flex rounded-md border p-0.5">
+        {VIEWS.map((v) => (
+          <Button key={v.value} type="button" size="xs" variant={view === v.value ? "secondary" : "ghost"} aria-pressed={view === v.value} onClick={() => onViewChange(v.value)}>
+            {v.label}
+          </Button>
+        ))}
+      </div>
+      {view !== "3d" && (
+        <>
+      <Separator orientation="vertical" className="mx-1 h-6" />
       <IconButton icon={ZoomOut} label="Zoom out (-)" onClick={() => zoomBy(1 / ZOOM_STEP)} />
       <span className="w-12 text-center text-xs tabular-nums text-muted-foreground" title="Zoom (100% = 1 px per 10 mm)">
         {Math.round(scale * 1000)}%
@@ -143,6 +170,8 @@ export function EditorToolbar({ backHref, projectName }: { backHref: string; pro
         pressed={settings.showMeasurements}
         onClick={() => updateSettings({ showMeasurements: !settings.showMeasurements })}
       />
+        </>
+      )}
 
       <div className="ml-auto pl-2">{canEdit ? <SaveStatus /> : <p className="text-xs text-muted-foreground">Read only</p>}</div>
     </div>

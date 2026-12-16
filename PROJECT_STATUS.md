@@ -55,7 +55,7 @@ Last updated: 2026-12-16
 
 ### Open items
 - [x] `supabase/tests/rls_access_test.sql` passed (47 checks)
-- [ ] Record the migration in history: `npx supabase migration repair --status applied 20261215235900` (the SQL editor does not record it; `db push` would retry it)
+- [x] Migration recorded in history (2026-12-16)
 - [ ] End-to-end browser test once the first admin account exists
 - [ ] Archived customers have no restore UI (admins can still read them via RLS)
 - [ ] Substring search uses `ilike` without trigram indexes: fine for workshop-sized data, add `pg_trgm` if it grows
@@ -101,17 +101,19 @@ Last updated: 2026-12-16
 - [ ] Employees only see themselves in the assignee filter (RLS on `user_roles`); fine for now
 - [ ] Version view shows other assignees/customers generically ("Another staff member"); resolve names if needed
 
-## Phase 5: 2D room builder ✅ (code complete; migration pending approval)
+## Phase 5: 2D room builder ✅
 
 ### Database
-- [ ] `20261216090000_room_builder` written, **not applied yet** (the apply was blocked pending approval). Additive:
+- [x] `20261216090000_room_builder` applied to the cloud project via the SQL editor (2026-12-16). Additive:
   `walls.name`, obstacle types `water_connection`/`drainage`, `walls_room_sequence_key` made `deferrable initially deferred`,
   column comments for the wall-relative obstacle convention, `create_room` and `save_room_layout` RPCs
   (SECURITY INVOKER, one transaction, RLS applies; upsert by client UUID so repeated saves never duplicate; rows missing from the
   payload are deleted; unchanged rows are not rewritten; stale `updated_at` → 40001; ids of another room → 23514)
-- [ ] After applying: regenerate `types/database.ts`, then the `callRoomRpc` shim and `select("*")` on walls in
-  `features/rooms/queries/room-queries.ts` can use the generated types; rename the migration file to the version recorded by the apply
-- [ ] Run `supabase/tests/room_builder_test.sql` (designer create/save, repeated save, stale save, foreign ids, viewer/client denied)
+- [x] Recorded in migration history (together with `20261215235900_customer_management`) on 2026-12-16
+- [x] `types/database.ts` updated (`walls.name`, `create_room`, `save_room_layout`). Optional cleanup: the `callRoomRpc` shim and
+  `select("*")` on walls in `features/rooms/queries/room-queries.ts` can now use the generated types
+- [x] `supabase/tests/room_builder_test.sql` passed (12 checks). A wall id from a room the caller cannot see is rejected by RLS
+  (42501) rather than 23514; nothing is written either way
 
 ### Application (`features/rooms/`, routes `/projects/[id]/rooms` and `/projects/[id]/rooms/[roomId]`)
 - [x] Coordinate system (`calculations/coordinates.ts`): integer mm, x right / y down, wall points = inner face, thickness outwards;
@@ -134,15 +136,39 @@ Last updated: 2026-12-16
   validation, document ops, hit testing, undo/redo, forms, mapping, server actions with mocked Supabase)
 
 ### Open items
-- [ ] Apply the migration (see above) and verify in the browser that saved rooms persist after refresh
+- [ ] Verify in the browser that saved rooms persist after refresh
 - [ ] No room archive/delete UI yet (RLS: admins may delete)
 - [ ] Multi-select is shift-click only (no marquee); openings move to another wall via the properties panel only
 - [ ] Redrawing the outline removes openings and detaches wall objects (they stay on the floor)
 
+## Phase 6: 3D room generator ✅
+
+### Application (`features/rooms/three/` pure geometry, `features/rooms/components/viewer3d/` React Three Fiber)
+- [x] Dependencies: `three`, `@react-three/fiber`, `@react-three/drei`, `@types/three`; viewer loaded with `next/dynamic` only when opened
+- [x] One conversion module (`three/units.ts`): 1000 mm = 1 unit, plan x → X, plan y → Z, height → Y (top view matches the 2D plan)
+- [x] `buildRoomModel(doc)`: pure and deterministic, generated from the same `RoomDocument` the 2D editor edits (no second model)
+- [x] Walls from start/end points with own height/thickness; mitred corners reuse `wallOutline` (no gaps, no overlap);
+  openings are real holes by slicing the wall at opening edges (no CSG); faces hidden between slices are omitted
+- [x] Floor and ceiling triangulated from the inner room polygon (rectangles and irregular polygons)
+- [x] Doors (frame, leaf open 90° on the hinge/opening side, double, sliding, none), windows (frame + glass), passages (hole)
+- [x] Obstacles from their stored size/position: wall-mounted follow the wall, floor objects use room coordinates/rotation
+- [x] Errors: invalid outline/walls → no 3D room and a list of problems; invalid openings/objects skipped with warnings; WebGL failure message
+- [x] Viewer: 2D / Split / 3D switch in the editor toolbar (`?view=3d|split`), orbit/pan, zoom, reset, fit, perspective/orthographic,
+  ceiling, walls, hide selected wall, dimensions, fullscreen, shadows, grid, selection shared with the 2D editor and properties panel
+- [x] Visual materials (`three/visual-materials.ts`) kept apart from manufacturing materials, keyed per surface for later textures
+- [x] Shared unit geometries/materials, wall buffers rebuilt only when that wall's geometry key changes, resources disposed
+- [x] Tests: `tests/rooms3d.test.ts` (27: units, wall position/rotation/mesh, corners, polygons, holes, jambs, openings, door/window
+  sizes, swing side, floor/ceiling, obstacles, invalid data, camera framing, dimensions, store edits → 3D, undo, save/reload round trip)
+
+### Open items
+- [ ] Browser check of the 3D view (needs the first admin account)
+- [ ] Openings closer to a reflex (inside) corner than the wall thickness cut into the neighbouring wall's mitre area
+- [ ] Dimension labels are not occlusion-tested (labels behind walls stay visible)
+
 ## Next phases (not started)
 
 - [ ] User management UI (invite users, assign roles)
-- [ ] Furniture engine and 3D visualization
+- [ ] Furniture engine
 
 ## Notes
 

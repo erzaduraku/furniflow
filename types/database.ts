@@ -746,6 +746,7 @@ export type Database = {
           end_y_mm: number
           height_mm: number | null
           id: string
+          name: string | null
           room_id: string
           sequence: number
           start_x_mm: number
@@ -760,6 +761,7 @@ export type Database = {
           end_y_mm: number
           height_mm?: number | null
           id?: string
+          name?: string | null
           room_id: string
           sequence: number
           start_x_mm: number
@@ -773,6 +775,7 @@ export type Database = {
           end_y_mm?: number
           height_mm?: number | null
           id?: string
+          name?: string | null
           room_id?: string
           sequence?: number
           start_x_mm?: number
@@ -809,7 +812,30 @@ export type Database = {
         }
         Returns: string
       }
+      create_room: {
+        Args: {
+          p_ceiling_height_mm: number
+          p_name: string
+          p_project_id: string
+          p_room_type: string
+          p_walls?: Json
+        }
+        Returns: string
+      }
       customer_cities: { Args: Record<PropertyKey, never>; Returns: string[] }
+      save_room_layout: {
+        Args: {
+          p_ceiling_height_mm: number
+          p_expected_updated_at: string
+          p_name: string
+          p_obstacles: Json
+          p_openings: Json
+          p_room_id: string
+          p_room_type: string
+          p_walls: Json
+        }
+        Returns: string
+      }
       update_project: {
         Args: {
           p_actual_price?: number

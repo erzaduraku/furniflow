@@ -83,7 +83,8 @@ begin
       walls || jsonb_build_array(jsonb_build_object('id', w5, 'sequence', 4, 'start_x_mm', 0, 'start_y_mm', 0, 'end_x_mm', 10, 'end_y_mm', 0, 'thickness_mm', 100)),
       '[]', '[]');
     failures := failures || 'wall of another room accepted'::text;
-  exception when check_violation then null; end;
+  -- 23514 when the caller can see the other room; 42501 (RLS) when it cannot. Either way nothing is written.
+  exception when check_violation or insufficient_privilege then null; end;
 
   checks := checks + 1;
   begin
