@@ -152,11 +152,16 @@ function addHardware(
   });
 }
 
+/** Hinges per door by door height (first rule whose `maxDoorHeight` is not exceeded; null = no upper limit). */
+export const HINGE_RULES: readonly { maxDoorHeight: number | null; count: number }[] = [
+  { maxDoorHeight: 900, count: 2 },
+  { maxDoorHeight: 1600, count: 3 },
+  { maxDoorHeight: 2000, count: 4 },
+  { maxDoorHeight: null, count: 5 },
+];
+
 function hingeCount(doorHeight: number) {
-  if (doorHeight <= 900) return 2;
-  if (doorHeight <= 1600) return 3;
-  if (doorHeight <= 2000) return 4;
-  return 5;
+  return HINGE_RULES.find((rule) => rule.maxDoorHeight === null || doorHeight <= rule.maxDoorHeight)!.count;
 }
 
 function buildCarcass(ctx: Ctx, L: Layout) {

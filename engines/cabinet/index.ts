@@ -1,4 +1,4 @@
-export { ENGINE_VERSION, MANUFACTURING_DISCLAIMER, generateCabinet } from "./build";
+export { ENGINE_VERSION, HINGE_RULES, MANUFACTURING_DISCLAIMER, generateCabinet } from "./build";
 export { CABINET_DEFINITIONS, CABINET_TYPES, CATEGORY_LIMITS, CONFIG_DEFAULTS, createDefaultConfig, section } from "./definitions";
 export { CONSTRUCTION_PROFILES, DEFAULT_PROFILE_ID, getProfile, type ConstructionProfile } from "./profiles";
 export { CABINET_TYPE_IDS, cabinetConfigSchema, sectionSchema, type CabinetTypeId } from "./schema";

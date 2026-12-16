@@ -9,7 +9,7 @@ const MODULES: { title: string; description: string; icon: LucideIcon; path?: st
   { title: "Furniture design", description: "Cabinets and furniture placed in the rooms.", icon: Box, path: "furniture" },
   { title: "Materials", description: "Boards, edging and hardware for the design.", icon: Layers },
   { title: "Quotations", description: "Prices and offers for the customer.", icon: Receipt },
-  { title: "Manufacturing", description: "Cut lists and machining data.", icon: Calculator },
+  { title: "Manufacturing", description: "Bill of materials, cutting lists and cutting layouts.", icon: Calculator, path: "manufacturing" },
   { title: "Production", description: "Workshop scheduling and progress.", icon: Factory },
 ];
 

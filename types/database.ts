@@ -380,6 +380,165 @@ export type Database = {
           },
         ]
       }
+      hardware_items: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          is_active: boolean
+          manufacturer: string | null
+          name: string
+          product_code: string | null
+          unit: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          id: string
+          is_active?: boolean
+          manufacturer?: string | null
+          name: string
+          product_code?: string | null
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          manufacturer?: string | null
+          name?: string
+          product_code?: string | null
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      manufacturing_snapshots: {
+        Row: {
+          calculation_version: number
+          created_at: string
+          created_by: string | null
+          engine_version: number
+          error_count: number
+          id: string
+          input_hash: string
+          project_id: string
+          project_version: number | null
+          result: NonNullable<Json>
+          settings: NonNullable<Json>
+          status: string
+          warning_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          calculation_version: number
+          created_at?: string
+          created_by?: string | null
+          engine_version: number
+          error_count?: number
+          id?: string
+          input_hash: string
+          project_id: string
+          project_version?: number | null
+          result: NonNullable<Json>
+          settings: NonNullable<Json>
+          status: string
+          warning_count?: number
+        }
+        Update: {
+          calculation_version?: number
+          created_at?: string
+          created_by?: string | null
+          engine_version?: number
+          error_count?: number
+          id?: string
+          input_hash?: string
+          project_id?: string
+          project_version?: number | null
+          result?: NonNullable<Json>
+          settings?: NonNullable<Json>
+          status?: string
+          warning_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manufacturing_snapshots_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manufacturing_snapshots_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      materials: {
+        Row: {
+          category: string
+          color: string | null
+          created_at: string
+          has_grain: boolean
+          id: string
+          is_active: boolean
+          manufacturer: string | null
+          name: string
+          product_code: string | null
+          roughness: number | null
+          sheet_length_mm: number | null
+          sheet_width_mm: number | null
+          texture_url: string | null
+          thickness_mm: number | null
+          updated_at: string
+          waste_pct: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          color?: string | null
+          created_at?: string
+          has_grain?: boolean
+          id: string
+          is_active?: boolean
+          manufacturer?: string | null
+          name: string
+          product_code?: string | null
+          roughness?: number | null
+          sheet_length_mm?: number | null
+          sheet_width_mm?: number | null
+          texture_url?: string | null
+          thickness_mm?: number | null
+          updated_at?: string
+          waste_pct?: number | null
+        }
+        Update: {
+          category?: string
+          color?: string | null
+          created_at?: string
+          has_grain?: boolean
+          id?: string
+          is_active?: boolean
+          manufacturer?: string | null
+          name?: string
+          product_code?: string | null
+          roughness?: number | null
+          sheet_length_mm?: number | null
+          sheet_width_mm?: number | null
+          texture_url?: string | null
+          thickness_mm?: number | null
+          updated_at?: string
+          waste_pct?: number | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

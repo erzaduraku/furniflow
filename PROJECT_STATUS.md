@@ -245,8 +245,7 @@ Last updated: 2026-12-16
   (SECURITY INVOKER, per-row `updated_at` check, idempotent insert, explicit delete lists)
 
 ### Open items
-- [ ] Record `20261216150000` in the remote migration history:
-  `npx supabase migration repair --status applied 20261216150000 --linked` (schema is already there)
+- [x] `20261216150000` is recorded in the remote migration history (verified 2026-12-16)
 - [ ] Browser check of the editor (drag, snapping, saving)
 - [ ] No materials table: catalog is the preview list; plug a DB-backed `MaterialCatalog` in when the materials module exists
 - [ ] One "fronts" slot covers doors and drawer fronts; no per-part material override
@@ -284,6 +283,48 @@ Last updated: 2026-12-16
 - [ ] No SSAO/post-processing (would need `@react-three/postprocessing`); contact shadows are the AO approximation
 - [ ] Furniture labels are HTML and do not appear in screenshots; doors are always shown open (no closed-door state)
 - [ ] Saved views are per browser (localStorage), not shared with the team; no instancing (parts vary in size and material)
+
+## Phase 10: Manufacturing engine & cutting optimization ✅ (browser check pending)
+
+### Engine (`engines/manufacturing/`, pure TypeScript, mm, deterministic)
+- [x] `calculations/parts.ts`: parts come from `generateCabinet` (no recalculated dimensions; ids `<furnitureItemId>:<key>`); countertops =
+  stored run + overhangs; invalid cabinets → blocking errors (never dropped); engine-version drift → warning
+- [x] `bom/`: cutting list (identical parts per instance grouped, all part ids kept, sorted by material+thickness); BOM boards
+  (net cut area, waste %, sheets when a layout exists, else m²), edge banding (m), hardware; every line keeps its sources
+- [x] `edging/`: only engine-banded edges, finished edge length + per-edge allowance, waste % of the banding material
+- [x] `hardware/`: explicit rules: hinges by door height (`HINGE_RULES` now exported by the cabinet engine), runner pairs per drawer
+  box, lift sets per flap, pull-out set per `base_pullout`, handles/legs as generated; shelf supports and connectors/screws only when
+  configured (otherwise warning/info); missing product → blocking error
+- [x] `cutting/`: guillotine optimizer, First Fit Decreasing over sheets + Best Short Side Fit + Shorter Leftover Axis split, kerf
+  between parts, trim on every edge, grain-constrained parts on directional materials never rotated, `verifyLayout` independent check
+- [x] `validation/`: errors / warnings / infos; status `blocked` | `review` | `ready` (ready only without errors and warnings)
+- [x] `calculations/generate.ts`: `CALCULATION_VERSION`, defaults (kerf 4 mm, trim 10 mm, allowance 0), `manufacturingInputHash`
+  (sorted-key JSON → cyrb53×2) over cabinets, countertops, catalog, settings and versions; `reports/csv.ts` CSV exports
+
+### Database
+- [x] `20261216180000_manufacturing` (applied with `supabase db push` on 2026-12-16, recorded in history; `types/database.ts`
+  regenerated, untyped shim removed): `materials` (text id = ids already in configs, category, thickness,
+  sheet size, grain, waste %), `hardware_items` (category, unit), RLS staff read / admin write; `manufacturing_snapshots`
+  (insert-only, project version, input hash, calculation + engine version, status, counts, settings, full result JSONB; staff with
+  project access read, editors insert, admins delete). Instead of `manufacturing_parts`/`cutting_plans` tables, one immutable JSONB
+  snapshot per generation (complete, auditable)
+
+### Application (`features/manufacturing/`, route `/projects/[id]/manufacturing`)
+- [x] Server Action `generateManufacturingSnapshot` (staff, Zod settings, computes on the server, inserts a new snapshot)
+- [x] Page: kerf/trim/allowance form, status, outdated detection (latest snapshot hash ≠ hash of current data, or older snapshot),
+  tabs Summary / BOM / Cutting list / Edge banding / Hardware / Cutting layouts (SVG to scale, material + board switcher, part
+  inspector, statistics) / Validation, earlier snapshots list, migration-pending notice; project module card enabled
+- [x] Exports: CSV per document (`/projects/[id]/manufacturing/export/[doc]`), print view for PDF (`(print)` route group, no app shell)
+- [x] Tests: `tests/manufacturing.test.ts` (33), `tests/manufacturing-actions.test.ts` (6)
+
+### Open items
+- [ ] Add materials/hardware rows (tables are empty; no admin UI for the catalogs yet; preview IDs `preview:*`
+  can get real data by inserting rows with the same id)
+- [ ] Default cabinets fall back to the 18 mm body board for 16 mm drawer boxes → thickness-mismatch errors until a drawer-box material is set
+- [ ] Hardware rules use defaults (not editable in the UI); no connector/screw/shelf-support rule configured
+- [ ] Optimizer: heuristic (no rectangle merging, no offcut reuse, one sheet size per material); computed in the Server Action, no Web Worker
+- [ ] Countertops: no cut-outs/joints; banding of worktop edges not modelled; machining still notes only
+- [ ] Browser check of generation, layouts, CSV and print (needs the first admin account)
 
 ## Next phases (not started)
 
