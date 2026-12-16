@@ -12,6 +12,7 @@ import {
   newCabinet,
   removeItems,
   setConfig,
+  setFinish,
   setMaterial,
   setPlacement,
   updateCabinet,
@@ -99,6 +100,8 @@ export type LayoutState = {
   nudgeSelected: (dx: number, dy: number) => void;
   editConfig: (id: string, edit: (draft: CabinetConfig) => void) => void;
   setCabinetMaterial: (id: string, target: MaterialTarget, materialId: string | null) => void;
+  /** Material and/or colour for several slots as one undoable step. */
+  setCabinetFinish: (id: string, targets: MaterialTarget[], patch: { materialId?: string | null; color?: string | null }) => boolean;
   setCabinetPlacement: (id: string, patch: Partial<Placement>) => void;
   renameCabinet: (id: string, name: string) => void;
   setAllowOverlap: (id: string, allow: boolean) => void;
@@ -356,6 +359,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
     },
 
     setCabinetMaterial: (id, target, materialId) => void get().apply((d) => setMaterial(d, id, target, materialId)),
+    setCabinetFinish: (id, targets, patch) => get().apply((d) => setFinish(d, id, targets, patch)),
 
     setCabinetPlacement: (id, patch) => {
       const c = get().doc?.cabinets.find((x) => x.id === id);

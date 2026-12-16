@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import type { cabinetConfigSchema, sectionSchema } from "./schema";
+import type { MATERIAL_SLOTS, cabinetConfigSchema, sectionSchema } from "./schema";
 
 /*
  * Cabinet coordinate system (all values in millimeters)
@@ -51,7 +51,8 @@ export type PartKind = "panel" | "hardware";
 
 export type PartGroup = "carcass" | "back" | "interior" | "fronts" | "drawers" | "base" | "hardware";
 
-export type MaterialSlot = "body" | "front" | "back" | "shelf" | "drawerBox" | "drawerBottom";
+/** `side`, `door` and `drawerFront` fall back to `body`/`front`; `handle` is the visible finish of handle hardware. */
+export type MaterialSlot = (typeof MATERIAL_SLOTS)[number];
 export type HardwareSlot = "hinge" | "runner" | "handle" | "legs" | "lift" | "pullout";
 
 /** Physical edge position in cabinet space. */
@@ -89,6 +90,8 @@ export type CabinetPart = {
   quantity: 1;
   materialSlot: MaterialSlot | null;
   materialId: string | null;
+  /** Custom finish colour (hex) chosen for the slot, painted/lacquered over the material; null = material's own colour. */
+  finishColor: string | null;
   hardwareSlot: HardwareSlot | null;
   hardwareId: string | null;
   grain: GrainConstraint;

@@ -248,7 +248,7 @@ Last updated: 2026-12-16
 - [x] `20261216150000` is recorded in the remote migration history (verified 2026-12-16)
 - [ ] Browser check of the editor (drag, snapping, saving)
 - [ ] No materials table: catalog is the preview list; plug a DB-backed `MaterialCatalog` in when the materials module exists
-- [ ] One "fronts" slot covers doors and drawer fronts; no per-part material override
+- [x] ~~One "fronts" slot covers doors and drawer fronts~~ → Feature: Visual material assignment (per-component slots)
 - [ ] Countertops: no cut-outs, joints, corner (L) tops or drag handles; rotation by buttons/field/Q-E only (no rotate gizmo)
 
 ## Phase 9: 3D visualization & walkthrough ✅ (browser check pending)
@@ -468,6 +468,48 @@ Last updated: 2026-12-16
 - [ ] No project version is created (furniture edits never create versions); manufacturing snapshots are not regenerated
   automatically (outdated flag + "Generate")
 - [ ] Browser check in the furniture editor
+
+## Feature: Visual material assignment in the 3D furniture editor ✅ (browser check pending)
+
+- [x] Engine: new material slots `side` (→ body), `door` (doors and flaps → front), `drawerFront` (→ front), `handle` (finish of
+  handle hardware); optional in the schema (`.default(null)`), so stored configs stay valid. Per-slot custom colours
+  `config.colors` (`#rrggbb`); a slot inherits its fallback's colour only while it has no own material/colour
+  (`resolveFinishColor`). Parts carry `finishColor`; coloured board parts get a "Finish colour #…" note (cutting list).
+  Geometry unchanged; `ENGINE_VERSION` not bumped (parts only gained slot names/colour)
+- [x] Catalog: `materials/load-catalog.ts` loads active `materials` rows (RLS) + `catalog_prices` (admin-only by RLS; others get
+  no prices) and merges the preview finishes (a row with a preview id replaces it). Used by the editor page and by
+  `saveFurnitureLayout` (unknown ids rejected). Groups: MDF, Melamine, Laminate, Wood, Veneer, High gloss, Matte, Acrylic,
+  Glass, Metal, Stone, Countertop (+ Other) mapped from the free-text category; lacquer split by roughness
+- [x] Right properties panel, tabs Properties (dimensions/position/configuration) · **Materials & Colors** · **Manufacturing** ·
+  Components. Materials & Colors: component list with swatches and inheritance ("Same as cabinet body"), Apply to selected
+  component / entire cabinet (body, sides, fronts, doors, drawer fronts, shelves, back; drawer boxes, handles, banding kept),
+  visual thumbnail grid (texture image when the row has one, otherwise the catalog colour; glass over a checkerboard), search
+  (name, manufacturer, code, colour), groups with counts, details (manufacturer, code, colour, finish, thickness, sheet size,
+  texture, price when readable). Colour: palette, native picker, HEX field, recent + saved colours (localStorage, per browser),
+  reset to material colour. Picks are previewed in 3D (store `preview`) and only applied on Apply (one undo step) or dropped
+  on Cancel. Countertops: same picker with preview/apply. Manufacturing tab: boards per slot/material (area, parts, colour,
+  catalog thickness mismatch), banding, note + link to the manufacturing page
+- [x] 3D: custom colour replaces the material colour but keeps its surface (sheen/texture); handles use the handle material;
+  more categories mapped to surfaces (laminate, acrylic, matte/high gloss, granite/marble, aluminium/steel…); supplier textures
+  now load with repeat wrapping + sRGB and are not tinted by the row colour
+- [x] Persistence/manufacturing: materials and colours live in `furniture_items.config` (no migration); any change alters
+  `manufacturingInputHash`, so the last snapshot shows as outdated and quotations refuse it until recalculated; BOM, cutting
+  plans and banding regroup by the new material ids
+- [x] Tests: `tests/material-assignment.test.ts` (20: old configs, colour validation, fallbacks, part slots/colour/handle, sizes
+  unchanged, component vs whole-cabinet apply, colours per slot, preview/apply/undo, dimension edits keep materials,
+  persistence round trip, rendered finishes per type, supplier texture, catalog groups/merge/loader/prices, hash + BOM change);
+  existing tests adjusted for the side/door/drawer-front slots. Full suite 502 passed; `tsc` and ESLint clean
+
+### Open items
+- [ ] The `materials` table is still empty (checked 2026-12-16) and no texture files/bucket exist: the picker shows only the 8
+  preview finishes (colour swatches, no manufacturer/code/price, empty groups disabled). Add catalog rows (and `texture_url`)
+  to get real thumbnails and data; there is no admin UI for materials yet
+- [ ] Without `texture_url` the 3D view keeps the generic procedural surface pattern per category (labelled in the details as
+  "None in catalog"); no normal/roughness/AO map columns exist, so PBR is colour + roughness/metalness/clearcoat/opacity only
+- [ ] Countertops have no custom colour (would need a `countertops` column); handle finish is visual + stored, the priced item
+  is still the handle hardware product
+- [ ] Recent/saved colours are per browser; portal pages still use the preview catalog (clients cannot read `materials`)
+- [ ] Browser check of the panel, preview/apply and reload persistence (needs the first admin account)
 
 ## Next phases (not started)
 

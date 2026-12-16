@@ -8,6 +8,10 @@ const supabaseServer = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => supabaseServer);
 const roomQueries = vi.hoisted(() => ({ getRoomDocument: vi.fn() }));
 vi.mock("@/features/rooms/queries/room-queries", () => roomQueries);
+vi.mock("@/features/furniture/materials/load-catalog", async () => {
+  const { PREVIEW_CATALOG } = await import("@/features/furniture/materials/catalog");
+  return { loadMaterialCatalog: async () => PREVIEW_CATALOG };
+});
 
 import { partToBox } from "@/engines/cabinet/geometry";
 import { saveFurnitureLayout } from "@/features/furniture/actions/layout-actions";
@@ -356,7 +360,7 @@ describe("layout editor store", () => {
 describe("materials and countertops", () => {
   it("searches and filters the catalog and checks references", () => {
     expect(searchMaterials(PREVIEW_CATALOG, "oak", null).map((m) => m.id)).toEqual(["preview:oak"]);
-    expect(searchMaterials(PREVIEW_CATALOG, "", "hdf")).toHaveLength(2);
+    expect(searchMaterials(PREVIEW_CATALOG, "", "mdf")).toHaveLength(2);
     expect(unknownMaterialIds(PREVIEW_CATALOG, ["preview:oak", null, "fake"])).toEqual(["fake"]);
   });
 

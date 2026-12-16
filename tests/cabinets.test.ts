@@ -377,9 +377,11 @@ describe("materials and manufacturing data", () => {
     expect(rows.every((r) => r.partIds.length === r.quantity)).toBe(true);
     const q = materialQuantities(c);
     const body = q.boards.find((b) => b.materialSlot === "body");
-    // 2 sides + top + bottom + plinth
-    expect(body?.parts).toBe(5);
-    expect(body?.areaM2).toBeCloseTo(2 * 0.72 * 0.56 + 2 * 0.764 * 0.56 + 0.8 * 0.15, 3);
+    const sides = q.boards.find((b) => b.materialSlot === "side");
+    // top + bottom + plinth; the 2 sides have their own slot
+    expect(body?.parts).toBe(3);
+    expect(sides?.parts).toBe(2);
+    expect(body!.areaM2 + sides!.areaM2).toBeCloseTo(2 * 0.72 * 0.56 + 2 * 0.764 * 0.56 + 0.8 * 0.15, 3);
     expect(q.hardware).toEqual([{ hardwareSlot: "handle", hardwareId: null, count: 2 }]);
     expect(q.banding[0].lengthM).toBeGreaterThan(0);
   });

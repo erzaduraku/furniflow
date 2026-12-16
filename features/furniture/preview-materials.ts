@@ -21,7 +21,11 @@ export const PREVIEW_MATERIALS: PreviewMaterial[] = [
 /** Shown when a slot has no material selected. */
 export const DEFAULT_PREVIEW_COLORS: Record<MaterialSlot, string> = {
   body: "#e7e2d8",
+  side: "#e7e2d8",
   front: "#f7f6f2",
+  door: "#f7f6f2",
+  drawerFront: "#f7f6f2",
+  handle: "#8a8f98",
   back: "#d9d2c3",
   shelf: "#e7e2d8",
   drawerBox: "#ddd6c8",

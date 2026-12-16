@@ -60,7 +60,7 @@ function cabinet(type: CabinetTypeId, id: string, patch: Partial<CabinetConfig> 
   const c = createDefaultConfig(type, id);
   return {
     ...c,
-    materials: { body: "body-18", front: "front-oak-18", back: "back-8", shelf: null, drawerBox: "box-16", drawerBottom: "bottom-8", edgeBanding: "abs-1" },
+    materials: { ...c.materials, body: "body-18", front: "front-oak-18", back: "back-8", shelf: null, drawerBox: "box-16", drawerBottom: "bottom-8", edgeBanding: "abs-1" },
     hardware: { hinge: "hinge-110", runner: "runner-std", handle: "bar-160", legs: "leg-100", lift: "lift-a", pullout: "pull-a" },
     ...patch,
   };

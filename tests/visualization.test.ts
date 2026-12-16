@@ -335,7 +335,8 @@ describe("materials and textures", () => {
     const updated = useLayoutEditor.getState().doc!.cabinets[0];
     const result = generateCached(updated.config);
     if (!result.ok) throw new Error("cabinet invalid");
-    const front = result.cabinet.parts.find((p) => p.materialSlot === "front")!;
+    // Drawer fronts have no material of their own, so they use the fronts material.
+    const front = result.cabinet.parts.find((p) => p.materialSlot === "drawerFront")!;
     expect(partFinish(front, findMaterial(PREVIEW_CATALOG, front.materialId)).color).toBe("#3c4046");
   });
 

@@ -10,7 +10,8 @@ import { getRoomDocument } from "@/features/rooms/queries/room-queries";
 import { roomContext, validateLayout } from "../layout/collision";
 import { countertopToRpcRow, placedCabinetToRpcRow } from "../layout/persistence";
 import type { LayoutDocument, PlacedCabinet } from "../layout/types";
-import { PREVIEW_CATALOG, unknownMaterialIds } from "../materials/catalog";
+import { unknownMaterialIds } from "../materials/catalog";
+import { loadMaterialCatalog } from "../materials/load-catalog";
 import { callSaveLayoutRpc } from "../queries/furniture-queries";
 import { saveLayoutSchema } from "../schemas";
 import type { SaveLayoutResult } from "../types";
@@ -58,10 +59,16 @@ export async function saveFurnitureLayout(input: unknown): Promise<SaveLayoutRes
     cabinetIds: t.cabinetIds,
   }));
 
-  const unknown = unknownMaterialIds(PREVIEW_CATALOG, [...cabinets.flatMap((c) => Object.values(c.config.materials)), ...countertops.map((t) => t.materialId)]);
+  const supabase = await createClient();
+  let catalog: Awaited<ReturnType<typeof loadMaterialCatalog>>;
+  try {
+    catalog = await loadMaterialCatalog(supabase);
+  } catch {
+    return { error: "The material catalog could not be loaded. Please try again." };
+  }
+  const unknown = unknownMaterialIds(catalog, [...cabinets.flatMap((c) => Object.values(c.config.materials)), ...countertops.map((t) => t.materialId)]);
   if (unknown.length > 0) return { error: `Not saved: unknown material "${unknown[0]}".` };
 
-  const supabase = await createClient();
   let room: Awaited<ReturnType<typeof getRoomDocument>>;
   try {
     room = await getRoomDocument(supabase, d.projectId, d.roomId);

@@ -1,5 +1,5 @@
 import { computeFronts, computeLayout, layoutDimensions, r, type FrontRect, type Layout } from "./layout";
-import { resolveMaterialId } from "./materials";
+import { resolveFinishColor, resolveMaterialId } from "./materials";
 import type { ConstructionProfile } from "./profiles";
 import type { CabinetDefinition } from "./definitions";
 import type {
@@ -84,6 +84,7 @@ function addPanel(ctx: Ctx, s: PanelSpec) {
     { edge: "W1", position: AXIS_ENDS[s.lengthAxis][1], band: band(AXIS_ENDS[s.lengthAxis][1]) },
     { edge: "W2", position: AXIS_ENDS[s.lengthAxis][0], band: band(AXIS_ENDS[s.lengthAxis][0]) },
   ];
+  const finishColor = resolveFinishColor(config, s.slot);
   const bandOn = (names: string[]) =>
     profile.subtractBandingFromCutSize ? edges.filter((e) => names.includes(e.edge)).reduce((sum, e) => sum + (e.band?.thickness ?? 0), 0) : 0;
 
@@ -103,6 +104,7 @@ function addPanel(ctx: Ctx, s: PanelSpec) {
     quantity: 1,
     materialSlot: s.slot,
     materialId: resolveMaterialId(config, s.slot),
+    finishColor,
     hardwareSlot: null,
     hardwareId: null,
     grain: s.grain ?? "length",
@@ -112,7 +114,7 @@ function addPanel(ctx: Ctx, s: PanelSpec) {
     orientation: { plane: s.plane, lengthAxis: s.lengthAxis },
     sectionIndex: s.section ?? null,
     housedIn: s.housedIn ?? [],
-    notes: s.notes ?? [],
+    notes: finishColor ? [...(s.notes ?? []), `Finish colour ${finishColor}.`] : (s.notes ?? []),
   });
 }
 
@@ -137,8 +139,10 @@ function addHardware(
     cutLength: sorted[0].v,
     cutWidth: sorted[1].v,
     quantity: 1,
-    materialSlot: null,
-    materialId: null,
+    // Handles carry the visible finish chosen for them; other hardware has no material slot.
+    materialSlot: h.slot === "handle" ? "handle" : null,
+    materialId: h.slot === "handle" ? resolveMaterialId(ctx.config, "handle") : null,
+    finishColor: h.slot === "handle" ? resolveFinishColor(ctx.config, "handle") : null,
     hardwareSlot: h.slot,
     hardwareId: ctx.config.hardware[h.slot],
     grain: "none",
@@ -189,7 +193,7 @@ function buildCarcass(ctx: Ctx, L: Layout) {
       length: L.sideY1 - L.sideY0,
       width: depth,
       thickness: t,
-      slot: "body",
+      slot: "side",
       banded: front,
       notes: grooveNote,
     });
@@ -392,7 +396,7 @@ function buildFronts(ctx: Ctx, L: Layout, def: CabinetDefinition, fronts: FrontR
       length: f.kind === "door" || f.kind === "blind" ? h : w,
       width: f.kind === "door" || f.kind === "blind" ? w : h,
       thickness: L.ft,
-      slot: "front",
+      slot: f.kind === "door" || f.kind === "flap" ? "door" : f.kind === "drawer" ? "drawerFront" : "front",
       banded,
       section: f.section,
       notes,

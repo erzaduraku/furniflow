@@ -1,8 +1,8 @@
 export { ENGINE_VERSION, HINGE_RULES, MANUFACTURING_DISCLAIMER, generateCabinet } from "./build";
 export { CABINET_DEFINITIONS, CABINET_TYPES, CATEGORY_LIMITS, CONFIG_DEFAULTS, createDefaultConfig, section } from "./definitions";
 export { CONSTRUCTION_PROFILES, DEFAULT_PROFILE_ID, getProfile, type ConstructionProfile } from "./profiles";
-export { CABINET_TYPE_IDS, cabinetConfigSchema, sectionSchema, type CabinetTypeId } from "./schema";
-export { HARDWARE_SLOT_LABELS, MATERIAL_SLOT_LABELS, resolveMaterialId } from "./materials";
+export { CABINET_TYPE_IDS, MATERIAL_SLOTS, cabinetConfigSchema, sectionSchema, type CabinetTypeId } from "./schema";
+export { HARDWARE_SLOT_LABELS, MATERIAL_FALLBACK, MATERIAL_SLOT_LABELS, resolveFinishColor, resolveMaterialId } from "./materials";
 export { materialQuantities, partList, type PartListRow } from "./manufacturing";
 export * from "./validation";
 export type * from "./types";

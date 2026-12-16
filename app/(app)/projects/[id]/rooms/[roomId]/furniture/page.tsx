@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { FurnitureLayoutEditor } from "@/features/furniture/components/layout-editor/furniture-layout-editor";
-import { PREVIEW_CATALOG } from "@/features/furniture/materials/catalog";
+import { loadMaterialCatalog } from "@/features/furniture/materials/load-catalog";
 import { getRoomFurnitureLayout } from "@/features/furniture/queries/furniture-queries";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { getRoomDocument } from "@/features/rooms/queries/room-queries";
@@ -19,7 +19,11 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
   const project = await getProject(supabase, id);
   if (!project) notFound();
 
-  const [permissions, room] = await Promise.all([getProjectPermissions(supabase, user, project.id), getRoomDocument(supabase, project.id, roomId)]);
+  const [permissions, room, catalog] = await Promise.all([
+    getProjectPermissions(supabase, user, project.id),
+    getRoomDocument(supabase, project.id, roomId),
+    loadMaterialCatalog(supabase),
+  ]);
   if (!room) notFound();
   const { unreadable, ...layout } = await getRoomFurnitureLayout(supabase, project.id, room.doc.id);
 
@@ -28,7 +32,7 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
       room={room.doc}
       layout={layout}
       unreadable={unreadable}
-      catalog={PREVIEW_CATALOG}
+      catalog={catalog}
       canEdit={permissions.canEdit && !project.deleted_at}
       backHref={`/projects/${project.id}/rooms/${room.doc.id}?view=3d`}
       configuratorHref={`/projects/${project.id}/furniture`}

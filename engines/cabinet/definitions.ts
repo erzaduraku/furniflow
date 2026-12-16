@@ -189,7 +189,8 @@ export function createDefaultConfig(type: CabinetTypeId, id: string): CabinetCon
     sections: d.defaults.sections.map((s) => ({ ...s, drawerWeights: s.drawerWeights ? [...s.drawerWeights] : null })),
     handle: { type: d.defaults.handle ?? "bar", length: CONFIG_DEFAULTS.handleLength },
     blindCorner: d.blindCorner ? { side: "left", width: d.defaults.blindCornerWidth ?? 400 } : null,
-    materials: { body: null, front: null, back: null, shelf: null, drawerBox: null, drawerBottom: null, edgeBanding: null },
+    materials: { body: null, side: null, front: null, door: null, drawerFront: null, back: null, shelf: null, drawerBox: null, drawerBottom: null, handle: null, edgeBanding: null },
+    colors: {},
     hardware: { hinge: null, runner: null, handle: null, legs: null, lift: null, pullout: null },
     edgeBanding: { thickness: CONFIG_DEFAULTS.edgeBandingThickness, carcass: "front", shelves: "front", fronts: "all" },
   };

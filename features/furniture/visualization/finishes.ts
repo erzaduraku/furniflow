@@ -30,20 +30,32 @@ export type Finish = {
 /** Catalog categories (preview and future materials table) → surface type. Unknown categories render as melamine. */
 const CATEGORY_SURFACE: Record<string, SurfaceType> = {
   melamine: "melamine",
+  chipboard: "melamine",
+  particleboard: "melamine",
+  laminate: "melamine",
+  hpl: "melamine",
   decor: "wood",
   veneer: "wood",
   wood: "wood",
   solid_wood: "wood",
   lacquer: "lacquer",
   gloss: "lacquer",
+  high_gloss: "lacquer",
+  matte: "lacquer",
+  acrylic: "lacquer",
   hdf: "mdf",
   mdf: "mdf",
   worktop: "stone",
   countertop: "stone",
   stone: "stone",
   quartz: "stone",
+  granite: "stone",
+  marble: "stone",
+  compact: "stone",
   glass: "glass",
   metal: "metal",
+  aluminium: "metal",
+  steel: "metal",
   ceramic: "ceramic",
   tile: "ceramic",
 };
@@ -59,7 +71,8 @@ const SURFACE_DEFAULTS: Record<SurfaceType, Omit<Finish, "surface" | "color" | "
   ceramic: { roughness: 0.25, metalness: 0, clearcoat: 0.2, opacity: 1, texture: "tile", tileMm: 1200 },
 };
 
-export const surfaceOfCategory = (category: string | null | undefined): SurfaceType => (category && CATEGORY_SURFACE[category]) || "melamine";
+export const surfaceOfCategory = (category: string | null | undefined): SurfaceType =>
+  (category && CATEGORY_SURFACE[category.trim().toLowerCase().replace(/[\s-]+/g, "_")]) || "melamine";
 
 export function finishFor(material: Pick<CatalogMaterial, "category" | "color" | "roughness" | "textureUrl"> | null, fallback: { surface: SurfaceType; color: string }): Finish {
   const surface = material ? surfaceOfCategory(material.category) : fallback.surface;
@@ -67,16 +80,23 @@ export function finishFor(material: Pick<CatalogMaterial, "category" | "color" |
   return {
     surface,
     ...d,
-    color: material?.color ?? fallback.color,
+    // A supplied texture already carries the colour: tinting it with the catalog colour would darken it twice.
+    color: material ? (material.textureUrl ? "#ffffff" : material.color) : fallback.color,
     roughness: material?.roughness ?? d.roughness,
     textureUrl: material?.textureUrl ?? null,
   };
 }
 
-/** Finish of a cabinet part: hardware is metal; board parts use their slot's material (or the slot's neutral default). */
-export function partFinish(part: Pick<CabinetPart, "kind" | "materialSlot">, material: CatalogMaterial | null): Finish {
+/**
+ * Finish of a cabinet part: board parts use their slot's material (or the slot's neutral default); handles use the
+ * handle material when one is chosen; other hardware is metal. A custom finish colour replaces the material colour and
+ * keeps its surface (sheen, texture).
+ */
+export function partFinish(part: Pick<CabinetPart, "kind" | "materialSlot"> & { finishColor?: string | null }, material: CatalogMaterial | null): Finish {
+  const tint = (f: Finish): Finish => (part.finishColor ? { ...f, color: part.finishColor } : f);
+  if (part.materialSlot === "handle") return tint(finishFor(material, { surface: "metal", color: HARDWARE_PREVIEW_COLOR }));
   if (part.kind === "hardware" || !part.materialSlot) return finishFor(null, { surface: "metal", color: HARDWARE_PREVIEW_COLOR });
-  return finishFor(material, { surface: "melamine", color: DEFAULT_PREVIEW_COLORS[part.materialSlot as MaterialSlot] });
+  return tint(finishFor(material, { surface: "melamine", color: DEFAULT_PREVIEW_COLORS[part.materialSlot as MaterialSlot] }));
 }
 
 export const COUNTERTOP_DEFAULT = { surface: "stone" as const, color: "#d6d3cd" };

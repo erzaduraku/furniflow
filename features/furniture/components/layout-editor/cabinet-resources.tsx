@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
-import { BoxGeometry, BufferAttribute, EdgesGeometry, LineBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, TextureLoader, type Material, type Texture } from "three";
+import { BoxGeometry, BufferAttribute, EdgesGeometry, LineBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, type Material, type Texture } from "three";
 
 import type { CabinetPart } from "@/engines/cabinet";
 
@@ -31,6 +31,14 @@ export const finishOfCountertop = (materialId: string | null, catalog: MaterialC
 
 const GEOMETRY_CACHE_LIMIT = 800;
 
+/** Supplier texture image: repeats (UVs are in real-world tiles) and is colour data (sRGB). */
+function loadTexture(url: string): Texture {
+  const t = new TextureLoader().load(url);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
 /** Geometries and materials shared by every cabinet of the editor; all disposed when the 3D view unmounts. */
 export function CabinetResourcesProvider({ children }: { children: ReactNode }) {
   const resources = useMemo(() => {
@@ -42,7 +50,7 @@ export function CabinetResourcesProvider({ children }: { children: ReactNode }) 
     const texture = (kind: ProceduralKind | null, url: string | null): Texture | null => {
       const key = url ?? kind;
       if (!key) return null;
-      if (!textures.has(key)) textures.set(key, url ? new TextureLoader().load(url) : createProceduralTexture(kind!));
+      if (!textures.has(key)) textures.set(key, url ? loadTexture(url) : createProceduralTexture(kind!));
       return textures.get(key) ?? null;
     };
     const value: CabinetResources & { cache: Map<string, Material>; textures: Map<string, Texture | null>; geometries: Map<string, BoxGeometry> } = {

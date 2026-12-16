@@ -1,30 +1,41 @@
 "use client";
 
-import { AlertCircle, Eye, EyeOff, Layers, RotateCcw, RotateCw, Wand2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { AlertCircle, Check, Eye, EyeOff, Factory, Layers, RotateCcw, RotateCw, Wand2, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CABINET_DEFINITIONS, MATERIAL_SLOT_LABELS, type CabinetPart, type MaterialSlot } from "@/engines/cabinet";
+import {
+  CABINET_DEFINITIONS,
+  MATERIAL_FALLBACK,
+  MATERIAL_SLOT_LABELS,
+  materialQuantities,
+  resolveFinishColor,
+  resolveMaterialId,
+  type CabinetPart,
+  type MaterialSlot,
+} from "@/engines/cabinet";
 import { formatMm } from "@/features/rooms/format";
 import { cn } from "@/lib/utils";
 
+import { rememberRecentColor } from "../../editor/color-memory";
 import { useLayoutEditor } from "../../editor/layout-store";
 import { issuesOf, validateLayout } from "../../layout/collision";
-import type { MaterialTarget } from "../../layout/ops";
+import { setFinish, updateCountertop, WHOLE_CABINET_SLOTS, type MaterialTarget } from "../../layout/ops";
 import { cabinetExtents, generateCached } from "../../layout/placement";
 import type { Countertop, LayoutIssue, PlacedCabinet } from "../../layout/types";
 import { findMaterial } from "../../materials/catalog";
 import { ConfigPanel } from "../config-panel";
 import { FieldGroup, NumberField } from "../config-fields";
 import { CeilingExtensionPanel } from "./ceiling-extension-panel";
-import { MaterialPicker } from "./material-picker";
+import { ColorPicker } from "./color-picker";
+import { MaterialPicker, MaterialSwatch } from "./material-picker";
 
-const MATERIAL_TARGETS: { id: MaterialTarget; label: string }[] = [
-  ...(Object.keys(MATERIAL_SLOT_LABELS) as MaterialSlot[]).map((slot) => ({ id: slot, label: MATERIAL_SLOT_LABELS[slot] })),
-  { id: "edgeBanding", label: "Edge banding" },
-];
+/** Order of the component list in the Materials & Colors tab. */
+const SLOT_ORDER: MaterialSlot[] = ["body", "side", "front", "door", "drawerFront", "shelf", "back", "handle", "drawerBox", "drawerBottom"];
+const targetLabel = (t: MaterialTarget) => (t === "edgeBanding" ? "Edge banding" : MATERIAL_SLOT_LABELS[t]);
 
 function Issues({ issues }: { issues: LayoutIssue[] }) {
   if (issues.length === 0) return null;
@@ -153,38 +164,202 @@ function ComponentList({ cabinet }: { cabinet: PlacedCabinet }) {
   );
 }
 
+type PendingFinish = { materialId?: string | null; color?: string | null };
+
 function MaterialsTab({ cabinet, disabled }: { cabinet: PlacedCabinet; disabled: boolean }) {
   const catalog = useLayoutEditor((s) => s.catalog);
-  const setCabinetMaterial = useLayoutEditor((s) => s.setCabinetMaterial);
-  const [target, setTarget] = useState<MaterialTarget>("body");
+  const doc = useLayoutEditor((s) => s.doc);
+  const partKey = useLayoutEditor((s) => s.inspect.partKey);
+  const { setCabinetFinish, setPreview } = useLayoutEditor.getState();
+  const result = generateCached(cabinet.config);
+  const parts = result.ok ? result.cabinet.parts : [];
+  const present = new Set(parts.map((p) => p.materialSlot).filter((s): s is MaterialSlot => s !== null));
+  const hasFronts = present.has("door") || present.has("drawerFront") || present.has("front");
+  const targets: MaterialTarget[] = [
+    ...SLOT_ORDER.filter((s) => s === "body" || present.has(s) || (s === "front" && hasFronts)),
+    ...(parts.some((p) => p.edges.some((e) => e.band)) ? (["edgeBanding"] as const) : []),
+  ];
+  const inspected = parts.find((p) => p.key === partKey)?.materialSlot;
+  const [target, setTarget] = useState<MaterialTarget>(inspected && targets.includes(inspected) ? inspected : "body");
+  const [scope, setScope] = useState<"component" | "cabinet">("component");
+  const [pending, setPending] = useState<PendingFinish>({});
+  const applyTo: MaterialTarget[] = scope === "cabinet" && target !== "edgeBanding" ? WHOLE_CABINET_SLOTS : [target];
+  const hasPending = pending.materialId !== undefined || pending.color !== undefined;
+
+  // Live preview: the proposed finish is drawn in 3D (not saved, not in history) until applied or cancelled.
+  useEffect(() => {
+    setPreview(hasPending && doc ? setFinish(doc, cabinet.id, applyTo, pending) : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- applyTo is derived from scope/target
+  }, [hasPending, pending, doc, cabinet.id, scope, target, setPreview]);
+  useEffect(() => () => setPreview(null), [setPreview]);
+
+  const slot = target === "edgeBanding" ? null : target;
+  const ownMaterial = cabinet.config.materials[target];
+  const ownColor = slot ? (cabinet.config.colors[slot] ?? null) : null;
+  const shownColor = pending.color !== undefined ? pending.color : ownColor;
+  const confirm = () => {
+    if (setCabinetFinish(cabinet.id, applyTo, pending) && pending.color) rememberRecentColor(pending.color);
+    setPending({});
+  };
+  const pendingName =
+    pending.materialId !== undefined ? (pending.materialId ? (findMaterial(catalog, pending.materialId)?.name ?? pending.materialId) : "No material") : null;
+
   return (
     <div className="grid gap-3 p-3 text-xs">
-      <ul className="grid gap-1" aria-label="Material slots">
-        {MATERIAL_TARGETS.map((t) => {
-          const m = findMaterial(catalog, cabinet.config.materials[t.id]);
-          return (
-            <li key={t.id}>
-              <button
-                type="button"
-                onClick={() => setTarget(t.id)}
-                aria-pressed={target === t.id}
-                className={cn("flex w-full items-center gap-2 rounded-md border p-1.5 text-left hover:bg-muted", target === t.id && "border-primary bg-primary/5")}
-              >
-                <span className="size-5 shrink-0 rounded border" style={{ backgroundColor: m?.color ?? "transparent" }} aria-hidden />
-                <span className="flex-1 font-medium">{t.label}</span>
-                <span className="truncate text-muted-foreground">{m?.name ?? "Not selected"}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="text-muted-foreground">Doors and drawer fronts share the fronts material. Shelves and drawer boxes without their own material use the body material.</p>
-      <MaterialPicker catalog={catalog} value={cabinet.config.materials[target]} disabled={disabled} onPick={(id) => setCabinetMaterial(cabinet.id, target, id)} />
+      <section className="grid gap-1" aria-label="Components">
+        <p className="font-medium">Component</p>
+        <ul className="grid gap-1">
+          {targets.map((t) => {
+            const s = t === "edgeBanding" ? null : t;
+            const effective = s ? resolveMaterialId(cabinet.config, s) : cabinet.config.materials.edgeBanding;
+            const color = s ? resolveFinishColor(cabinet.config, s) : null;
+            const m = findMaterial(catalog, effective);
+            const inherited = s && !cabinet.config.materials[s] && !cabinet.config.colors[s] && MATERIAL_FALLBACK[s];
+            return (
+              <li key={t}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTarget(t);
+                    setPending({});
+                  }}
+                  aria-pressed={target === t}
+                  className={cn("flex w-full items-center gap-2 rounded-md border p-1.5 text-left hover:bg-muted", target === t && "border-primary bg-primary/5")}
+                >
+                  <MaterialSwatch material={m} color={color} className="size-7 shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{targetLabel(t)}</span>
+                    <span className="block truncate text-muted-foreground">
+                      {inherited ? `Same as ${MATERIAL_SLOT_LABELS[inherited].toLowerCase()}` : (m?.name ?? (effective ? effective : "Not selected"))}
+                      {color && ` · ${color}`}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-muted-foreground">Countertops have their own material: select the countertop to change it.</p>
+      </section>
+
+      <section className="grid gap-1.5 rounded-md border p-2" aria-label="Apply to">
+        <p className="font-medium">Apply to</p>
+        <label className="flex items-center gap-2">
+          <input type="radio" name="finish-scope" checked={scope === "component"} onChange={() => setScope("component")} />
+          Selected component: {targetLabel(target)}
+        </label>
+        <label className={cn("flex items-start gap-2", target === "edgeBanding" && "opacity-50")}>
+          <input type="radio" name="finish-scope" className="mt-0.5" disabled={target === "edgeBanding"} checked={scope === "cabinet"} onChange={() => setScope("cabinet")} />
+          <span>
+            Entire cabinet <span className="text-muted-foreground">({WHOLE_CABINET_SLOTS.map((s) => MATERIAL_SLOT_LABELS[s].toLowerCase()).join(", ")}; drawer boxes and handles keep theirs)</span>
+          </span>
+        </label>
+      </section>
+
+      {hasPending && (
+        <div role="status" className="grid gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-2">
+          <p>
+            <span className="font-medium">Previewing in 3D:</span> {[pendingName, pending.color !== undefined && (pending.color ? `colour ${pending.color}` : "material colour")].filter(Boolean).join(", ")} on{" "}
+            {scope === "cabinet" && target !== "edgeBanding" ? "the entire cabinet" : targetLabel(target).toLowerCase()}. Nothing is changed until you apply it.
+          </p>
+          <div className="flex gap-1">
+            <Button type="button" size="sm" disabled={disabled} onClick={confirm}>
+              <Check aria-hidden /> Apply
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => setPending({})}>
+              <X aria-hidden /> Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <section className="grid gap-1.5" aria-label="Material">
+        <p className="font-medium">Material</p>
+        <MaterialPicker
+          catalog={catalog}
+          value={scope === "component" ? ownMaterial : null}
+          highlight={pending.materialId}
+          disabled={disabled}
+          onPick={(id) => setPending((p) => ({ ...p, materialId: id, color: p.color !== undefined ? p.color : null }))}
+        />
+      </section>
+
+      {slot && (
+        <section className="grid gap-1.5" aria-label="Colour">
+          <p className="font-medium">Colour</p>
+          <p className="text-muted-foreground">A custom colour is painted or lacquered over the material and is printed on the cutting list.</p>
+          <ColorPicker value={shownColor} disabled={disabled} onPick={(hex) => setPending((p) => ({ ...p, color: hex }))} />
+        </section>
+      )}
     </div>
   );
 }
 
-type Tab = "properties" | "materials" | "components";
+function ManufacturingTab({ cabinet }: { cabinet: PlacedCabinet }) {
+  const catalog = useLayoutEditor((s) => s.catalog);
+  const projectId = useLayoutEditor((s) => s.doc?.projectId);
+  const result = generateCached(cabinet.config);
+  if (!result.ok) return <p className="p-3 text-xs text-destructive">The configuration is invalid, so no manufacturing data can be derived.</p>;
+  const q = materialQuantities(result.cabinet);
+  const name = (id: string | null) => (id ? (findMaterial(catalog, id)?.name ?? id) : "Not selected");
+  const colors = (slot: MaterialSlot) => [...new Set(result.cabinet.parts.filter((p) => p.materialSlot === slot && p.finishColor).map((p) => p.finishColor!))];
+
+  return (
+    <div className="grid gap-3 p-3 text-xs">
+      <section className="grid gap-1">
+        <p className="font-medium">Boards (net area, finished sizes)</p>
+        <ul className="grid gap-1">
+          {q.boards.map((b) => {
+            const m = findMaterial(catalog, b.materialId);
+            const mismatch = m?.thicknessMm != null && m.thicknessMm !== b.thickness;
+            return (
+              <li key={`${b.materialSlot}|${b.materialId}|${b.thickness}`} className="flex items-start gap-2 rounded-md border p-1.5">
+                <MaterialSwatch material={m} color={colors(b.materialSlot)[0] ?? null} className="size-6 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">
+                    {MATERIAL_SLOT_LABELS[b.materialSlot]}: {name(b.materialId)}
+                  </span>
+                  <span className="block text-muted-foreground tabular-nums">
+                    {b.thickness} mm · {b.parts} part{b.parts === 1 ? "" : "s"} · {b.areaM2.toFixed(3)} m²{colors(b.materialSlot).length > 0 && ` · colour ${colors(b.materialSlot).join(", ")}`}
+                  </span>
+                  {mismatch && <span className="block text-destructive">Catalog thickness is {m.thicknessMm} mm: manufacturing will flag this.</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      {q.banding.length > 0 && (
+        <section className="grid gap-1">
+          <p className="font-medium">Edge banding</p>
+          <ul className="grid gap-0.5 text-muted-foreground tabular-nums">
+            {q.banding.map((b) => (
+              <li key={`${b.materialId}|${b.thickness}`}>
+                {name(b.materialId)} · {b.thickness} mm · {b.lengthM.toFixed(2)} m
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <p className="rounded-md bg-muted/50 p-2 text-muted-foreground">
+        <Factory className="mr-1 inline size-3.5" aria-hidden />
+        Materials and colours are saved with the cabinet. The BOM, cutting plans, edge banding, costs and quotations are calculated from the saved layout: after a
+        change the latest manufacturing calculation is marked outdated, and quotations need a recalculation first.
+        {projectId && (
+          <>
+            {" "}
+            <Link href={`/projects/${projectId}/manufacturing`} className="underline">
+              Open manufacturing
+            </Link>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+type Tab = "properties" | "materials" | "manufacturing" | "components";
+const TAB_LABELS: Record<Tab, string> = { properties: "Properties", materials: "Materials & Colors", manufacturing: "Manufacturing", components: "Components" };
 
 function CabinetProperties({ cabinet, issues, disabled }: { cabinet: PlacedCabinet; issues: LayoutIssue[]; disabled: boolean }) {
   const [tab, setTab] = useState<Tab>("properties");
@@ -201,10 +376,10 @@ function CabinetProperties({ cabinet, issues, disabled }: { cabinet: PlacedCabin
         </p>
       </div>
       <Issues issues={issues} />
-      <div role="tablist" aria-label="Cabinet" className="flex gap-1 border-b px-3 py-1.5">
-        {(["properties", "materials", "components"] as Tab[]).map((t) => (
+      <div role="tablist" aria-label="Cabinet" className="flex flex-wrap gap-1 border-b px-3 py-1.5">
+        {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
           <Button key={t} role="tab" type="button" size="xs" variant={tab === t ? "secondary" : "ghost"} aria-selected={tab === t} onClick={() => setTab(t)}>
-            {t[0].toUpperCase() + t.slice(1)}
+            {TAB_LABELS[t]}
           </Button>
         ))}
       </div>
@@ -218,13 +393,51 @@ function CabinetProperties({ cabinet, issues, disabled }: { cabinet: PlacedCabin
         </>
       )}
       {tab === "materials" && <MaterialsTab cabinet={cabinet} disabled={disabled} />}
+      {tab === "manufacturing" && <ManufacturingTab cabinet={cabinet} />}
       {tab === "components" && <ComponentList cabinet={cabinet} />}
     </>
   );
 }
 
-function CountertopProperties({ top, issues, disabled }: { top: Countertop; issues: LayoutIssue[]; disabled: boolean }) {
+/** Countertop material with the same preview → apply/cancel flow as cabinets. */
+function CountertopMaterial({ top, disabled }: { top: Countertop; disabled: boolean }) {
   const catalog = useLayoutEditor((s) => s.catalog);
+  const doc = useLayoutEditor((s) => s.doc);
+  const { editCountertop, setPreview } = useLayoutEditor.getState();
+  const [pending, setPending] = useState<string | null | undefined>(undefined);
+  useEffect(() => setPreview(pending !== undefined && doc ? updateCountertop(doc, top.id, (t) => ({ ...t, materialId: pending })) : null), [pending, doc, top.id, setPreview]);
+  useEffect(() => () => setPreview(null), [setPreview]);
+  return (
+    <div className="grid gap-2 text-xs">
+      {pending !== undefined && (
+        <div role="status" className="grid gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-2">
+          <p>
+            <span className="font-medium">Previewing in 3D:</span> {pending ? (findMaterial(catalog, pending)?.name ?? pending) : "No material"}. Nothing is changed until you apply it.
+          </p>
+          <div className="flex gap-1">
+            <Button
+              type="button"
+              size="sm"
+              disabled={disabled}
+              onClick={() => {
+                editCountertop(top.id, (t) => ({ ...t, materialId: pending }));
+                setPending(undefined);
+              }}
+            >
+              <Check aria-hidden /> Apply
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => setPending(undefined)}>
+              <X aria-hidden /> Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+      <MaterialPicker catalog={catalog} value={top.materialId} highlight={pending} disabled={disabled} onPick={setPending} />
+    </div>
+  );
+}
+
+function CountertopProperties({ top, issues, disabled }: { top: Countertop; issues: LayoutIssue[]; disabled: boolean }) {
   const { editCountertop } = useLayoutEditor.getState();
   const int = (v: number | null) => (v === null ? null : Math.round(v));
   const field = (id: string, label: string, value: number, apply: (t: Countertop, v: number) => Countertop) => (
@@ -259,8 +472,8 @@ function CountertopProperties({ top, issues, disabled }: { top: Countertop; issu
             {field("top-elevation", "Underside height", top.placement.elevationMm, (t, v) => ({ ...t, placement: { ...t.placement, elevationMm: v } }))}
           </div>
         </FieldGroup>
-        <FieldGroup title="Material">
-          <MaterialPicker catalog={catalog} value={top.materialId} disabled={disabled} onPick={(id) => editCountertop(top.id, (t) => ({ ...t, materialId: id }))} />
+        <FieldGroup title="Materials & Colors">
+          <CountertopMaterial top={top} disabled={disabled} />
         </FieldGroup>
       </div>
     </>

@@ -31,6 +31,9 @@ const length = (min: number, max: number) => z.number().finite().min(min).max(ma
 const wholeMm = (min: number, max: number) => z.number().int("Must be a whole number of millimeters.").min(min).max(max);
 const count = (max: number) => z.number().int().min(0).max(max);
 const materialRef = z.string().trim().min(1).max(100).nullable();
+const hexColor = z.string().regex(/^#[0-9a-f]{6}$/, "Colour must be #rrggbb (lowercase).");
+
+export const MATERIAL_SLOTS = ["body", "side", "front", "door", "drawerFront", "back", "shelf", "drawerBox", "drawerBottom", "handle"] as const;
 
 /** A horizontal band of the carcass interior, stacked from the bottom; sections are separated by fixed dividers. */
 export const sectionSchema = z
@@ -80,13 +83,20 @@ export const cabinetConfigSchema = z.object({
   blindCorner: z.object({ side: z.enum(["left", "right"]), width: length(1, 2000) }).nullable(),
   materials: z.object({
     body: materialRef,
+    // Added later: optional so stored configurations without them stay valid (null = use the fallback slot).
+    side: materialRef.default(null),
     front: materialRef,
+    door: materialRef.default(null),
+    drawerFront: materialRef.default(null),
     back: materialRef,
     shelf: materialRef,
     drawerBox: materialRef,
     drawerBottom: materialRef,
+    handle: materialRef.default(null),
     edgeBanding: materialRef,
   }),
+  /** Custom finish colours per material slot (lowercase #rrggbb); a missing slot uses the material's colour. */
+  colors: z.partialRecord(z.enum(MATERIAL_SLOTS), hexColor).default({}),
   hardware: z.object({
     hinge: materialRef,
     runner: materialRef,

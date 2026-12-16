@@ -56,6 +56,29 @@ export function setMaterial(layout: LayoutDocument, id: string, target: Material
   return updateCabinet(layout, id, (c) => (c.config.materials[target] === materialId ? c : { ...c, config: { ...c.config, materials: { ...c.config.materials, [target]: materialId } } }));
 }
 
+/** Slots changed by "Apply to entire cabinet" (drawer boxes, handles and edge banding keep their own material). */
+export const WHOLE_CABINET_SLOTS: MaterialSlot[] = ["body", "side", "front", "door", "drawerFront", "shelf", "back"];
+
+/**
+ * Sets material and/or custom colour of the given targets; slots not listed keep theirs. `undefined` leaves a field
+ * unchanged, `null` clears it (material: not selected; colour: the material's own colour). Edge banding has no colour.
+ */
+export function setFinish(layout: LayoutDocument, id: string, targets: MaterialTarget[], patch: { materialId?: string | null; color?: string | null }): LayoutDocument {
+  return updateCabinet(layout, id, (c) => {
+    const materials = { ...c.config.materials };
+    const colors = { ...c.config.colors };
+    for (const t of targets) {
+      if (patch.materialId !== undefined) materials[t] = patch.materialId;
+      if (patch.color !== undefined && t !== "edgeBanding") {
+        if (patch.color) colors[t] = patch.color.toLowerCase();
+        else delete colors[t];
+      }
+    }
+    const same = JSON.stringify(materials) === JSON.stringify(c.config.materials) && JSON.stringify(colors) === JSON.stringify(c.config.colors);
+    return same ? c : { ...c, config: { ...c.config, materials, colors } };
+  });
+}
+
 export function removeItems(layout: LayoutDocument, ids: string[]): LayoutDocument {
   const set = new Set(ids);
   const cabinets = layout.cabinets.filter((c) => !set.has(c.id));

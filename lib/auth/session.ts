@@ -1,6 +1,5 @@
 import "server-only";
 
-import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
@@ -23,8 +22,6 @@ export type CurrentUser = {
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
-  // getClaims() checks token expiry with Date.now(); keep that read out of the prerender.
-  await io();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data) return null;
 
