@@ -2,16 +2,16 @@
 
 import { Grid, Line } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { Component, useCallback, useEffect, useImperativeHandle, useMemo, type ReactNode, type Ref } from "react";
-import { Plane, Raycaster, Vector2, Vector3 } from "three";
+import { Component, useCallback, useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type Ref, type RefObject } from "react";
+import { MeshStandardMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
 
 import { CameraRig, type CameraCommands } from "@/features/rooms/components/viewer3d/camera-rig";
 import { DimensionLabels } from "@/features/rooms/components/viewer3d/dimension-labels";
 import { RoomScene } from "@/features/rooms/components/viewer3d/room-scene";
-import { RoomLights } from "@/features/rooms/components/viewer3d/room-viewer-3d";
 import { SceneResourcesProvider } from "@/features/rooms/components/viewer3d/scene-resources";
 import { roomBox, type Box3 } from "@/features/rooms/three/camera";
-import { buildRoomModel } from "@/features/rooms/three/room-model";
+import { roomDimensions } from "@/features/rooms/three/dimensions";
+import { buildRoomModel, type RoomModel } from "@/features/rooms/three/room-model";
 import { planToWorld, worldToPlan } from "@/features/rooms/three/units";
 import type { Point } from "@/features/rooms/types";
 
@@ -19,6 +19,11 @@ import { useLayoutEditor } from "../../editor/layout-store";
 import { issuesOf, validateLayout } from "../../layout/collision";
 import { cabinetDimensions } from "../../layout/scene";
 import { measureClearances, type Guide } from "../../layout/snapping";
+import { createProceduralTexture } from "../../visualization/textures";
+import { useViewer, type FloorFinish } from "../../visualization/viewer-store";
+import { SceneLights } from "../visualization/scene-lights";
+import { CameraAwareVisibility, FurnitureLabels, ScreenshotBridge, ViewSync, type CaptureHandle } from "../visualization/view-helpers";
+import { WalkthroughController } from "../visualization/walkthrough";
 import { CabinetResourcesProvider } from "./cabinet-resources";
 import { CountertopMesh, GhostCabinet, PlacedCabinetMesh, type ItemClickHandler, type ItemPointerHandler } from "./layout-meshes";
 
@@ -28,6 +33,13 @@ export type FloorProjector = (clientX: number, clientY: number) => Point | null;
 const GUIDE_COLORS: Record<Guide["kind"], string> = { wall: "#16a34a", corner: "#16a34a", edge: "#2563eb", back: "#2563eb", height: "#9333ea" };
 const FLOOR = new Plane(new Vector3(0, 1, 0), 0);
 const CLICK_TOLERANCE_PX = 4;
+
+const noop = () => undefined;
+
+function RoomDimensions({ model }: { model: RoomModel }) {
+  const dims = useMemo(() => roomDimensions(model, null), [model]);
+  return <DimensionLabels dimensions={dims} />;
+}
 
 /** The click that drops a new cabinet also reaches the floor's click handler; it must not clear the new selection. */
 let keepSelectionUntil = 0;
@@ -76,6 +88,7 @@ function PointerController({ projectorRef }: { projectorRef: Ref<FloorProjector 
       down = { x: e.clientX, y: e.clientY };
     };
     const onMove = (e: PointerEvent) => {
+      if (useViewer.getState().mode !== "design") return;
       const s = useLayoutEditor.getState();
       if (s.interaction) {
         const p = toFloor(e.clientX, e.clientY);
@@ -85,6 +98,7 @@ function PointerController({ projectorRef }: { projectorRef: Ref<FloorProjector 
       }
     };
     const onUp = (e: PointerEvent) => {
+      if (useViewer.getState().mode !== "design") return;
       const s = useLayoutEditor.getState();
       const click = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= CLICK_TOLERANCE_PX;
       down = null;
@@ -128,7 +142,24 @@ function Guides({ guides }: { guides: Guide[] }) {
   );
 }
 
-const ROOM_VISIBILITY = { ceiling: false, walls: true, hiddenWallIds: [] };
+/** Floor finish for the visualization (appearance only, not stored with the room). One texture repeat = `tileMm`. */
+function useFloorMaterial(finish: FloorFinish) {
+  const material = useMemo(() => {
+    if (finish === "plain") return null;
+    const map = createProceduralTexture(finish === "wood" ? "planks" : "tile");
+    const tileMm = finish === "wood" ? 800 : 1200;
+    map?.repeat.set(1000 / tileMm, 1000 / tileMm);
+    return new MeshStandardMaterial({ color: finish === "wood" ? "#c9a77c" : "#e8e4dc", roughness: finish === "wood" ? 0.6 : 0.3, map });
+  }, [finish]);
+  useEffect(
+    () => () => {
+      material?.map?.dispose();
+      material?.dispose();
+    },
+    [material],
+  );
+  return useMemo(() => (material ? { floor: material } : undefined), [material]);
+}
 
 function Furniture() {
   const doc = useLayoutEditor((s) => s.doc);
@@ -141,6 +172,8 @@ function Furniture() {
   const placing = useLayoutEditor((s) => s.placing);
   const guides = useLayoutEditor((s) => s.guides);
   const showDimensions = useLayoutEditor((s) => s.settings.showDimensions);
+  const design = useViewer((s) => s.mode === "design");
+  const labels = useViewer((s) => s.labels);
 
   // Full validation only when the layout changes, not on every drag frame (the dragged cabinet uses `liveIssues`).
   const committedDoc = useLayoutEditor((s) => s.interaction?.base ?? s.doc);
@@ -178,8 +211,8 @@ function Furniture() {
 
   const selectedCabinet = selection?.kind === "cabinet" ? doc?.cabinets.find((c) => c.id === selection.id) : undefined;
   const dimensions = useMemo(
-    () => (showDimensions && selectedCabinet && room && doc ? cabinetDimensions(selectedCabinet, measureClearances(room, doc, selectedCabinet.id)) : []),
-    [showDimensions, selectedCabinet, room, doc],
+    () => (design && showDimensions && selectedCabinet && room && doc ? cabinetDimensions(selectedCabinet, measureClearances(room, doc, selectedCabinet.id)) : []),
+    [design, showDimensions, selectedCabinet, room, doc],
   );
 
   if (!doc) return null;
@@ -194,26 +227,63 @@ function Furniture() {
           catalog={catalog}
           selected={selection?.id === c.id}
           invalid={c.id === dragId ? dragInvalid : invalidIds.has(c.id)}
-          inspect={selection?.id === c.id ? inspect : undefined}
-          onPointerDown={onPointerDown}
-          onClick={onClick}
+          inspect={design && selection?.id === c.id ? inspect : undefined}
+          clean={!design}
+          onPointerDown={design ? onPointerDown : undefined}
+          onClick={design ? onClick : undefined}
         />
       ))}
       {doc.countertops.map((t) => (
-        <CountertopMesh key={t.id} top={t} catalog={catalog} selected={selection?.id === t.id} invalid={invalidIds.has(t.id)} onPointerDown={onPointerDown} />
+        <CountertopMesh
+          key={t.id}
+          top={t}
+          catalog={catalog}
+          selected={selection?.id === t.id}
+          invalid={invalidIds.has(t.id)}
+          clean={!design}
+          onPointerDown={design ? onPointerDown : undefined}
+        />
       ))}
-      {placing?.hasPointer && <GhostCabinet cabinet={placing.cabinet} valid={placing.issues.length === 0} />}
-      <Guides guides={placing?.hasPointer ? placing.guides : guides} />
+      {design && placing?.hasPointer && <GhostCabinet cabinet={placing.cabinet} valid={placing.issues.length === 0} />}
+      {design && <Guides guides={placing?.hasPointer ? placing.guides : guides} />}
       {dimensions.length > 0 && <DimensionLabels dimensions={dimensions} />}
+      {labels && <FurnitureLabels cabinets={doc.cabinets} />}
     </CabinetResourcesProvider>
   );
 }
 
-/** The room (generated from the room document, read-only here) with the furniture layout placed in it. */
-export default function LayoutViewer3D({ commandsRef, projectorRef }: { commandsRef: Ref<CameraCommands | null>; projectorRef: Ref<FloorProjector | null> }) {
+/**
+ * The room (generated from the room document, read-only here) with the furniture layout placed in it, in one of three
+ * modes: design (editing), presentation (clean rendering, orbit/orthographic cameras) and walkthrough (first person).
+ * All modes render the same store data, so switching never changes the layout.
+ */
+export default function LayoutViewer3D({
+  commandsRef,
+  projectorRef,
+  captureRef,
+  onScreenshot,
+}: {
+  commandsRef: RefObject<CameraCommands | null>;
+  projectorRef: Ref<FloorProjector | null>;
+  captureRef: Ref<CaptureHandle | null>;
+  onScreenshot: () => void;
+}) {
   const room = useLayoutEditor((s) => s.room);
+  const doc = useLayoutEditor((s) => s.doc);
   const showGrid = useLayoutEditor((s) => s.settings.showGrid);
   const placing = useLayoutEditor((s) => s.placing !== null);
+  const mode = useViewer((s) => s.mode);
+  const projection = useViewer((s) => s.projection);
+  const fov = useViewer((s) => s.fov);
+  const orbitView = useViewer((s) => s.orbitView);
+  const walls = useViewer((s) => s.walls);
+  const hiddenWallIds = useViewer((s) => s.hiddenWallIds);
+  const ceiling = useViewer((s) => s.ceiling);
+  const showRoomDimensions = useViewer((s) => s.roomDimensions);
+  const floor = useViewer((s) => s.floor);
+  const floorOverride = useFloorMaterial(floor);
+  const [cameraState, setCameraState] = useState<{ autoHidden: string[]; aboveCeiling: boolean }>({ autoHidden: [], aboveCeiling: true });
+  const walking = mode === "walkthrough";
   const result = useMemo(() => buildRoomModel(room?.doc), [room]);
   const model = result.ok ? result.model : null;
   const boxKey = model ? JSON.stringify(roomBox(model)) : "";
@@ -236,24 +306,42 @@ export default function LayoutViewer3D({ commandsRef, projectorRef }: { commands
   }
   if (!model || !box) return null;
 
+  const visibility = walking
+    ? { ceiling: true, walls: true, hiddenWallIds: [] }
+    : {
+        ceiling: ceiling && !cameraState.aboveCeiling,
+        walls: walls !== "none",
+        hiddenWallIds: walls === "auto" ? [...hiddenWallIds, ...cameraState.autoHidden] : hiddenWallIds,
+      };
+
   return (
     <WebGLBoundary>
       <Canvas
         shadows
         dpr={[1, 2]}
-        onPointerMissed={(e) => e.button === 0 && clearSelection()}
-        className={placing ? "touch-none cursor-copy" : "touch-none"}
+        onPointerMissed={(e) => e.button === 0 && mode === "design" && clearSelection()}
+        className={placing && mode === "design" ? "touch-none cursor-copy" : walking ? "touch-none cursor-crosshair" : "touch-none"}
       >
-        <SceneResourcesProvider>
-          <color attach="background" args={["#eef2f6"]} />
-          <RoomLights box={box} />
-          {showGrid && (
+        <SceneResourcesProvider overrides={floorOverride}>
+          <color attach="background" args={[mode === "design" ? "#eef2f6" : "#e7e9ec"]} />
+          <SceneLights model={model} box={box} />
+          {showGrid && mode === "design" && (
             <Grid position={[0, 0.001, 0]} args={[10, 10]} cellSize={0.1} sectionSize={1} cellColor="#cbd5e1" sectionColor="#94a3b8" fadeDistance={60} infiniteGrid />
           )}
-          <RoomScene model={model} visibility={ROOM_VISIBILITY} selected={null} onSelect={clearSelection} />
+          <RoomScene model={model} visibility={visibility} selected={null} onSelect={mode === "design" ? clearSelection : noop} />
           <Furniture />
-          <CameraRig box={box} roomId={model.id} projection="perspective" mode="orbit" commandsRef={commandsRef} />
+          {showRoomDimensions && mode === "presentation" && <RoomDimensions model={model} />}
+          {walking ? (
+            <WalkthroughController model={model} layout={doc} onScreenshot={onScreenshot} />
+          ) : (
+            <>
+              <CameraRig box={box} roomId={model.id} projection={projection} mode="orbit" fov={fov} initialView={orbitView} commandsRef={commandsRef} />
+              <ViewSync commandsRef={commandsRef} />
+              <CameraAwareVisibility model={model} onChange={setCameraState} />
+            </>
+          )}
           <PointerController projectorRef={projectorRef} />
+          <ScreenshotBridge captureRef={captureRef} />
         </SceneResourcesProvider>
       </Canvas>
     </WebGLBoundary>

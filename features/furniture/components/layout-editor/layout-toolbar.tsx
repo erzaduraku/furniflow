@@ -8,12 +8,9 @@ import {
   Grid3x3,
   Loader2,
   Magnet,
-  Maximize,
-  Minimize,
   Move,
   MousePointer2,
   Redo2,
-  RotateCcw,
   RotateCw,
   Ruler,
   Save,
@@ -30,6 +27,8 @@ import { Separator } from "@/components/ui/separator";
 
 import { selectIsDirty, useLayoutEditor, type LayoutTool } from "../../editor/layout-store";
 import { saveLayoutNow } from "../../editor/use-layout-persistence";
+import { useViewer, type VisualizationMode } from "../../visualization/viewer-store";
+import { ModeSwitch } from "../visualization/visualization-toolbar";
 
 export type ViewCommands = { zoomIn: () => void; zoomOut: () => void; resetCamera: () => void; toggleFullscreen: () => void };
 
@@ -72,8 +71,10 @@ function SaveStatus() {
   ) : null;
 }
 
-export function LayoutToolbar({ backHref, title, commands, fullscreen }: { backHref: string; title: string; commands: ViewCommands; fullscreen: boolean }) {
-  const canEdit = useLayoutEditor((s) => s.canEdit);
+export function LayoutToolbar({ backHref, title, commands, onModeChange }: { backHref: string; title: string; commands: ViewCommands; onModeChange: (mode: VisualizationMode) => void }) {
+  const design = useViewer((s) => s.mode === "design");
+  const editable = useLayoutEditor((s) => s.canEdit);
+  const canEdit = editable && design;
   const canUndo = useLayoutEditor((s) => s.past.length > 0);
   const canRedo = useLayoutEditor((s) => s.future.length > 0);
   const tool = useLayoutEditor((s) => s.tool);
@@ -106,15 +107,19 @@ export function LayoutToolbar({ backHref, title, commands, fullscreen }: { backH
           <Separator orientation="vertical" className="mx-1 h-6" />
         </>
       )}
-      <IconButton icon={ZoomOut} label="Zoom out" onClick={commands.zoomOut} />
-      <IconButton icon={ZoomIn} label="Zoom in" onClick={commands.zoomIn} />
-      <IconButton icon={RotateCcw} label="Reset camera" onClick={commands.resetCamera} />
-      <Separator orientation="vertical" className="mx-1 h-6" />
-      <IconButton icon={Ruler} label="Dimensions" pressed={settings.showDimensions} onClick={() => updateSettings({ showDimensions: !settings.showDimensions })} />
-      <IconButton icon={Grid3x3} label="Grid (G)" pressed={settings.showGrid} onClick={() => updateSettings({ showGrid: !settings.showGrid })} />
-      <IconButton icon={Magnet} label="Snapping to walls, corners and cabinets (S)" pressed={settings.snap.enabled} onClick={() => updateSettings({ snap: { enabled: !settings.snap.enabled } })} />
-      <IconButton icon={fullscreen ? Minimize : Maximize} label={fullscreen ? "Exit full screen" : "Full screen"} onClick={commands.toggleFullscreen} />
-      <div className="ml-auto pl-2">{canEdit ? <SaveStatus /> : <p className="text-xs text-muted-foreground">Read only</p>}</div>
+      {design && (
+        <>
+          <IconButton icon={ZoomOut} label="Zoom out" onClick={commands.zoomOut} />
+          <IconButton icon={ZoomIn} label="Zoom in" onClick={commands.zoomIn} />
+          <Separator orientation="vertical" className="mx-1 h-6" />
+          <IconButton icon={Ruler} label="Dimensions" pressed={settings.showDimensions} onClick={() => updateSettings({ showDimensions: !settings.showDimensions })} />
+          <IconButton icon={Grid3x3} label="Grid (G)" pressed={settings.showGrid} onClick={() => updateSettings({ showGrid: !settings.showGrid })} />
+          <IconButton icon={Magnet} label="Snapping to walls, corners and cabinets (S)" pressed={settings.snap.enabled} onClick={() => updateSettings({ snap: { enabled: !settings.snap.enabled } })} />
+          <Separator orientation="vertical" className="mx-1 h-6" />
+        </>
+      )}
+      <ModeSwitch onChange={onModeChange} />
+      <div className="ml-auto pl-2">{editable ? <SaveStatus /> : <p className="text-xs text-muted-foreground">Read only</p>}</div>
     </div>
   );
 }

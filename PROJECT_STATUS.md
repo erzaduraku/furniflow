@@ -252,6 +252,39 @@ Last updated: 2026-12-16
 - [ ] One "fronts" slot covers doors and drawer fronts; no per-part material override
 - [ ] Countertops: no cut-outs, joints, corner (L) tops or drag handles; rotation by buttons/field/Q-E only (no rotate gizmo)
 
+## Phase 9: 3D visualization & walkthrough ✅ (browser check pending)
+
+### Application (furniture editor route; pure logic in `features/furniture/visualization/`, R3F in `components/visualization/`)
+- [x] Modes in `visualization/viewer-store.ts` (separate Zustand store; switching never touches the layout, history or save state):
+  **Design** (editing, grid, guides, dimensions, selection), **Presentation** (library/properties/editing tools hidden, no outlines
+  or problem overlays, camera-facing walls hidden automatically), **Walkthrough** (first person). Orbit camera restored after walking
+- [x] Cameras: orbit/pan/zoom, reset, fit, perspective with adjustable FOV, orthographic front/side/top (`CameraRig` gained optional
+  `fov`, `initialView`, `look`/`view`/`setView`), default views (overview + eye-level corner views) and saved views per room (localStorage)
+- [x] Materials (`visualization/finishes.ts`): catalog category → surface type (melamine, wood, MDF, lacquer/gloss, stone/worktop,
+  glass, metal, ceramic); catalog colour/roughness kept; hardware rendered as metal. Procedural textures (`visualization/textures.ts`,
+  no downloads; `textureUrl` used when a record has one). Parts use real-size geometry with box-projected UVs in mm, so textures keep
+  their scale when dimensions change and wood grain follows the part's `lengthAxis`. Floor preview finish (wood/tile/plain, not stored)
+- [x] Lighting (`components/visualization/scene-lights.tsx`): ambient (hemisphere), shadow-casting sun, local studio environment
+  (Lightformers), ceiling point/spot lamps, window daylight, exposure, intensities, shadows and optional contact shadows
+- [x] Walkthrough: pointer lock, WASD/arrows, Shift faster, mouse look, Esc exits, P screenshot, adjustable speed and eye height,
+  eased movement, touch drag-to-look + on-screen arrows, resumes where the user stood
+- [x] Collision (`visualization/walk-collision.ts`): convex colliders from wall slices that reach the body column (door holes open,
+  window sills block), door frames/open leaves, obstacles, cabinets, countertops; circle push-out with sub-steps (no tunnelling),
+  axis fallback for sliding; walker stays inside the room polygon or a doorway zone (door width, through the wall, 900 mm landing)
+- [x] Toolbar: mode switch, reset/fit, views, perspective/orthographic/front/side/top, room dimensions, labels, ceiling, walls
+  (all / auto / none + per-wall), scene settings, walk, screenshot (PNG at ~2560 px long edge, `project_room_timestamp.png`,
+  browser download only; `captureCanvas` returns a Blob for later attachments), fullscreen. Scrolls on narrow screens
+- [x] Tests: `tests/visualization.test.ts` (32: mode switching keeps layout, ortho/reset framing, default/saved views, auto walls,
+  movement, smoothing, look limits, boundaries, tunnelling, cabinet collision, sliding, corners, step-over, doorway/landing, window
+  and low openings, finishes, editor material change, texture density and grain, lamps/daylight, screenshot name/resolution/restore,
+  collision world follows editor edits)
+
+### Open items
+- [ ] Browser check of all three modes, pointer lock, collisions, screenshots (needs the first admin account)
+- [ ] No SSAO/post-processing (would need `@react-three/postprocessing`); contact shadows are the AO approximation
+- [ ] Furniture labels are HTML and do not appear in screenshots; doors are always shown open (no closed-door state)
+- [ ] Saved views are per browser (localStorage), not shared with the team; no instancing (parts vary in size and material)
+
 ## Next phases (not started)
 
 - [ ] User management UI (invite users, assign roles)

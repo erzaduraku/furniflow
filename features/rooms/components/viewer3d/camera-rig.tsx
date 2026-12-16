@@ -10,11 +10,25 @@ import type { Vec3 } from "../../three/units";
 
 export type Projection = "perspective" | "orthographic";
 export type NavigationMode = "orbit" | "pan";
-export type CameraCommands = { zoom: (factor: number) => void; reset: () => void; fit: () => void };
+export type CameraView = { position: Vec3; target: Vec3 };
+export type CameraCommands = {
+  zoom: (factor: number) => void;
+  reset: () => void;
+  fit: () => void;
+  /** Frames the room from a direction (e.g. front, side or top). */
+  look?: (direction: Vec3) => void;
+  view?: () => CameraView | null;
+  setView?: (view: CameraView) => void;
+};
 
 const FOV = 45;
 const MIN_ORTHO_FACTOR = 0.2;
 const MAX_ORTHO_FACTOR = 30;
+
+const currentDirectionOf = (v: CameraView): Vec3 => {
+  const d: Vec3 = [v.position[0] - v.target[0], v.position[1] - v.target[1], v.position[2] - v.target[2]];
+  return Math.hypot(...d) > 1e-9 ? d : DEFAULT_VIEW_DIRECTION;
+};
 
 export function CameraRig({
   box,
@@ -22,12 +36,17 @@ export function CameraRig({
   mode,
   commandsRef,
   projection,
+  fov = FOV,
+  initialView = null,
 }: {
   box: Box3;
   roomId: string;
   projection: Projection;
   mode: NavigationMode;
   commandsRef: Ref<CameraCommands>;
+  fov?: number;
+  /** Camera to restore instead of framing the room when the rig mounts (e.g. after a walkthrough). */
+  initialView?: CameraView | null;
 }) {
   // The camera is read through `get()` inside handlers: Three.js objects are mutated imperatively.
   const get = useThree((s) => s.get);
@@ -35,14 +54,14 @@ export function CameraRig({
   const size = useThree((s) => s.size);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const direction = useRef<Vec3>(DEFAULT_VIEW_DIRECTION);
-  const frame = frameBox(box, FOV, size.width, size.height);
+  const frame = frameBox(box, fov, size.width, size.height);
 
   const applyFrame = useCallback(
     (dir: Vec3) => {
       const c = controls.current;
       if (!c) return;
       const { camera, size: viewport, invalidate } = get();
-      const f = frameBox(box, FOV, viewport.width, viewport.height, dir);
+      const f = frameBox(box, fov, viewport.width, viewport.height, dir);
       camera.position.set(...f.position);
       camera.near = camera instanceof ThreeOrthographicCamera ? 0.01 : f.near;
       camera.far = f.far;
@@ -52,7 +71,21 @@ export function CameraRig({
       c.update();
       invalidate();
     },
-    [box, get],
+    [box, get, fov],
+  );
+
+  const setView = useCallback(
+    (v: CameraView) => {
+      const c = controls.current;
+      if (!c) return;
+      const { camera, invalidate } = get();
+      camera.position.set(...v.position);
+      c.target.set(...v.target);
+      c.update();
+      direction.current = currentDirectionOf(v);
+      invalidate();
+    },
+    [get],
   );
 
   const currentDirection = useCallback((): Vec3 => {
@@ -82,8 +115,19 @@ export function CameraRig({
       },
       reset: () => applyFrame(DEFAULT_VIEW_DIRECTION),
       fit: () => applyFrame(currentDirection()),
+      look: (dir) => {
+        direction.current = dir;
+        applyFrame(dir);
+      },
+      view: () => {
+        const c = controls.current;
+        if (!c) return null;
+        const p = get().camera.position;
+        return { position: [p.x, p.y, p.z], target: [c.target.x, c.target.y, c.target.z] };
+      },
+      setView,
     }),
-    [applyFrame, currentDirection, get, frame.maxDistance, frame.minDistance, frame.orthoZoom],
+    [applyFrame, currentDirection, setView, get, frame.maxDistance, frame.minDistance, frame.orthoZoom],
   );
 
   // Frame the room when it loads and when the camera changes (projection switch), keeping the viewing
@@ -92,14 +136,16 @@ export function CameraRig({
   useEffect(() => {
     const key = `${roomId}:${cameraId}`;
     if (framedFor.current === key) return;
+    const first = framedFor.current === null;
     framedFor.current = key;
-    applyFrame(direction.current);
-  }, [roomId, cameraId, applyFrame]);
+    if (first && initialView) setView(initialView);
+    else applyFrame(direction.current);
+  }, [roomId, cameraId, applyFrame, setView, initialView]);
 
   return (
     <>
       {projection === "perspective" ? (
-        <PerspectiveCamera makeDefault fov={FOV} near={frame.near} far={frame.far} />
+        <PerspectiveCamera makeDefault fov={fov} near={frame.near} far={frame.far} />
       ) : (
         <OrthographicCamera makeDefault near={0.01} far={frame.far} />
       )}

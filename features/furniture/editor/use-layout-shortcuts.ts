@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { useLayoutEditor, type LayoutTool } from "./layout-store";
+import { useViewer } from "../visualization/viewer-store";
 import { saveLayoutNow } from "./use-layout-persistence";
 
 const TOOL_KEYS: Record<string, LayoutTool> = { v: "select", m: "move", r: "rotate" };
@@ -19,6 +20,8 @@ function isTyping(target: EventTarget | null) {
 export function useLayoutShortcuts() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // Presentation and walkthrough use their own keys (WASD, arrows) and never edit the layout.
+      if (useViewer.getState().mode !== "design") return;
       const s = useLayoutEditor.getState();
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();

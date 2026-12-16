@@ -11,7 +11,7 @@ import { cabinetExtents, countertopBox, generateCached } from "../../layout/plac
 import { placementToWorld } from "../../layout/scene";
 import type { Countertop, PlacedCabinet } from "../../layout/types";
 import type { MaterialCatalog } from "../../materials/catalog";
-import { appearanceOf, materialAppearance, useCabinetResources } from "./cabinet-resources";
+import { finishOfCountertop, finishOfPart, useCabinetResources } from "./cabinet-resources";
 
 export type ItemPointerHandler = (id: string, event: ThreeEvent<PointerEvent>) => void;
 export type ItemClickHandler = (id: string, event: ThreeEvent<MouseEvent>) => void;
@@ -20,13 +20,17 @@ type InspectState = { hidden: string[]; partKey: string | null; explode: number 
 
 const NO_INSPECT: InspectState = { hidden: [], partKey: null, explode: 0 };
 
-function Part({ part, explode, highlighted, catalog, line }: { part: CabinetPart; explode: number; highlighted: boolean; catalog: MaterialCatalog; line: "normal" | "selected" | "invalid" }) {
+function Part({ part, explode, highlighted, catalog, line }: { part: CabinetPart; explode: number; highlighted: boolean; catalog: MaterialCatalog; line: "normal" | "selected" | "invalid" | null }) {
   const r = useCabinetResources();
   const b = partToBox(part, explode);
+  const finish = finishOfPart(part, catalog);
+  // Real-size geometry with real-world texture coordinates: textures keep their scale when the part is resized.
+  const geometry = r.sizedBox([part.size.x, part.size.y, part.size.z], part.grain === "length" ? part.orientation.lengthAxis : null, finish.tileMm);
   return (
-    <mesh geometry={r.box} material={highlighted ? r.highlight : r.material(appearanceOf(part, catalog))} position={b.center} scale={b.size} castShadow receiveShadow name={`part:${part.key}`}>
-      <lineSegments geometry={r.edges} material={r.lines[highlighted ? "selected" : line]} raycast={() => null} />
-    </mesh>
+    <group position={b.center} name={`part:${part.key}`}>
+      <mesh geometry={geometry} material={highlighted ? r.highlight : r.material(finish)} castShadow receiveShadow />
+      {line && <lineSegments geometry={r.edges} material={r.lines[highlighted ? "selected" : line]} scale={b.size} raycast={() => null} />}
+    </group>
   );
 }
 
@@ -40,6 +44,7 @@ export const PlacedCabinetMesh = memo(function PlacedCabinetMesh({
   invalid,
   inspect = NO_INSPECT,
   catalog,
+  clean = false,
   onPointerDown,
   onClick,
 }: {
@@ -48,6 +53,8 @@ export const PlacedCabinetMesh = memo(function PlacedCabinetMesh({
   invalid: boolean;
   inspect?: InspectState;
   catalog: MaterialCatalog;
+  /** Presentation rendering: no outlines or problem overlays. */
+  clean?: boolean;
   onPointerDown?: ItemPointerHandler;
   onClick?: ItemClickHandler;
 }) {
@@ -56,7 +63,7 @@ export const PlacedCabinetMesh = memo(function PlacedCabinetMesh({
   if (!result.ok) return null;
   const t = placementToWorld(cabinet.placement);
   const ext = cabinetExtents(cabinet.config);
-  const line = invalid ? "invalid" : selected ? "selected" : "normal";
+  const line = clean ? null : invalid ? "invalid" : selected ? "selected" : "normal";
   return (
     <group
       position={t.position}
@@ -70,7 +77,7 @@ export const PlacedCabinetMesh = memo(function PlacedCabinetMesh({
           <Part key={part.key} part={part} explode={inspect.explode} highlighted={part.key === inspect.partKey} catalog={catalog} line={line} />
         ),
       )}
-      {invalid && (
+      {invalid && !clean && (
         <mesh
           geometry={r.box}
           material={r.invalidOverlay}
@@ -104,30 +111,34 @@ export const CountertopMesh = memo(function CountertopMesh({
   selected,
   invalid,
   catalog,
+  clean = false,
   onPointerDown,
 }: {
   top: Countertop;
   selected: boolean;
   invalid: boolean;
   catalog: MaterialCatalog;
+  clean?: boolean;
   onPointerDown?: ItemPointerHandler;
 }) {
   const r = useCabinetResources();
   const box = countertopBox(top);
+  const finish = finishOfCountertop(top.materialId, catalog);
   const t = placementToWorld({ xMm: box.origin.x, yMm: box.origin.y, elevationMm: box.bottomMm, rotationDeg: box.rotationDeg });
   const h = box.topMm - box.bottomMm;
   return (
     <group position={t.position} rotation={[0, t.rotationY, 0]} name={`countertop:${top.id}`} onPointerDown={onPointerDown && ((e) => onPointerDown(top.id, e))}>
-      <mesh
-        geometry={r.box}
-        material={selected ? r.highlight : r.material(materialAppearance(top.materialId, catalog, "#d6d3cd"))}
-        position={[mmToWorld(box.widthMm / 2), mmToWorld(h / 2), mmToWorld(box.depthMm / 2)]}
-        scale={[mmToWorld(box.widthMm), mmToWorld(h), mmToWorld(box.depthMm)]}
-        castShadow
-        receiveShadow
-      >
-        <lineSegments geometry={r.edges} material={r.lines[invalid ? "invalid" : selected ? "selected" : "normal"]} raycast={() => null} />
-      </mesh>
+      <group position={[mmToWorld(box.widthMm / 2), mmToWorld(h / 2), mmToWorld(box.depthMm / 2)]}>
+        <mesh geometry={r.sizedBox([box.widthMm, h, box.depthMm], "x", finish.tileMm)} material={selected && !clean ? r.highlight : r.material(finish)} castShadow receiveShadow />
+        {!clean && (
+          <lineSegments
+            geometry={r.edges}
+            material={r.lines[invalid ? "invalid" : selected ? "selected" : "normal"]}
+            scale={[mmToWorld(box.widthMm), mmToWorld(h), mmToWorld(box.depthMm)]}
+            raycast={() => null}
+          />
+        )}
+      </group>
     </group>
   );
 });

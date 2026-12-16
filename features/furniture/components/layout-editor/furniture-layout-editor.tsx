@@ -2,10 +2,11 @@
 
 import { AlertTriangle, Info, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import type { CameraCommands } from "@/features/rooms/components/viewer3d/camera-rig";
+import { buildRoomModel } from "@/features/rooms/three/room-model";
 import type { RoomDocument } from "@/features/rooms/types";
 
 import { useLayoutEditor } from "../../editor/layout-store";
@@ -13,6 +14,13 @@ import { useLayoutAutosave } from "../../editor/use-layout-persistence";
 import { useLayoutShortcuts } from "../../editor/use-layout-shortcuts";
 import type { StoredLayout } from "../../layout/persistence";
 import type { MaterialCatalog } from "../../materials/catalog";
+import { downloadBlob, screenshotFilename } from "../../visualization/screenshot";
+import { defaultViews, type SavedView } from "../../visualization/views";
+import { useViewer, type VisualizationMode } from "../../visualization/viewer-store";
+import { SceneSettingsPanel } from "../visualization/scene-settings-panel";
+import type { CaptureHandle } from "../visualization/view-helpers";
+import { VisualizationToolbar, type VisualizationCommands } from "../visualization/visualization-toolbar";
+import { WalkOverlay } from "../visualization/walk-overlay";
 import { FurnitureLibrary } from "./furniture-library";
 import { LayoutProperties } from "./layout-properties";
 import { LayoutToolbar, type ViewCommands } from "./layout-toolbar";
@@ -46,6 +54,7 @@ function Overlay({ unreadable }: { unreadable: number }) {
   const notice = useLayoutEditor((s) => s.notice);
   const setNotice = useLayoutEditor((s) => s.setNotice);
   const canEdit = useLayoutEditor((s) => s.canEdit);
+  const design = useViewer((s) => s.mode === "design");
 
   useEffect(() => {
     if (!notice) return;
@@ -55,7 +64,7 @@ function Overlay({ unreadable }: { unreadable: number }) {
 
   return (
     <>
-      {canEdit && (
+      {canEdit && design && (
         <p className="pointer-events-none absolute top-2 left-2 flex max-w-[70%] items-center gap-1.5 rounded-md bg-background/90 px-2 py-1 text-xs text-muted-foreground shadow-sm">
           <Info className="size-3.5 shrink-0" aria-hidden />
           {placing ? `Placing "${placing}": click in the room to drop it, Esc to cancel.` : HINTS[tool]}
@@ -83,12 +92,22 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
   const loaded = useLayoutEditor((s) => s.doc?.roomId === room.id);
   const camera = useRef<CameraCommands>(null);
   const projector = useRef<FloorProjector>(null);
+  const capture = useRef<CaptureHandle>(null);
   const workspace = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const mode = useViewer((s) => s.mode);
 
   useEffect(() => {
     useLayoutEditor.getState().load(room, layout, canEdit, room.projectId, catalog);
+    useViewer.getState().load(room.id);
   }, [room, layout, canEdit, catalog]);
+
+  const model = useMemo(() => {
+    const r = buildRoomModel(room);
+    return r.ok ? r.model : null;
+  }, [room]);
+  const presets = useMemo(() => (model ? defaultViews(model) : []), [model]);
+  const wallList = useMemo(() => model?.walls.map((w) => ({ id: w.id, label: `Wall ${w.label} (${(w.lengthMm / 1000).toFixed(2)} m)` })) ?? [], [model]);
 
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === workspace.current);
@@ -112,13 +131,56 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
     [],
   );
 
+  const screenshot = useCallback(async () => {
+    try {
+      const blob = await capture.current?.capture();
+      if (blob) downloadBlob(blob, screenshotFilename(title.split(" / ").filter((p) => p !== "Furniture")));
+    } catch (e) {
+      useLayoutEditor.getState().setNotice(e instanceof Error ? e.message : "The screenshot could not be created.");
+    }
+  }, [title]);
+
+  const visualization = useMemo<VisualizationCommands>(
+    () => ({
+      setMode: (next: VisualizationMode) => {
+        const v = useViewer.getState();
+        if (next === v.mode) return;
+        if (v.mode !== "walkthrough") v.setOrbitView(camera.current?.view?.() ?? null);
+        if (next !== "design") useLayoutEditor.getState().cancelPlacing();
+        if (next === "walkthrough" && v.projection === "orthographic") v.setProjection("perspective");
+        v.setMode(next);
+      },
+      resetCamera: () => {
+        useViewer.getState().setOrthoView(null);
+        camera.current?.reset();
+      },
+      fitRoom: () => camera.current?.fit(),
+      toggleFullscreen: commands.toggleFullscreen,
+      screenshot: () => void screenshot(),
+      saveView: () => {
+        const view = camera.current?.view?.();
+        if (!view) return;
+        const name = window.prompt("Name of this view", `View ${useViewer.getState().savedViews.length + 1}`);
+        if (name) useViewer.getState().saveView(name, view);
+      },
+      applyView: (view: SavedView) => {
+        const v = useViewer.getState();
+        v.setOrthoView(null);
+        v.setProjection(view.projection);
+        v.requestView({ position: view.position, target: view.target, fov: view.fov });
+      },
+    }),
+    [commands.toggleFullscreen, screenshot],
+  );
+
   const pointerToFloor = (e: React.DragEvent) => projector.current?.(e.clientX, e.clientY) ?? null;
 
   return (
     <div ref={workspace} className="-m-4 flex h-[calc(100svh-3.5rem)] flex-col bg-background md:-m-6">
-      <LayoutToolbar backHref={backHref} title={title} commands={commands} fullscreen={fullscreen} />
+      <LayoutToolbar backHref={backHref} title={title} commands={commands} onModeChange={visualization.setMode} />
+      {mode !== "walkthrough" && <VisualizationToolbar commands={visualization} defaults={presets} walls={wallList} fullscreen={fullscreen} />}
       <div className="flex min-h-0 flex-1">
-        {canEdit && <FurnitureLibrary configuratorHref={configuratorHref} />}
+        {canEdit && mode === "design" && <FurnitureLibrary configuratorHref={configuratorHref} />}
         <div
           className="relative min-w-0 flex-1 overflow-hidden"
           onDragOver={(e) => {
@@ -135,10 +197,12 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
             if (!useLayoutEditor.getState().commitPlacing()) useLayoutEditor.getState().cancelPlacing();
           }}
         >
-          {loaded && <LayoutViewer3D commandsRef={camera} projectorRef={projector} />}
+          {loaded && <LayoutViewer3D commandsRef={camera} projectorRef={projector} captureRef={capture} onScreenshot={visualization.screenshot} />}
           <Overlay unreadable={unreadable} />
+          {mode === "walkthrough" && <WalkOverlay onExit={() => useViewer.getState().exitWalkthrough()} onScreenshot={visualization.screenshot} />}
+          <SceneSettingsPanel />
         </div>
-        {loaded && <LayoutProperties />}
+        {loaded && mode === "design" && <LayoutProperties />}
       </div>
     </div>
   );

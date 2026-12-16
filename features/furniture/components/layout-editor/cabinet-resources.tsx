@@ -1,14 +1,13 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
-import { BoxGeometry, EdgesGeometry, LineBasicMaterial, MeshStandardMaterial } from "three";
+import { BoxGeometry, BufferAttribute, EdgesGeometry, LineBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, TextureLoader, type Material, type Texture } from "three";
 
 import type { CabinetPart } from "@/engines/cabinet";
 
 import { findMaterial, type MaterialCatalog } from "../../materials/catalog";
-import { DEFAULT_PREVIEW_COLORS, HARDWARE_PREVIEW_COLOR } from "../../preview-materials";
-
-type Appearance = { color: string; roughness: number; metalness: number };
+import { boxProjectedUVs, COUNTERTOP_DEFAULT, finishFor, finishKey, partFinish, type Axis, type Finish } from "../../visualization/finishes";
+import { createProceduralTexture, type ProceduralKind } from "../../visualization/textures";
 
 type CabinetResources = {
   box: BoxGeometry;
@@ -18,30 +17,35 @@ type CabinetResources = {
   highlight: MeshStandardMaterial;
   ghost: { valid: MeshStandardMaterial; invalid: MeshStandardMaterial };
   invalidOverlay: MeshStandardMaterial;
-  /** One material per appearance, created on first use and shared by all cabinets. */
-  material: (a: Appearance) => MeshStandardMaterial;
+  /** One material per finish, created on first use and shared by all cabinets. */
+  material: (f: Finish) => Material;
+  /** Box of a real size (mm) with texture coordinates in real-world units; shared by every part of that size. */
+  sizedBox: (sizeMm: [number, number, number], grainAxis: Axis | null, tileMm: number) => BoxGeometry;
 };
 
 const Ctx = createContext<CabinetResources | null>(null);
 
-export function appearanceOf(part: CabinetPart, catalog: MaterialCatalog): Appearance {
-  if (part.kind === "hardware" || !part.materialSlot) return { color: HARDWARE_PREVIEW_COLOR, roughness: 0.35, metalness: 0.6 };
-  const m = findMaterial(catalog, part.materialId);
-  return { color: m?.color ?? DEFAULT_PREVIEW_COLORS[part.materialSlot], roughness: m?.roughness ?? 0.65, metalness: 0 };
-}
+export const finishOfPart = (part: CabinetPart, catalog: MaterialCatalog): Finish => partFinish(part, findMaterial(catalog, part.materialId));
 
-export function materialAppearance(materialId: string | null, catalog: MaterialCatalog, fallback: string): Appearance {
-  const m = findMaterial(catalog, materialId);
-  return { color: m?.color ?? fallback, roughness: m?.roughness ?? 0.5, metalness: 0 };
-}
+export const finishOfCountertop = (materialId: string | null, catalog: MaterialCatalog): Finish => finishFor(findMaterial(catalog, materialId), COUNTERTOP_DEFAULT);
+
+const GEOMETRY_CACHE_LIMIT = 800;
 
 /** Geometries and materials shared by every cabinet of the editor; all disposed when the 3D view unmounts. */
 export function CabinetResourcesProvider({ children }: { children: ReactNode }) {
-  const resources = useMemo<CabinetResources & { cache: Map<string, MeshStandardMaterial> }>(() => {
+  const resources = useMemo(() => {
     const box = new BoxGeometry(1, 1, 1);
-    const cache = new Map<string, MeshStandardMaterial>();
+    const cache = new Map<string, Material>();
+    const textures = new Map<string, Texture | null>();
+    const geometries = new Map<string, BoxGeometry>();
     const translucent = (color: string, opacity: number) => new MeshStandardMaterial({ color, transparent: true, opacity, depthWrite: false });
-    return {
+    const texture = (kind: ProceduralKind | null, url: string | null): Texture | null => {
+      const key = url ?? kind;
+      if (!key) return null;
+      if (!textures.has(key)) textures.set(key, url ? new TextureLoader().load(url) : createProceduralTexture(kind!));
+      return textures.get(key) ?? null;
+    };
+    const value: CabinetResources & { cache: Map<string, Material>; textures: Map<string, Texture | null>; geometries: Map<string, BoxGeometry> } = {
       box,
       edges: new EdgesGeometry(box),
       lines: { normal: new LineBasicMaterial({ color: "#6b7280" }), selected: new LineBasicMaterial({ color: "#1d4ed8" }), invalid: new LineBasicMaterial({ color: "#dc2626" }) },
@@ -49,16 +53,44 @@ export function CabinetResourcesProvider({ children }: { children: ReactNode }) 
       ghost: { valid: translucent("#22c55e", 0.45), invalid: translucent("#ef4444", 0.45) },
       invalidOverlay: translucent("#ef4444", 0.22),
       cache,
-      material: (a) => {
-        const key = `${a.color}|${a.roughness}|${a.metalness}`;
+      textures,
+      geometries,
+      material: (f) => {
+        const key = finishKey(f);
         let m = cache.get(key);
         if (!m) {
-          m = new MeshStandardMaterial({ color: a.color, roughness: a.roughness, metalness: a.metalness });
+          const common = {
+            color: f.color,
+            roughness: f.roughness,
+            metalness: f.metalness,
+            map: texture(f.texture, f.textureUrl),
+            transparent: f.opacity < 1,
+            opacity: f.opacity,
+            depthWrite: f.opacity >= 1,
+          };
+          m = f.clearcoat > 0 || f.surface === "glass" ? new MeshPhysicalMaterial({ ...common, clearcoat: f.clearcoat, clearcoatRoughness: 0.15 }) : new MeshStandardMaterial(common);
           cache.set(key, m);
         }
         return m;
       },
+      sizedBox: ([x, y, z], grainAxis, tileMm) => {
+        const key = `${Math.round(x)}|${Math.round(y)}|${Math.round(z)}|${grainAxis ?? "-"}|${tileMm}`;
+        let g = geometries.get(key);
+        if (!g) {
+          g = new BoxGeometry(x / 1000, y / 1000, z / 1000);
+          g.setAttribute("uv", new BufferAttribute(boxProjectedUVs(g.attributes.position.array, g.attributes.normal.array, tileMm, grainAxis), 2));
+          geometries.set(key, g);
+          if (geometries.size > GEOMETRY_CACHE_LIMIT) {
+            // Oldest sizes (from earlier edits) are released; three.js re-uploads one if it is drawn again.
+            const [oldKey, old] = geometries.entries().next().value!;
+            geometries.delete(oldKey);
+            old.dispose();
+          }
+        }
+        return g;
+      },
     };
+    return value;
   }, []);
 
   useEffect(
@@ -72,6 +104,10 @@ export function CabinetResourcesProvider({ children }: { children: ReactNode }) 
       resources.invalidOverlay.dispose();
       resources.cache.forEach((m) => m.dispose());
       resources.cache.clear();
+      resources.textures.forEach((t) => t?.dispose());
+      resources.textures.clear();
+      resources.geometries.forEach((g) => g.dispose());
+      resources.geometries.clear();
     },
     [resources],
   );
