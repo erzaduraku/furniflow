@@ -94,7 +94,7 @@ Last updated: 2026-12-16
   create/edit/status/archive/restore actions, customer project list); RLS SQL test extended with project checks
 
 ### Open items
-- [ ] Run the extended `supabase/tests/rls_access_test.sql` (project checks added; the run was declined this session)
+- [ ] Extended `supabase/tests/rls_access_test.sql` run 2026-12-16: 66 of 67 pass; "employee sees 1 project internals (expected 2)" fails (open)
 - [ ] Browser check that created/edited projects persist after refresh (needs the first admin account)
 - [ ] Migration file order: `project_management` (230720) sorts before `customer_management` (235900) although it was
   applied after it; they are independent, but repair the customer migration's history entry before any `db push`
@@ -325,6 +325,60 @@ Last updated: 2026-12-16
 - [ ] Optimizer: heuristic (no rectangle merging, no offcut reuse, one sheet size per material); computed in the Server Action, no Web Worker
 - [ ] Countertops: no cut-outs/joints; banding of worktop edges not modelled; machining still notes only
 - [ ] Browser check of generation, layouts, CSV and print (needs the first admin account)
+
+## Phase 11: Quotations & production management ✅ (browser check pending)
+
+### Database
+- [x] `20261216210000_quotations_production` (pushed 2026-12-16, types regenerated). Admin-only: `workshop_settings` (singleton:
+  company data, currency, default margin/tax, labor/installation/transport rates, validity days, terms; null = not configured),
+  `catalog_prices` (supplier cost per material/hardware and unit), `quotation_internals` (pricing config, cost total, internal
+  notes), `quotation_item_costs`, `quotation_events`. Customer-facing: `quotations` (number `Q26-0001` + version, status,
+  currency, subtotal/discount/tax/total with CHECKs that recompute discount, tax and total, `pricing_complete`, snapshot + project
+  version, approval/sent/accepted/rejected/superseded/archived stamps, `shared_with_client`), `quotation_items` (CHECK total =
+  round(qty × unit price, 2); null price = missing). RPCs `create_quotation` / `save_quotation_draft` (SECURITY INVOKER, one
+  transaction, stale save → 40001, header totals must equal Σ items → 22000). Triggers: only drafts editable (items too), status
+  transitions, release needs complete prices + future validity, revisions keep the number and supersede the previous version
+- [x] Production: `production_orders` (`PO26-0001`, 10 stages + cancelled, snapshot FK + source project version/input hash copied
+  from the snapshot and immutable, approved project + non-blocked snapshot + accepted quotation of the same project required,
+  one-step forward/back, completion needs all tasks closed, actual dates stamped), `production_tasks` (stage, assignee, priority,
+  planned start ≤ due, `completed_at` stamped), `installations` + `installation_team` (team member overlap → 23P01),
+  `production_events` (written by triggers only), RPC `schedule_installation`. Assignees must be active admins or project members
+- [x] RLS: quotations admin-only; clients read only quotations explicitly shared after sending (and their items), never costs;
+  production for staff with project access or assigned work; leads/designers manage; assignees may only move the stage / update
+  their task status and notes (trigger-enforced); events and audit rows only via SECURITY DEFINER triggers
+- [x] Fixes pushed 2026-12-16: `20261216213000_production_orders_select_policy` (select policy checks the row's own columns so
+  `insert … returning` works for leads/designers), `20261216214000_installation_conflict_check_fix` (trigger read a missing column)
+- [x] `supabase/tests/quotation_production_test.sql` passed against the cloud DB (43 checks, rolled back); security advisor: no new
+  findings (only pre-existing warnings)
+
+### Application
+- [x] `lib/money/decimal.ts`: bigint micro-unit decimals, half-away-from-zero rounding (same as Postgres `round`), money formatting
+- [x] Pricing engine (`features/quotations/pricing/engine.ts`): BOM boards per sheet (or m² with waste), edge banding per m,
+  hardware per unit (hinges/drawer systems/handles/hardware/accessories), labor hours from parts × min + cabinets × min, installation
+  per cabinet/countertop, transport, extra expenses; customer price = round2(cost × (1 + margin)); missing price/margin/currency
+  mismatch → null price + issue, never guessed. Totals recomputed server-side on every save and re-checked by the database
+- [x] `/quotations` (admin): search (number/customer/project), status, latest/all/archived, sort, pagination; create from a project
+  (generated from the latest snapshot only when current and not blocked, else manual draft); draft editor (items, quantities,
+  prices, manual items, margin/labor/installation/transport/extras, discount, tax, validity, notes, internal notes, recalculate
+  from manufacturing, live totals, unsaved warning); status actions, duplicate, new version (reason), archive/restore, share with
+  client; versions with item diff; history. `/admin/pricing`: settings + supplier price list
+- [x] PDF: `lib/pdf/simple-pdf.ts` (dependency-free PDF 1.4, Helvetica/WinAnsi) + `features/quotations/pdf/quotation-pdf.ts`
+  (`toCustomerDocument` copies customer fields only). Download at `/quotations/[id]/pdf`; nothing is emailed
+- [x] `/production` (staff): stage counts, overdue tasks/orders, recently completed, search, group/stage/priority/employee filters,
+  sort, pagination, stage board; `/production/new` (approved project, current snapshot, accepted quotation, assignee);
+  `/production/[id]`: details, stage control, edit, manufacturing documents of the order's snapshot (open/print/CSV + BOM,
+  cutting list, hardware), tasks by stage, installation scheduling, history; warning when the design changed after creation
+- [x] Navigation (Quotations admin, Production staff), project modules link to both
+- [x] Tests: `tests/quotations.test.ts` (28), `tests/production.test.ts` (11); 429 total passing
+
+### Open items
+- [ ] Pre-existing, unrelated: `supabase/tests/rls_access_test.sql` (extended in Phase 4, first run now) fails 1 of 67 checks:
+  "employee sees 1 project internals (expected 2)" (project module, untouched here)
+- [ ] Browser check of quotation editor, PDF download and production pages (needs the first admin account)
+- [ ] Price list only covers catalog rows: preview materials (`preview:*`) have no price until real catalog rows exist
+- [ ] Labor model is a simple per-part/per-cabinet minute estimate; no per-operation rates
+- [ ] No automatic expiry job: sent quotations past `valid_until` are marked expired manually
+- [ ] Client portal (viewing shared quotations, "viewed" status by the client) not implemented
 
 ## Next phases (not started)
 

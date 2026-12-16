@@ -59,6 +59,68 @@ export type Database = {
           },
         ]
       }
+      catalog_prices: {
+        Row: {
+          created_at: string
+          currency: string
+          hardware_id: string | null
+          id: string
+          material_id: string | null
+          supplier: string | null
+          unit: string
+          unit_cost: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          currency: string
+          hardware_id?: string | null
+          id?: string
+          material_id?: string | null
+          supplier?: string | null
+          unit: string
+          unit_cost: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          hardware_id?: string | null
+          id?: string
+          material_id?: string | null
+          supplier?: string | null
+          unit?: string
+          unit_cost?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catalog_prices_hardware_id_fkey"
+            columns: ["hardware_id"]
+            isOneToOne: false
+            referencedRelation: "hardware_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catalog_prices_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catalog_prices_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_shares: {
         Row: {
           client_id: string
@@ -417,6 +479,107 @@ export type Database = {
         }
         Relationships: []
       }
+      installation_team: {
+        Row: {
+          created_at: string
+          installation_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          installation_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          installation_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "installation_team_installation_id_fkey"
+            columns: ["installation_id"]
+            isOneToOne: false
+            referencedRelation: "installations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "installation_team_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      installations: {
+        Row: {
+          address: string
+          completed_at: string | null
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string | null
+          planned_end: string
+          planned_start: string
+          production_order_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          completed_at?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          planned_end: string
+          planned_start: string
+          production_order_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          completed_at?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          planned_end?: string
+          planned_start?: string
+          production_order_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "installations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "installations_production_order_id_fkey"
+            columns: ["production_order_id"]
+            isOneToOne: true
+            referencedRelation: "production_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manufacturing_snapshots: {
         Row: {
           calculation_version: number
@@ -538,6 +701,255 @@ export type Database = {
           waste_pct?: number | null
         }
         Relationships: []
+      }
+      production_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          event_type: string
+          from_value: string | null
+          id: string
+          production_order_id: string
+          task_id: string | null
+          to_value: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type: string
+          from_value?: string | null
+          id?: string
+          production_order_id: string
+          task_id?: string | null
+          to_value?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type?: string
+          from_value?: string | null
+          id?: string
+          production_order_id?: string
+          task_id?: string | null
+          to_value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_events_production_order_id_fkey"
+            columns: ["production_order_id"]
+            isOneToOne: false
+            referencedRelation: "production_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_events_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "production_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      production_orders: {
+        Row: {
+          actual_completion_date: string | null
+          actual_start_date: string | null
+          assigned_to: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          manufacturing_snapshot_id: string
+          notes: string | null
+          order_number: string
+          planned_completion_date: string | null
+          planned_start_date: string | null
+          priority: string
+          project_id: string
+          quotation_id: string | null
+          source_input_hash: string
+          source_project_version: number | null
+          status: string
+          status_changed_at: string | null
+          status_changed_by: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_completion_date?: string | null
+          actual_start_date?: string | null
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          manufacturing_snapshot_id: string
+          notes?: string | null
+          order_number?: string
+          planned_completion_date?: string | null
+          planned_start_date?: string | null
+          priority?: string
+          project_id: string
+          quotation_id?: string | null
+          source_input_hash: string
+          source_project_version?: number | null
+          status?: string
+          status_changed_at?: string | null
+          status_changed_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          actual_completion_date?: string | null
+          actual_start_date?: string | null
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          manufacturing_snapshot_id?: string
+          notes?: string | null
+          order_number?: string
+          planned_completion_date?: string | null
+          planned_start_date?: string | null
+          priority?: string
+          project_id?: string
+          quotation_id?: string | null
+          source_input_hash?: string
+          source_project_version?: number | null
+          status?: string
+          status_changed_at?: string | null
+          status_changed_by?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_orders_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_manufacturing_snapshot_id_fkey"
+            columns: ["manufacturing_snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "manufacturing_snapshots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_status_changed_by_fkey"
+            columns: ["status_changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      production_tasks: {
+        Row: {
+          assigned_to: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          due_date: string | null
+          id: string
+          notes: string | null
+          planned_start_date: string | null
+          priority: string
+          production_order_id: string
+          stage: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          notes?: string | null
+          planned_start_date?: string | null
+          priority?: string
+          production_order_id: string
+          stage: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          notes?: string | null
+          planned_start_date?: string | null
+          priority?: string
+          production_order_id?: string
+          stage?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_tasks_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_tasks_production_order_id_fkey"
+            columns: ["production_order_id"]
+            isOneToOne: false
+            referencedRelation: "production_orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -823,6 +1235,352 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotation_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          event_type: string
+          from_status: string | null
+          id: string
+          quotation_id: string
+          quotation_number: string
+          to_status: string | null
+          version_number: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type: string
+          from_status?: string | null
+          id?: string
+          quotation_id: string
+          quotation_number: string
+          to_status?: string | null
+          version_number: number
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type?: string
+          from_status?: string | null
+          id?: string
+          quotation_id?: string
+          quotation_number?: string
+          to_status?: string | null
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotation_events_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotation_internals: {
+        Row: {
+          cost_total: number | null
+          created_at: string
+          internal_notes: string | null
+          pricing: NonNullable<Json>
+          quotation_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_total?: number | null
+          created_at?: string
+          internal_notes?: string | null
+          pricing?: NonNullable<Json>
+          quotation_id: string
+          updated_at?: string
+        }
+        Update: {
+          cost_total?: number | null
+          created_at?: string
+          internal_notes?: string | null
+          pricing?: NonNullable<Json>
+          quotation_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_internals_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: true
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotation_item_costs: {
+        Row: {
+          cost_source: Json | null
+          cost_total: number | null
+          created_at: string
+          item_id: string
+          quotation_id: string
+          unit_cost: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_source?: Json | null
+          cost_total?: number | null
+          created_at?: string
+          item_id: string
+          quotation_id: string
+          unit_cost?: number | null
+          updated_at?: string
+        }
+        Update: {
+          cost_source?: Json | null
+          cost_total?: number | null
+          created_at?: string
+          item_id?: string
+          quotation_id?: string
+          unit_cost?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_item_costs_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: true
+            referencedRelation: "quotation_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotation_item_costs_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotation_items: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          id: string
+          position: number
+          quantity: number
+          quotation_id: string
+          source_reference: string | null
+          total_price: number | null
+          unit: string
+          unit_price: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          description: string
+          id?: string
+          position?: number
+          quantity: number
+          quotation_id: string
+          source_reference?: string | null
+          total_price?: number | null
+          unit: string
+          unit_price?: number | null
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          position?: number
+          quantity?: number
+          quotation_id?: string
+          source_reference?: string | null
+          total_price?: number | null
+          unit?: string
+          unit_price?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_items_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotations: {
+        Row: {
+          accepted_at: string | null
+          approved_at: string | null
+          approved_by: string | null
+          archived_at: string | null
+          change_summary: Json | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          customer_id: string
+          discount: number
+          discount_type: string
+          discount_value: number
+          id: string
+          manufacturing_snapshot_id: string | null
+          notes: string | null
+          previous_version_id: string | null
+          pricing_complete: boolean
+          project_id: string
+          quotation_number: string
+          rejected_at: string | null
+          sent_at: string | null
+          shared_with_client: boolean
+          source_project_version: number | null
+          status: string
+          status_changed_at: string | null
+          subtotal: number
+          superseded_at: string | null
+          tax_amount: number
+          tax_rate: number | null
+          terms: string | null
+          total_amount: number
+          updated_at: string
+          valid_until: string | null
+          version_number: number
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          archived_at?: string | null
+          change_summary?: Json | null
+          created_at?: string
+          created_by?: string | null
+          currency: string
+          customer_id: string
+          discount?: number
+          discount_type?: string
+          discount_value?: number
+          id?: string
+          manufacturing_snapshot_id?: string | null
+          notes?: string | null
+          previous_version_id?: string | null
+          pricing_complete?: boolean
+          project_id: string
+          quotation_number?: string
+          rejected_at?: string | null
+          sent_at?: string | null
+          shared_with_client?: boolean
+          source_project_version?: number | null
+          status?: string
+          status_changed_at?: string | null
+          subtotal?: number
+          superseded_at?: string | null
+          tax_amount?: number
+          tax_rate?: number | null
+          terms?: string | null
+          total_amount?: number
+          updated_at?: string
+          valid_until?: string | null
+          version_number?: number
+        }
+        Update: {
+          accepted_at?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          archived_at?: string | null
+          change_summary?: Json | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          customer_id?: string
+          discount?: number
+          discount_type?: string
+          discount_value?: number
+          id?: string
+          manufacturing_snapshot_id?: string | null
+          notes?: string | null
+          previous_version_id?: string | null
+          pricing_complete?: boolean
+          project_id?: string
+          quotation_number?: string
+          rejected_at?: string | null
+          sent_at?: string | null
+          shared_with_client?: boolean
+          source_project_version?: number | null
+          status?: string
+          status_changed_at?: string | null
+          subtotal?: number
+          superseded_at?: string | null
+          tax_amount?: number
+          tax_rate?: number | null
+          terms?: string | null
+          total_amount?: number
+          updated_at?: string
+          valid_until?: string | null
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotations_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_manufacturing_snapshot_id_fkey"
+            columns: ["manufacturing_snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "manufacturing_snapshots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_previous_version_id_fkey"
+            columns: ["previous_version_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
         ]
@@ -1141,6 +1899,87 @@ export type Database = {
           },
         ]
       }
+      workshop_settings: {
+        Row: {
+          company_address: string | null
+          company_email: string | null
+          company_name: string | null
+          company_phone: string | null
+          company_tax_id: string | null
+          created_at: string
+          currency: string
+          default_margin_pct: number | null
+          default_tax_rate: number | null
+          id: string
+          installation_per_cabinet: number | null
+          installation_per_countertop: number | null
+          labor_hourly_rate: number | null
+          labor_minutes_per_cabinet: number | null
+          labor_minutes_per_part: number | null
+          quotation_terms: string | null
+          quotation_validity_days: number
+          singleton: boolean
+          transport_cost: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_address?: string | null
+          company_email?: string | null
+          company_name?: string | null
+          company_phone?: string | null
+          company_tax_id?: string | null
+          created_at?: string
+          currency?: string
+          default_margin_pct?: number | null
+          default_tax_rate?: number | null
+          id?: string
+          installation_per_cabinet?: number | null
+          installation_per_countertop?: number | null
+          labor_hourly_rate?: number | null
+          labor_minutes_per_cabinet?: number | null
+          labor_minutes_per_part?: number | null
+          quotation_terms?: string | null
+          quotation_validity_days?: number
+          singleton?: boolean
+          transport_cost?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          company_address?: string | null
+          company_email?: string | null
+          company_name?: string | null
+          company_phone?: string | null
+          company_tax_id?: string | null
+          created_at?: string
+          currency?: string
+          default_margin_pct?: number | null
+          default_tax_rate?: number | null
+          id?: string
+          installation_per_cabinet?: number | null
+          installation_per_countertop?: number | null
+          labor_hourly_rate?: number | null
+          labor_minutes_per_cabinet?: number | null
+          labor_minutes_per_part?: number | null
+          quotation_terms?: string | null
+          quotation_validity_days?: number
+          singleton?: boolean
+          transport_cost?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workshop_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1157,6 +1996,16 @@ export type Database = {
           p_name: string
           p_project_type?: string
           p_status?: string
+        }
+        Returns: string
+      }
+      create_quotation: {
+        Args: {
+          p_header: Json
+          p_internal: Json
+          p_items: Json
+          p_previous_version_id?: string
+          p_project_id: string
         }
         Returns: string
       }
@@ -1182,6 +2031,16 @@ export type Database = {
         }
         Returns: Json
       }
+      save_quotation_draft: {
+        Args: {
+          p_expected_updated_at: string
+          p_header: Json
+          p_internal: Json
+          p_items: Json
+          p_quotation_id: string
+        }
+        Returns: string
+      }
       save_room_layout: {
         Args: {
           p_ceiling_height_mm: number
@@ -1192,6 +2051,14 @@ export type Database = {
           p_room_id: string
           p_room_type: string
           p_walls: Json
+        }
+        Returns: string
+      }
+      schedule_installation: {
+        Args: {
+          p_installation: Json
+          p_production_order_id: string
+          p_team: string[]
         }
         Returns: string
       }

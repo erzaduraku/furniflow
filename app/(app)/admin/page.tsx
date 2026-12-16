@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/session";
@@ -16,14 +17,14 @@ export default async function AdminPage() {
           Signed in as {user.fullName ?? user.email} with admin access.
         </p>
       </section>
-      <Card>
-        <CardHeader>
-          <CardTitle>No admin tools yet</CardTitle>
-          <CardDescription>
-            Workshop settings and user management will be added here in a later phase.
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <Link href="/admin/pricing" className="block max-w-md rounded-xl transition-colors hover:bg-muted/50">
+        <Card>
+          <CardHeader>
+            <CardTitle>Prices & rates</CardTitle>
+            <CardDescription>Company details, margins, labor, installation and transport rates, supplier price list.</CardDescription>
+          </CardHeader>
+        </Card>
+      </Link>
     </>
   );
 }

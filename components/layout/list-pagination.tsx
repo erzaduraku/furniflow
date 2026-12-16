@@ -1,0 +1,42 @@
+import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+type Props = { page: number; pageSize: number; total: number; pageCount: number; hrefFor: (page: number) => string };
+
+/** Previous/next pagination for server-rendered lists (URL-driven). */
+export function ListPagination({ page, pageSize, total, pageCount, hrefFor }: Props) {
+  if (total === 0) return null;
+  const first = (page - 1) * pageSize + 1;
+  const last = Math.min(page * pageSize, total);
+
+  const pageLink = (target: number, label: string, icon: React.ReactNode, disabled: boolean) =>
+    disabled ? (
+      <span className={cn(buttonVariants({ variant: "outline", size: "sm" }), "pointer-events-none opacity-50")} aria-disabled>
+        {icon}
+        {label}
+      </span>
+    ) : (
+      <Link href={hrefFor(target)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+        {icon}
+        {label}
+      </Link>
+    );
+
+  return (
+    <nav className="flex items-center justify-between gap-2 text-sm" aria-label="Pagination">
+      <p className="text-muted-foreground">
+        {first}–{last} of {total}
+      </p>
+      <div className="flex items-center gap-2">
+        {pageLink(page - 1, "Previous", <ChevronLeft aria-hidden />, page <= 1)}
+        <span className="text-muted-foreground">
+          Page {page} of {pageCount}
+        </span>
+        {pageLink(page + 1, "Next", <ChevronRight aria-hidden />, page >= pageCount)}
+      </div>
+    </nav>
+  );
+}

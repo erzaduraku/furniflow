@@ -168,7 +168,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         </Card>
       </div>
 
-      <ProjectModules projectId={project.id} />
+      <ProjectModules projectId={project.id} isAdmin={isAdmin} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <ProjectVersions projectId={project.id} versions={versions} />

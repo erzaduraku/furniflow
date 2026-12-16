@@ -1,4 +1,4 @@
-import { Briefcase, FolderKanban, LayoutDashboard, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, Factory, FolderKanban, LayoutDashboard, Receipt, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 
 import { hasAnyRole, type Role } from "@/lib/auth/roles";
 
@@ -16,6 +16,8 @@ export const mainNavigation: readonly NavItem[] = [
   { title: "Workspace", href: "/workspace", icon: Briefcase, roles: ["admin", "employee"] },
   { title: "Customers", href: "/customers", icon: Users, roles: ["admin", "employee"] },
   { title: "Projects", href: "/projects", icon: FolderKanban, roles: ["admin", "employee"] },
+  { title: "Quotations", href: "/quotations", icon: Receipt, roles: ["admin"] },
+  { title: "Production", href: "/production", icon: Factory, roles: ["admin", "employee"] },
   { title: "Administration", href: "/admin", icon: ShieldCheck, roles: ["admin"] },
 ];
 
