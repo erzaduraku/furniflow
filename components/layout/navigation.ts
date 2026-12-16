@@ -1,4 +1,4 @@
-import { Briefcase, Factory, FolderKanban, LayoutDashboard, Receipt, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { Bell, Briefcase, Factory, FolderKanban, FolderOpen, LayoutDashboard, Receipt, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 
 import { hasAnyRole, type Role } from "@/lib/auth/roles";
 
@@ -12,13 +12,15 @@ export type NavItem = {
 
 // Add entries here as modules are implemented. Only routes that exist belong in this list.
 export const mainNavigation: readonly NavItem[] = [
-  { title: "Dashboard", href: "/", icon: LayoutDashboard },
+  { title: "Dashboard", href: "/", icon: LayoutDashboard, roles: ["admin", "employee"] },
+  { title: "My projects", href: "/portal", icon: FolderOpen, roles: ["client"] },
   { title: "Workspace", href: "/workspace", icon: Briefcase, roles: ["admin", "employee"] },
   { title: "Customers", href: "/customers", icon: Users, roles: ["admin", "employee"] },
   { title: "Projects", href: "/projects", icon: FolderKanban, roles: ["admin", "employee"] },
   { title: "Quotations", href: "/quotations", icon: Receipt, roles: ["admin"] },
   { title: "Production", href: "/production", icon: Factory, roles: ["admin", "employee"] },
   { title: "Administration", href: "/admin", icon: ShieldCheck, roles: ["admin"] },
+  { title: "Notifications", href: "/notifications", icon: Bell },
 ];
 
 export function getNavigationForRoles(roles: readonly Role[]): NavItem[] {

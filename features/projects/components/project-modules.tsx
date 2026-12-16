@@ -1,4 +1,4 @@
-import { Box, Calculator, Factory, LayoutTemplate, Layers, Receipt, type LucideIcon } from "lucide-react";
+import { Box, Calculator, Factory, LayoutTemplate, Layers, Receipt, UsersRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ const MODULES: { title: string; description: string; icon: LucideIcon; path?: st
   { title: "Quotations", description: "Prices and offers for the customer.", icon: Receipt, href: (id) => `/quotations?project=${id}&view=all`, adminOnly: true },
   { title: "Manufacturing", description: "Bill of materials, cutting lists and cutting layouts.", icon: Calculator, path: "manufacturing" },
   { title: "Production", description: "Workshop scheduling and progress.", icon: Factory, href: (id) => `/production?project=${id}&group=all` },
+  { title: "Client portal", description: "Sharing, design approvals and client change requests.", icon: UsersRound, path: "client" },
 ];
 
 /** Entry points per module; modules without a `path`/`href` are not implemented yet and are not links. */

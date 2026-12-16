@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { getUnreadCount } from "@/features/notifications/queries";
 import type { Role } from "@/lib/auth/roles";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
 
 import { UserMenu } from "./user-menu";
 
@@ -29,5 +32,11 @@ export async function SessionSidebar() {
 export async function SessionUserMenu() {
   const user = await getCurrentUser();
   if (!user) return null;
-  return <UserMenu email={user.email} fullName={user.fullName} roles={user.roles} />;
+  const unread = user.isActive && user.roles.length > 0 ? await getUnreadCount(await createClient()) : 0;
+  return (
+    <div className="flex items-center gap-1">
+      {user.roles.length > 0 && <NotificationBell unread={unread} />}
+      <UserMenu email={user.email} fullName={user.fullName} roles={user.roles} />
+    </div>
+  );
 }

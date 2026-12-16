@@ -121,6 +121,110 @@ export type Database = {
           },
         ]
       }
+      change_requests: {
+        Row: {
+          category: string
+          client_reply: string | null
+          created_at: string
+          created_by: string | null
+          description: string
+          design_review_id: string | null
+          id: string
+          project_id: string
+          project_version_id: string | null
+          reference_image_path: string | null
+          resolved_in_review_id: string | null
+          responded_at: string | null
+          responded_by: string | null
+          response: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          client_reply?: string | null
+          created_at?: string
+          created_by?: string | null
+          description: string
+          design_review_id?: string | null
+          id?: string
+          project_id: string
+          project_version_id?: string | null
+          reference_image_path?: string | null
+          resolved_in_review_id?: string | null
+          responded_at?: string | null
+          responded_by?: string | null
+          response?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          client_reply?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          design_review_id?: string | null
+          id?: string
+          project_id?: string
+          project_version_id?: string | null
+          reference_image_path?: string | null
+          resolved_in_review_id?: string | null
+          responded_at?: string | null
+          responded_by?: string | null
+          response?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "change_requests_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "change_requests_design_review_id_fkey"
+            columns: ["design_review_id"]
+            isOneToOne: false
+            referencedRelation: "design_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "change_requests_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "change_requests_project_version_id_fkey"
+            columns: ["project_version_id"]
+            isOneToOne: false
+            referencedRelation: "project_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "change_requests_resolved_in_review_id_fkey"
+            columns: ["resolved_in_review_id"]
+            isOneToOne: false
+            referencedRelation: "design_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "change_requests_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_shares: {
         Row: {
           client_id: string
@@ -343,6 +447,170 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      design_approvals: {
+        Row: {
+          client_id: string | null
+          comment: string | null
+          created_at: string
+          decision: string
+          design_hash: string
+          design_review_id: string
+          id: string
+          project_id: string
+          project_version_id: string
+          quotation_id: string | null
+          recorded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          comment?: string | null
+          created_at?: string
+          decision: string
+          design_hash: string
+          design_review_id: string
+          id?: string
+          project_id: string
+          project_version_id: string
+          quotation_id?: string | null
+          recorded_by?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          comment?: string | null
+          created_at?: string
+          decision?: string
+          design_hash?: string
+          design_review_id?: string
+          id?: string
+          project_id?: string
+          project_version_id?: string
+          quotation_id?: string | null
+          recorded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "design_approvals_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "design_approvals_design_review_id_fkey"
+            columns: ["design_review_id"]
+            isOneToOne: false
+            referencedRelation: "design_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "design_approvals_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "design_approvals_project_version_id_fkey"
+            columns: ["project_version_id"]
+            isOneToOne: false
+            referencedRelation: "project_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "design_approvals_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "design_approvals_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      design_reviews: {
+        Row: {
+          decided_at: string | null
+          design_hash: string
+          design_snapshot: NonNullable<Json>
+          id: string
+          message: string | null
+          project_id: string
+          project_version_id: string
+          published_at: string
+          published_by: string | null
+          quotation_id: string | null
+          review_number: number
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          decided_at?: string | null
+          design_hash: string
+          design_snapshot: NonNullable<Json>
+          id?: string
+          message?: string | null
+          project_id: string
+          project_version_id: string
+          published_at?: string
+          published_by?: string | null
+          quotation_id?: string | null
+          review_number: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          decided_at?: string | null
+          design_hash?: string
+          design_snapshot?: NonNullable<Json>
+          id?: string
+          message?: string | null
+          project_id?: string
+          project_version_id?: string
+          published_at?: string
+          published_by?: string | null
+          quotation_id?: string | null
+          review_number?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "design_reviews_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "design_reviews_project_version_id_fkey"
+            columns: ["project_version_id"]
+            isOneToOne: false
+            referencedRelation: "project_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "design_reviews_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "design_reviews_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
             referencedColumns: ["id"]
           },
         ]
@@ -701,6 +969,58 @@ export type Database = {
           waste_pct?: number | null
         }
         Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          link: string | null
+          project_id: string | null
+          read_at: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          link?: string | null
+          project_id?: string | null
+          read_at?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          link?: string | null
+          project_id?: string | null
+          read_at?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       production_events: {
         Row: {
@@ -1063,6 +1383,81 @@ export type Database = {
           },
         ]
       }
+      project_invitations: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          created_by: string | null
+          email: string
+          expires_at: string
+          id: string
+          project_id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          token_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          email: string
+          expires_at: string
+          id?: string
+          project_id: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          token_hash: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string
+          expires_at?: string
+          id?: string
+          project_id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          token_hash?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_invitations_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_invitations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_invitations_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_invitations_revoked_by_fkey"
+            columns: ["revoked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_members: {
         Row: {
           added_by: string | null
@@ -1235,6 +1630,59 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotation_client_responses: {
+        Row: {
+          client_id: string | null
+          comment: string | null
+          created_at: string
+          id: string
+          project_id: string
+          quotation_id: string
+          response: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          comment?: string | null
+          created_at?: string
+          id?: string
+          project_id: string
+          quotation_id: string
+          response: string
+        }
+        Update: {
+          client_id?: string | null
+          comment?: string | null
+          created_at?: string
+          id?: string
+          project_id?: string
+          quotation_id?: string
+          response?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_client_responses_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotation_client_responses_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotation_client_responses_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
             referencedColumns: ["id"]
           },
         ]
@@ -1985,6 +2433,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_project_invitation: { Args: { p_token: string }; Returns: string }
       create_project: {
         Args: {
           p_actual_price?: number
@@ -2020,6 +2469,56 @@ export type Database = {
         Returns: string
       }
       customer_cities: { Args: Record<PropertyKey, never>; Returns: string[] }
+      decide_design_review: {
+        Args: {
+          p_comment?: string
+          p_decision: string
+          p_on_behalf_of?: string
+          p_review_id: string
+        }
+        Returns: string
+      }
+      mark_quotation_viewed: {
+        Args: { p_quotation_id: string }
+        Returns: undefined
+      }
+      project_design_state: {
+        Args: { p_project_id: string }
+        Returns: {
+          approval_current: boolean
+          current_hash: string
+          design_changed: boolean
+          latest_hash: string
+          latest_review_id: string
+          latest_review_number: number
+          latest_status: string
+        }[]
+      }
+      project_timeline: {
+        Args: { p_project_id: string }
+        Returns: {
+          detail: string
+          event_type: string
+          occurred_at: string
+          title: string
+        }[]
+      }
+      publish_design_review: {
+        Args: {
+          p_message?: string
+          p_project_id: string
+          p_quotation_id?: string
+        }
+        Returns: string
+      }
+      quotation_document_header: {
+        Args: { p_quotation_id: string }
+        Returns: Json
+      }
+      respond_to_quotation: {
+        Args: { p_comment?: string; p_quotation_id: string; p_response: string }
+        Returns: string
+      }
       save_furniture_layout: {
         Args: {
           p_cabinets: Json

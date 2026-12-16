@@ -378,7 +378,74 @@ Last updated: 2026-12-16
 - [ ] Price list only covers catalog rows: preview materials (`preview:*`) have no price until real catalog rows exist
 - [ ] Labor model is a simple per-part/per-cabinet minute estimate; no per-operation rates
 - [ ] No automatic expiry job: sent quotations past `valid_until` are marked expired manually
-- [ ] Client portal (viewing shared quotations, "viewed" status by the client) not implemented
+- [x] ~~Client portal (viewing shared quotations, "viewed" status by the client) not implemented~~ → Phase 12
+
+## Phase 12: Client portal, approvals & integration 🟡 (code complete; migration NOT yet applied, browser/E2E not run)
+
+### Database (`20261217090000_client_portal`, written, **not pushed**; pending `npm run db:push`, then `npm run db:types`)
+- [x] Tightened access: clients no longer read the live design (`rooms`, `walls`, `room_openings`, `room_obstacles`,
+  `furniture_items`, `countertops`); `project_versions` only when a published review references the version.
+  New helper `private.can_view_project_internal` (admin or project member)
+- [x] `design_reviews`: published, immutable snapshot of the canonical design computed by the database
+  (`private.project_design_snapshot`, md5 `design_hash`), linked to a new project version and optionally to an exact
+  quotation version; statuses awaiting_approval / approved / changes_requested / rejected / superseded. No write policies
+- [x] RPC `publish_design_review` (editors): supersedes the open review, records a project version, walks the project to
+  *waiting for client approval*, notifies shared clients
+- [x] `design_approvals` (append-only): review, project version, quotation version, client, recorded_by, decision, comment,
+  design hash. RPC `decide_design_review` (client for themselves; editors on behalf of a shared client); approval →
+  project *approved*, changes/rejection → *designing*
+- [x] `project_design_state` RPC (staff): is the live design still the published/approved one?
+- [x] Production gate trigger: once a project has reviews, a production order needs the latest review approved **and**
+  its hash equal to the live design (outdated approvals are never reused silently)
+- [x] `project_invitations`: SHA-256 token hash only, ≤ 30 days, single use, revocation (guard trigger), audited.
+  RPC `accept_project_invitation`: token + pending + unexpired + matching **confirmed** email; staff refused; role-less
+  account gets `client`; creates the `client_shares` row
+- [x] `change_requests`: categories/statuses as specified, linked to the review/version (server-set), client reply,
+  staff response (stamped), `resolved_in_review_id`; trigger enforces who may change what and the transitions.
+  Private storage bucket `change-request-images` (5 MB, PNG/JPEG/WebP, path `<project_id>/…`, select/insert policies)
+- [x] `quotation_client_responses` + RPCs `respond_to_quotation` (accept/reject/comment; latest, unexpired, shared
+  versions only; never starts production), `mark_quotation_viewed`, `quotation_document_header` (PDF header for clients)
+- [x] `notifications` (own rows only, only `read_at` updatable, inserted by SECURITY DEFINER functions/triggers):
+  project shared, design published, quotation shared, change-request response, production started / ready for
+  installation / completed, installation scheduled/rescheduled/completed, project completed (clients); new/updated
+  change requests, design decisions, quotation responses (staff; quotation events admins only)
+- [x] `project_timeline` RPC: events only from recorded rows (projects, shares, reviews, approvals, quotation events and
+  responses, change requests, production events, installations, completed version); clients get customer-facing events
+- [x] `supabase/tests/client_portal_test.sql` written (≈60 checks: isolation, live-design hiding, unpublished versions,
+  publish/approve/reapprove, version + quotation references, production gate, invitations expired/revoked/reused/wrong
+  email/staff, change-request rules, notifications, quotation acceptance, revoked share, anon). **Not run yet** (needs the migration)
+
+### Application
+- [x] Client portal (`/portal`, clients only): dashboard (welcome, active projects with plan thumbnails, status, design and
+  quotation status, pending approvals, open quotations, open change requests, latest updates); project page (overview,
+  version switcher, 2D plans, furniture with dimensions, selected materials, decision panel, quotations, change requests
+  with reference images, timeline); read-only 3D viewer (`/portal/projects/[id]/viewer`) = the existing furniture viewer
+  with `canEdit=false` fed by the published snapshot through the same `rowsToDocument`/`rowsToLayout` mappers;
+  quotation page (items, discounts, tax, totals, versions, responses, accept/reject/comment, PDF at `/portal/quotations/[id]/pdf`)
+- [x] Invitations: `/invite/[token]` (outside the app shell, `no-referrer`, nothing revealed before acceptance)
+- [x] Staff (`/projects/[id]/client`, module card on the project page): share/revoke, invitations (link shown once),
+  publish with quotation and message, design-changed/approval-current indicators, record decision on behalf of a client,
+  change-request status/response/"implemented in version", quotation responses (admins), timeline
+- [x] Dashboard `/` (staff): awaiting approval, new feedback, unresolved requests, approved designs, projects needing a new
+  approval, expired quotations (admins). Clients are redirected to `/portal`
+- [x] Notifications: header bell with unread count, `/notifications` (history, mark read/unread, mark all read)
+- [x] Shim removed after type regeneration; set-returning RPC rows typed in `features/portal/types.ts` (generated types lose their nullability)
+- [x] Tests: `tests/portal.test.ts` (34: tokens/hash parity with SQL, invitation status/expiry, transitions, decision and
+  image validation, error mapping, snapshot → editor documents, PDF privacy, client/staff/notification actions with mocked
+  Supabase); `tests/auth.test.ts` navigation updated. `npm run typecheck`, `npm run lint`, `npm test` (463) pass
+
+### Open items / limitations
+- [x] Migration `20261217090000_client_portal` applied to the cloud project; `types/database.ts` regenerated
+- [x] `client_portal_test.sql` passed against the cloud DB (61 checks, rolled back)
+- [ ] Playwright is not installed and there are no test accounts (no admin yet): **no end-to-end tests exist**; the full
+  customer → completion workflow has not been run in a browser
+- [ ] Projects without any published review keep the old rule (production only needs an approved status), so legacy
+  projects are not forced through the client approval workflow
+- [ ] No emails/SMS/push: invitation links are copied manually; notifications are in-app only (no realtime refresh)
+- [ ] Employees see clients as "Client" (RLS hides client profiles from employees)
+- [ ] An image uploaded for a change request whose insert then fails stays in storage (no delete policy)
+- [ ] Approvals are design confirmations, not legally binding e-signatures
+- [ ] Materials in the portal use the preview catalog names (no materials catalog UI yet)
 
 ## Next phases (not started)
 

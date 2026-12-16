@@ -42,9 +42,16 @@ Sign-in uses Supabase Auth (email and password). Each user has a `profiles` row,
 | --- | --- |
 | `admin` | Everything, including costs (`project_financials`), customers, users and audit logs |
 | `employee` | Projects they are a member of (`project_members`), and those projects' customers |
-| `client` | Projects explicitly shared with them (`client_shares`), read-only; no costs or customers |
+| `client` | Client portal (`/portal`): only projects explicitly shared with them (`client_shares`), only **published** design versions, quotations shared after sending; never costs, internal notes or manufacturing data |
 
 Row Level Security enforces these rules in the database. The UI checks (`requireUser`, `<RoleGate>`) only decide what to show. A new account has **no role** until an admin assigns one, and nobody can change their own roles.
+
+### Client portal workflow
+
+1. Admin opens a project → **Client portal** (`/projects/<id>/client`) and either shares it with an existing client account (by email) or creates a single-use invitation link (valid 1–30 days, revocable). FurniFlow sends no emails: copy the link to the client yourself. The client signs in with the invited email address and accepts at `/invite/<token>`; a confirmed account without any role receives the `client` role.
+2. A lead/designer or admin clicks **Publish for client review**. The database stores an immutable copy of the current rooms and furniture, records a new project version and moves the project to *waiting for client approval*. A quotation that was sent and shared can be attached to the version.
+3. The client reviews the 2D plan and the read-only 3D viewer, the quotation (PDF download, accept/reject/comment) and approves, requests changes or rejects that exact version. Change requests never change the design: staff implement them in the editors and publish a new version.
+4. Once the project has published versions, a production order can only be created when the latest version is approved **and** the live design still matches it.
 
 ### First admin
 
@@ -61,6 +68,7 @@ Row Level Security enforces these rules in the database. The UI checks (`require
 
 ### RLS test
 
+`supabase/tests/client_portal_test.sql` covers the client portal the same way (`npx supabase db query --linked -f supabase/tests/client_portal_test.sql`).
 `supabase/tests/rls_access_test.sql` checks constraints and per-role access with throwaway users. It always ends with an exception, so the transaction rolls back and nothing is kept. Run it in the SQL editor; the error message is the report (`RLS TEST PASSED (n checks)`).
 
 ### Database CLI (optional)
