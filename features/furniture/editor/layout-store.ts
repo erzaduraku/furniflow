@@ -68,6 +68,8 @@ export type LayoutState = {
   save: { status: SaveStatus; message: string | null };
   notice: string | null;
   inspect: { hidden: string[]; partKey: string | null; explode: number };
+  /** Proposed layout shown in 3D instead of `doc` (not part of history or saving). */
+  preview: LayoutDocument | null;
 
   load: (room: RoomDocument, stored: StoredLayout, canEdit: boolean, projectId: string, catalog: MaterialCatalog) => void;
   /** One undoable step. Rejected (with a message) when it adds problems: invalid configuration, collision, wall, opening. */
@@ -104,6 +106,7 @@ export type LayoutState = {
   regenerateCountertops: () => void;
 
   setInspect: (patch: Partial<LayoutState["inspect"]>) => void;
+  setPreview: (preview: LayoutDocument | null) => void;
 
   markSaving: () => void;
   markSaved: (revision: number, sent: LayoutDocument, result: Extract<SaveLayoutResult, { cabinets: unknown }>, deleted: { cabinets: string[]; countertops: string[] }) => void;
@@ -134,6 +137,7 @@ const initialState = {
   save: { status: "idle" as SaveStatus, message: null },
   notice: null,
   inspect: NO_INSPECT,
+  preview: null as LayoutDocument | null,
 };
 
 const pushPast = (past: LayoutDocument[], doc: LayoutDocument) => [...past, doc].slice(-HISTORY_LIMIT);
@@ -196,7 +200,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
         set({ notice: introduced[0].message });
         return false;
       }
-      set((s) => ({ doc: next, past: pushPast(s.past, doc), future: [], revision: s.revision + 1, selection: pruneSelection(next, s.selection), notice: null }));
+      set((s) => ({ doc: next, past: pushPast(s.past, doc), future: [], revision: s.revision + 1, selection: pruneSelection(next, s.selection), notice: null, preview: null }));
       return true;
     },
 
@@ -204,14 +208,14 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       const { past, doc, interaction } = get();
       if (!doc || past.length === 0 || interaction) return;
       const previous = past[past.length - 1];
-      set((s) => ({ doc: previous, past: s.past.slice(0, -1), future: [doc, ...s.future], revision: s.revision + 1, selection: pruneSelection(previous, s.selection) }));
+      set((s) => ({ doc: previous, past: s.past.slice(0, -1), future: [doc, ...s.future], revision: s.revision + 1, selection: pruneSelection(previous, s.selection), preview: null }));
     },
 
     redo: () => {
       const { future, doc, interaction } = get();
       if (!doc || future.length === 0 || interaction) return;
       const next = future[0];
-      set((s) => ({ doc: next, past: pushPast(s.past, doc), future: s.future.slice(1), revision: s.revision + 1, selection: pruneSelection(next, s.selection) }));
+      set((s) => ({ doc: next, past: pushPast(s.past, doc), future: s.future.slice(1), revision: s.revision + 1, selection: pruneSelection(next, s.selection), preview: null }));
     },
 
     select: (selection) => {
@@ -385,6 +389,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
     },
 
     setInspect: (patch) => set((s) => ({ inspect: { ...s.inspect, ...patch } })),
+    setPreview: (preview) => set({ preview }),
 
     // ------------------------------------------------------------------------ saving
     markSaving: () => set({ save: { status: "saving", message: null } }),

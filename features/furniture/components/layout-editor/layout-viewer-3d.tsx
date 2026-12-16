@@ -162,7 +162,7 @@ function useFloorMaterial(finish: FloorFinish) {
 }
 
 function Furniture() {
-  const doc = useLayoutEditor((s) => s.doc);
+  const doc = useLayoutEditor((s) => s.preview ?? s.doc);
   const room = useLayoutEditor((s) => s.room);
   const catalog = useLayoutEditor((s) => s.catalog);
   const selection = useLayoutEditor((s) => s.selection);
@@ -176,7 +176,7 @@ function Furniture() {
   const labels = useViewer((s) => s.labels);
 
   // Full validation only when the layout changes, not on every drag frame (the dragged cabinet uses `liveIssues`).
-  const committedDoc = useLayoutEditor((s) => s.interaction?.base ?? s.doc);
+  const committedDoc = useLayoutEditor((s) => s.interaction?.base ?? s.preview ?? s.doc);
   const invalidIds = useMemo(() => {
     if (!room || !committedDoc) return new Set<string>();
     const issues = validateLayout(room, committedDoc);

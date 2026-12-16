@@ -102,4 +102,17 @@ export const cabinetConfigSchema = z.object({
     shelves: z.enum(["front", "none"]),
     fronts: z.enum(["all", "none"]),
   }),
+  /**
+   * Set while the cabinet is extended to the ceiling: the height and sections it had before, for restoring.
+   * Not read by the engine; `height` and `sections` stay the only geometry inputs.
+   */
+  ceilingExtension: z
+    .object({
+      originalHeight: wholeMm(1, 3000),
+      originalSections: z.array(sectionSchema).min(1).max(6),
+      /** Gap kept between the cabinet top and the ceiling. */
+      clearance: length(0, 1000),
+    })
+    .nullable()
+    .optional(),
 });

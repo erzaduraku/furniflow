@@ -447,6 +447,28 @@ Last updated: 2026-12-16
 - [ ] Approvals are design confirmations, not legally binding e-signatures
 - [ ] Materials in the portal use the preview catalog names (no materials catalog UI yet)
 
+## Feature: Extend wall cabinets to ceiling ✅ (browser check pending)
+
+- [x] `features/furniture/layout/ceiling-extension.ts` (pure): `newHeight = room ceiling − cabinet elevation − top clearance` per
+  cabinet; only `height` changes (plus the top section's height when every section is fixed); the cabinet engine regenerates
+  every part (sides, back, doors, flaps, hinge count via `HINGE_RULES`, handles, shelf spacing). Nothing clamped: engine errors
+  (e.g. wall height > 1200 mm) and new layout issues (ceiling, beams/obstacles, cabinet mounted above) are reported per cabinet
+- [x] Config field `ceilingExtension` (optional, `engines/cabinet/schema.ts`): original height/sections + clearance, used for
+  restore; not read by the engine. Stored in `furniture_items.config` through the existing layout save (no migration)
+- [x] Editor: "Extend to ceiling" in wall-cabinet properties (clearance, multi-select of the room's wall cabinets, current/new/
+  additional height, section and door/hinge changes, warnings/errors, 3D preview via store `preview`, Apply/Cancel; untick restores;
+  undo/redo through history). 3D dimensions/collisions come from the regenerated config
+- [x] Manufacturing: the changed config changes `manufacturingInputHash`, so the last snapshot shows as outdated; generating
+  recalculates cutting list, BOM, banding, hardware and layouts from the new parts
+- [x] Tests: `tests/ceiling-extension.test.ts` (19)
+
+### Open items
+- [ ] Ceiling = room `ceiling_height_mm`; per-wall `heightMm` (lower walls/slopes) is not used
+- [ ] No max door height rule exists in the profiles, so tall doors are only limited by the category height (1200 mm) and hinge rules
+- [ ] No project version is created (furniture edits never create versions); manufacturing snapshots are not regenerated
+  automatically (outdated flag + "Generate")
+- [ ] Browser check in the furniture editor
+
 ## Next phases (not started)
 
 - [ ] User management UI (invite users, assign roles)

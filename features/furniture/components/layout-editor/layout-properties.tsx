@@ -18,6 +18,7 @@ import type { Countertop, LayoutIssue, PlacedCabinet } from "../../layout/types"
 import { findMaterial } from "../../materials/catalog";
 import { ConfigPanel } from "../config-panel";
 import { FieldGroup, NumberField } from "../config-fields";
+import { CeilingExtensionPanel } from "./ceiling-extension-panel";
 import { MaterialPicker } from "./material-picker";
 
 const MATERIAL_TARGETS: { id: MaterialTarget; label: string }[] = [
@@ -211,6 +212,7 @@ function CabinetProperties({ cabinet, issues, disabled }: { cabinet: PlacedCabin
         <>
           <div className="px-3 pt-3">
             <PlacementFields cabinet={cabinet} disabled={disabled} />
+            {def.category === "wall" && <CeilingExtensionPanel key={cabinet.id} cabinet={cabinet} disabled={disabled} />}
           </div>
           <ConfigPanel key={cabinet.id} config={cabinet.config} onChange={(edit) => editConfig(cabinet.id, edit)} disabled={disabled} hideMaterials />
         </>
