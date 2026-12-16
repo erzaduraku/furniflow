@@ -41,7 +41,7 @@ import { SelectionInfo } from "./selection-info";
 const ZOOM_FACTOR = 1.25;
 
 /** Soft sky light plus one shadow-casting sun aimed at the room centre; the shadow area follows the room size. */
-function RoomLights({ box }: { box: Box3 }) {
+export function RoomLights({ box }: { box: Box3 }) {
   const center: Vec3 = [(box.min[0] + box.max[0]) / 2, 0, (box.min[2] + box.max[2]) / 2];
   const extent = Math.max(box.max[0] - box.min[0], box.max[2] - box.min[2], box.max[1]) * 0.75 + 1;
   const [target] = useState(() => new Object3D());

@@ -211,12 +211,50 @@ Last updated: 2026-12-16
   switch to FK references when the materials module exists
 - [ ] Corner units are blind-corner only (no L-shaped/diagonal); pull-out mechanism modelled as one drawer box
 - [ ] Machining (hinge bores, shelf-pin rows, connectors), hinge/runner hardware geometry, back-panel cut-outs not defined
-- [ ] Cabinets are not placed in rooms yet (no position/rotation; placement editor is a later phase)
+- [x] ~~Cabinets are not placed in rooms yet~~ → Phase 8
+
+## Phase 8: Furniture editor & material integration ✅
+
+### Application (`features/furniture/layout/` pure logic, `features/furniture/editor/` store, route `/projects/[id]/rooms/[roomId]/furniture`)
+- [x] Layout model: placement = engine origin (back-left-bottom) + clockwise `rotationDeg` + `elevationMm`; geometry always
+  from the cabinet engine (cached per config object); dimension edits regenerate, invalid configs are rejected
+- [x] Editor: toolbar (save + status, undo/redo, select/move/rotate, duplicate, delete, zoom, reset camera, grid/dimensions/snap
+  toggles, fullscreen), library (base, wall, tall, corner, drawer, sink, open shelves + unplaced project cabinets, SVG thumbnails,
+  click/drag/auto placement), properties (name, X/Y/elevation/rotation, configuration, materials per slot, components:
+  highlight, hide, exploded view), shortcuts (Ctrl+S/Z/Y/D, Del, Esc, V/M/R, Q/E, G, S, arrows)
+- [x] Snapping: walls (back flush, wall-facing rotation), corners, neighbours side-by-side with configurable spacing, stacked edge
+  alignment, wall-cabinet top alignment, grid in manual mode; guides + W/D/H/elevation/clearance labels
+- [x] Collisions: cabinets/countertops (SAT, touching allowed), walls, room bounds, ceiling, door swing/passage and window
+  keep-clear zones, blocking obstacles; red overlay, issue list; per-cabinet `allow_overlap` exception; edits that add
+  issues are rejected (drag rolls back)
+- [x] Countertops generated from runs of adjoining base cabinets (keeps overrides on regeneration), editable thickness/overhang/material
+- [x] Materials: `MaterialCatalog` interface (`features/furniture/materials/catalog.ts`) with search, category filter, preview;
+  currently backed by the preview catalog (`isComplete: false`), server rejects unknown material IDs
+- [x] Store: Zustand snapshot undo/redo, per-row dirty tracking; autosave (1.5 s debounce, backoff after errors), manual save,
+  unload warning; saving blocked while the layout has issues
+- [x] Server action `saveFurnitureLayout`: staff only, regenerates + validates whole layout server-side, sends only changed rows,
+  optimistic concurrency per row (conflict → reload message)
+- [x] Room editor toolbar links to the furniture editor
+- [x] Tests: `tests/furniture-layout.test.ts` (32: placement, snapping, collisions, store/undo, regeneration, materials,
+  countertops, persistence mapping, server action)
+
+### Database
+- [x] `20261216150000_furniture_placement` (present in the cloud DB, verified 2026-12-16; `types/database.ts` regenerated,
+  shims removed): `furniture_items` position/elevation/rotation/allow_overlap columns,
+  `countertops` table (RLS like `furniture_items`, room-in-project check, parent-change guard), RPC `save_furniture_layout`
+  (SECURITY INVOKER, per-row `updated_at` check, idempotent insert, explicit delete lists)
+
+### Open items
+- [ ] Record `20261216150000` in the remote migration history:
+  `npx supabase migration repair --status applied 20261216150000 --linked` (schema is already there)
+- [ ] Browser check of the editor (drag, snapping, saving)
+- [ ] No materials table: catalog is the preview list; plug a DB-backed `MaterialCatalog` in when the materials module exists
+- [ ] One "fronts" slot covers doors and drawer fronts; no per-part material override
+- [ ] Countertops: no cut-outs, joints, corner (L) tops or drag handles; rotation by buttons/field/Q-E only (no rotate gizmo)
 
 ## Next phases (not started)
 
 - [ ] User management UI (invite users, assign roles)
-- [ ] Furniture placement editor
 
 ## Notes
 

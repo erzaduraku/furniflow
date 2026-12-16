@@ -131,8 +131,8 @@ function SectionFields({ config, index, onChange, disabled }: Props & { index: n
 }
 
 /** Every cabinet parameter. Edits go straight to the configuration; the engine validates and reports problems. */
-export function ConfigPanel(props: Props) {
-  const { config, onChange, disabled } = props;
+export function ConfigPanel(props: Props & { hideMaterials?: boolean }) {
+  const { config, onChange, disabled, hideMaterials } = props;
   const def = CABINET_DEFINITIONS[config.type];
   const num = (name: string, label: string, get: (c: CabinetConfig) => number, set: (d: CabinetConfig, v: number) => void, step = 1) => (
     <NumberField id={`cfg-${name}`} label={label} value={get(config)} step={step} disabled={disabled} onCommit={(v) => v !== null && onChange((d) => set(d, v))} />
@@ -250,7 +250,8 @@ export function ConfigPanel(props: Props) {
         </div>
       </FieldGroup>
 
-      <FieldGroup title="Materials">
+      {!hideMaterials && (
+        <FieldGroup title="Materials">
         {(Object.keys(MATERIAL_SLOT_LABELS) as MaterialSlot[]).map((slot) => (
           <SelectField
             key={slot}
@@ -272,6 +273,7 @@ export function ConfigPanel(props: Props) {
         />
         <p className="text-xs text-muted-foreground">Unselected shelves and drawer boxes use the body material; drawer bottoms use the back material.</p>
       </FieldGroup>
+      )}
 
       <FieldGroup title="Edge banding">
         <div className="grid grid-cols-2 gap-2">

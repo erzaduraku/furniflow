@@ -6,6 +6,7 @@ import { cabinetConfigSchema, generateCabinet, type CabinetTypeId } from "@/engi
 import { uuidSchema } from "@/lib/validation/common";
 import type { Database } from "@/types/database";
 
+import { countertopToRpcRow, placedCabinetToRpcRow, rowsToLayout } from "../layout/persistence";
 import type { FurnitureItem, FurnitureListItem } from "../types";
 
 type Client = SupabaseClient<Database>;
@@ -58,4 +59,31 @@ export async function getFurnitureItem(supabase: Client, projectId: string, id: 
     engineVersion: data.engine_version,
     updatedAt: data.updated_at,
   };
+}
+
+// ---------------------------------------------------------------------------- placement editor
+
+/** This room's placed cabinets and countertops plus the project's cabinets that are not placed yet. */
+export async function getRoomFurnitureLayout(supabase: Client, projectId: string, roomId: string) {
+  const [furniture, countertops] = await Promise.all([
+    furnitureTable(supabase).select("*").eq("project_id", projectId).order("sort_order").order("created_at"),
+    supabase.from("countertops").select("*").eq("project_id", projectId).eq("room_id", roomId).order("sort_order"),
+  ]);
+  const failed = furniture.error ?? countertops.error;
+  if (failed) throw new Error("Failed to load the furniture layout", { cause: failed });
+  return rowsToLayout(roomId, furniture.data ?? [], countertops.data ?? []);
+}
+
+export type SaveLayoutRpcArgs = {
+  p_project_id: string;
+  p_room_id: string;
+  p_cabinets: ReturnType<typeof placedCabinetToRpcRow>[];
+  p_countertops: ReturnType<typeof countertopToRpcRow>[];
+  p_deleted_cabinet_ids: string[];
+  p_deleted_countertop_ids: string[];
+};
+
+export async function callSaveLayoutRpc(supabase: Client, args: SaveLayoutRpcArgs) {
+  const { data, error } = await supabase.rpc("save_furniture_layout", args);
+  return { data: (data as { cabinets: Record<string, string>; countertops: Record<string, string> } | null) ?? null, error };
 }

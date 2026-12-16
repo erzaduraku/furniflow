@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Armchair,
   AlertCircle,
   ArrowLeft,
   Check,
@@ -105,6 +106,7 @@ export function EditorToolbar({
   onViewChange: (view: EditorView) => void;
 }) {
   const name = useRoomEditor((s) => s.doc?.name ?? "");
+  const roomId = useRoomEditor((s) => s.doc?.id);
   const canEdit = useRoomEditor((s) => s.canEdit);
   const canUndo = useRoomEditor((s) => s.past.length > 0);
   const canRedo = useRoomEditor((s) => s.future.length > 0);
@@ -140,6 +142,11 @@ export function EditorToolbar({
           </Button>
         ))}
       </div>
+      {roomId && (
+        <Button size="sm" variant="outline" render={<Link href={`${backHref}/${roomId}/furniture`} />} nativeButton={false} title="Place furniture in this room">
+          <Armchair aria-hidden /> Furniture
+        </Button>
+      )}
       {view !== "3d" && (
         <>
       <Separator orientation="vertical" className="mx-1 h-6" />
