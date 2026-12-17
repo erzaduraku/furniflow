@@ -49,6 +49,7 @@
 - Never read types/database.ts in full; grep for the table name and read only that range.
 - Design screens: use furniflow-design-reader, never read .dc.html files directly.
 - Tests: furniflow-tester with check:quiet; full check only at phase end.
+- Run only one test/check process at a time.
 - Migrations: furniflow-db-reviewer before showing me SQL. Before commit: furniflow-reviewer.
 - Short replies, no recaps. One phase per session.
 
