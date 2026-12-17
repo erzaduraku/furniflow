@@ -62,6 +62,17 @@ const layoutCountertopSchema = z.object({
   changed: z.boolean(),
 });
 
+const layoutObjectSchema = z.object({
+  id: uuidSchema,
+  /** Checked against the object catalog by the save action. */
+  catalogId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,99}$/),
+  name: requiredText(120),
+  placement: placementSchema,
+  allowOverlap: z.boolean(),
+  expectedUpdatedAt,
+  changed: z.boolean(),
+});
+
 /** The whole layout of the room is sent (it is validated as a whole); only `changed` rows are written. */
 export const saveLayoutSchema = z.object({
   projectId: uuidSchema,
@@ -70,6 +81,8 @@ export const saveLayoutSchema = z.object({
   countertops: z.array(layoutCountertopSchema).max(200),
   deletedCabinetIds: z.array(uuidSchema).max(500),
   deletedCountertopIds: z.array(uuidSchema).max(200),
+  objects: z.array(layoutObjectSchema).max(300).default([]),
+  deletedObjectIds: z.array(uuidSchema).max(300).default([]),
 });
 
 export type SaveLayoutInput = z.input<typeof saveLayoutSchema>;

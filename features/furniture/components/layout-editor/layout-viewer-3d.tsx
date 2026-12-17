@@ -2,7 +2,7 @@
 
 import { Grid, Line } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { Component, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
+import { Component, lazy, Suspense, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
 import { MeshStandardMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
 
 import { CameraRig, type CameraCommands } from "@/features/rooms/components/viewer3d/camera-rig";
@@ -15,7 +15,7 @@ import { buildRoomModel, type RoomModel } from "@/features/rooms/three/room-mode
 import { planToWorld, worldToPlan } from "@/features/rooms/three/units";
 import type { Point } from "@/features/rooms/types";
 
-import { useLayoutEditor } from "../../editor/layout-store";
+import { itemKind, selectIsPlacing, useLayoutEditor } from "../../editor/layout-store";
 import { issuesOf, validateLayout } from "../../layout/collision";
 import { cabinetDimensions } from "../../layout/scene";
 import { measureClearances, type Guide } from "../../layout/snapping";
@@ -28,6 +28,9 @@ import { CameraAwareVisibility, FurnitureLabels, ScreenshotBridge, ViewSync, typ
 import { WalkthroughController } from "../visualization/walkthrough";
 import { CabinetResourcesProvider } from "./cabinet-resources";
 import { CountertopMesh, GhostCabinet, PlacedCabinetMesh, type ItemClickHandler, type ItemPointerHandler } from "./layout-meshes";
+
+// Models and their loader are fetched only for rooms with fixed objects.
+const RoomObjectsLayer = lazy(() => import("./room-objects-layer"));
 
 /** Projects a screen point onto the floor (plan mm). Available to the HTML around the canvas (drag and drop). */
 export type FloorProjector = (clientX: number, clientY: number) => Point | null;
@@ -95,7 +98,7 @@ function PointerController({ projectorRef }: { projectorRef: Ref<FloorProjector 
       if (s.interaction) {
         const p = toFloor(e.clientX, e.clientY);
         if (p) s.dragTo(p);
-      } else if (s.placing && e.target === canvas) {
+      } else if (selectIsPlacing(s) && e.target === canvas) {
         s.movePlacing(toFloor(e.clientX, e.clientY));
       }
     };
@@ -105,10 +108,10 @@ function PointerController({ projectorRef }: { projectorRef: Ref<FloorProjector 
       const click = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= CLICK_TOLERANCE_PX;
       down = null;
       if (s.interaction) s.endDrag();
-      else if (s.placing && click && e.button === 0 && e.target === canvas && s.commitPlacing()) keepSelectionUntil = performance.now() + 300;
+      else if (selectIsPlacing(s) && click && e.button === 0 && e.target === canvas && s.commitPlacing()) keepSelectionUntil = performance.now() + 300;
     };
     const onLeave = () => {
-      if (useLayoutEditor.getState().placing) useLayoutEditor.getState().movePlacing(null);
+      if (selectIsPlacing(useLayoutEditor.getState())) useLayoutEditor.getState().movePlacing(null);
     };
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointerleave", onLeave);
@@ -219,6 +222,7 @@ function Furniture() {
   const liveIssues = useLayoutEditor((s) => s.liveIssues);
   const dragId = useLayoutEditor((s) => s.interaction?.id ?? null);
   const placing = useLayoutEditor((s) => s.placing);
+  const placingObject = useLayoutEditor((s) => s.placingObject);
   const guides = useLayoutEditor((s) => s.guides);
   const showDimensions = useLayoutEditor((s) => s.settings.showDimensions);
   const design = useViewer((s) => s.mode === "design");
@@ -240,12 +244,13 @@ function Furniture() {
   const onPointerDown = useCallback<ItemPointerHandler>((id, e) => {
     if (e.button !== 0) return;
     const s = useLayoutEditor.getState();
-    if (s.placing) return;
+    if (selectIsPlacing(s) || !s.doc) return;
     e.stopPropagation();
-    const kind = s.doc?.cabinets.some((c) => c.id === id) ? "cabinet" : "countertop";
+    const kind = itemKind(s.doc, id);
+    if (!kind) return;
     const wasSelected = s.selection?.id === id;
     s.select({ kind, id });
-    if (kind === "cabinet" && s.canEdit && (s.tool === "move" || (s.tool === "select" && wasSelected))) {
+    if ((kind === "cabinet" || kind === "object") && s.canEdit && (s.tool === "move" || (s.tool === "select" && wasSelected))) {
       const hit = e.ray.intersectPlane(FLOOR, new Vector3());
       if (hit) s.beginDrag(id, worldToPlan([hit.x, hit.y, hit.z]).point);
     }
@@ -293,8 +298,23 @@ function Furniture() {
           onPointerDown={design ? onPointerDown : undefined}
         />
       ))}
+      {((doc.objects?.length ?? 0) > 0 || (design && placingObject?.hasPointer)) && (
+        <Suspense fallback={null}>
+          <RoomObjectsLayer
+            objects={doc.objects ?? []}
+            selectedId={selection?.kind === "object" ? selection.id : null}
+            invalidIds={invalidIds}
+            dragId={dragId}
+            dragInvalid={dragInvalid}
+            clean={!design}
+            ghost={design && placingObject?.hasPointer ? { object: placingObject.object, valid: placingObject.issues.length === 0 } : null}
+            onPointerDown={design ? onPointerDown : undefined}
+            onClick={design ? onClick : undefined}
+          />
+        </Suspense>
+      )}
       {design && placing?.hasPointer && <GhostCabinet cabinet={placing.cabinet} valid={placing.issues.length === 0} />}
-      {design && <Guides guides={placing?.hasPointer ? placing.guides : guides} />}
+      {design && <Guides guides={placing?.hasPointer ? placing.guides : placingObject?.hasPointer ? placingObject.guides : guides} />}
       {dimensions.length > 0 && <DimensionLabels dimensions={dimensions} />}
       {labels && <FurnitureLabels cabinets={doc.cabinets} />}
     </CabinetResourcesProvider>
@@ -320,7 +340,7 @@ export default function LayoutViewer3D({
   const room = useLayoutEditor((s) => s.room);
   const doc = useLayoutEditor((s) => s.doc);
   const showGrid = useLayoutEditor((s) => s.settings.showGrid);
-  const placing = useLayoutEditor((s) => s.placing !== null);
+  const placing = useLayoutEditor(selectIsPlacing);
   const mode = useViewer((s) => s.mode);
   const projection = useViewer((s) => s.projection);
   const fov = useViewer((s) => s.fov);
@@ -341,7 +361,7 @@ export default function LayoutViewer3D({
   const fitKey = box ? JSON.stringify(contentBox(box, doc)) : "";
   const fitBox = useMemo(() => (fitKey ? (JSON.parse(fitKey) as Box3) : null), [fitKey]);
   const clearSelection = useCallback(() => {
-    if (!useLayoutEditor.getState().placing && performance.now() > keepSelectionUntil) useLayoutEditor.getState().select(null);
+    if (!selectIsPlacing(useLayoutEditor.getState()) && performance.now() > keepSelectionUntil) useLayoutEditor.getState().select(null);
   }, []);
 
   if (!result.ok) {

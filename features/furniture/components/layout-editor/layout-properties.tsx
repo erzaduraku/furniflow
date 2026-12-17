@@ -24,8 +24,9 @@ import { rememberRecentColor } from "../../editor/color-memory";
 import { useLayoutEditor } from "../../editor/layout-store";
 import { setFinish, updateCountertop, WHOLE_CABINET_SLOTS, type MaterialTarget } from "../../layout/ops";
 import { cabinetExtents, generateCached } from "../../layout/placement";
-import type { Countertop, LayoutIssue, PlacedCabinet } from "../../layout/types";
+import type { Countertop, LayoutIssue, PlacedCabinet, RoomObject } from "../../layout/types";
 import { findMaterial } from "../../materials/catalog";
+import { getCatalogObject, objectSize, OBJECT_CATEGORIES } from "../../objects/catalog";
 import { ConfigPanel } from "../config-panel";
 import { FieldGroup, NumberField } from "../config-fields";
 import { CeilingExtensionPanel } from "./ceiling-extension-panel";
@@ -474,6 +475,67 @@ export function CountertopProperties({ top, issues, disabled }: { top: Counterto
         <FieldGroup title="Materials & Colors">
           <CountertopMaterial top={top} disabled={disabled} />
         </FieldGroup>
+      </div>
+    </>
+  );
+}
+
+const MOUNTING_LABELS = { floor: "Në dysheme", wall: "Në mur", ceiling: "Në tavan", "on-worktop": "Mbi pllakën e punës", "built-in-niche": "Inkaso (në niche)" } as const;
+
+/** A fixed object: name, size from the catalog, position, rotation and the overlap exception. Not manufactured. */
+export function ObjectProperties({ object, issues, disabled }: { object: RoomObject; issues: LayoutIssue[]; disabled: boolean }) {
+  const { editObject, rotateSelected, deleteSelected } = useLayoutEditor.getState();
+  const c = getCatalogObject(object.catalogId);
+  const p = object.placement;
+  const set = (key: "xMm" | "yMm" | "elevationMm") => (v: number | null) =>
+    v !== null && editObject(object.id, (o) => (o.placement[key] === Math.round(v) ? o : { ...o, placement: { ...o.placement, [key]: Math.round(v) } }));
+  const size = c ? objectSize(c) : null;
+  return (
+    <>
+      <div className="grid gap-1 border-b p-3">
+        <p className="text-xs text-muted-foreground">
+          {c ? `${OBJECT_CATEGORIES.find((x) => x.id === c.category)?.label ?? ""} · ${MOUNTING_LABELS[c.mounting]}` : "Objekt i panjohur"}
+        </p>
+        <NameField key={object.id} id="object-name" value={object.name} disabled={disabled} onCommit={(v) => v.trim() && editObject(object.id, (o) => ({ ...o, name: v.trim().slice(0, 120) }))} />
+        {size && (
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {size.width} × {size.height} × {size.depth} mm
+          </p>
+        )}
+      </div>
+      <Issues issues={issues} />
+      <div className="grid gap-3 p-3 text-sm">
+        <FieldGroup title="Pozicioni (mm)">
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField id="obj-x" label="X (origjina)" value={p.xMm} disabled={disabled} onCommit={set("xMm")} />
+            <NumberField id="obj-y" label="Y (origjina)" value={p.yMm} disabled={disabled} onCommit={set("yMm")} />
+            <NumberField id="obj-elevation" label="Lartësia e origjinës" value={p.elevationMm} disabled={disabled} onCommit={set("elevationMm")} />
+          </div>
+          <div className="flex gap-1">
+            <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => rotateSelected(-90)}>
+              <RotateCcw aria-hidden /> 90°
+            </Button>
+            <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => rotateSelected(90)}>
+              <RotateCw aria-hidden /> 90°
+            </Button>
+          </div>
+          <label className="flex items-start gap-2 text-xs">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={object.allowOverlap}
+              disabled={disabled}
+              onChange={(e) => editObject(object.id, (o) => (o.allowOverlap === e.target.checked ? o : { ...o, allowOverlap: e.target.checked }))}
+            />
+            <span>
+              Lejo mbivendosjen me mobilie të tjera <span className="text-muted-foreground">(përjashtim i qëllimshëm; muret dhe hapjet kontrollohen gjithsesi)</span>
+            </span>
+          </label>
+        </FieldGroup>
+        <p className="text-xs text-muted-foreground">Objekt vetëm për pamje: nuk hyn në listën e prerjes, BOM, pajisje apo ofertë.</p>
+        <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={deleteSelected}>
+          <X aria-hidden /> Fshi objektin
+        </Button>
       </div>
     </>
   );

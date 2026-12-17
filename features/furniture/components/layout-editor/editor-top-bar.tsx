@@ -152,7 +152,7 @@ function MoreMenu({ commands, defaults, walls, fullscreen }: { commands: EditorC
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
             <DropdownMenuGroup>
-              <DropdownMenuItem disabled={selection?.kind !== "cabinet"} onClick={duplicateSelected}>
+              <DropdownMenuItem disabled={selection?.kind !== "cabinet" && selection?.kind !== "object"} onClick={duplicateSelected}>
                 Dyfisho kabinetin
                 <DropdownMenuShortcut>Ctrl+D</DropdownMenuShortcut>
               </DropdownMenuItem>

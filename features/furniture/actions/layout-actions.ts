@@ -8,8 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getRoomDocument } from "@/features/rooms/queries/room-queries";
 
 import { roomContext, validateLayout } from "../layout/collision";
-import { countertopToRpcRow, placedCabinetToRpcRow } from "../layout/persistence";
-import type { LayoutDocument, PlacedCabinet } from "../layout/types";
+import { countertopToRpcRow, placedCabinetToRpcRow, roomObjectToRpcRow } from "../layout/persistence";
+import type { LayoutDocument, PlacedCabinet, RoomObject } from "../layout/types";
 import { unknownMaterialIds } from "../materials/catalog";
 import { loadMaterialCatalog } from "../materials/load-catalog";
 import { callSaveLayoutRpc } from "../queries/furniture-queries";
@@ -58,6 +58,8 @@ export async function saveFurnitureLayout(input: unknown): Promise<SaveLayoutRes
     materialId: t.materialId,
     cabinetIds: t.cabinetIds,
   }));
+  // Fixed objects are only placed, never manufactured: unknown catalog ids are reported by the layout validation.
+  const objects: RoomObject[] = d.objects.map((o) => ({ id: o.id, catalogId: o.catalogId, name: o.name, placement: o.placement, allowOverlap: o.allowOverlap }));
 
   const supabase = await createClient();
   let catalog: Awaited<ReturnType<typeof loadMaterialCatalog>>;
@@ -77,7 +79,7 @@ export async function saveFurnitureLayout(input: unknown): Promise<SaveLayoutRes
   }
   if (!room) return { error: "The room was not found." };
 
-  const layout: LayoutDocument = { projectId: d.projectId, roomId: d.roomId, cabinets, countertops };
+  const layout: LayoutDocument = { projectId: d.projectId, roomId: d.roomId, cabinets, countertops, objects };
   const issues = validateLayout(roomContext(room.doc), layout);
   if (issues.length > 0) return { error: `Not saved: ${issues[0].message}`, issues: issues.map((i) => ({ itemId: i.itemId, message: i.message })) };
 
@@ -86,8 +88,10 @@ export async function saveFurnitureLayout(input: unknown): Promise<SaveLayoutRes
     p_room_id: d.roomId,
     p_cabinets: d.cabinets.flatMap((c, i) => (c.changed ? [placedCabinetToRpcRow(cabinets[i], generated.get(c.id)!, i, c.expectedUpdatedAt)] : [])),
     p_countertops: d.countertops.flatMap((t, i) => (t.changed ? [countertopToRpcRow(countertops[i], i, t.expectedUpdatedAt)] : [])),
+    p_objects: d.objects.flatMap((o, i) => (o.changed ? [roomObjectToRpcRow(objects[i], i, o.expectedUpdatedAt)] : [])),
     p_deleted_cabinet_ids: d.deletedCabinetIds,
     p_deleted_countertop_ids: d.deletedCountertopIds,
+    p_deleted_object_ids: d.deletedObjectIds,
   });
   if (error) {
     if (error.code === "40001") return { error: "Furniture in this room was changed elsewhere. Reload the page to get the latest version.", conflict: true };
@@ -98,5 +102,5 @@ export async function saveFurnitureLayout(input: unknown): Promise<SaveLayoutRes
   if (!data) return { error: "The furniture layout could not be saved. Please try again." };
 
   revalidatePath(`/projects/${d.projectId}/furniture`);
-  return { cabinets: data.cabinets ?? {}, countertops: data.countertops ?? {} };
+  return { cabinets: data.cabinets ?? {}, countertops: data.countertops ?? {}, ...(data.objects ? { objects: data.objects } : {}) };
 }

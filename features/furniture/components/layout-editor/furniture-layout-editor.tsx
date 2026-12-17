@@ -13,7 +13,7 @@ import type { RoomDocument } from "@/features/rooms/types";
 
 import { cn } from "@/lib/utils";
 
-import { useLayoutEditor } from "../../editor/layout-store";
+import { selectIsPlacing, useLayoutEditor } from "../../editor/layout-store";
 import { placementHintText } from "../../editor/placement-hint";
 import { useLayoutAutosave } from "../../editor/use-layout-persistence";
 import { useLayoutShortcuts } from "../../editor/use-layout-shortcuts";
@@ -56,6 +56,7 @@ function PlacementHint({ wallLabels }: { wallLabels: Map<string, string> }) {
       if (!s.placing.hasPointer) return `Kliko në dhomë për të vendosur "${s.placing.cabinet.name}" · Esc anulon`;
       return placementHintText(s.room, s.placing.cabinet, (id) => wallLabels.get(id) ?? "", s.placing.issues.length > 0);
     }
+    if (s.placingObject) return `Kliko në dhomë për të vendosur "${s.placingObject.object.name}" · Esc anulon`;
     if (s.interaction) {
       const cabinet = s.doc.cabinets.find((c) => c.id === s.interaction?.id);
       if (!cabinet) return null;
@@ -228,7 +229,7 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
         <div
           className="relative min-w-0 flex-1 overflow-hidden"
           onDragOver={(e) => {
-            if (!useLayoutEditor.getState().placing) return;
+            if (!selectIsPlacing(useLayoutEditor.getState())) return;
             e.preventDefault();
             e.dataTransfer.dropEffect = "copy";
             useLayoutEditor.getState().movePlacing(pointerToFloor(e));

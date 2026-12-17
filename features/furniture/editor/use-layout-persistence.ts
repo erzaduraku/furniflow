@@ -29,7 +29,7 @@ export async function saveLayoutNow(): Promise<void> {
   try {
     const result = await saveFurnitureLayout(payload);
     if ("cabinets" in result) {
-      useLayoutEditor.getState().markSaved(revision, doc, result, { cabinets: payload.deletedCabinetIds, countertops: payload.deletedCountertopIds });
+      useLayoutEditor.getState().markSaved(revision, doc, result, { cabinets: payload.deletedCabinetIds, countertops: payload.deletedCountertopIds, objects: payload.deletedObjectIds });
     } else {
       useLayoutEditor.getState().markSaveError(result.error, result.conflict);
     }

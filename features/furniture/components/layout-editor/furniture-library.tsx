@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 import { useLayoutEditor, type LibrarySource } from "../../editor/layout-store";
 import { LIBRARY_GROUP_CHIPS, filterLibrary, groupOfConfig, sizeInCm, type LibraryGroupFilter, type LibraryTab } from "../../editor/library-filter";
 import { generateCached } from "../../layout/placement";
+import { objectSize, type CatalogObject } from "../../objects/catalog";
+import { groupObjectsForLibrary } from "../../objects/library";
 
 type Source = LibrarySource;
 
@@ -172,7 +174,71 @@ const GENERIC_ENTRIES: Entry[] = GENERIC_TYPES.map((type) => {
 const TABS: { id: LibraryTab; label: string }[] = [
   { id: "workshop", label: "Punëtoria" },
   { id: "other", label: "Të tjera" },
+  { id: "objects", label: "Pajisje dhe dekor" },
 ];
+
+const cm = (mm: number) => Math.round(mm / 10);
+
+/** A fixed object (appliance, furniture, decor, light): click, then click in the room (or drag it in). */
+function ObjectCard({ object, disabled }: { object: CatalogObject; disabled: boolean }) {
+  const placingThis = useLayoutEditor((s) => s.placingObject?.object.catalogId === object.id);
+  const { startPlacingObject, cancelPlacing } = useLayoutEditor.getState();
+  const size = objectSize(object);
+  return (
+    <li
+      draggable={!disabled}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = "copy";
+        e.dataTransfer.setData("text/plain", object.name);
+        startPlacingObject(object.id);
+      }}
+      onDragEnd={() => {
+        if (useLayoutEditor.getState().placingObject) cancelPlacing();
+      }}
+      className={cn(!disabled && "cursor-grab")}
+    >
+      <button
+        type="button"
+        className={cn(
+          "flex w-full flex-col gap-1 rounded-lg border bg-background p-1.5 text-left transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60",
+          placingThis && "border-primary ring-2 ring-primary",
+        )}
+        disabled={disabled}
+        aria-pressed={placingThis}
+        title="Kliko, pastaj kliko në dhomë për ta vendosur (ose tërhiqe në dhomë)"
+        onClick={() => (placingThis ? cancelPlacing() : startPlacingObject(object.id))}
+      >
+        <span className="flex h-[84px] w-full items-center justify-center overflow-hidden rounded bg-white p-1">
+          <Image src={object.thumbnail} alt="" width={84} height={84} className="h-full w-auto object-contain" />
+        </span>
+        <span className="line-clamp-2 text-xs leading-tight font-medium">{object.name}</span>
+        <span className="text-[11px] text-muted-foreground tabular-nums">
+          {cm(size.width)} × {cm(size.height)} × {cm(size.depth)} cm
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function ObjectLibrary({ query, disabled }: { query: string; disabled: boolean }) {
+  const groups = groupObjectsForLibrary(query);
+  if (groups.length === 0) return <p className="px-1 py-4 text-center text-xs text-muted-foreground">Asnjë objekt nuk përputhet me kërkimin.</p>;
+  return (
+    <div className="grid gap-3">
+      {groups.map((g) => (
+        <section key={g.category} aria-label={g.label} className="grid gap-1.5">
+          <h3 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{g.label}</h3>
+          <ul className="grid grid-cols-2 gap-2">
+            {g.objects.map((o) => (
+              <ObjectCard key={o.id} object={o} disabled={disabled} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p className="px-1 text-xs text-muted-foreground">Pajisjet dhe dekori shfaqen vetëm në pamje: nuk hyjnë në listën e prerjes, BOM apo ofertë.</p>
+    </div>
+  );
+}
 
 export function FurnitureLibrary({ configuratorHref }: { configuratorHref: string }) {
   const canEdit = useLayoutEditor((s) => s.canEdit);
@@ -198,7 +264,7 @@ export function FurnitureLibrary({ configuratorHref }: { configuratorHref: strin
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Kërko sipas emrit…" aria-label="Kërko kabinet sipas emrit" className="h-11 pl-8" />
         </div>
-        <div role="tablist" aria-label="Burimi" className="grid grid-cols-2 rounded-lg border bg-background p-0.5">
+        <div role="tablist" aria-label="Burimi" className="grid grid-cols-3 rounded-lg border bg-background p-0.5">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -209,7 +275,7 @@ export function FurnitureLibrary({ configuratorHref }: { configuratorHref: strin
               aria-controls="library-panel"
               onClick={() => setTab(t.id)}
               className={cn(
-                "h-10 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                "h-10 rounded-md px-1 text-xs leading-tight font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 tab === t.id && "bg-muted text-foreground shadow-sm",
               )}
             >
@@ -217,25 +283,29 @@ export function FurnitureLibrary({ configuratorHref }: { configuratorHref: strin
             </button>
           ))}
         </div>
-        <div role="group" aria-label="Filtro sipas llojit" className="-mx-2 flex gap-1.5 overflow-x-auto px-2 pb-0.5 [scrollbar-width:thin]">
-          {LIBRARY_GROUP_CHIPS.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              aria-pressed={group === c.id}
-              onClick={() => setGroup(c.id)}
-              className={cn(
-                "flex h-11 shrink-0 items-center rounded-full border bg-background px-3 text-xs font-medium whitespace-nowrap transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                group === c.id && "border-primary bg-primary text-primary-foreground hover:border-primary",
-              )}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
+        {tab !== "objects" && (
+          <div role="group" aria-label="Filtro sipas llojit" className="-mx-2 flex gap-1.5 overflow-x-auto px-2 pb-0.5 [scrollbar-width:thin]">
+            {LIBRARY_GROUP_CHIPS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={group === c.id}
+                onClick={() => setGroup(c.id)}
+                className={cn(
+                  "flex h-11 shrink-0 items-center rounded-full border bg-background px-3 text-xs font-medium whitespace-nowrap transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  group === c.id && "border-primary bg-primary text-primary-foreground hover:border-primary",
+                )}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div role="tabpanel" id="library-panel" aria-labelledby={`library-tab-${tab}`} className="min-h-0 flex-1 overflow-y-auto p-2">
-        {shown.length === 0 ? (
+        {tab === "objects" ? (
+          <ObjectLibrary query={query} disabled={!canEdit} />
+        ) : shown.length === 0 ? (
           <p className="px-1 py-4 text-center text-xs text-muted-foreground">Asnjë kabinet nuk përputhet me kërkimin.</p>
         ) : (
           <ul className="grid grid-cols-2 gap-2">

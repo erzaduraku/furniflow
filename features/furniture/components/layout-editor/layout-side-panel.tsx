@@ -9,13 +9,13 @@ import { CABINET_DEFINITIONS, type MaterialSlot } from "@/engines/cabinet";
 import { cn } from "@/lib/utils";
 
 import { rememberRecentColor } from "../../editor/color-memory";
-import { useLayoutEditor } from "../../editor/layout-store";
+import { itemKind, useLayoutEditor } from "../../editor/layout-store";
 import { presetForCabinetName, sizeInCm, widthOptions } from "../../editor/library-filter";
 import { issuesOf, validateLayout } from "../../layout/collision";
 import { generateCached } from "../../layout/placement";
 import type { LayoutDocument, LayoutIssue, PlacedCabinet } from "../../layout/types";
 import { findMaterial } from "../../materials/catalog";
-import { CabinetProperties, CountertopProperties } from "./layout-properties";
+import { CabinetProperties, CountertopProperties, ObjectProperties } from "./layout-properties";
 
 /** Front colours offered as swatches (the full picker is in the professional panel). */
 const FRONT_SWATCHES: { label: string; hex: string | null }[] = [
@@ -70,6 +70,7 @@ function fixFor(issue: LayoutIssue, doc: LayoutDocument, openPro: (id: string) =
     return { label: "Zhvendose në vend të lirë", run: () => s.moveToFreeSpot(issue.itemId) };
   }
   if (doc.countertops.some((t) => t.id === issue.itemId)) return { label: "Rigjenero banakët", run: s.regenerateCountertops };
+  if (doc.objects?.some((o) => o.id === issue.itemId)) return { label: "Zgjidh objektin", run: () => s.select({ kind: "object", id: issue.itemId }) };
   return null;
 }
 
@@ -79,7 +80,10 @@ function IssueCard({ issues, doc, disabled, openPro }: { issues: LayoutIssue[]; 
   if (issues.length === 0) return null;
   const first = issues[0];
   const fix = disabled ? null : fixFor(first, doc, openPro);
-  const select = (i: LayoutIssue) => useLayoutEditor.getState().select({ kind: doc.cabinets.some((c) => c.id === i.itemId) ? "cabinet" : "countertop", id: i.itemId });
+  const select = (i: LayoutIssue) => {
+    const kind = itemKind(doc, i.itemId);
+    if (kind) useLayoutEditor.getState().select({ kind, id: i.itemId });
+  };
   return (
     <div role="alert" className="grid gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
       <p className="flex items-start gap-1.5 font-medium text-destructive">
@@ -288,6 +292,7 @@ export function LayoutSidePanel() {
   if (!doc) return null;
   const cabinet = selection?.kind === "cabinet" ? doc.cabinets.find((c) => c.id === selection.id) : undefined;
   const top = selection?.kind === "countertop" ? doc.countertops.find((t) => t.id === selection.id) : undefined;
+  const object = selection?.kind === "object" ? doc.objects?.find((o) => o.id === selection.id) : undefined;
   const openPro = (id: string) => {
     useLayoutEditor.getState().select({ kind: "cabinet", id });
     setProFor(id);
@@ -308,6 +313,8 @@ export function LayoutSidePanel() {
         )
       ) : top ? (
         <CountertopProperties key={top.id} top={top} issues={issuesOf(issues, top.id)} disabled={!canEdit} />
+      ) : object ? (
+        <ObjectProperties key={object.id} object={object} issues={issuesOf(issues, object.id)} disabled={!canEdit} />
       ) : (
         <NothingSelected doc={doc} issues={issues} disabled={!canEdit} openPro={openPro} />
       )}

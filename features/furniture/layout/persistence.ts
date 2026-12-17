@@ -2,7 +2,7 @@ import { cabinetConfigSchema, type GeneratedCabinet } from "@/engines/cabinet";
 import type { Tables } from "@/types/database";
 
 import { cabinetToRow } from "../persistence";
-import type { Countertop, PlacedCabinet } from "./types";
+import type { Countertop, PlacedCabinet, RoomObject } from "./types";
 
 // Row mapping for the placement editor (only the columns it reads).
 
@@ -17,6 +17,19 @@ export type CountertopRow = Pick<
   | "overhang_front_mm" | "overhang_back_mm" | "overhang_left_mm" | "overhang_right_mm" | "material_id" | "cabinet_ids" | "updated_at"
 >;
 
+/** Columns of `room_objects` the editor reads. */
+export type RoomObjectRow = {
+  id: string;
+  catalog_id: string;
+  name: string;
+  position_x_mm: number;
+  position_y_mm: number;
+  elevation_mm: number;
+  rotation_deg: number | string;
+  allow_overlap: boolean;
+  updated_at: string;
+};
+
 /** A configured cabinet that is not standing in a room yet (created in the configurator). */
 export type UnplacedCabinet = { id: string; name: string; config: PlacedCabinet["config"]; updatedAt: string };
 
@@ -24,6 +37,8 @@ export type StoredLayout = {
   cabinets: { cabinet: PlacedCabinet; updatedAt: string }[];
   countertops: { countertop: Countertop; updatedAt: string }[];
   unplaced: UnplacedCabinet[];
+  /** Fixed objects of the room (optional: layouts loaded before objects existed have none). */
+  objects?: { object: RoomObject; updatedAt: string }[];
 };
 
 const toNumber = (v: number | string | null | undefined) => (v === null || v === undefined ? 0 : Number(v));
@@ -42,8 +57,10 @@ export function rowToPlacedCabinet(row: PlacedFurnitureRow): PlacedCabinet | nul
 }
 
 /** Splits a project's furniture rows into this room's layout and the unplaced cabinets. Rows of other rooms are ignored. */
-export function rowsToLayout(roomId: string, furniture: PlacedFurnitureRow[], countertops: CountertopRow[]): StoredLayout & { unreadable: number } {
+export function rowsToLayout(roomId: string, furniture: PlacedFurnitureRow[], countertops: CountertopRow[], objects: RoomObjectRow[] = []): StoredLayout & { unreadable: number } {
   const out: StoredLayout & { unreadable: number } = { cabinets: [], countertops: [], unplaced: [], unreadable: 0 };
+  // Unknown catalog ids are kept (shown as a problem) so a removed model never deletes the user's object.
+  out.objects = objects.map((r) => ({ object: rowToRoomObject(r), updatedAt: r.updated_at }));
   for (const row of furniture) {
     const placed = row.room_id === roomId && row.position_x_mm != null;
     if (placed) {
@@ -87,6 +104,32 @@ export function placedCabinetToRpcRow(cabinet: PlacedCabinet, generated: Generat
     elevation_mm: elevationMm,
     rotation_deg: rotationDeg,
     allow_overlap: cabinet.allowOverlap,
+    expected_updated_at: expectedUpdatedAt,
+  };
+}
+
+export function rowToRoomObject(r: RoomObjectRow): RoomObject {
+  return {
+    id: r.id,
+    catalogId: r.catalog_id,
+    name: r.name,
+    placement: { xMm: r.position_x_mm, yMm: r.position_y_mm, elevationMm: r.elevation_mm, rotationDeg: toNumber(r.rotation_deg) },
+    allowOverlap: r.allow_overlap,
+  };
+}
+
+export function roomObjectToRpcRow(o: RoomObject, sortOrder: number, expectedUpdatedAt: string | null) {
+  const { xMm, yMm, elevationMm, rotationDeg } = o.placement;
+  return {
+    id: o.id,
+    catalog_id: o.catalogId,
+    name: o.name,
+    position_x_mm: xMm,
+    position_y_mm: yMm,
+    elevation_mm: elevationMm,
+    rotation_deg: rotationDeg,
+    allow_overlap: o.allowOverlap,
+    sort_order: sortOrder,
     expected_updated_at: expectedUpdatedAt,
   };
 }

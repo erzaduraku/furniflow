@@ -6,7 +6,9 @@ import { worldToMm } from "@/features/rooms/three/units";
 import { outwardOf } from "@/features/rooms/three/wall-geometry";
 import type { Point } from "@/features/rooms/types";
 
+import { objectBox, objectsOf } from "../layout/objects";
 import { boxCorners, cabinetBox, countertopBox } from "../layout/placement";
+import { getCatalogObject } from "../objects/catalog";
 import type { LayoutDocument } from "../layout/types";
 
 /*
@@ -109,6 +111,10 @@ export function buildWalkWorld(model: RoomModel, layout: LayoutDocument | null, 
   for (const t of layout?.countertops ?? []) {
     const box = countertopBox(t);
     if (blocks(box.bottomMm, box.topMm, column)) colliders.push({ id: `countertop:${t.id}`, polygon: boxCorners(box) });
+  }
+  for (const o of layout ? objectsOf(layout) : []) {
+    const box = objectBox(o);
+    if (box && getCatalogObject(o.catalogId)?.blocksWalking && blocks(box.bottomMm, box.topMm, column)) colliders.push({ id: `object:${o.id}`, polygon: boxCorners(box) });
   }
 
   const doorways = model.openings

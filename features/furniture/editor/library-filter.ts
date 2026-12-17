@@ -13,7 +13,7 @@ import {
  * Library search and filtering for the furniture editor. Pure, so it is tested without React.
  */
 
-export type LibraryTab = "workshop" | "other";
+export type LibraryTab = "workshop" | "other" | "objects";
 /** "all" or one of the workshop preset groups. */
 export type LibraryGroupFilter = "all" | WorkshopPresetGroup;
 
