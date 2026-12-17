@@ -313,7 +313,7 @@ describe("sink and partitions", () => {
 describe("validation", () => {
   it("rejects dimensions outside the category limits", () => {
     expect(errors("base_single_door", (x) => (x.width = 100))[0].code).toBe("width_too_small");
-    expect(errors("wall_single_door", (x) => (x.depth = 600))[0].code).toBe("depth_too_large");
+    expect(errors("wall_single_door", (x) => (x.depth = 650))[0].code).toBe("depth_too_large");
     expect(errors("tall_pantry", (x) => (x.height = 900))[0].code).toBe("height_too_small");
   });
 

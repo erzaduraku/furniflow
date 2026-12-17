@@ -13,6 +13,7 @@ export const CABINET_TYPE_IDS = [
   "base_open_shelf",
   "base_pullout",
   "base_corner",
+  "base_oven",
   "wall_single_door",
   "wall_double_door",
   "wall_open_shelf",

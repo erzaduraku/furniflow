@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { CABINET_DEFINITIONS, type CabinetConfig, type CabinetTypeId } from "@/engines/cabinet";
+import { CABINET_DEFINITIONS, createPresetConfig, getWorkshopPreset, type CabinetConfig, type CabinetTypeId } from "@/engines/cabinet";
 import type { Point, RoomDocument } from "@/features/rooms/types";
 
 import { newLayoutIssues, roomContext, validateItem, validateLayout, type RoomContext } from "../layout/collision";
@@ -87,12 +87,12 @@ export type LayoutState = {
   endDrag: () => void;
   cancelDrag: () => void;
 
-  startPlacing: (source: { type: CabinetTypeId } | { unplacedId: string }) => void;
+  startPlacing: (source: LibrarySource) => void;
   movePlacing: (pointer: Point | null) => void;
   commitPlacing: () => boolean;
   cancelPlacing: () => void;
   /** Adds a cabinet at the first free spot along the walls. */
-  addAuto: (source: { type: CabinetTypeId } | { unplacedId: string }) => boolean;
+  addAuto: (source: LibrarySource) => boolean;
 
   rotateSelected: (deltaDeg: number) => void;
   duplicateSelected: () => void;
@@ -152,9 +152,11 @@ function pruneSelection(doc: LayoutDocument, selection: LayoutSelection): Layout
   return exists ? selection : null;
 }
 
-function nextName(doc: LayoutDocument, type: CabinetTypeId) {
-  const label = CABINET_DEFINITIONS[type].label;
-  const n = doc.cabinets.filter((c) => c.config.type === type).length + 1;
+/** A library entry: a cabinet type's defaults, a workshop preset, or a configured cabinet not placed yet. */
+export type LibrarySource = { type: CabinetTypeId } | { presetId: string } | { unplacedId: string };
+
+function nextName(doc: LayoutDocument, type: CabinetTypeId, label: string = CABINET_DEFINITIONS[type].label) {
+  const n = doc.cabinets.filter((c) => c.name.startsWith(`${label} `)).length + 1;
   return `${label} ${n}`.slice(0, 120);
 }
 
@@ -165,10 +167,18 @@ export function introducedIssues(room: RoomContext, before: LayoutDocument, afte
 
 export const useLayoutEditor = create<LayoutState>()((set, get) => {
   /** Cabinet for a library entry (new from the type defaults, or an existing unplaced one). */
-  const cabinetFor = (source: { type: CabinetTypeId } | { unplacedId: string }): PlacedCabinet | null => {
+  const cabinetFor = (source: LibrarySource): PlacedCabinet | null => {
     const { doc, unplaced } = get();
     if (!doc) return null;
     if ("type" in source) return newCabinet(source.type, newId(), nextName(doc, source.type));
+    if ("presetId" in source) {
+      const preset = getWorkshopPreset(source.presetId);
+      const id = newId();
+      const config = createPresetConfig(source.presetId, id);
+      if (!preset || !config) return null;
+      const base = newCabinet(preset.type, id, nextName(doc, preset.type, preset.name));
+      return { ...base, config };
+    }
     const u = unplaced.find((x) => x.id === source.unplacedId);
     if (!u || doc.cabinets.some((c) => c.id === u.id)) return null;
     const base = newCabinet(u.config.type, u.id, u.name);

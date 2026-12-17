@@ -1,21 +1,22 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { memo } from "react";
 
 import { Button } from "@/components/ui/button";
-import { CABINET_DEFINITIONS, createDefaultConfig, type CabinetConfig, type CabinetTypeId } from "@/engines/cabinet";
+import { CABINET_DEFINITIONS, WORKSHOP_PRESETS, WORKSHOP_PRESET_GROUPS, createDefaultConfig, createPresetConfig, type CabinetConfig, type CabinetTypeId, type WorkshopPreset } from "@/engines/cabinet";
 import { formatMm } from "@/features/rooms/format";
 import { cn } from "@/lib/utils";
 
-import { useLayoutEditor } from "../../editor/layout-store";
+import { useLayoutEditor, type LibrarySource } from "../../editor/layout-store";
 import { generateCached } from "../../layout/placement";
 
-type Source = { type: CabinetTypeId } | { unplacedId: string };
+type Source = LibrarySource;
 
 const GROUPS: { label: string; types: CabinetTypeId[] }[] = [
-  { label: "Base cabinets", types: ["base_single_door", "base_double_door"] },
+  { label: "Base cabinets", types: ["base_single_door", "base_double_door", "base_oven"] },
   { label: "Wall cabinets", types: ["wall_single_door", "wall_double_door", "wall_lift_up"] },
   { label: "Tall cabinets", types: ["tall_pantry", "tall_fridge", "tall_oven", "tall_storage"] },
   { label: "Corner cabinets", types: ["base_corner", "wall_corner"] },
@@ -33,6 +34,21 @@ const defaultConfig = (type: CabinetTypeId) => {
   }
   return c;
 };
+
+const PRESET_CONFIGS = new Map<string, CabinetConfig>();
+const presetConfig = (preset: WorkshopPreset) => {
+  let c = PRESET_CONFIGS.get(preset.id);
+  if (!c) {
+    c = createPresetConfig(preset.id, `thumbnail-${preset.id}`) ?? createDefaultConfig(preset.type, `thumbnail-${preset.id}`);
+    PRESET_CONFIGS.set(preset.id, c);
+  }
+  return c;
+};
+
+/** The workshop's own picture of the component (taken from its SketchUp file). */
+function PresetPicture({ src }: { src: string }) {
+  return <Image src={src} alt="" width={48} height={48} className="size-12 shrink-0 rounded border bg-white object-contain" />;
+}
 
 /** Front elevation drawn from the engine's generated panels (the real geometry, not an icon). */
 const Thumbnail = memo(function Thumbnail({ config }: { config: CabinetConfig }) {
@@ -59,10 +75,33 @@ const Thumbnail = memo(function Thumbnail({ config }: { config: CabinetConfig })
   );
 });
 
-function LibraryItem({ name, detail, config, source, disabled }: { name: string; detail: string; config: CabinetConfig; source: Source; disabled: boolean }) {
+function isPlacing(source: Source, p: { id: string; name: string; config: CabinetConfig }, unplacedIds: string[]) {
+  if ("unplacedId" in source) return p.id === source.unplacedId;
+  if (unplacedIds.includes(p.id)) return false;
+  if ("presetId" in source) return p.name.startsWith(`${WORKSHOP_PRESETS.find((x) => x.id === source.presetId)?.name ?? "\u0000"} `);
+  return p.config.type === source.type && p.name.startsWith(`${CABINET_DEFINITIONS[source.type].label} `);
+}
+
+function LibraryItem({
+  name,
+  detail,
+  config,
+  source,
+  disabled,
+  picture,
+  hint,
+}: {
+  name: string;
+  detail: string;
+  config: CabinetConfig;
+  source: Source;
+  disabled: boolean;
+  picture?: string;
+  hint?: string | null;
+}) {
   const placingThis = useLayoutEditor((s) => {
     const p = s.placing?.cabinet;
-    return Boolean(p && ("type" in source ? p.config.type === source.type && !s.unplaced.some((u) => u.id === p.id) : p.id === source.unplacedId));
+    return Boolean(p && isPlacing(source, p, s.unplaced.map((u) => u.id)));
   });
   const { startPlacing, cancelPlacing, addAuto } = useLayoutEditor.getState();
   return (
@@ -82,10 +121,10 @@ function LibraryItem({ name, detail, config, source, disabled }: { name: string;
         type="button"
         className="flex min-w-0 flex-1 items-center gap-2 text-left disabled:cursor-not-allowed"
         disabled={disabled}
-        title="Click, then click in the room to place it (or drag it into the room)"
+        title={hint ? `${hint}\nClick, then click in the room to place it (or drag it into the room)` : "Click, then click in the room to place it (or drag it into the room)"}
         onClick={() => (placingThis ? cancelPlacing() : startPlacing(source))}
       >
-        <Thumbnail config={config} />
+        {picture ? <PresetPicture src={picture} /> : <Thumbnail config={config} />}
         <span className="min-w-0">
           <span className="block truncate text-xs font-medium">{name}</span>
           <span className="block truncate text-[11px] text-muted-foreground">{detail}</span>
@@ -109,6 +148,24 @@ export function FurnitureLibrary({ configuratorHref }: { configuratorHref: strin
   return (
     <aside aria-label="Furniture library" className="flex w-64 shrink-0 flex-col overflow-y-auto border-r bg-muted/30">
       <p className="border-b px-3 py-2 text-xs text-muted-foreground">Click a cabinet and click in the room, drag it into the room, or use + to add it at the first free spot.</p>
+      <div className="border-b pb-1">
+        <h2 className="px-3 pt-2 text-sm font-semibold">Komponentët e punëtorisë</h2>
+        {WORKSHOP_PRESET_GROUPS.map((g) => {
+          const presets = WORKSHOP_PRESETS.filter((p) => p.group === g.id);
+          if (presets.length === 0) return null;
+          return (
+            <section key={g.id} className="grid gap-1.5 px-2 py-2">
+              <h3 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{g.label}</h3>
+              <ul className="grid gap-1.5">
+                {presets.map((p) => {
+                  const config = presetConfig(p);
+                  return <LibraryItem key={p.id} name={p.name} detail={sizeLabel(config)} config={config} source={{ presetId: p.id }} disabled={!canEdit} picture={p.thumbnail} hint={p.note} />;
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
       {GROUPS.map((g) => (
         <section key={g.label} className="grid gap-1.5 px-2 py-2">
           <h3 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{g.label}</h3>

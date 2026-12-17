@@ -360,7 +360,7 @@ describe("layout editor store", () => {
 describe("materials and countertops", () => {
   it("searches and filters the catalog and checks references", () => {
     expect(searchMaterials(PREVIEW_CATALOG, "oak", null).map((m) => m.id)).toEqual(["preview:oak"]);
-    expect(searchMaterials(PREVIEW_CATALOG, "", "mdf")).toHaveLength(2);
+    expect(searchMaterials(PREVIEW_CATALOG, "", "mdf")).toHaveLength(4);
     expect(unknownMaterialIds(PREVIEW_CATALOG, ["preview:oak", null, "fake"])).toEqual(["fake"]);
   });
 

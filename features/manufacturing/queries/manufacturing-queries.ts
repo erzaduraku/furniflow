@@ -77,7 +77,7 @@ export async function loadManufacturingCatalog(supabase: Client): Promise<Catalo
   const known = new Set(materials.map((x) => x.id));
   for (const p of PREVIEW_MATERIALS)
     if (!known.has(p.id))
-      materials.push({ id: p.id, name: p.name, productCode: null, category: "other", thicknessMm: null, sheet: null, hasGrain: false, wastePct: null, source: "preview" });
+      materials.push({ id: p.id, name: p.name, productCode: null, category: "other", thicknessMm: p.thicknessMm ?? null, sheet: null, hasGrain: false, wastePct: null, source: "preview" });
 
   const hardware = missing
     ? []

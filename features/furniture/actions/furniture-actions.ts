@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { createDefaultConfig, generateCabinet } from "@/engines/cabinet";
+import { createDefaultConfig, createPresetConfig, generateCabinet } from "@/engines/cabinet";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
@@ -35,12 +35,15 @@ export async function createFurnitureItem(projectId: string, input: unknown): Pr
   const parsed = createFurnitureSchema.safeParse(input);
   if (!parsed.success) {
     const fieldErrors: Partial<Record<"name" | "type", string>> = {};
-    for (const issue of parsed.error.issues) fieldErrors[issue.path[0] as "name" | "type"] ??= issue.message;
+    for (const issue of parsed.error.issues) fieldErrors[issue.path[0] === "name" ? "name" : "type"] ??= issue.message;
     return { error: "Please correct the highlighted fields.", fieldErrors };
   }
 
   const id = crypto.randomUUID();
-  const result = generateCabinet(createDefaultConfig(parsed.data.type, id));
+  const { type, preset } = parsed.data;
+  const config = preset ? createPresetConfig(preset, id) : type ? createDefaultConfig(type, id) : null;
+  if (!config) return { error: "Please correct the highlighted fields.", fieldErrors: { type: "Choose a cabinet type." } };
+  const result = generateCabinet(config);
   if (!result.ok) return { error: "The default configuration of this cabinet type is invalid." };
 
   const supabase = await createClient();

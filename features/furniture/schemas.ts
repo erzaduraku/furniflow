@@ -1,12 +1,19 @@
 import { z } from "zod";
 
-import { CABINET_TYPE_IDS } from "@/engines/cabinet";
+import { CABINET_TYPE_IDS, getWorkshopPreset } from "@/engines/cabinet";
 import { coordinateMm, requiredText, uuidSchema } from "@/lib/validation/common";
 
-export const createFurnitureSchema = z.object({
-  name: requiredText(120),
-  type: z.enum(CABINET_TYPE_IDS, "Choose a cabinet type."),
-});
+/** A new cabinet starts either from a type's defaults or from a workshop preset (which sets its own type). */
+export const createFurnitureSchema = z
+  .object({
+    name: requiredText(120),
+    type: z.enum(CABINET_TYPE_IDS, "Choose a cabinet type.").optional(),
+    preset: z
+      .string()
+      .refine((id) => getWorkshopPreset(id) !== null, "Shablloni i punëtorisë nuk ekziston.")
+      .optional(),
+  })
+  .refine((v) => (v.type === undefined) !== (v.preset === undefined), { message: "Choose a cabinet type.", path: ["type"] });
 
 /** The configuration itself is validated by the cabinet engine (Zod schema plus construction rules). */
 export const saveFurnitureSchema = z.object({
