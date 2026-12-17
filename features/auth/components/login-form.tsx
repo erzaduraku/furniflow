@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -9,11 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { signIn, type SignInState } from "../actions";
+import { LOGIN_LABELS } from "../labels";
 
 const initialState: SignInState = {};
 
 export function LoginForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(signIn, initialState);
+  const [showForgot, setShowForgot] = useState(false);
 
   return (
     <form action={formAction} className="grid gap-4" noValidate>
@@ -27,8 +29,9 @@ export function LoginForm({ next }: { next: string }) {
       )}
 
       <div className="grid gap-2">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">{LOGIN_LABELS.email}</Label>
         <Input
+          className="h-12 rounded-xl"
           id="email"
           name="email"
           type="email"
@@ -46,8 +49,9 @@ export function LoginForm({ next }: { next: string }) {
       </div>
 
       <div className="grid gap-2">
-        <Label htmlFor="password">Password</Label>
+        <Label htmlFor="password">{LOGIN_LABELS.password}</Label>
         <Input
+          className="h-12 rounded-xl"
           id="password"
           name="password"
           type="password"
@@ -63,10 +67,27 @@ export function LoginForm({ next }: { next: string }) {
         )}
       </div>
 
-      <Button type="submit" disabled={pending} className="w-full">
+      <Button type="submit" disabled={pending} className="h-12 w-full rounded-xl text-base">
         {pending && <Loader2 className="animate-spin" aria-hidden />}
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? LOGIN_LABELS.submitting : LOGIN_LABELS.submit}
       </Button>
+
+      <div>
+        <button
+          type="button"
+          aria-expanded={showForgot}
+          aria-controls="forgot-help"
+          onClick={() => setShowForgot((value) => !value)}
+          className="min-h-11 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {LOGIN_LABELS.forgot}
+        </button>
+        {showForgot && (
+          <p id="forgot-help" className="text-sm text-muted-foreground">
+            {LOGIN_LABELS.forgotHelp}
+          </p>
+        )}
+      </div>
     </form>
   );
 }

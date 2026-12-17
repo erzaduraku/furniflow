@@ -17,7 +17,7 @@ describe("isNavItemActive", () => {
 
 describe("findNavItem", () => {
   it("finds the dashboard for the root route", () => {
-    expect(findNavItem("/")?.title).toBe("Dashboard");
+    expect(findNavItem("/")?.title).toBe("Ballina");
   });
 
   it("returns undefined for unknown routes", () => {
