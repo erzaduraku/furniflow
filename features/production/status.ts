@@ -16,22 +16,31 @@ export const PRODUCTION_STATUSES = [...PRODUCTION_STAGES, "cancelled"] as const;
 export type ProductionStatus = (typeof PRODUCTION_STATUSES)[number];
 
 export const PRODUCTION_STATUS_LABELS: Record<ProductionStatus, string> = {
-  design_approved: "Design approved",
-  materials_preparation: "Materials preparation",
-  cutting: "Cutting",
-  edge_banding: "Edge banding",
-  drilling: "Drilling",
-  assembly: "Assembly",
-  quality_control: "Quality control",
-  ready_for_installation: "Ready for installation",
-  installation: "Installation",
-  completed: "Completed",
-  cancelled: "Cancelled",
+  design_approved: "Dizajni u miratua",
+  materials_preparation: "Përgatitja e materialit",
+  cutting: "Prerja",
+  edge_banding: "Kantimi",
+  drilling: "Shpimi",
+  assembly: "Montimi në punëtori",
+  quality_control: "Kontrolli",
+  ready_for_installation: "Gati për montim",
+  installation: "Montimi te klienti",
+  completed: "Përfunduar",
+  cancelled: "Anuluar",
 };
+
+/** The workshop board groups the ten stages into five columns (completed is shown collapsed). */
+export const PRODUCTION_STAGE_GROUPS = [
+  { key: "material", label: "Materiali", stages: ["design_approved", "materials_preparation"] },
+  { key: "cutting", label: "Prerja & kantimi", stages: ["cutting", "edge_banding"] },
+  { key: "assembly", label: "Shpimi & montimi", stages: ["drilling", "assembly"] },
+  { key: "ready", label: "Kontrolli · gati", stages: ["quality_control", "ready_for_installation"] },
+  { key: "installation", label: "Montimi te klienti", stages: ["installation"] },
+] as const satisfies readonly { key: string; label: string; stages: readonly ProductionStage[] }[];
 
 export const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 export type Priority = (typeof PRIORITIES)[number];
-export const PRIORITY_LABELS: Record<Priority, string> = { low: "Low", normal: "Normal", high: "High", urgent: "Urgent" };
+export const PRIORITY_LABELS: Record<Priority, string> = { low: "E ulët", normal: "Normale", high: "E lartë", urgent: "Urgjente" };
 
 export const TASK_STATUSES = ["todo", "in_progress", "blocked", "done", "cancelled"] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];

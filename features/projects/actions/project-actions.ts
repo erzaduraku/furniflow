@@ -217,7 +217,7 @@ async function setArchived(id: string, archived: boolean): Promise<ProjectAction
   }
 
   revalidateProject(id, data.customer_id);
-  if (archived) redirect("/projects?view=archived");
+  if (archived) redirect("/projects?tab=archived");
   redirect(`/projects/${id}?saved=restored`);
 }
 

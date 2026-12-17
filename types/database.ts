@@ -1305,6 +1305,68 @@ export type Database = {
         }
         Relationships: []
       }
+      project_appointments: {
+        Row: {
+          assignee: string | null
+          created_at: string
+          created_by: string | null
+          ends_at: string
+          id: string
+          kind: string
+          notes: string | null
+          project_id: string
+          starts_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignee?: string | null
+          created_at?: string
+          created_by?: string | null
+          ends_at: string
+          id?: string
+          kind: string
+          notes?: string | null
+          project_id: string
+          starts_at: string
+          updated_at?: string
+        }
+        Update: {
+          assignee?: string | null
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string
+          id?: string
+          kind?: string
+          notes?: string | null
+          project_id?: string
+          starts_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_appointments_assignee_fkey"
+            columns: ["assignee"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_appointments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_appointments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_financials: {
         Row: {
           actual_price: number | null
@@ -2646,6 +2708,20 @@ export type Database = {
           p_installation: Json
           p_production_order_id: string
           p_team: string[]
+        }
+        Returns: string
+      }
+      start_project: {
+        Args: {
+          p_customer_id: string
+          p_first_name: string
+          p_last_name: string
+          p_measurement_minutes?: number
+          p_measurement_starts_at?: string
+          p_phone: string
+          p_project_name: string
+          p_project_type: string
+          p_site_address: string
         }
         Returns: string
       }

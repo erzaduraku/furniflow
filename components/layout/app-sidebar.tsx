@@ -17,7 +17,7 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { NAV_LABELS } from "@/features/shell/labels";
-import { hasAnyRole, STAFF_ROLES, type Role } from "@/lib/auth/roles";
+import type { Role } from "@/lib/auth/roles";
 
 import { getNavigationForRoles, isNavItemActive, type NavItem } from "./navigation";
 
@@ -42,7 +42,8 @@ function ActiveNavItemButton({ item }: { item: NavItem }) {
 
 export function AppSidebar({ roles }: { roles: readonly Role[] }) {
   const items = getNavigationForRoles(roles);
-  const isStaff = hasAnyRole(roles, STAFF_ROLES);
+  // Only admins may create projects (RLS: projects and customers are admin-insert).
+  const canCreateProject = roles.includes("admin");
 
   return (
     <Sidebar collapsible="icon">
@@ -74,7 +75,7 @@ export function AppSidebar({ roles }: { roles: readonly Role[] }) {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {isStaff && (
+        {canCreateProject && (
           <SidebarGroup>
             <SidebarMenu>
               <SidebarMenuItem>

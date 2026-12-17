@@ -1,34 +1,37 @@
 import type { Metadata } from "next";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ProjectForm } from "@/features/projects/components/project-form";
-import { getCustomerOption, listAssignableStaff } from "@/features/projects/queries/project-queries";
+import type { CustomerHit } from "@/features/projects/actions/start-project-actions";
+import { StartProjectForm } from "@/features/projects/components/start-project-form";
+import { NEW_PROJECT_LABELS } from "@/features/projects/labels";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { uuidSchema } from "@/lib/validation/common";
 
-export const metadata: Metadata = { title: "New project" };
+export const metadata: Metadata = { title: NEW_PROJECT_LABELS.title };
 
-/** Project creation (admins). `?customer=<id>` preselects an active customer. */
+/** "Projekt i ri" (admins). `?customer=<id>` preselects an active customer. */
 export default async function NewProjectPage({ searchParams }: PageProps<"/projects/new">) {
   await requireUser(["admin"]);
   const { customer: customerParam } = await searchParams;
-  const supabase = await createClient();
-  const [customer, staff] = await Promise.all([
-    typeof customerParam === "string" ? getCustomerOption(supabase, customerParam) : null,
-    listAssignableStaff(supabase),
-  ]);
+  let initialCustomer: CustomerHit | null = null;
+  if (typeof customerParam === "string" && uuidSchema.safeParse(customerParam).success) {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("customers")
+      .select("id, name, city, projects(count)")
+      .eq("id", customerParam)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (data) initialCustomer = { id: data.id, name: data.name, city: data.city, projectCount: data.projects[0]?.count ?? 0 };
+  }
 
   return (
-    <Card className="max-w-3xl">
-      <CardHeader>
-        <CardTitle>New project</CardTitle>
-        <CardDescription>
-          Every project belongs to one existing customer. A project code is generated automatically.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ProjectForm isAdmin staff={staff} initialCustomer={customer} />
-      </CardContent>
-    </Card>
+    <div className="mx-auto w-full max-w-3xl space-y-6">
+      <section className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{NEW_PROJECT_LABELS.title}</h1>
+        <p className="text-sm text-muted-foreground">{NEW_PROJECT_LABELS.subtitle}</p>
+      </section>
+      <StartProjectForm initialCustomer={initialCustomer} />
+    </div>
   );
 }

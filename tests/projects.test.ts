@@ -426,7 +426,7 @@ describe("changeProjectStatus", () => {
 describe("archive and restore", () => {
   it("archives (soft delete) and redirects to archived projects", async () => {
     const { calls } = useClient({ projects: [{ data: { id: projectId, customer_id: customerId } }] });
-    expect(await redirectOf(archiveProject(projectId))).toBe("/projects?view=archived");
+    expect(await redirectOf(archiveProject(projectId))).toBe("/projects?tab=archived");
     const chain = calls.projects![0]!;
     expect(methods(chain)).not.toContain("delete");
     expect(String((find(chain, "update")[0]![0] as { deleted_at: string }).deleted_at)).toMatch(/^\d{4}-/);

@@ -1,0 +1,48 @@
+// User-facing strings of the staff home screen (Ballina).
+
+export const DASHBOARD_LABELS = {
+  pageTitle: "Ballina",
+  greeting: (hour: number) => (hour < 12 ? "Mirëmëngjes" : hour < 18 ? "Mirëdita" : "Mirëmbrëma"),
+  waiting: (count: number) => (count === 0 ? "Asgjë nuk pret për ty sot." : count === 1 ? "1 gjë pret për ty" : `${count} gjëra presin për ty`),
+  newProject: "Projekt i ri",
+  todoTitle: "Duhet bërë sot",
+  todoEmpty: "Gjithçka në rregull. Asgjë nuk pret për ty.",
+  activeTitle: "Projektet aktive",
+  activeAll: (count: number) => `Të gjitha (${count}) ›`,
+  activeEmpty: "Nuk ka projekte aktive.",
+  workshopTitle: "Punëtoria këtë javë",
+  workshopEmpty: "Asnjë porosi në punëtori.",
+  nextInstallation: "Montimi i radhës",
+  noInstallation: "Asnjë montim i planifikuar.",
+  openWorkshop: "Hap punëtorinë ›",
+  calendarTitle: "Kalendari",
+  calendarEmpty: "Asnjë takim i planifikuar.",
+  openCalendar: "Hap kalendarin ›",
+  loadError: "Disa të dhëna nuk u ngarkuan. Rifresko faqen.",
+  tags: {
+    approved: "Miratoi",
+    quotation: "Pret ty",
+    request: "Kërkesë",
+    measurement: "Matje",
+    expiring: "Skadon",
+  },
+  sentences: {
+    approved: (project: string) => `Klienti miratoi dizajnin e ${project}.`,
+    quotation: (number: string, project: string) => `Oferta ${number} për ${project} është gati për t'u dërguar.`,
+    request: (project: string, title: string) => `Kërkesë e re për ${project}: ${title}`,
+    measurement: (project: string, when: string) => `Matje për ${project} · ${when}`,
+    expiring: (number: string, project: string, date: string) => `Oferta ${number} për ${project} skadon më ${date}.`,
+  },
+  actions: {
+    approved: "Krijo porosinë e prodhimit",
+    quotation: "Shiko dhe dërgoja klientit",
+    request: "Hap dizajnin",
+    measurement: "Shiko detajet",
+    expiring: "Shiko ofertën",
+  },
+  eventKinds: {
+    measurement: "Matje",
+    meeting: "Takim · oferta",
+    installation: "Montim",
+  },
+} as const;
