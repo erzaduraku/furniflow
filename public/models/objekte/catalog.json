@@ -1,0 +1,184 @@
+[
+  {
+    "id": "frigorifer-60",
+    "name": "Frigorifer 60",
+    "category": "appliance",
+    "mounting": "floor",
+    "file": "/models/objekte/frigorifer-60.glb",
+    "sizeMm": {
+      "width": 600,
+      "height": 1850,
+      "depth": 685
+    },
+    "origin": "back-left-bottom corner on the floor"
+  },
+  {
+    "id": "frigorifer-amerikan",
+    "name": "Frigorifer amerikan",
+    "category": "appliance",
+    "mounting": "floor",
+    "file": "/models/objekte/frigorifer-amerikan.glb",
+    "sizeMm": {
+      "width": 910,
+      "height": 1780,
+      "depth": 755
+    },
+    "origin": "back-left-bottom corner on the floor"
+  },
+  {
+    "id": "furre-60",
+    "name": "Furrë inkaso 60",
+    "category": "appliance",
+    "mounting": "niche",
+    "file": "/models/objekte/furre-60.glb",
+    "sizeMm": {
+      "width": 595,
+      "height": 595,
+      "depth": 600
+    },
+    "origin": "back-left-bottom corner of the appliance (fits a cabinet niche)"
+  },
+  {
+    "id": "mikrovale-60",
+    "name": "Mikrovalë inkaso 60",
+    "category": "appliance",
+    "mounting": "niche",
+    "file": "/models/objekte/mikrovale-60.glb",
+    "sizeMm": {
+      "width": 595,
+      "height": 380,
+      "depth": 562
+    },
+    "origin": "back-left-bottom corner of the appliance (fits a cabinet niche)"
+  },
+  {
+    "id": "pllake-gatimi-60",
+    "name": "Pllakë gatimi 60",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/pllake-gatimi-60.glb",
+    "sizeMm": {
+      "width": 600,
+      "height": 58,
+      "depth": 520
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "pllake-me-aspirator-80",
+    "name": "Pllakë me aspirator 80",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/pllake-me-aspirator-80.glb",
+    "sizeMm": {
+      "width": 800,
+      "height": 58,
+      "depth": 520
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "aspirator-60",
+    "name": "Aspirator me oxhak 60",
+    "category": "appliance",
+    "mounting": "wall",
+    "file": "/models/objekte/aspirator-60.glb",
+    "sizeMm": {
+      "width": 600,
+      "height": 760,
+      "depth": 500
+    },
+    "origin": "back-left-bottom corner against the wall"
+  },
+  {
+    "id": "lavaman-rubinet",
+    "name": "Lavaman me rubinet",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/lavaman-rubinet.glb",
+    "sizeMm": {
+      "width": 530,
+      "height": 573,
+      "depth": 538
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "pjatalarese-60",
+    "name": "Pjatalarëse inkaso 60",
+    "category": "appliance",
+    "mounting": "niche",
+    "file": "/models/objekte/pjatalarese-60.glb",
+    "sizeMm": {
+      "width": 598,
+      "height": 815,
+      "depth": 553
+    },
+    "origin": "back-left-bottom corner of the appliance (fits a cabinet niche)"
+  },
+  {
+    "id": "tv-65",
+    "name": "TV 65\"",
+    "category": "decor",
+    "mounting": "wall",
+    "file": "/models/objekte/tv-65.glb",
+    "sizeMm": {
+      "width": 1450,
+      "height": 840,
+      "depth": 32
+    },
+    "origin": "back-left-bottom corner against the wall"
+  },
+  {
+    "id": "karrige",
+    "name": "Karrige",
+    "category": "furniture",
+    "mounting": "floor",
+    "file": "/models/objekte/karrige.glb",
+    "sizeMm": {
+      "width": 440,
+      "height": 900,
+      "depth": 500
+    },
+    "origin": "back-left-bottom corner on the floor"
+  },
+  {
+    "id": "tavoline-buke-180",
+    "name": "Tavolinë buke 180",
+    "category": "furniture",
+    "mounting": "floor",
+    "file": "/models/objekte/tavoline-buke-180.glb",
+    "sizeMm": {
+      "width": 1800,
+      "height": 750,
+      "depth": 900
+    },
+    "origin": "back-left-bottom corner on the floor"
+  },
+  {
+    "id": "llambe-varur",
+    "name": "Llambë e varur",
+    "category": "lighting",
+    "mounting": "ceiling",
+    "file": "/models/objekte/llambe-varur.glb",
+    "sizeMm": {
+      "width": 300,
+      "height": 920,
+      "depth": 300
+    },
+    "origin": "back-left corner at the ceiling (the object hangs below, negative y)"
+  },
+  {
+    "id": "spot",
+    "name": "Spot",
+    "category": "lighting",
+    "mounting": "ceiling",
+    "file": "/models/objekte/spot.glb",
+    "sizeMm": {
+      "width": 120,
+      "height": 252,
+      "depth": 120
+    },
+    "origin": "back-left corner at the ceiling (the object hangs below, negative y)"
+  }
+]
