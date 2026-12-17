@@ -15,7 +15,7 @@ export const CALENDAR_LABELS = {
   installationFromOrder: "Montim (nga porosia)",
   listEmpty: "Asnjë takim në këtë periudhë.",
   more: (count: number) => `+${count} të tjera`,
-  hint: "Data e matjes vjen nga «Projekt i ri», montimi nga porosia e prodhimit. Tërhiq një kartë në një ditë tjetër për ta zhvendosur: klienti njoftohet në portal.",
+  hint: "Data e matjes vjen nga «Projekt i ri», montimi nga porosia e prodhimit. Lëvizja e një karte ndryshon datën dhe njofton klientin në portal.",
   dragHint: "Tërhiqe në një ditë tjetër, ose hape për ta ndryshuar",
   moved: "Takimi u zhvendos. Klienti u njoftua.",
   moveFailed: "Takimi nuk u zhvendos. Provo përsëri.",

@@ -69,12 +69,14 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   const month = date.slice(0, 7);
   const days: DayView[] = keys
     .filter((key) => view !== "list" || eventDays.has(key))
-    .map((key) => ({
+    .map((key, index) => ({
       key,
       label: capitalize((view === "list" ? dayLabelLong : dayLabel).format(utcDate(key))),
       shortLabel: weekdayShort.format(utcDate(key)),
       isToday: key === today,
       inMonth: key.slice(0, 7) === month,
+      // Week shows Mon–Fri; an empty Saturday/Sunday appears only as a drop target while dragging.
+      optional: view === "week" && index >= 5 && !eventDays.has(key),
     }));
 
   // "?add=<projectId>&kind=…" from the project hub opens the form for that project.

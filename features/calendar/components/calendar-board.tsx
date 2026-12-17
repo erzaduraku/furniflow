@@ -13,7 +13,7 @@ import type { CalendarEvent } from "../types";
 import { AppointmentSheet, type SheetState } from "./appointment-sheet";
 
 export type EventView = CalendarEvent & { dayKey: string; time: string; durationMinutes: number };
-export type DayView = { key: string; label: string; shortLabel: string; isToday: boolean; inMonth: boolean };
+export type DayView = { key: string; label: string; shortLabel: string; isToday: boolean; inMonth: boolean; optional?: boolean };
 
 const KIND_TAG: Record<string, string> = {
   measurement: "bg-measure-soft text-measure",
@@ -155,13 +155,13 @@ export function CalendarBoard({ view, days, events, editable, staff, initialShee
       {message && <p className="text-sm font-medium text-primary" aria-hidden>{message}</p>}
 
       {view === "week" && (
-        <div className="grid gap-3 md:grid-cols-7">
-          {days.map((day) => (
+        <div className="flex gap-3 overflow-x-auto pb-1">
+          {days.filter((day) => !day.optional || dragging).map((day) => (
             <section
               key={day.key}
               aria-label={day.label}
               {...dropProps(day.key)}
-              className={cn("flex min-w-0 flex-col gap-2 rounded-xl p-1", dropTarget === day.key && "bg-accent ring-2 ring-primary")}
+              className={cn("flex min-w-[170px] flex-1 flex-col gap-2 rounded-xl p-1", dropTarget === day.key && "bg-accent ring-2 ring-primary")}
             >
               <h2 className={cn("rounded-[10px] px-2.5 py-2 text-sm font-semibold", day.isToday ? "bg-primary text-primary-foreground" : "bg-muted")}>
                 {day.label}

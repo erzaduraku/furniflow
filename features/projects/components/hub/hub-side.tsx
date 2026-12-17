@@ -10,7 +10,7 @@ import type { ProjectHubData } from "../../queries/hub-queries";
 const KIND: Record<string, string> = { measurement: "Matje", meeting: "Takim · oferta", installation: "Montim" };
 const KIND_TAG: Record<string, string> = {
   measurement: "bg-measure-soft text-measure",
-  meeting: "bg-info-soft text-info",
+  meeting: "bg-attention-soft text-attention-foreground",
   installation: "bg-success-soft text-success",
 };
 
