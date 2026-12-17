@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<title>Hapi 4 – Rregullo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F3EF}
+a{color:#0F5F59}a:hover{color:#0A4440}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px 24px;background:#fff;border-bottom:1px solid #E2E0DA}
+.steps{display:flex;flex-wrap:wrap;gap:6px;flex:1;justify-content:center}
+.st{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:999px;font-size:14px;color:#5F5C56;text-decoration:none}
+.st b{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#E8E6E0;color:#4A4843;font-size:12px}
+.st.on{background:#E3F0EE;color:#0F5F59;font-weight:600}.st.on b{background:#0F5F59;color:#fff}.st.ok b{background:#CFE5E1;color:#0F5F59}
+.side{flex:1 1 340px;max-width:420px;display:flex;flex-direction:column;gap:20px;background:#fff;border:1px solid #E2E0DA;border-radius:14px;padding:22px;box-sizing:border-box}
+.main{flex:999 1 560px;min-width:0;background:#fff;border:1px solid #E2E0DA;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
+.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 8px;display:block}
+.pill{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #D6D3CC;background:#fff;font:500 15px Inter,sans-serif;color:#1C1B19;cursor:pointer}
+.pill.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59}
+.inp{height:44px;border:1px solid #D6D3CC;border-radius:10px;padding:0 12px;font:500 16px Inter,sans-serif;width:100%;box-sizing:border-box;color:#1C1B19}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;background:#0F5F59;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid #D6D3CC;color:#1C1B19 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff}
+.hint{font-size:13px;color:#5F5C56;margin:0;line-height:1.45}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1C1B19; background: #F4F3EF; min-height: 880px; display: flex; flex-direction: column">
+  <header class="top">
+    <div style="font-weight: 700; font-size: 18px; color: #0F5F59">FurniFlow</div>
+    <nav class="steps" aria-label="Hapat">
+      <a class="st ok" href="Main.dc.html"><b>✓</b>Dhoma</a>
+      <a class="st ok" href="Dyer.dc.html"><b>✓</b>Dyer &amp; dritare</a>
+      <a class="st ok" href="Kuzhina.dc.html"><b>✓</b>Kuzhina</a>
+      <a class="st on" href="Rregullo.dc.html"><b>4</b>Rregullo</a>
+      <a class="st" href="Perfundo.dc.html"><b>5</b>Përfundo</a>
+    </nav>
+    <div style="font-size: 13px; color: #5F5C56">P26-0012 · Kuzhina · Ruajtur</div>
+  </header>
+
+  <main style="display: flex; flex-wrap: wrap; gap: 20px; padding: 20px 24px; flex: 1">
+    <section class="main" aria-label="Pamja e murit A dhe këshilltari" style="gap: 14px">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px">
+        <div style="display: flex; gap: 6px">
+          <button class="pill">Plani</button>
+          <button class="pill on">Muri A</button>
+          <button class="pill">Muri B</button>
+          <a class="pill" href="Dizajni3D.dc.html" style="display: inline-flex; align-items: center; text-decoration: none">3D</a>
+        </div>
+        <div style="display: flex; gap: 6px">
+          <button class="pill">Zhbëj</button>
+          <button class="pill">Trego të gjitha masat</button>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 720 440" style="width: 100%; height: auto; max-height: 380px" role="img" aria-label="Pamja frontale e murit A me kabinetet; kabineti me sirtarë është i zgjedhur">
+        <line x1="120" y1="46" x2="600" y2="46" stroke="#B8B5AE" stroke-width="1.5" stroke-dasharray="6 5"></line>
+        <text x="604" y="50" font-size="12" fill="#8A8780">tavani</text>
+        <line x1="120" y1="410" x2="600" y2="410" stroke="#2B2A27" stroke-width="2"></line>
+        <rect x="304" y="102" width="140" height="168" fill="#E6F0F5" stroke="#7C93A0" stroke-width="2"></rect>
+        <line x1="374" y1="102" x2="374" y2="270" stroke="#7C93A0" stroke-width="2"></line>
+        <g fill="#F2F0EA" stroke="#6E6A62" stroke-width="1.5">
+          <rect x="136" y="106" width="84" height="101"></rect><rect x="220" y="106" width="84" height="101"></rect>
+          <rect x="525" y="46" width="34" height="124"></rect>
+          <path d="M505 170H579L584 200H500Z"></path>
+          <rect x="136" y="288" width="84" height="108"></rect>
+          <rect x="304" y="288" width="112" height="108"></rect>
+          <rect x="416" y="288" width="84" height="108"></rect>
+          <rect x="500" y="288" width="84" height="108"></rect>
+        </g>
+        <g stroke="#6E6A62" stroke-width="1.5" fill="none">
+          <line x1="360" y1="288" x2="360" y2="396"></line>
+          <line x1="152" y1="122" x2="152" y2="150"></line><line x1="236" y1="122" x2="236" y2="150"></line>
+          <line x1="352" y1="300" x2="352" y2="326"></line><line x1="368" y1="300" x2="368" y2="326"></line>
+          <line x1="440" y1="298" x2="476" y2="298"></line>
+          <rect x="510" y="300" width="64" height="58" rx="3" fill="#3B3C3E"></rect>
+          <line x1="500" y1="366" x2="584" y2="366"></line>
+          <line x1="152" y1="304" x2="152" y2="332"></line>
+        </g>
+        <rect x="132" y="282" width="456" height="6" fill="#B88A5A"></rect>
+        <rect x="136" y="396" width="448" height="14" fill="#5E5A53"></rect>
+        <g>
+          <rect x="220" y="288" width="84" height="108" fill="#F2F0EA" stroke="#0F5F59" stroke-width="3.5"></rect>
+          <line x1="220" y1="322" x2="304" y2="322" stroke="#0F5F59" stroke-width="1.5"></line>
+          <line x1="220" y1="359" x2="304" y2="359" stroke="#0F5F59" stroke-width="1.5"></line>
+          <line x1="246" y1="305" x2="278" y2="305" stroke="#0F5F59" stroke-width="2"></line>
+          <line x1="246" y1="340" x2="278" y2="340" stroke="#0F5F59" stroke-width="2"></line>
+          <line x1="246" y1="377" x2="278" y2="377" stroke="#0F5F59" stroke-width="2"></line>
+          <rect x="216" y="236" width="92" height="24" rx="12" fill="#0F5F59"></rect>
+          <text x="262" y="252" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">Sirtarë 60</text>
+        </g>
+        <line x1="136" y1="426" x2="584" y2="426" stroke="#0F5F59" stroke-width="1.5"></line>
+        <line x1="136" y1="419" x2="136" y2="433" stroke="#0F5F59" stroke-width="1.5"></line>
+        <line x1="584" y1="419" x2="584" y2="433" stroke="#0F5F59" stroke-width="1.5"></line>
+        <rect x="330" y="417" width="60" height="18" fill="#fff"></rect>
+        <text x="360" y="431" text-anchor="middle" font-size="13" font-weight="600" fill="#0F5F59">3200</text>
+      </svg>
+
+      <section aria-label="Këshilltari" style="border: 1px solid #E2E0DA; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <h2 style="margin: 0; font-size: 16px">Këshilltari</h2>
+          <span style="font-size: 11px; font-weight: 600; color: #5F5C56; background: #F0EEE9; border-radius: 6px; padding: 2px 8px">AI · Groq</span>
+          <span class="hint" style="margin-left: auto">1 mirë · 1 kujdes · 1 ide</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+          <span style="font-size: 12px; font-weight: 700; color: #166534; background: #DCFCE7; border-radius: 6px; padding: 4px 8px; width: 64px; text-align: center">MIRË</span>
+          <span style="flex: 1 1 300px; font-size: 14px">Pjatalarësja është ngjitur me lavamanin: tubat janë të shkurtër.</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+          <span style="font-size: 12px; font-weight: 700; color: #92400E; background: #FEF3C7; border-radius: 6px; padding: 4px 8px; width: 64px; text-align: center">KUJDES</span>
+          <span style="flex: 1 1 300px; font-size: 14px">Soba është ngjitur me murin. Lër të paktën 300 mm hapësirë pune anash saj.</span>
+          <button class="pill" style="min-height: 40px; font-size: 14px">Apliko</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+          <span style="font-size: 12px; font-weight: 700; color: #1E40AF; background: #DBEAFE; border-radius: 6px; padding: 4px 8px; width: 64px; text-align: center">MË MIRË</span>
+          <span style="flex: 1 1 300px; font-size: 14px">Kabinetet e sipërme mund të shkojnë deri në tavan: më shumë vend për ruajtje.</span>
+          <button class="pill" style="min-height: 40px; font-size: 14px">Apliko</button>
+        </div>
+        <p class="hint" style="font-size: 12px">Rregullat i kontrollon FurniFlow, Groq i shpjegon. Çdo «Apliko» kthehet me Zhbëj.</p>
+      </section>
+    </section>
+
+    <section class="side" aria-label="Kabineti i zgjedhur" style="gap: 14px">
+      <div>
+        <p class="hint" style="margin-bottom: 2px">Kabineti i zgjedhur</p>
+        <h1 style="margin: 0; font-size: 22px">Sirtarë · 600 mm</h1>
+      </div>
+
+      <div>
+        <span class="lbl">Gjerësia (cm)</span>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+          <button class="pill">30</button><button class="pill">40</button><button class="pill">45</button><button class="pill">50</button>
+          <button class="pill on">60</button><button class="pill">80</button><button class="pill">90</button><button class="pill">…</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl">Lloji</span>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+          <button class="pill">Dyer</button><button class="pill on">Sirtarë</button>
+          <button class="pill">Raft i hapur</button><button class="pill">Pajisje</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl">Sa sirtarë?</span>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+          <button class="pill">2</button><button class="pill on">3</button><button class="pill">4</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl">Ngjyra</span>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+          <button aria-label="E bardhë mat" style="width: 36px; height: 36px; border-radius: 50%; border: 3px solid #0F5F59; background: #F2F0EA"></button>
+          <button aria-label="Gri" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #D6D3CC; background: #8C8F8E"></button>
+          <button aria-label="Lis" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #D6D3CC; background: #C49A6C"></button>
+          <button aria-label="Gjelbër" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #D6D3CC; background: #4F6B58"></button>
+          <label style="font-size: 13px; color: #4A4843; display: flex; align-items: center; gap: 6px; margin-left: 4px"><input type="checkbox" defaultChecked="true" style="width: 18px; height: 18px">gjithë kuzhina</label>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
+        <div style="display: flex; gap: 6px"><button class="pill">Dyfisho</button><button class="pill">Fshi</button></div>
+        <a href="#" style="font-size: 13px">Modaliteti profesional ›</a>
+      </div>
+
+      <div style="margin-top: auto; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+        <a class="btn2" href="Kuzhina.dc.html">← Mbrapa</a>
+        <a class="btn" href="Dizajni3D.dc.html">Vazhdo: 3D dhe materialet →</a>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":880}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

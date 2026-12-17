@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<title>Hyrja</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F3EF}
+a{color:#0F5F59}a:hover{color:#0A4440}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#4A4843;text-decoration:none;font-size:15px;font-weight:500}
+.nav.on{background:#E3F0EE;color:#0F5F59;font-weight:600}
+.card{background:#fff;border:1px solid #E2E0DA;border-radius:14px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;background:#0F5F59;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Inter,sans-serif;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #D6D3CC;color:#1C1B19 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Inter,sans-serif;cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
+.hint{font-size:13px;color:#5F5C56;margin:0;line-height:1.45}
+.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 6px;display:block}
+.inp{height:46px;border:1px solid #D6D3CC;border-radius:10px;padding:0 12px;font:400 15px Inter,sans-serif;width:100%;box-sizing:border-box;color:#1C1B19}
+.tile{min-height:96px;border:1px solid #D6D3CC;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer}
+.tile.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59;font-weight:600}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1C1B19; background: #F4F3EF; min-height: 900px; display: flex; flex-wrap: wrap">
+  <section style="flex: 1 1 520px; background: #0F5F59; color: #fff; padding: 56px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 32px">
+    <div style="font-weight: 700; font-size: 22px">FurniFlow</div>
+    <div style="max-width: 460px"><h1 style="margin: 0 0 14px; font-size: 40px; line-height: 1.15">Nga matja te montimi, në një vend.</h1><p style="margin: 0; font-size: 17px; line-height: 1.55; color: #CFE5E1">Dizajno kuzhinën, nxirr listën e prerjes dhe ofertën, dhe dërgoja klientit për miratim.</p></div>
+    <p style="margin: 0; font-size: 13px; color: #9CC7C1">Llogaritë i krijon administratori i punëtorisë.</p>
+  </section>
+  <section style="flex: 1 1 520px; display: flex; align-items: center; justify-content: center; padding: 40px; box-sizing: border-box">
+    <form style="width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 26px">Hyr</h2>
+      <div><label class="lbl" for="em">Email</label><input id="em" class="inp" type="email" placeholder="emri@punetoria.com"></div>
+      <div><label class="lbl" for="pw">Fjalëkalimi</label><input id="pw" class="inp" type="password"></div>
+      <a class="btn" href="Ballina.dc.html" style="min-height: 52px; font-size: 16px">Hyr</a>
+      <a href="#" style="font-size: 14px; text-align: center">Harrove fjalëkalimin?</a>
+      <p class="hint" style="text-align: center">Je klient dhe more një link? Hape linkun; të sjell këtu automatikisht.</p>
+    </form>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
