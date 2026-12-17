@@ -2,11 +2,12 @@
 
 import { DASHBOARD_LABELS as L } from "./labels";
 
-export type TodoKind = "approved" | "quotation" | "request" | "measurement" | "expiring";
+export type TodoKind = "changed" | "approved" | "quotation" | "request" | "measurement" | "expiring";
 
 export type TodoItem = { key: string; kind: TodoKind; sentence: string; action: string; href: string; sortAt: string };
 
 export type TodoInput = {
+  designChanged: { projectId: string; projectName: string; version: number; decidedAt: string }[];
   approvedWithoutOrder: { projectId: string; projectName: string; decidedAt: string }[];
   quotationsReady: { id: string; number: string; projectName: string; updatedAt: string }[];
   openRequests: { id: string; projectId: string; projectName: string; title: string; createdAt: string }[];
@@ -14,10 +15,18 @@ export type TodoInput = {
   expiringQuotations: { id: string; number: string; projectName: string; validUntil: string; date: string }[];
 };
 
-const ORDER: Record<TodoKind, number> = { approved: 0, quotation: 1, request: 2, measurement: 3, expiring: 4 };
+const ORDER: Record<TodoKind, number> = { changed: 0, approved: 1, quotation: 2, request: 3, measurement: 4, expiring: 5 };
 
 export function buildTodoItems(input: TodoInput): TodoItem[] {
   const items: TodoItem[] = [
+    ...input.designChanged.map((row) => ({
+      key: `changed-${row.projectId}`,
+      kind: "changed" as const,
+      sentence: L.sentences.changed(row.projectName, row.version),
+      action: L.actions.changed,
+      href: `/projects/${row.projectId}/client`,
+      sortAt: row.decidedAt,
+    })),
     ...input.approvedWithoutOrder.map((row) => ({
       key: `approved-${row.projectId}`,
       kind: "approved" as const,

@@ -15,11 +15,15 @@ export const DASHBOARD_LABELS = {
   nextInstallation: "Montimi i radhës",
   noInstallation: "Asnjë montim i planifikuar.",
   openWorkshop: "Hap punëtorinë ›",
+  awaitingTitle: "Presin miratimin e klientit",
+  awaitingEmpty: "Asnjë dizajn në pritje.",
+  awaitingRow: (version: number, date: string) => `v${version} · dërguar më ${date}`,
   calendarTitle: "Kalendari",
   calendarEmpty: "Asnjë takim i planifikuar.",
   openCalendar: "Hap kalendarin ›",
   loadError: "Disa të dhëna nuk u ngarkuan. Rifresko faqen.",
   tags: {
+    changed: "Ndryshoi",
     approved: "Miratoi",
     quotation: "Pret ty",
     request: "Kërkesë",
@@ -27,6 +31,7 @@ export const DASHBOARD_LABELS = {
     expiring: "Skadon",
   },
   sentences: {
+    changed: (project: string, version: number) => `Dizajni i ${project} ndryshoi pas miratimit të v${version}.`,
     approved: (project: string) => `Klienti miratoi dizajnin e ${project}.`,
     quotation: (number: string, project: string) => `Oferta ${number} për ${project} është gati për t'u dërguar.`,
     request: (project: string, title: string) => `Kërkesë e re për ${project}: ${title}`,
@@ -34,6 +39,7 @@ export const DASHBOARD_LABELS = {
     expiring: (number: string, project: string, date: string) => `Oferta ${number} për ${project} skadon më ${date}.`,
   },
   actions: {
+    changed: "Dërgo për miratim të ri",
     approved: "Krijo porosinë e prodhimit",
     quotation: "Shiko dhe dërgoja klientit",
     request: "Hap dizajnin",

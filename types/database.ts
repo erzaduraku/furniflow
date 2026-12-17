@@ -1316,6 +1316,7 @@ export type Database = {
           notes: string | null
           project_id: string
           starts_at: string
+          status: string
           updated_at: string
         }
         ComputedFields: never
@@ -1329,6 +1330,7 @@ export type Database = {
           notes?: string | null
           project_id: string
           starts_at: string
+          status?: string
           updated_at?: string
         }
         Update: {
@@ -1341,6 +1343,7 @@ export type Database = {
           notes?: string | null
           project_id?: string
           starts_at?: string
+          status?: string
           updated_at?: string
         }
         Relationships: [
@@ -2617,6 +2620,16 @@ export type Database = {
       mark_quotation_viewed: {
         Args: { p_quotation_id: string }
         Returns: undefined
+      }
+      portal_appointments: {
+        Args: { p_project_id: string }
+        Returns: {
+          ends_at: string
+          id: string
+          kind: string
+          starts_at: string
+          status: string
+        }[]
       }
       project_design_state: {
         Args: { p_project_id: string }

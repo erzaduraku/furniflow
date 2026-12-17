@@ -5,13 +5,15 @@ import { NEXT_STEP_TONE } from "@/features/projects/components/project-overview-
 import { currentStepLabel } from "@/features/projects/journey";
 import { JOURNEY_LABELS } from "@/features/projects/labels";
 import type { ProjectOverview } from "@/features/projects/queries/overview-queries";
+import { formatDateSq } from "@/lib/format/date-sq";
 import { cn } from "@/lib/utils";
 
 import { DASHBOARD_LABELS as L } from "../labels";
-import type { UpcomingEvent, WorkshopWeek } from "../queries";
+import type { AwaitingApproval, UpcomingEvent, WorkshopWeek } from "../queries";
 import type { TodoItem, TodoKind } from "../todo";
 
 const TAG: Record<TodoKind, string> = {
+  changed: "bg-attention-soft text-attention-foreground",
   approved: "bg-success-soft text-success",
   quotation: "bg-attention-soft text-attention-foreground",
   request: "bg-info-soft text-info",
@@ -117,6 +119,22 @@ export function UpcomingList({ events }: { events: UpcomingEvent[] }) {
             <span className={cn("w-fit rounded-full px-2 py-0.5 text-xs font-semibold", EVENT_TAG[event.kind])}>{L.eventKinds[event.kind]}</span>
             <span className="text-sm font-medium">{event.projectName}</span>
             <span className="text-xs text-muted-foreground">{event.when}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function AwaitingList({ rows }: { rows: AwaitingApproval[] }) {
+  if (rows.length === 0) return <p className="text-sm text-muted-foreground">{L.awaitingEmpty}</p>;
+  return (
+    <ul className="divide-y">
+      {rows.map((row) => (
+        <li key={row.projectId}>
+          <Link href={`/projects/${row.projectId}/client`} className="flex min-h-12 flex-col justify-center py-2 hover:bg-accent/40">
+            <span className="text-sm font-medium">{row.projectName}</span>
+            <span className="text-xs text-muted-foreground">{L.awaitingRow(row.version, formatDateSq(row.publishedAt))}</span>
           </Link>
         </li>
       ))}

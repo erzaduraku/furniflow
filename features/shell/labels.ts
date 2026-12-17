@@ -20,8 +20,3 @@ export const HEADER_LABELS = {
   signOut: "Dil",
   noRole: "Pa rol",
 } as const;
-
-export const CALENDAR_PLACEHOLDER = {
-  title: "Kalendari",
-  description: "Matjet, takimet dhe montimet e javës do të shfaqen këtu.",
-} as const;

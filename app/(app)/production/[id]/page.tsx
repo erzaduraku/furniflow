@@ -17,6 +17,7 @@ import { TaskPanel } from "@/features/production/components/task-panel";
 import { getLatestProjectVersion, getProductionOrder, listProjectAssignees, todayIso } from "@/features/production/queries/production-queries";
 import { INSTALLATION_STATUS_LABELS, isFinished } from "@/features/production/status";
 import { formatDate, formatDateTime, personName } from "@/features/projects/format";
+import { HUB_LABELS } from "@/features/projects/labels";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
@@ -24,9 +25,10 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Production order" };
 
-export default async function ProductionOrderPage({ params }: PageProps<"/production/[id]">) {
+export default async function ProductionOrderPage({ params, searchParams }: PageProps<"/production/[id]">) {
   const user = await requireUser(STAFF_ROLES);
   const { id } = await params;
+  const installationFailed = (await searchParams).installation === "failed";
   const supabase = await createClient();
   const order = await getProductionOrder(supabase, id);
   if (!order?.project) notFound();
@@ -72,6 +74,13 @@ export default async function ProductionOrderPage({ params }: PageProps<"/produc
         </div>
         {canMoveStage && <StageControl orderId={order.id} status={order.status} updatedAt={order.updated_at} />}
       </section>
+
+      {installationFailed && (
+        <Alert role="status">
+          <AlertTriangle aria-hidden />
+          <AlertDescription>{HUB_LABELS.next.production.installationNotScheduled}</AlertDescription>
+        </Alert>
+      )}
 
       {designChanged && (
         <Alert>

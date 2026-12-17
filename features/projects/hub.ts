@@ -1,0 +1,84 @@
+// Project hub: the six journey steps with their one-line summaries and links. Pure, tested.
+
+import { formatDateSq } from "@/lib/format/date-sq";
+
+import { stepState, type Journey, type StepState } from "./journey";
+import { HUB_LABELS as L, JOURNEY_STEP_LABELS } from "./labels";
+
+export type HubRoom = { id: string; name: string; ceilingMm: number; widthMm: number; depthMm: number };
+
+export type HubFacts = {
+  projectId: string;
+  isAdmin: boolean;
+  rooms: HubRoom[];
+  furnitureCount: number;
+  measurementAt: string | null;
+  quotation: { id: string; number: string; version: number; total: string } | null;
+  latestReview: { number: number; status: string; publishedAt: string; decidedAt: string | null } | null;
+  order: { id: string; stageLabel: string } | null;
+  installationAt: string | null;
+};
+
+export type HubStep = { label: string; state: StepState; summary: string; href: string | null };
+
+const metres = (mm: number) => (mm / 1000).toFixed(2);
+
+/** Bounding box of wall start/end points (mm). */
+export function roomSize(walls: readonly { start_x_mm: number; start_y_mm: number; end_x_mm: number; end_y_mm: number }[]): { widthMm: number; depthMm: number } {
+  if (walls.length === 0) return { widthMm: 0, depthMm: 0 };
+  const xs = walls.flatMap((wall) => [wall.start_x_mm, wall.end_x_mm]);
+  const ys = walls.flatMap((wall) => [wall.start_y_mm, wall.end_y_mm]);
+  return { widthMm: Math.max(...xs) - Math.min(...xs), depthMm: Math.max(...ys) - Math.min(...ys) };
+}
+
+export function designHref(facts: Pick<HubFacts, "projectId" | "rooms">): string {
+  const room = facts.rooms[0];
+  return room ? `/projects/${facts.projectId}/rooms/${room.id}/furniture` : `/projects/${facts.projectId}/rooms`;
+}
+
+export function buildHubSteps(journey: Journey, facts: HubFacts): HubStep[] {
+  const s = L.summaries;
+  const room = facts.rooms[0];
+  const review = facts.latestReview;
+
+  const summaries: string[] = [
+    room && room.widthMm > 0
+      ? s.room(metres(room.widthMm), metres(room.depthMm), metres(room.ceilingMm))
+      : facts.measurementAt
+        ? s.measurementAt(facts.measurementAt)
+        : s.noMeasurement,
+    facts.furnitureCount > 0 ? s.units(facts.furnitureCount) : s.noFurniture,
+    facts.quotation ? s.quotation(facts.quotation.number, facts.quotation.version, facts.quotation.total) : L.notYet,
+    review?.status === "approved"
+      ? s.approved(formatDateSq(review.decidedAt ?? review.publishedAt))
+      : review?.status === "awaiting_approval"
+        ? s.awaiting(review.number)
+        : review?.status === "changes_requested"
+          ? s.changesRequested
+          : L.notYet,
+    facts.order ? facts.order.stageLabel : L.notYet,
+    facts.installationAt ? s.installationAt(formatDateSq(facts.installationAt)) : L.notYet,
+  ];
+
+  const id = facts.projectId;
+  const hrefs: (string | null)[] = [
+    `/projects/${id}/rooms`,
+    designHref(facts),
+    facts.quotation ? `/quotations/${facts.quotation.id}` : facts.isAdmin ? `/quotations/new?project=${id}` : null,
+    `/projects/${id}/client`,
+    facts.order ? `/production/${facts.order.id}` : null,
+    facts.order ? `/production/${facts.order.id}` : null,
+  ];
+
+  return JOURNEY_STEP_LABELS.map((label, index) => {
+    const state = stepState(journey, index);
+    const summary = summaries[index] ?? L.notYet;
+    return {
+      label,
+      state,
+      // The current step says so, unless there is a concrete fact to show (e.g. a planned date).
+      summary: state === "current" && summary === L.notYet ? L.currentStep : summary,
+      href: hrefs[index] ?? null,
+    };
+  });
+}

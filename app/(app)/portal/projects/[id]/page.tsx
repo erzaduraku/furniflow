@@ -9,12 +9,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PREVIEW_CATALOG, findMaterial } from "@/features/furniture/materials/catalog";
+import { AppointmentsCard } from "@/features/portal/components/appointments-card";
 import { ChangeRequestForm } from "@/features/portal/components/change-request-form";
 import { ChangeRequestList } from "@/features/portal/components/change-request-list";
 import { DesignDecisionPanel } from "@/features/portal/components/design-decision-panel";
 import { ProjectTimeline } from "@/features/portal/components/project-timeline";
 import { RoomPlanSvg } from "@/features/portal/components/room-plan-svg";
-import { getClientProjectDetails } from "@/features/portal/queries/portal-queries";
+import { getClientProjectDetails, listPortalAppointments } from "@/features/portal/queries/portal-queries";
 import { designMaterialIds } from "@/features/portal/snapshot";
 import { decisionLabel, reviewStatusLabel } from "@/features/portal/status";
 import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
@@ -48,6 +49,7 @@ export default async function ClientProjectPage({ params, searchParams }: PagePr
   const supabase = await createClient();
   const details = await getClientProjectDetails(supabase, user.id, id, reviewNumber);
   if (!details) notFound();
+  const appointments = await listPortalAppointments(supabase, id).catch(() => null);
 
   const { project, current, reviews, approvals, quotations, changeRequests, timeline } = details;
   const latest = reviews[0];
@@ -252,14 +254,17 @@ export default async function ClientProjectPage({ params, searchParams }: PagePr
           </Card>
         </div>
 
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle>Timeline</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ProjectTimeline events={timeline} />
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <AppointmentsCard appointments={appointments} now={new Date()} />
+          <Card className="h-fit">
+            <CardHeader>
+              <CardTitle>Timeline</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ProjectTimeline events={timeline} />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </>
   );

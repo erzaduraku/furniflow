@@ -6,7 +6,7 @@ import { Plus } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ActiveProjectCards, Panel, TodoList, UpcomingList, WorkshopSummary } from "@/features/dashboard/components/dashboard-sections";
+import { ActiveProjectCards, AwaitingList, Panel, TodoList, UpcomingList, WorkshopSummary } from "@/features/dashboard/components/dashboard-sections";
 import { DASHBOARD_LABELS as L } from "@/features/dashboard/labels";
 import { loadTodoInput, loadUpcomingEvents, loadWorkshopWeek } from "@/features/dashboard/queries";
 import { buildTodoItems } from "@/features/dashboard/todo";
@@ -102,6 +102,9 @@ async function Dashboard() {
             action={<Link href="/production" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">{L.openWorkshop}</Link>}
           >
             <WorkshopSummary week={week} />
+          </Panel>
+          <Panel id="awaiting" title={L.awaitingTitle}>
+            <AwaitingList rows={todoInput.awaitingApproval} />
           </Panel>
           <Panel
             id="calendar"

@@ -6,6 +6,7 @@ import { CLIENT_VISIBLE_STATUSES, type QuotationStatus, type QuotationUnit } fro
 import { uuidSchema } from "@/lib/validation/common";
 import type { Database, Tables } from "@/types/database";
 
+import type { PortalAppointment } from "../appointments";
 import type { TimelineRow } from "../types";
 
 type ChangeRequestRow = Tables<"change_requests">;
@@ -358,4 +359,12 @@ export async function getClientQuotation(supabase: Client, id: string): Promise<
     responses: responses.data ?? [],
     versions: ((versions.data ?? []) as QuotationRow[]).map(toQuotationSummary),
   };
+}
+
+/** Appointments of a shared project through the narrow portal function (no notes; no rows without access). */
+export async function listPortalAppointments(supabase: Client, projectId: string): Promise<PortalAppointment[]> {
+  if (!uuidSchema.safeParse(projectId).success) return [];
+  const { data, error } = await supabase.rpc("portal_appointments", { p_project_id: projectId });
+  if (error) throw new Error("Failed to load appointments", { cause: error });
+  return data.map((row) => ({ id: row.id, kind: row.kind, starts_at: row.starts_at, ends_at: row.ends_at, status: row.status }));
 }

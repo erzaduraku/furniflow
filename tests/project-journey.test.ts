@@ -52,7 +52,7 @@ describe("describeNextStep", () => {
 });
 
 describe("buildTodoItems", () => {
-  const empty: TodoInput = { approvedWithoutOrder: [], quotationsReady: [], openRequests: [], measurementsSoon: [], expiringQuotations: [] };
+  const empty: TodoInput = { designChanged: [], approvedWithoutOrder: [], quotationsReady: [], openRequests: [], measurementsSoon: [], expiringQuotations: [] };
   it("orders rows by kind and links to the action", () => {
     const items = buildTodoItems({
       ...empty,
@@ -63,6 +63,15 @@ describe("buildTodoItems", () => {
     expect(items.map((item) => item.kind)).toEqual(["approved", "request", "measurement"]);
     expect(items[0]?.href).toBe("/production/new?project=p1");
     expect(items[0]?.action).toBe("Krijo porosinë e prodhimit");
+  });
+
+  it("puts a design changed after approval first, linking to a new approval", () => {
+    const items = buildTodoItems({
+      ...empty,
+      approvedWithoutOrder: [{ projectId: "p1", projectName: "Kuzhina A", decidedAt: "2026-12-16T10:00:00Z" }],
+      designChanged: [{ projectId: "p2", projectName: "Kuzhina B", version: 2, decidedAt: "2026-12-15T10:00:00Z" }],
+    });
+    expect(items[0]).toMatchObject({ kind: "changed", href: "/projects/p2/client", action: "Dërgo për miratim të ri" });
   });
 });
 

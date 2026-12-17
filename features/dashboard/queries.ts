@@ -15,6 +15,7 @@ type Client = SupabaseClient<Database>;
 const OPEN_REQUEST_STATUSES = ["submitted", "under_review"];
 const MEASUREMENT_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 const EXPIRY_WINDOW_DAYS = 3;
+const MAX_STATE_CHECKS = 50;
 
 function addDays(day: string, days: number): string {
   const date = new Date(`${day}T00:00:00Z`);
@@ -22,16 +23,18 @@ function addDays(day: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-export async function loadTodoInput(supabase: Client, isAdmin: boolean, now: Date): Promise<TodoInput> {
+export type AwaitingApproval = { projectId: string; projectName: string; version: number; publishedAt: string };
+
+export async function loadTodoInput(supabase: Client, isAdmin: boolean, now: Date): Promise<TodoInput & { awaitingApproval: AwaitingApproval[] }> {
   const today = localDayKey(now);
   const [reviews, requests, measurements, ready, expiring] = await Promise.all([
     supabase
       .from("design_reviews")
-      .select("project_id, decided_at, review_number, projects!inner(name, deleted_at, production_orders(status))")
-      .eq("status", "approved")
+      .select("project_id, review_number, status, published_at, decided_at, projects!inner(name, deleted_at, production_orders(status))")
+      .in("status", ["approved", "awaiting_approval", "changes_requested", "rejected"])
       .is("projects.deleted_at", null)
-      .order("decided_at", { ascending: false })
-      .limit(50),
+      .order("review_number", { ascending: false })
+      .limit(500),
     supabase
       .from("change_requests")
       .select("id, project_id, title, created_at, projects!inner(name, deleted_at)")
@@ -75,19 +78,33 @@ export async function loadTodoInput(supabase: Client, isAdmin: boolean, now: Dat
       : null,
   ]);
 
-  // Latest approved review per project, only when the project has no production order yet.
-  const seen = new Set<string>();
+  // Latest review per project decides: approved → production order (unless the design changed since), awaiting → list.
+  const latest = new Map<string, NonNullable<typeof reviews.data>[number]>();
+  for (const review of reviews.data ?? []) if (!latest.has(review.project_id)) latest.set(review.project_id, review);
+  const approved = [...latest.values()].filter((review) => review.status === "approved").slice(0, MAX_STATE_CHECKS);
+  // Bounded: one design-state check per approved project (workshop-sized data).
+  const states = await Promise.all(approved.map((review) => supabase.rpc("project_design_state", { p_project_id: review.project_id })));
+
   const approvedWithoutOrder: TodoInput["approvedWithoutOrder"] = [];
-  for (const review of reviews.data ?? []) {
-    if (seen.has(review.project_id)) continue;
-    seen.add(review.project_id);
+  const designChanged: TodoInput["designChanged"] = [];
+  approved.forEach((review, index) => {
+    if (states[index]?.data?.[0]?.design_changed) {
+      designChanged.push({ projectId: review.project_id, projectName: review.projects.name, version: review.review_number, decidedAt: review.decided_at ?? review.published_at });
+      return;
+    }
     const orders = review.projects.production_orders.filter((order) => order.status !== "cancelled");
     if (orders.length === 0) {
-      approvedWithoutOrder.push({ projectId: review.project_id, projectName: review.projects.name, decidedAt: review.decided_at ?? "" });
+      approvedWithoutOrder.push({ projectId: review.project_id, projectName: review.projects.name, decidedAt: review.decided_at ?? review.published_at });
     }
-  }
+  });
+  const awaitingApproval: AwaitingApproval[] = [...latest.values()]
+    .filter((review) => review.status === "awaiting_approval")
+    .map((review) => ({ projectId: review.project_id, projectName: review.projects.name, version: review.review_number, publishedAt: review.published_at }))
+    .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
 
   return {
+    awaitingApproval,
+    designChanged,
     approvedWithoutOrder,
     quotationsReady: (ready?.data ?? []).map((row) => ({
       id: row.id,
