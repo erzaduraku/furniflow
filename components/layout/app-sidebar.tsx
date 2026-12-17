@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Armchair } from "lucide-react";
@@ -18,10 +19,23 @@ import {
 } from "@/components/ui/sidebar";
 import type { Role } from "@/lib/auth/roles";
 
-import { getNavigationForRoles, isNavItemActive } from "./navigation";
+import { getNavigationForRoles, isNavItemActive, type NavItem } from "./navigation";
+
+function NavItemButton({ item, isActive }: { item: NavItem; isActive: boolean }) {
+  return (
+    <SidebarMenuButton tooltip={item.title} isActive={isActive} render={<Link href={item.href} />}>
+      <item.icon aria-hidden />
+      <span>{item.title}</span>
+    </SidebarMenuButton>
+  );
+}
+
+function ActiveNavItemButton({ item }: { item: NavItem }) {
+  const pathname = usePathname();
+  return <NavItemButton item={item} isActive={isNavItemActive(pathname, item.href)} />;
+}
 
 export function AppSidebar({ roles }: { roles: readonly Role[] }) {
-  const pathname = usePathname();
   const items = getNavigationForRoles(roles);
 
   return (
@@ -46,14 +60,9 @@ export function AppSidebar({ roles }: { roles: readonly Role[] }) {
             <SidebarMenu>
               {items.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    tooltip={item.title}
-                    isActive={isNavItemActive(pathname, item.href)}
-                    render={<Link href={item.href} />}
-                  >
-                    <item.icon aria-hidden />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
+                  <Suspense fallback={<NavItemButton item={item} isActive={false} />}>
+                    <ActiveNavItemButton item={item} />
+                  </Suspense>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
