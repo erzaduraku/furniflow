@@ -44,3 +44,13 @@
 - Server client created per request; browser client only in client components.
 - Schema changes only through migration files; every new table gets RLS + policies. Regenerate types after.
 - Secret/service-role keys never in `NEXT_PUBLIC_` vars or client code.
+
+## Token budget
+- Use the furniflow-explorer agent to locate code; read only the line ranges you need.
+- Never read node_modules/, .next/, public/, package-lock.json, or types/database.ts in full (grep it).
+- After edits, use the furniflow-tester agent with the affected test files; run the full `npm run check` only once at the end of a phase.
+- Keep replies short: what changed, what to test. No recaps of earlier work.
+- One phase per session. Do not start the next phase without my OK.
+
+# Compact instructions
+When compacting, keep: current phase, files changed, open questions, test status. Drop file contents and logs.
