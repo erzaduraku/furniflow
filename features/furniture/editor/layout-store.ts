@@ -25,6 +25,7 @@ import { DEFAULT_SNAP, snapCabinet, type Guide, type SnapSettings } from "../lay
 import type { Countertop, LayoutDocument, LayoutIssue, LayoutSelection, PlacedCabinet, Placement } from "../layout/types";
 import { PREVIEW_CATALOG, type MaterialCatalog } from "../materials/catalog";
 import type { SaveLayoutResult } from "../types";
+import { withAutoCountertops } from "./auto-countertops";
 
 /*
  * Placement editor state. `doc` (the room's furniture layout) is the persisted data and the only thing in the
@@ -107,6 +108,8 @@ export type LayoutState = {
   setAllowOverlap: (id: string, allow: boolean) => void;
   editCountertop: (id: string, edit: (t: Countertop) => Countertop) => void;
   regenerateCountertops: () => void;
+  /** Moves a cabinet to the first free spot along the walls (one-click fix for placement problems). */
+  moveToFreeSpot: (id: string) => boolean;
 
   setInspect: (patch: Partial<LayoutState["inspect"]>) => void;
   setPreview: (preview: LayoutDocument | null) => void;
@@ -204,10 +207,13 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
     },
 
     apply: (edit) => {
-      const { doc, room, canEdit, interaction } = get();
+      const { doc, room, canEdit, interaction, settings } = get();
       if (!doc || !room || !canEdit || interaction) return false;
-      const next = edit(doc);
+      let next = edit(doc);
       if (next === doc) return false;
+      // Countertops follow the base cabinets in the same undo step, unless that would add a problem.
+      const withTops = withAutoCountertops(doc, next, newId, settings.snap.spacingMm);
+      if (withTops !== next && introducedIssues(room, doc, withTops).length === 0) next = withTops;
       const introduced = introducedIssues(room, doc, next);
       if (introduced.length > 0) {
         set({ notice: introduced[0].message });
@@ -262,7 +268,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
 
     /** Commits the move as one step, or puts the cabinet back when the new position adds problems. */
     endDrag: () => {
-      const { interaction, doc, room } = get();
+      const { interaction, doc, room, settings } = get();
       if (!interaction || !doc || !room) return;
       if (doc === interaction.base) {
         set({ interaction: null, guides: [], liveIssues: [] });
@@ -273,7 +279,18 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
         set((s) => ({ doc: interaction.base, interaction: null, guides: [], liveIssues: [], revision: s.revision + 1, notice: `Move cancelled: ${introduced[0].message}` }));
         return;
       }
-      set((s) => ({ interaction: null, guides: [], liveIssues: [], past: pushPast(s.past, interaction.base), future: [], notice: null }));
+      const withTops = withAutoCountertops(interaction.base, doc, newId, settings.snap.spacingMm);
+      const final = withTops !== doc && introducedIssues(room, interaction.base, withTops).length === 0 ? withTops : doc;
+      set((s) => ({
+        doc: final,
+        revision: final === doc ? s.revision : s.revision + 1,
+        interaction: null,
+        guides: [],
+        liveIssues: [],
+        past: pushPast(s.past, interaction.base),
+        future: [],
+        notice: null,
+      }));
     },
 
     cancelDrag: () => {
@@ -400,6 +417,18 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
         return JSON.stringify(countertops) === JSON.stringify(d.countertops) ? d : { ...d, countertops };
       });
       if (!ok && !get().notice) set({ notice: "Countertops already match the base cabinets." });
+    },
+
+    moveToFreeSpot: (id) => {
+      const { room, doc, settings } = get();
+      const cabinet = doc?.cabinets.find((c) => c.id === id);
+      if (!room || !doc || !cabinet) return false;
+      const placement = findFreePlacement(room, removeItems(doc, [id]), cabinet, settings.snap);
+      if (!placement) {
+        set({ notice: `Nuk ka vend të lirë përgjatë mureve për "${cabinet.name}".` });
+        return false;
+      }
+      return get().apply((d) => setPlacement(d, id, placement));
     },
 
     setInspect: (patch) => set((s) => ({ inspect: { ...s.inspect, ...patch } })),

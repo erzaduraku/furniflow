@@ -1,28 +1,48 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { memo } from "react";
+import { memo, useMemo, useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { CABINET_DEFINITIONS, WORKSHOP_PRESETS, WORKSHOP_PRESET_GROUPS, createDefaultConfig, createPresetConfig, type CabinetConfig, type CabinetTypeId, type WorkshopPreset } from "@/engines/cabinet";
-import { formatMm } from "@/features/rooms/format";
+import { Input } from "@/components/ui/input";
+import {
+  CABINET_DEFINITIONS,
+  WORKSHOP_PRESETS,
+  createDefaultConfig,
+  createPresetConfig,
+  type CabinetConfig,
+  type CabinetTypeId,
+  type WorkshopPreset,
+  type WorkshopPresetGroup,
+} from "@/engines/cabinet";
 import { cn } from "@/lib/utils";
 
 import { useLayoutEditor, type LibrarySource } from "../../editor/layout-store";
+import { LIBRARY_GROUP_CHIPS, filterLibrary, groupOfConfig, sizeInCm, type LibraryGroupFilter, type LibraryTab } from "../../editor/library-filter";
 import { generateCached } from "../../layout/placement";
 
 type Source = LibrarySource;
 
-const GROUPS: { label: string; types: CabinetTypeId[] }[] = [
-  { label: "Base cabinets", types: ["base_single_door", "base_double_door", "base_oven"] },
-  { label: "Wall cabinets", types: ["wall_single_door", "wall_double_door", "wall_lift_up"] },
-  { label: "Tall cabinets", types: ["tall_pantry", "tall_fridge", "tall_oven", "tall_storage"] },
-  { label: "Corner cabinets", types: ["base_corner", "wall_corner"] },
-  { label: "Drawer cabinets", types: ["base_drawer", "base_pullout"] },
-  { label: "Sink cabinets", types: ["base_sink"] },
-  { label: "Open shelves", types: ["base_open_shelf", "wall_open_shelf"] },
+/** Generic engine types offered under "Të tjera", in display order. */
+const GENERIC_TYPES: CabinetTypeId[] = [
+  "base_single_door",
+  "base_double_door",
+  "base_drawer",
+  "base_pullout",
+  "base_sink",
+  "base_oven",
+  "base_open_shelf",
+  "base_corner",
+  "wall_single_door",
+  "wall_double_door",
+  "wall_lift_up",
+  "wall_open_shelf",
+  "wall_corner",
+  "tall_pantry",
+  "tall_fridge",
+  "tall_oven",
+  "tall_storage",
 ];
 
 const DEFAULT_CONFIGS = new Map<CabinetTypeId, CabinetConfig>();
@@ -45,20 +65,15 @@ const presetConfig = (preset: WorkshopPreset) => {
   return c;
 };
 
-/** The workshop's own picture of the component (taken from its SketchUp file). */
-function PresetPicture({ src }: { src: string }) {
-  return <Image src={src} alt="" width={48} height={48} className="size-12 shrink-0 rounded border bg-white object-contain" />;
-}
-
 /** Front elevation drawn from the engine's generated panels (the real geometry, not an icon). */
 const Thumbnail = memo(function Thumbnail({ config }: { config: CabinetConfig }) {
   const result = generateCached(config);
-  if (!result.ok) return <div className="size-12 rounded border bg-muted" aria-hidden />;
+  if (!result.ok) return <div className="size-full rounded bg-muted" aria-hidden />;
   const { width, height } = result.cabinet.dimensions.external;
   const parts = result.cabinet.parts.filter((p) => p.kind === "panel" && p.group !== "back" && p.group !== "drawers").sort((a, b) => a.position.z + a.size.z - (b.position.z + b.size.z));
   const pad = Math.max(width, height) * 0.04;
   return (
-    <svg viewBox={`${-pad} ${-pad} ${width + 2 * pad} ${height + 2 * pad}`} className="size-12 shrink-0 rounded border bg-white" aria-hidden>
+    <svg viewBox={`${-pad} ${-pad} ${width + 2 * pad} ${height + 2 * pad}`} className="size-full" aria-hidden>
       {parts.map((p) => (
         <rect
           key={p.key}
@@ -82,28 +97,16 @@ function isPlacing(source: Source, p: { id: string; name: string; config: Cabine
   return p.config.type === source.type && p.name.startsWith(`${CABINET_DEFINITIONS[source.type].label} `);
 }
 
-function LibraryItem({
-  name,
-  detail,
-  config,
-  source,
-  disabled,
-  picture,
-  hint,
-}: {
-  name: string;
-  detail: string;
-  config: CabinetConfig;
-  source: Source;
-  disabled: boolean;
-  picture?: string;
-  hint?: string | null;
-}) {
+type Entry = { key: string; name: string; group: WorkshopPresetGroup; config: CabinetConfig; source: Source; picture?: string; hint?: string | null };
+
+function LibraryCard({ entry, disabled }: { entry: Entry; disabled: boolean }) {
+  const { name, config, source, picture, hint } = entry;
   const placingThis = useLayoutEditor((s) => {
     const p = s.placing?.cabinet;
     return Boolean(p && isPlacing(source, p, s.unplaced.map((u) => u.id)));
   });
   const { startPlacing, cancelPlacing, addAuto } = useLayoutEditor.getState();
+  const help = "Kliko, pastaj kliko në dhomë për ta vendosur (ose tërhiqe në dhomë)";
   return (
     <li
       draggable={!disabled}
@@ -115,86 +118,142 @@ function LibraryItem({
       onDragEnd={() => {
         if (useLayoutEditor.getState().placing) cancelPlacing();
       }}
-      className={cn("group flex items-center gap-2 rounded-md border bg-background p-1.5", placingThis && "border-primary ring-1 ring-primary", !disabled && "cursor-grab")}
+      className={cn("relative", !disabled && "cursor-grab")}
     >
       <button
         type="button"
-        className="flex min-w-0 flex-1 items-center gap-2 text-left disabled:cursor-not-allowed"
+        className={cn(
+          "flex w-full flex-col gap-1 rounded-lg border bg-background p-1.5 text-left transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60",
+          placingThis && "border-primary ring-2 ring-primary",
+        )}
         disabled={disabled}
-        title={hint ? `${hint}\nClick, then click in the room to place it (or drag it into the room)` : "Click, then click in the room to place it (or drag it into the room)"}
+        aria-pressed={placingThis}
+        title={hint ? `${hint}\n${help}` : help}
         onClick={() => (placingThis ? cancelPlacing() : startPlacing(source))}
       >
-        {picture ? <PresetPicture src={picture} /> : <Thumbnail config={config} />}
-        <span className="min-w-0">
-          <span className="block truncate text-xs font-medium">{name}</span>
-          <span className="block truncate text-[11px] text-muted-foreground">{detail}</span>
+        <span className="flex h-[84px] w-full items-center justify-center overflow-hidden rounded bg-white p-1">
+          {picture ? <Image src={picture} alt="" width={120} height={84} className="h-full w-auto object-contain" /> : <Thumbnail config={config} />}
         </span>
+        <span className="line-clamp-2 text-xs leading-tight font-medium">{name}</span>
+        <span className="text-[11px] text-muted-foreground tabular-nums">{sizeInCm(config)}</span>
       </button>
-      <Button type="button" size="icon-xs" variant="ghost" aria-label={`Add ${name} at the first free spot`} title="Add at the first free spot along the walls" disabled={disabled} onClick={() => addAuto(source)}>
-        <Plus aria-hidden />
-      </Button>
+      {!disabled && (
+        <button
+          type="button"
+          aria-label={`Shto ${name} në vendin e parë të lirë`}
+          title="Shto në vendin e parë të lirë përgjatë mureve"
+          onClick={() => addAuto(source)}
+          className="group/add absolute top-0 right-0 flex size-11 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <span className="flex size-7 items-center justify-center rounded-full border bg-background/95 shadow-sm group-hover/add:bg-primary group-hover/add:text-primary-foreground">
+            <Plus className="size-4" aria-hidden />
+          </span>
+        </button>
+      )}
     </li>
   );
 }
 
-const sizeLabel = (c: CabinetConfig) => `${formatMm(c.width)} × ${c.height} × ${c.depth}`;
+const WORKSHOP_ENTRIES: Entry[] = WORKSHOP_PRESETS.map((p) => ({
+  key: `preset:${p.id}`,
+  name: p.name,
+  group: p.group,
+  config: presetConfig(p),
+  source: { presetId: p.id },
+  picture: p.thumbnail,
+  hint: p.note,
+}));
+
+const GENERIC_ENTRIES: Entry[] = GENERIC_TYPES.map((type) => {
+  const config = defaultConfig(type);
+  return { key: `type:${type}`, name: CABINET_DEFINITIONS[type].label, group: groupOfConfig(config), config, source: { type } };
+});
+
+const TABS: { id: LibraryTab; label: string }[] = [
+  { id: "workshop", label: "Punëtoria" },
+  { id: "other", label: "Të tjera" },
+];
 
 export function FurnitureLibrary({ configuratorHref }: { configuratorHref: string }) {
   const canEdit = useLayoutEditor((s) => s.canEdit);
   const unplaced = useLayoutEditor((s) => s.unplaced);
   const placedIds = useLayoutEditor((s) => s.doc?.cabinets.map((c) => c.id).join(",") ?? "");
-  const available = unplaced.filter((u) => !placedIds.includes(u.id));
+  const [tab, setTab] = useState<LibraryTab>("workshop");
+  const [group, setGroup] = useState<LibraryGroupFilter>("all");
+  const [query, setQuery] = useState("");
+
+  const entries = useMemo(() => {
+    if (tab === "workshop") return WORKSHOP_ENTRIES;
+    const custom: Entry[] = unplaced
+      .filter((u) => !placedIds.includes(u.id))
+      .map((u) => ({ key: `unplaced:${u.id}`, name: u.name, group: groupOfConfig(u.config), config: u.config, source: { unplacedId: u.id } }));
+    return [...custom, ...GENERIC_ENTRIES];
+  }, [tab, unplaced, placedIds]);
+  const shown = filterLibrary(entries, { query, group });
 
   return (
-    <aside aria-label="Furniture library" className="flex w-64 shrink-0 flex-col overflow-y-auto border-r bg-muted/30">
-      <p className="border-b px-3 py-2 text-xs text-muted-foreground">Click a cabinet and click in the room, drag it into the room, or use + to add it at the first free spot.</p>
-      <div className="border-b pb-1">
-        <h2 className="px-3 pt-2 text-sm font-semibold">Komponentët e punëtorisë</h2>
-        {WORKSHOP_PRESET_GROUPS.map((g) => {
-          const presets = WORKSHOP_PRESETS.filter((p) => p.group === g.id);
-          if (presets.length === 0) return null;
-          return (
-            <section key={g.id} className="grid gap-1.5 px-2 py-2">
-              <h3 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{g.label}</h3>
-              <ul className="grid gap-1.5">
-                {presets.map((p) => {
-                  const config = presetConfig(p);
-                  return <LibraryItem key={p.id} name={p.name} detail={sizeLabel(config)} config={config} source={{ presetId: p.id }} disabled={!canEdit} picture={p.thumbnail} hint={p.note} />;
-                })}
-              </ul>
-            </section>
-          );
-        })}
+    <aside aria-label="Biblioteka e mobilieve" className="flex w-72 shrink-0 flex-col border-r bg-muted/30">
+      <div className="grid gap-2 border-b p-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Kërko sipas emrit…" aria-label="Kërko kabinet sipas emrit" className="h-11 pl-8" />
+        </div>
+        <div role="tablist" aria-label="Burimi" className="grid grid-cols-2 rounded-lg border bg-background p-0.5">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`library-tab-${t.id}`}
+              aria-selected={tab === t.id}
+              aria-controls="library-panel"
+              onClick={() => setTab(t.id)}
+              className={cn(
+                "h-10 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                tab === t.id && "bg-muted text-foreground shadow-sm",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div role="group" aria-label="Filtro sipas llojit" className="-mx-2 flex gap-1.5 overflow-x-auto px-2 pb-0.5 [scrollbar-width:thin]">
+          {LIBRARY_GROUP_CHIPS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={group === c.id}
+              onClick={() => setGroup(c.id)}
+              className={cn(
+                "flex h-11 shrink-0 items-center rounded-full border bg-background px-3 text-xs font-medium whitespace-nowrap transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                group === c.id && "border-primary bg-primary text-primary-foreground hover:border-primary",
+              )}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
       </div>
-      {GROUPS.map((g) => (
-        <section key={g.label} className="grid gap-1.5 px-2 py-2">
-          <h3 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{g.label}</h3>
-          <ul className="grid gap-1.5">
-            {g.types.map((type) => {
-              const config = defaultConfig(type);
-              return <LibraryItem key={type} name={CABINET_DEFINITIONS[type].label} detail={sizeLabel(config)} config={config} source={{ type }} disabled={!canEdit} />;
-            })}
-          </ul>
-        </section>
-      ))}
-      <section className="grid gap-1.5 px-2 py-2">
-        <h3 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Custom components</h3>
-        {available.length === 0 ? (
-          <p className="px-1 text-xs text-muted-foreground">
-            Cabinets configured in the{" "}
-            <Link href={configuratorHref} className="underline">
-              furniture configurator
-            </Link>{" "}
-            that are not placed yet appear here.
-          </p>
+      <div role="tabpanel" id="library-panel" aria-labelledby={`library-tab-${tab}`} className="min-h-0 flex-1 overflow-y-auto p-2">
+        {shown.length === 0 ? (
+          <p className="px-1 py-4 text-center text-xs text-muted-foreground">Asnjë kabinet nuk përputhet me kërkimin.</p>
         ) : (
-          <ul className="grid gap-1.5">
-            {available.map((u) => (
-              <LibraryItem key={u.id} name={u.name} detail={sizeLabel(u.config)} config={u.config} source={{ unplacedId: u.id }} disabled={!canEdit} />
+          <ul className="grid grid-cols-2 gap-2">
+            {shown.map((e) => (
+              <LibraryCard key={e.key} entry={e} disabled={!canEdit} />
             ))}
           </ul>
         )}
-      </section>
+        {tab === "other" && (
+          <p className="px-1 pt-3 text-xs text-muted-foreground">
+            Kabinetet e konfiguruara te{" "}
+            <Link href={configuratorHref} className="underline">
+              konfiguruesi i mobilieve
+            </Link>{" "}
+            që ende nuk janë vendosur shfaqen këtu.
+          </p>
+        )}
+      </div>
     </aside>
   );
 }

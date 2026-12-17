@@ -2,7 +2,7 @@
 
 import { Grid, Line } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { Component, useCallback, useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type Ref, type RefObject } from "react";
+import { Component, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
 import { MeshStandardMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
 
 import { CameraRig, type CameraCommands } from "@/features/rooms/components/viewer3d/camera-rig";
@@ -19,7 +19,9 @@ import { useLayoutEditor } from "../../editor/layout-store";
 import { issuesOf, validateLayout } from "../../layout/collision";
 import { cabinetDimensions } from "../../layout/scene";
 import { measureClearances, type Guide } from "../../layout/snapping";
+import { contentBox, shouldAutoFit } from "../../visualization/auto-fit";
 import { createProceduralTexture } from "../../visualization/textures";
+import { ORTHO_DIRECTIONS } from "../../visualization/views";
 import { useViewer, type FloorFinish } from "../../visualization/viewer-store";
 import { SceneLights } from "../visualization/scene-lights";
 import { CameraAwareVisibility, FurnitureLabels, ScreenshotBridge, ViewSync, type CaptureHandle } from "../visualization/view-helpers";
@@ -128,6 +130,53 @@ function PointerController({ projectorRef }: { projectorRef: Ref<FloorProjector 
     const controls = get().controls as { enabled: boolean } | null;
     if (controls) controls.enabled = !dragging;
   }, [get, hasControls, dragging]);
+
+  return null;
+}
+
+/**
+ * Frames the room and the cabinets automatically: on load (again whenever the canvas size or the camera changes, until
+ * the user moves the camera) and when the first cabinet is added to an empty room.
+ *
+ * Without this the camera was framed exactly once per room and camera, in the first effect after mount. That first
+ * pass runs before the new default camera's OrbitControls exist (they are still bound to the canvas' initial camera),
+ * and it used the canvas size of that moment; a later resize of the panels, or the plan view's ortho camera, never
+ * re-framed it, which could leave the view pointing past the room (an empty grey background).
+ */
+function AutoFit({ commandsRef, restoring }: { commandsRef: RefObject<CameraCommands | null>; /** A saved orbit view is restored (after a walkthrough): keep it. */ restoring: boolean }) {
+  const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  const cameraId = useThree((s) => s.camera.uuid);
+  const controls = useThree((s) => s.controls) as { addEventListener: (t: string, f: () => void) => void; removeEventListener: (t: string, f: () => void) => void } | null;
+  const count = useLayoutEditor((s) => s.doc?.cabinets.length ?? 0);
+  const touched = useRef(restoring);
+  const lastCount = useRef<number | null>(restoring ? count : null);
+
+  const fit = useCallback(() => {
+    const c = commandsRef.current;
+    if (!c) return;
+    const ortho = useViewer.getState().orthoView;
+    if (ortho && c.look) c.look(ORTHO_DIRECTIONS[ortho]);
+    else c.fit();
+  }, [commandsRef]);
+
+  useEffect(() => {
+    if (!controls) return;
+    const onStart = () => {
+      touched.current = true;
+    };
+    controls.addEventListener("start", onStart);
+    return () => controls.removeEventListener("start", onStart);
+  }, [controls]);
+
+  useEffect(() => {
+    if (!touched.current && width > 0 && height > 0) fit();
+  }, [width, height, cameraId, controls, fit]);
+
+  useEffect(() => {
+    if (shouldAutoFit(lastCount.current, count)) fit();
+    lastCount.current = count;
+  }, [count, fit]);
 
   return null;
 }
@@ -288,6 +337,9 @@ export default function LayoutViewer3D({
   const model = result.ok ? result.model : null;
   const boxKey = model ? JSON.stringify(roomBox(model)) : "";
   const box = useMemo(() => (boxKey ? (JSON.parse(boxKey) as Box3) : null), [boxKey]);
+  // The camera frames the room plus every cabinet (some may stand outside the walls).
+  const fitKey = box ? JSON.stringify(contentBox(box, doc)) : "";
+  const fitBox = useMemo(() => (fitKey ? (JSON.parse(fitKey) as Box3) : null), [fitKey]);
   const clearSelection = useCallback(() => {
     if (!useLayoutEditor.getState().placing && performance.now() > keepSelectionUntil) useLayoutEditor.getState().select(null);
   }, []);
@@ -304,7 +356,7 @@ export default function LayoutViewer3D({
       </div>
     );
   }
-  if (!model || !box) return null;
+  if (!model || !box || !fitBox) return null;
 
   const visibility = walking
     ? { ceiling: true, walls: true, hiddenWallIds: [] }
@@ -335,8 +387,9 @@ export default function LayoutViewer3D({
             <WalkthroughController model={model} layout={doc} onScreenshot={onScreenshot} />
           ) : (
             <>
-              <CameraRig box={box} roomId={model.id} projection={projection} mode="orbit" fov={fov} initialView={orbitView} commandsRef={commandsRef} />
+              <CameraRig box={fitBox} roomId={model.id} projection={projection} mode="orbit" fov={fov} initialView={orbitView} commandsRef={commandsRef} />
               <ViewSync commandsRef={commandsRef} />
+              <AutoFit commandsRef={commandsRef} restoring={orbitView !== null} />
               <CameraAwareVisibility model={model} onChange={setCameraState} />
             </>
           )}

@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertCircle, Check, Eye, EyeOff, Factory, Layers, RotateCcw, RotateCw, Wand2, X } from "lucide-react";
+import { AlertCircle, Check, Eye, EyeOff, Factory, Layers, RotateCcw, RotateCw, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,6 @@ import { cn } from "@/lib/utils";
 
 import { rememberRecentColor } from "../../editor/color-memory";
 import { useLayoutEditor } from "../../editor/layout-store";
-import { issuesOf, validateLayout } from "../../layout/collision";
 import { setFinish, updateCountertop, WHOLE_CABINET_SLOTS, type MaterialTarget } from "../../layout/ops";
 import { cabinetExtents, generateCached } from "../../layout/placement";
 import type { Countertop, LayoutIssue, PlacedCabinet } from "../../layout/types";
@@ -361,7 +360,7 @@ function ManufacturingTab({ cabinet }: { cabinet: PlacedCabinet }) {
 type Tab = "properties" | "materials" | "manufacturing" | "components";
 const TAB_LABELS: Record<Tab, string> = { properties: "Properties", materials: "Materials & Colors", manufacturing: "Manufacturing", components: "Components" };
 
-function CabinetProperties({ cabinet, issues, disabled }: { cabinet: PlacedCabinet; issues: LayoutIssue[]; disabled: boolean }) {
+export function CabinetProperties({ cabinet, issues, disabled }: { cabinet: PlacedCabinet; issues: LayoutIssue[]; disabled: boolean }) {
   const [tab, setTab] = useState<Tab>("properties");
   const { editConfig, renameCabinet } = useLayoutEditor.getState();
   const ext = cabinetExtents(cabinet.config);
@@ -437,7 +436,7 @@ function CountertopMaterial({ top, disabled }: { top: Countertop; disabled: bool
   );
 }
 
-function CountertopProperties({ top, issues, disabled }: { top: Countertop; issues: LayoutIssue[]; disabled: boolean }) {
+export function CountertopProperties({ top, issues, disabled }: { top: Countertop; issues: LayoutIssue[]; disabled: boolean }) {
   const { editCountertop } = useLayoutEditor.getState();
   const int = (v: number | null) => (v === null ? null : Math.round(v));
   const field = (id: string, label: string, value: number, apply: (t: Countertop, v: number) => Countertop) => (
@@ -477,57 +476,5 @@ function CountertopProperties({ top, issues, disabled }: { top: Countertop; issu
         </FieldGroup>
       </div>
     </>
-  );
-}
-
-function Overview({ issues, disabled }: { issues: LayoutIssue[]; disabled: boolean }) {
-  const doc = useLayoutEditor((s) => s.doc);
-  const snap = useLayoutEditor((s) => s.settings.snap);
-  const { regenerateCountertops, updateSettings } = useLayoutEditor.getState();
-  if (!doc) return null;
-  return (
-    <>
-      <div className="border-b p-3 text-xs text-muted-foreground">
-        {doc.cabinets.length} cabinet{doc.cabinets.length === 1 ? "" : "s"}, {doc.countertops.length} countertop{doc.countertops.length === 1 ? "" : "s"}. Select a cabinet to edit it.
-      </div>
-      <Issues issues={issues} />
-      <div className="grid gap-3 p-3 text-sm">
-        <FieldGroup title="Countertops">
-          <p className="text-xs text-muted-foreground">One countertop per straight run of touching base cabinets. Settings of existing countertops over the same cabinets are kept.</p>
-          <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={regenerateCountertops}>
-            <Wand2 aria-hidden /> Generate from base cabinets
-          </Button>
-        </FieldGroup>
-        <FieldGroup title="Snapping">
-          <div className="grid grid-cols-2 gap-2">
-            <NumberField id="snap-spacing" label="Cabinet spacing" value={snap.spacingMm} onCommit={(v) => v !== null && v >= 0 && updateSettings({ snap: { spacingMm: Math.round(v) } })} />
-            <NumberField id="snap-threshold" label="Snap distance" value={snap.thresholdMm} onCommit={(v) => v !== null && v >= 0 && updateSettings({ snap: { thresholdMm: Math.round(v) } })} />
-          </div>
-        </FieldGroup>
-      </div>
-    </>
-  );
-}
-
-export function LayoutProperties() {
-  const doc = useLayoutEditor((s) => s.doc);
-  const room = useLayoutEditor((s) => s.room);
-  const selection = useLayoutEditor((s) => s.selection);
-  const canEdit = useLayoutEditor((s) => s.canEdit);
-  const issues = useMemo(() => (doc && room ? validateLayout(room, doc) : []), [doc, room]);
-  if (!doc) return null;
-  const cabinet = selection?.kind === "cabinet" ? doc.cabinets.find((c) => c.id === selection.id) : undefined;
-  const top = selection?.kind === "countertop" ? doc.countertops.find((t) => t.id === selection.id) : undefined;
-
-  return (
-    <aside aria-label="Properties" className="w-80 shrink-0 overflow-y-auto border-l bg-background">
-      {cabinet ? (
-        <CabinetProperties key={cabinet.id} cabinet={cabinet} issues={issuesOf(issues, cabinet.id)} disabled={!canEdit} />
-      ) : top ? (
-        <CountertopProperties key={top.id} top={top} issues={issuesOf(issues, top.id)} disabled={!canEdit} />
-      ) : (
-        <Overview issues={issues} disabled={!canEdit} />
-      )}
-    </aside>
   );
 }
