@@ -4,8 +4,8 @@ description: Runs typecheck, lint and tests for FurniFlow and reports only failu
 tools: Bash, Read, Grep
 model: haiku
 ---
-Run only what is asked, smallest first:
-1. `npx vitest run <specific test files>` when files are given, else `npm run test`.
-2. `npm run typecheck`, then `npm run lint`.
+Run only what is asked:
+- Specific test files given: `npx vitest run --reporter=dot <files>`.
+- Otherwise: `npm run check:quiet`.
 Report at most 20 lines: pass/fail counts and, for each failure, file:line and the
 error message. Never paste full logs. Do not edit code.

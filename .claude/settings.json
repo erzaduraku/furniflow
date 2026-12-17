@@ -4,7 +4,8 @@
       "Read(./node_modules/**)",
       "Read(./.next/**)",
       "Read(./public/**)",
-      "Read(./package-lock.json)"
+      "Read(./package-lock.json)",
+      "Read(./tsconfig.tsbuildinfo)"
     ]
   }
 }

@@ -46,11 +46,11 @@
 - Secret/service-role keys never in `NEXT_PUBLIC_` vars or client code.
 
 ## Token budget
-- Use the furniflow-explorer agent to locate code; read only the line ranges you need.
-- Never read node_modules/, .next/, public/, package-lock.json, or types/database.ts in full (grep it).
-- After edits, use the furniflow-tester agent with the affected test files; run the full `npm run check` only once at the end of a phase.
-- Keep replies short: what changed, what to test. No recaps of earlier work.
-- One phase per session. Do not start the next phase without my OK.
+- Never read types/database.ts in full; grep for the table name and read only that range.
+- Design screens: use furniflow-design-reader, never read .dc.html files directly.
+- Tests: furniflow-tester with check:quiet; full check only at phase end.
+- Migrations: furniflow-db-reviewer before showing me SQL. Before commit: furniflow-reviewer.
+- Short replies, no recaps. One phase per session.
 
 # Compact instructions
 When compacting, keep: current phase, files changed, open questions, test status. Drop file contents and logs.
