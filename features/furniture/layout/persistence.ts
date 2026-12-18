@@ -1,4 +1,4 @@
-import { cabinetConfigSchema, type GeneratedCabinet } from "@/engines/cabinet";
+import { cabinetConfigSchema, type GeneratedCabinet, type RoomMaterialDefaults } from "@/engines/cabinet";
 import type { Tables } from "@/types/database";
 
 import { cabinetToRow } from "../persistence";
@@ -39,6 +39,8 @@ export type StoredLayout = {
   unplaced: UnplacedCabinet[];
   /** Fixed objects of the room (optional: layouts loaded before objects existed have none). */
   objects?: { object: RoomObject; updatedAt: string }[];
+  /** Room-wide default materials (rooms.material_defaults). */
+  materialDefaults?: RoomMaterialDefaults;
 };
 
 const toNumber = (v: number | string | null | undefined) => (v === null || v === undefined ? 0 : Number(v));

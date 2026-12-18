@@ -12,6 +12,8 @@ import type {
   ManufacturingResult,
   ManufacturingSettings,
 } from "@/engines/manufacturing";
+import type { RoomMaterialDefaults } from "@/engines/cabinet";
+import { readRoomMaterialDefaults } from "@/features/furniture/materials/validity";
 import { PREVIEW_MATERIALS } from "@/features/furniture/preview-materials";
 import { uuidSchema } from "@/lib/validation/common";
 import type { Database } from "@/types/database";
@@ -91,19 +93,36 @@ export async function loadManufacturingInput(
   project: { id: string; name: string; code: string | null },
   settings: ManufacturingSettings,
 ): Promise<{ input: ManufacturingInput; catalogAvailable: boolean }> {
-  const [items, tops, version, catalog] = await Promise.all([
-    supabase.from("furniture_items").select("id, name, config, engine_version").eq("project_id", project.id),
+  const [items, tops, version, catalog, rooms] = await Promise.all([
+    supabase.from("furniture_items").select("id, name, config, engine_version, room_id").eq("project_id", project.id),
     supabase
       .from("countertops")
-      .select("id, name, length_mm, depth_mm, thickness_mm, overhang_front_mm, overhang_back_mm, overhang_left_mm, overhang_right_mm, material_id")
+      .select("id, name, length_mm, depth_mm, thickness_mm, overhang_front_mm, overhang_back_mm, overhang_left_mm, overhang_right_mm, material_id, room_id")
       .eq("project_id", project.id),
     supabase.from("project_versions").select("version_number").eq("project_id", project.id).order("version_number", { ascending: false }).limit(1).maybeSingle(),
     loadManufacturingCatalog(supabase),
+    supabase.from("rooms").select("id, material_defaults").eq("project_id", project.id),
   ]);
-  const failed = items.error ?? tops.error ?? version.error;
+  const failed = items.error ?? tops.error ?? version.error ?? rooms.error;
   if (failed) throw new Error("Failed to load the project's furniture", { cause: failed });
 
-  const cabinets: CabinetSource[] = (items.data ?? []).map((r) => ({ instanceId: r.id, name: r.name, config: r.config, engineVersion: r.engine_version }));
+  // Room defaults are the third level of resolveMaterial; rooms without any add nothing (input hash unchanged).
+  const roomDefaults = new Map<string, RoomMaterialDefaults>();
+  for (const room of rooms.data ?? []) {
+    const defaults = readRoomMaterialDefaults(room.material_defaults);
+    if (Object.keys(defaults).length > 0) roomDefaults.set(room.id, defaults);
+  }
+  const roomMaterials = (roomId: string | null) => {
+    const defaults = roomId ? roomDefaults.get(roomId) : undefined;
+    return defaults ? { roomMaterials: defaults } : {};
+  };
+  const cabinets: CabinetSource[] = (items.data ?? []).map((r) => ({
+    instanceId: r.id,
+    name: r.name,
+    config: r.config,
+    engineVersion: r.engine_version,
+    ...roomMaterials(r.room_id),
+  }));
   const countertops: CountertopSource[] = (tops.data ?? []).map((r) => ({
     id: r.id,
     name: r.name,
@@ -112,6 +131,7 @@ export async function loadManufacturingInput(
     thicknessMm: r.thickness_mm,
     overhang: { front: r.overhang_front_mm, back: r.overhang_back_mm, left: r.overhang_left_mm, right: r.overhang_right_mm },
     materialId: r.material_id,
+    ...roomMaterials(r.room_id),
   }));
 
   return {

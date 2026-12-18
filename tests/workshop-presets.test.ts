@@ -94,12 +94,17 @@ describe("workshop construction (from the SketchUp formulas)", () => {
 });
 
 describe("workshop materials", () => {
-  it("presets use the workshop boards, and those boards are in the catalog", () => {
+  it("presets store no materials, their parts resolve to the workshop boards, and those boards are in the catalog", () => {
     const config = createPresetConfig("kutia-baze", "c1")!;
-    expect(config.materials.body).toBe("punetoria:iverica-bardhe");
-    expect(config.materials.back).toBe("punetoria:lesonit");
+    expect(config.materials.body).toBeNull();
+    expect(config.materials.back).toBeNull();
+    const result = generateCabinet(config);
+    if (!result.ok) throw new Error("invalid preset");
+    const slotMaterial = (slot: string) => result.cabinet.parts.find((p) => p.materialSlot === slot)?.materialId;
+    expect(slotMaterial("body")).toBe("punetoria:iverica-bardhe");
+    expect(slotMaterial("back")).toBe("punetoria:lesonit");
     const ids = new Set(PREVIEW_CATALOG.materials.map((m) => m.id));
-    for (const id of [config.materials.body, config.materials.back, config.materials.shelf]) expect(ids.has(id!)).toBe(true);
+    for (const id of ["punetoria:iverica-bardhe", "punetoria:lesonit"]) expect(ids.has(id)).toBe(true);
   });
 
   it("the 31 Evora worktop ceramics come with their texture images", () => {

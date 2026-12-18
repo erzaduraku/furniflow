@@ -1,10 +1,11 @@
 "use client";
 
 import { Grid, Line } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Component, lazy, Suspense, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
-import { MeshStandardMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
+import { MeshStandardMaterial, Plane, Raycaster, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Object3D } from "three";
 
+import type { RoomMaterialDefaults } from "@/engines/cabinet";
 import { CameraRig, type CameraCommands } from "@/features/rooms/components/viewer3d/camera-rig";
 import { DimensionLabels } from "@/features/rooms/components/viewer3d/dimension-labels";
 import { RoomScene } from "@/features/rooms/components/viewer3d/room-scene";
@@ -17,8 +18,12 @@ import type { Point } from "@/features/rooms/types";
 
 import { itemKind, selectIsPlacing, useLayoutEditor } from "../../editor/layout-store";
 import { issuesOf, validateLayout } from "../../layout/collision";
+import { partRoleOfSlot } from "../../layout/material-picks";
+import { generateCached } from "../../layout/placement";
 import { cabinetDimensions } from "../../layout/scene";
 import { measureClearances, type Guide } from "../../layout/snapping";
+import type { LayoutDocument, LayoutItemKind, MaterialPick } from "../../layout/types";
+import { findMaterial, type CatalogMaterial, type MaterialCatalog } from "../../materials/catalog";
 import { contentBox, shouldAutoFit } from "../../visualization/auto-fit";
 import { createProceduralTexture } from "../../visualization/textures";
 import { ORTHO_DIRECTIONS } from "../../visualization/views";
@@ -40,6 +45,21 @@ const FLOOR = new Plane(new Vector3(0, 1, 0), 0);
 const CLICK_TOLERANCE_PX = 4;
 
 const noop = () => undefined;
+
+/** Material pick for a modified click: Shift = whole cabinet, Ctrl/Cmd = the clicked part (front/body) or countertop. */
+function pickFromEvent(doc: LayoutDocument, kind: LayoutItemKind, id: string, e: ThreeEvent<PointerEvent>): MaterialPick | null {
+  if (kind === "countertop") return { kind: "countertop", id };
+  if (kind !== "cabinet") return null;
+  if (e.shiftKey && !(e.ctrlKey || e.metaKey)) return { kind: "cabinet", id };
+  // Parts are groups named "part:<key>" inside the cabinet group (see PlacedCabinetMesh).
+  let node: Object3D | null = e.object;
+  while (node && !node.name.startsWith("part:")) node = node.parent;
+  const cabinet = doc.cabinets.find((c) => c.id === id);
+  const result = cabinet && node ? generateCached(cabinet.config, doc.materialDefaults) : null;
+  const part = result?.ok ? result.cabinet.parts.find((p) => p.key === node!.name.slice(5)) : undefined;
+  const role = partRoleOfSlot(part?.materialSlot ?? null);
+  return role ? { kind: "part", id, part: role } : { kind: "cabinet", id };
+}
 
 function RoomDimensions({ model }: { model: RoomModel }) {
   const dims = useMemo(() => roomDimensions(model, null), [model]);
@@ -195,22 +215,40 @@ function Guides({ guides }: { guides: Guide[] }) {
 }
 
 /** Floor finish for the visualization (appearance only, not stored with the room). One texture repeat = `tileMm`. */
-function useFloorMaterial(finish: FloorFinish) {
-  const material = useMemo(() => {
+/** Scene material for a catalog material (texture image when it has one), tiled like the procedural floor. */
+function catalogSurface(material: CatalogMaterial, tileMm: number): MeshStandardMaterial {
+  const map = material.textureUrl ? new TextureLoader().load(material.textureUrl) : null;
+  if (map) {
+    map.wrapS = map.wrapT = RepeatWrapping;
+    map.colorSpace = SRGBColorSpace;
+    map.repeat.set(1000 / tileMm, 1000 / tileMm);
+  }
+  return new MeshStandardMaterial({ color: map ? "#ffffff" : material.color, roughness: material.roughness, map });
+}
+
+/** Floor and wall materials: the room defaults ("Dyshemeja", "Muri") win over the viewer's floor finish. */
+function useSurfaceOverrides(finish: FloorFinish, defaults: RoomMaterialDefaults | undefined, catalog: MaterialCatalog) {
+  const floorMaterial = findMaterial(catalog, defaults?.floor ?? null);
+  const wallMaterial = findMaterial(catalog, defaults?.wall ?? null);
+  const floor = useMemo(() => {
+    if (floorMaterial) return catalogSurface(floorMaterial, 600);
     if (finish === "plain") return null;
     const map = createProceduralTexture(finish === "wood" ? "planks" : "tile");
     const tileMm = finish === "wood" ? 800 : 1200;
     map?.repeat.set(1000 / tileMm, 1000 / tileMm);
     return new MeshStandardMaterial({ color: finish === "wood" ? "#c9a77c" : "#e8e4dc", roughness: finish === "wood" ? 0.6 : 0.3, map });
-  }, [finish]);
+  }, [finish, floorMaterial]);
+  const wall = useMemo(() => (wallMaterial ? catalogSurface(wallMaterial, 600) : null), [wallMaterial]);
   useEffect(
     () => () => {
-      material?.map?.dispose();
-      material?.dispose();
+      for (const material of [floor, wall]) {
+        material?.map?.dispose();
+        material?.dispose();
+      }
     },
-    [material],
+    [floor, wall],
   );
-  return useMemo(() => (material ? { floor: material } : undefined), [material]);
+  return useMemo(() => (floor || wall ? { ...(floor ? { floor } : {}), ...(wall ? { wall } : {}) } : undefined), [floor, wall]);
 }
 
 function Furniture() {
@@ -218,6 +256,7 @@ function Furniture() {
   const room = useLayoutEditor((s) => s.room);
   const catalog = useLayoutEditor((s) => s.catalog);
   const selection = useLayoutEditor((s) => s.selection);
+  const materialSelection = useLayoutEditor((s) => s.materialSelection);
   const inspect = useLayoutEditor((s) => s.inspect);
   const liveIssues = useLayoutEditor((s) => s.liveIssues);
   const dragId = useLayoutEditor((s) => s.interaction?.id ?? null);
@@ -248,6 +287,12 @@ function Furniture() {
     e.stopPropagation();
     const kind = itemKind(s.doc, id);
     if (!kind) return;
+    // Ctrl/Cmd + click adds or removes one part (front, body) or a countertop; Shift + click a whole cabinet.
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      const pick = pickFromEvent(s.doc, kind, id, e);
+      if (pick) s.pickForMaterial(pick, true);
+      return;
+    }
     const wasSelected = s.selection?.id === id;
     s.select({ kind, id });
     if ((kind === "cabinet" || kind === "object") && s.canEdit && (s.tool === "move" || (s.tool === "select" && wasSelected))) {
@@ -270,6 +315,10 @@ function Furniture() {
   );
 
   if (!doc) return null;
+  const pickedCabinets = new Set(materialSelection.filter((p) => p.kind === "cabinet").map((p) => p.id));
+  const pickedCountertops = new Set(materialSelection.filter((p) => p.kind === "countertop").map((p) => p.id));
+  const pickedParts = new Map<string, string>();
+  for (const p of materialSelection) if (p.kind === "part") pickedParts.set(p.id, [pickedParts.get(p.id), p.part].filter(Boolean).join(","));
   const dragInvalid = dragId ? issuesOf(liveIssues, dragId).length > 0 : false;
 
   return (
@@ -279,7 +328,9 @@ function Furniture() {
           key={c.id}
           cabinet={c}
           catalog={catalog}
-          selected={selection?.id === c.id}
+          selected={selection?.id === c.id || pickedCabinets.has(c.id)}
+          room={doc.materialDefaults}
+          pickedParts={pickedParts.get(c.id)}
           invalid={c.id === dragId ? dragInvalid : invalidIds.has(c.id)}
           inspect={design && selection?.id === c.id ? inspect : undefined}
           clean={!design}
@@ -292,7 +343,8 @@ function Furniture() {
           key={t.id}
           top={t}
           catalog={catalog}
-          selected={selection?.id === t.id}
+          selected={selection?.id === t.id || pickedCountertops.has(t.id)}
+          room={doc.materialDefaults}
           invalid={invalidIds.has(t.id)}
           clean={!design}
           onPointerDown={design ? onPointerDown : undefined}
@@ -313,7 +365,7 @@ function Furniture() {
           />
         </Suspense>
       )}
-      {design && placing?.hasPointer && <GhostCabinet cabinet={placing.cabinet} valid={placing.issues.length === 0} />}
+      {design && placing?.hasPointer && <GhostCabinet cabinet={placing.cabinet} valid={placing.issues.length === 0} room={doc.materialDefaults} />}
       {design && <Guides guides={placing?.hasPointer ? placing.guides : placingObject?.hasPointer ? placingObject.guides : guides} />}
       {dimensions.length > 0 && <DimensionLabels dimensions={dimensions} />}
       {labels && <FurnitureLabels cabinets={doc.cabinets} />}
@@ -350,7 +402,8 @@ export default function LayoutViewer3D({
   const ceiling = useViewer((s) => s.ceiling);
   const showRoomDimensions = useViewer((s) => s.roomDimensions);
   const floor = useViewer((s) => s.floor);
-  const floorOverride = useFloorMaterial(floor);
+  const catalog = useLayoutEditor((s) => s.catalog);
+  const floorOverride = useSurfaceOverrides(floor, doc?.materialDefaults, catalog);
   const [cameraState, setCameraState] = useState<{ autoHidden: string[]; aboveCeiling: boolean }>({ autoHidden: [], aboveCeiling: true });
   const walking = mode === "walkthrough";
   const result = useMemo(() => buildRoomModel(room?.doc), [room]);
@@ -361,7 +414,7 @@ export default function LayoutViewer3D({
   const fitKey = box ? JSON.stringify(contentBox(box, doc)) : "";
   const fitBox = useMemo(() => (fitKey ? (JSON.parse(fitKey) as Box3) : null), [fitKey]);
   const clearSelection = useCallback(() => {
-    if (!selectIsPlacing(useLayoutEditor.getState()) && performance.now() > keepSelectionUntil) useLayoutEditor.getState().select(null);
+    if (!selectIsPlacing(useLayoutEditor.getState()) && performance.now() > keepSelectionUntil) useLayoutEditor.getState().clearMaterialSelection();
   }, []);
 
   if (!result.ok) {

@@ -1,10 +1,19 @@
 import { create } from "zustand";
 
-import { CABINET_DEFINITIONS, createPresetConfig, getWorkshopPreset, type CabinetConfig, type CabinetTypeId } from "@/engines/cabinet";
+import {
+  CABINET_DEFINITIONS,
+  createPresetConfig,
+  getWorkshopPreset,
+  type CabinetConfig,
+  type CabinetTypeId,
+  type RoomMaterialDefaults,
+  type RoomMaterialKey,
+} from "@/engines/cabinet";
 import type { Point, RoomDocument } from "@/features/rooms/types";
 
 import { newLayoutIssues, roomContext, validateItem, validateLayout, type RoomContext } from "../layout/collision";
 import { generateCountertops } from "../layout/countertops";
+import { applyMaterialToPicks, prunePicks, samePick, setRoomDefault, togglePick } from "../layout/material-picks";
 import {
   addCabinet,
   duplicateCabinet,
@@ -23,8 +32,8 @@ import { addObject, duplicateObject, newRoomObject, nextObjectName, objectBox, o
 import type { StoredLayout, UnplacedCabinet } from "../layout/persistence";
 import { boxCenter, cabinetBox, rotateCabinet } from "../layout/placement";
 import { DEFAULT_SNAP, snapCabinet, type Guide, type SnapSettings } from "../layout/snapping";
-import type { Countertop, LayoutDocument, LayoutIssue, LayoutItemKind, LayoutSelection, PlacedCabinet, Placement, RoomObject } from "../layout/types";
-import { PREVIEW_CATALOG, type MaterialCatalog } from "../materials/catalog";
+import type { Countertop, LayoutDocument, LayoutIssue, LayoutItemKind, LayoutSelection, MaterialPick, PlacedCabinet, Placement, RoomObject } from "../layout/types";
+import { PREVIEW_CATALOG, findMaterial, type MaterialCatalog } from "../materials/catalog";
 import { getCatalogObject } from "../objects/catalog";
 import type { SaveLayoutResult } from "../types";
 import { withAutoCountertops } from "./auto-countertops";
@@ -55,7 +64,13 @@ export type LayoutState = {
   catalog: MaterialCatalog;
   doc: LayoutDocument | null;
   canEdit: boolean;
-  baseline: { cabinets: Record<string, Baseline<PlacedCabinet>>; countertops: Record<string, Baseline<Countertop>>; objects: Record<string, Baseline<RoomObject>> };
+  baseline: {
+    cabinets: Record<string, Baseline<PlacedCabinet>>;
+    countertops: Record<string, Baseline<Countertop>>;
+    objects: Record<string, Baseline<RoomObject>>;
+    /** Room defaults as last saved (compared by reference: edits replace the object). */
+    materialDefaults?: RoomMaterialDefaults;
+  };
   unplaced: UnplacedCabinet[];
   // ---- history
   past: LayoutDocument[];
@@ -70,6 +85,8 @@ export type LayoutState = {
   /** A fixed object from the library being placed (like `placing` for cabinets). */
   placingObject: PlacingObject | null;
   selection: LayoutSelection;
+  /** Cabinets, parts and countertops picked for a material (click, Ctrl/Cmd + click); kept valid like `selection`. */
+  materialSelection: MaterialPick[];
   tool: LayoutTool;
   settings: LayoutSettings;
   save: { status: SaveStatus; message: string | null };
@@ -84,6 +101,13 @@ export type LayoutState = {
   undo: () => void;
   redo: () => void;
   select: (selection: LayoutSelection) => void;
+  /** Click: only this pick (and its cabinet/countertop selected). Additive (Ctrl/Cmd): toggles it in the selection. */
+  pickForMaterial: (pick: MaterialPick | null, additive: boolean) => void;
+  clearMaterialSelection: () => void;
+  /** One undoable step: the material on every pick it suits. Returns how many picks changed / were skipped. */
+  applyMaterialToSelection: (materialId: string) => { applied: number; skipped: number };
+  /** One undoable step: a room-wide default (null clears it). */
+  setRoomMaterial: (key: RoomMaterialKey, materialId: string | null) => void;
   setTool: (tool: LayoutTool) => void;
   updateSettings: (patch: Partial<Omit<LayoutSettings, "snap">> & { snap?: Partial<SnapSettings> }) => void;
   setNotice: (notice: string | null) => void;
@@ -135,7 +159,7 @@ const initialState = {
   catalog: PREVIEW_CATALOG,
   doc: null,
   canEdit: false,
-  baseline: { cabinets: {}, countertops: {}, objects: {} },
+  baseline: { cabinets: {}, countertops: {}, objects: {}, materialDefaults: {} },
   unplaced: [],
   past: [],
   future: [],
@@ -147,6 +171,7 @@ const initialState = {
   placing: null,
   placingObject: null as PlacingObject | null,
   selection: null,
+  materialSelection: [] as MaterialPick[],
   tool: "select" as LayoutTool,
   settings: DEFAULT_SETTINGS,
   save: { status: "idle" as SaveStatus, message: null },
@@ -217,6 +242,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
         cabinets: stored.cabinets.map((c) => c.cabinet),
         countertops: stored.countertops.map((t) => t.countertop),
         objects: (stored.objects ?? []).map((o) => o.object),
+        materialDefaults: stored.materialDefaults ?? {},
       };
       const cabinets: Record<string, Baseline<PlacedCabinet>> = {};
       for (const c of stored.cabinets) cabinets[c.cabinet.id] = { updatedAt: c.updatedAt, snapshot: c.cabinet };
@@ -225,7 +251,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       for (const t of stored.countertops) countertops[t.countertop.id] = { updatedAt: t.updatedAt, snapshot: t.countertop };
       const objects: Record<string, Baseline<RoomObject>> = {};
       for (const o of stored.objects ?? []) objects[o.object.id] = { updatedAt: o.updatedAt, snapshot: o.object };
-      set({ ...initialState, settings: get().settings, room: roomContext(room), catalog, doc, canEdit, baseline: { cabinets, countertops, objects }, unplaced: stored.unplaced });
+      set({ ...initialState, settings: get().settings, room: roomContext(room), catalog, doc, canEdit, baseline: { cabinets, countertops, objects, materialDefaults: doc.materialDefaults }, unplaced: stored.unplaced });
     },
 
     apply: (edit) => {
@@ -241,7 +267,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
         set({ notice: introduced[0].message });
         return false;
       }
-      set((s) => ({ doc: next, past: pushPast(s.past, doc), future: [], revision: s.revision + 1, selection: pruneSelection(next, s.selection), notice: null, preview: null }));
+      set((s) => ({ doc: next, past: pushPast(s.past, doc), future: [], revision: s.revision + 1, selection: pruneSelection(next, s.selection), materialSelection: prunePicks(next, s.materialSelection), notice: null, preview: null }));
       return true;
     },
 
@@ -249,20 +275,56 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       const { past, doc, interaction } = get();
       if (!doc || past.length === 0 || interaction) return;
       const previous = past[past.length - 1];
-      set((s) => ({ doc: previous, past: s.past.slice(0, -1), future: [doc, ...s.future], revision: s.revision + 1, selection: pruneSelection(previous, s.selection), preview: null }));
+      set((s) => ({ doc: previous, past: s.past.slice(0, -1), future: [doc, ...s.future], revision: s.revision + 1, selection: pruneSelection(previous, s.selection), materialSelection: prunePicks(previous, s.materialSelection), preview: null }));
     },
 
     redo: () => {
       const { future, doc, interaction } = get();
       if (!doc || future.length === 0 || interaction) return;
       const next = future[0];
-      set((s) => ({ doc: next, past: pushPast(s.past, doc), future: s.future.slice(1), revision: s.revision + 1, selection: pruneSelection(next, s.selection), preview: null }));
+      set((s) => ({ doc: next, past: pushPast(s.past, doc), future: s.future.slice(1), revision: s.revision + 1, selection: pruneSelection(next, s.selection), materialSelection: prunePicks(next, s.materialSelection), preview: null }));
     },
 
     select: (selection) => {
       const current = get().selection;
-      if (current?.kind === selection?.kind && current?.id === selection?.id) return;
-      set({ selection, inspect: NO_INSPECT });
+      const pick: MaterialPick | null = selection && selection.kind !== "object" ? { kind: selection.kind, id: selection.id } : null;
+      const picks = get().materialSelection;
+      // A plain click also replaces leftover Ctrl/Cmd picks (e.g. a part of the same cabinet) with the single pick.
+      const picksMatch = pick ? picks.length === 1 && samePick(picks[0]!, pick) : picks.length === 0;
+      if (current?.kind === selection?.kind && current?.id === selection?.id) {
+        if (!picksMatch) set({ materialSelection: pick ? [pick] : [] });
+        return;
+      }
+      set({ selection, materialSelection: pick ? [pick] : [], inspect: NO_INSPECT });
+    },
+    pickForMaterial: (pick, additive) => {
+      if (!pick) {
+        set({ materialSelection: [], selection: null, inspect: NO_INSPECT });
+        return;
+      }
+      const picks = additive ? togglePick(get().materialSelection, pick) : [pick];
+      // The properties panel follows a single cabinet/countertop; several picks show the room materials instead.
+      const only = picks.length === 1 ? picks[0] : null;
+      const selection: LayoutSelection = only ? { kind: only.kind === "countertop" ? "countertop" : "cabinet", id: only.id } : null;
+      const current = get().selection;
+      const same = current?.kind === selection?.kind && current?.id === selection?.id;
+      set({ materialSelection: picks, ...(same ? {} : { selection, inspect: NO_INSPECT }) });
+    },
+    clearMaterialSelection: () => set({ materialSelection: [], selection: null, inspect: NO_INSPECT }),
+    applyMaterialToSelection: (materialId) => {
+      const { catalog, materialSelection } = get();
+      const material = findMaterial(catalog, materialId);
+      if (!material || materialSelection.length === 0) return { applied: 0, skipped: materialSelection.length };
+      let counts = { applied: 0, skipped: 0 };
+      get().apply((d) => {
+        const result = applyMaterialToPicks(d, materialSelection, material);
+        counts = { applied: result.applied, skipped: result.skipped };
+        return result.doc;
+      });
+      return counts;
+    },
+    setRoomMaterial: (key, materialId) => {
+      get().apply((d) => setRoomDefault(d, key, materialId));
     },
     setTool: (tool) => set({ tool, placing: null, placingObject: null }),
     updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch, snap: { ...s.settings.snap, ...patch.snap } } })),
@@ -524,9 +586,10 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
         for (const id of deleted.cabinets) delete cabinets[id];
         for (const id of deleted.countertops) delete countertops[id];
         for (const id of deleted.objects ?? []) delete objects[id];
+        const materialDefaults = sent.materialDefaults ?? s.baseline.materialDefaults;
         const gone = new Set(deleted.cabinets);
         return {
-          baseline: { cabinets, countertops, objects },
+          baseline: { cabinets, countertops, objects, materialDefaults },
           unplaced: s.unplaced.filter((u) => !gone.has(u.id)),
           savedRevision: Math.max(s.savedRevision, revision),
           save: { status: "saved", message: null },
@@ -568,5 +631,7 @@ export function buildSavePayload(s: Pick<LayoutState, "doc" | "baseline">) {
       return { id, catalogId, name, placement, allowOverlap, expectedUpdatedAt: b?.updatedAt ?? null, changed: !b || b.snapshot !== o };
     }),
     deletedObjectIds: Object.entries(objectBaseline).filter(([id, b]) => b.snapshot && !objectIds.has(id)).map(([id]) => id),
+    materialDefaults: doc.materialDefaults ?? {},
+    materialDefaultsChanged: (doc.materialDefaults ?? {}) !== (s.baseline.materialDefaults ?? {}),
   };
 }

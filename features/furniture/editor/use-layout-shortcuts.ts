@@ -51,7 +51,7 @@ export function useLayoutShortcuts() {
       } else if (key === "escape") {
         if (s.interaction) s.cancelDrag();
         else if (selectIsPlacing(s)) s.cancelPlacing();
-        else s.select(null);
+        else s.clearMaterialSelection();
       } else if (TOOL_KEYS[key]) {
         s.setTool(TOOL_KEYS[key]);
       } else if (key === "q" || key === "e") {

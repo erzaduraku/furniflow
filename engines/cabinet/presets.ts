@@ -1,4 +1,5 @@
 import { createDefaultConfig, section } from "./definitions";
+import { WORKSHOP_MATERIALS } from "./materials";
 import { WORKSHOP_PROFILE_ID } from "./profiles";
 import type { CabinetTypeId } from "./schema";
 import type { CabinetConfig, CabinetSection } from "./types";
@@ -50,12 +51,8 @@ const NONE: CabinetConfig["base"] = { type: "none", height: 0 };
 const BASE_H = 880;
 const BASE_D = 560;
 
-/** The workshop's boards (preview catalog IDs; a materials table row with the same ID replaces them). */
-export const WORKSHOP_MATERIALS = {
-  body: "punetoria:iverica-bardhe",
-  back: "punetoria:lesonit",
-  shelf: "punetoria:iverica-bardhe",
-} as const;
+// The workshop's boards (preview catalog IDs; a materials table row with the same ID replaces them).
+export { WORKSHOP_MATERIALS };
 
 const doors = (doorCount: number, shelfCount: number, extra: Partial<CabinetSection> = {}) => section({ front: "doors", doorCount, shelfCount, ...extra });
 const thumb = (id: string) => `/library/punetoria/${id}.png`;
@@ -333,6 +330,6 @@ export function createPresetConfig(presetId: string, id: string): CabinetConfig 
     sections: p.sections.map((s) => ({ ...s, drawerWeights: s.drawerWeights ? [...s.drawerWeights] : null })),
     handle: { ...config.handle, type: config.handle.type === "none" ? "none" : "edge-profile" },
     blindCorner: config.blindCorner ? { ...config.blindCorner, width: p.blindCornerWidth ?? config.blindCorner.width } : null,
-    materials: { ...config.materials, ...WORKSHOP_MATERIALS },
+    // No materials here: the workshop boards are resolveMaterial's last level, so a room default can replace them.
   };
 }

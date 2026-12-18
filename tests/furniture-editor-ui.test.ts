@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { WORKSHOP_PRESETS, WORKSHOP_PRESET_GROUPS, createDefaultConfig } from "@/engines/cabinet";
 import { baseCabinetSignature, withAutoCountertops } from "@/features/furniture/editor/auto-countertops";
-import { useLayoutEditor } from "@/features/furniture/editor/layout-store";
+import { buildSavePayload, useLayoutEditor } from "@/features/furniture/editor/layout-store";
 import { LIBRARY_GROUP_CHIPS, filterLibrary, groupOfConfig, matchesSearch, presetForCabinetName, sizeInCm, widthOptions } from "@/features/furniture/editor/library-filter";
 import { nearestWallGap, placementHintText } from "@/features/furniture/editor/placement-hint";
 import { roomContext } from "@/features/furniture/layout/collision";
@@ -231,5 +231,41 @@ describe("placement hint and fixes", () => {
     expect(editor().moveToFreeSpot(overlapping.id)).toBe(true);
     const moved = editor().doc!.cabinets.find((c) => c.id === overlapping.id)!;
     expect(moved.placement).not.toEqual(overlapping.placement);
+  });
+});
+
+describe("material selection in the layout store", () => {
+  it("Ctrl picks, material applied as one undo step, plain click resets the picks, Esc clears", () => {
+    expect(editor().addAuto({ type: "base_double_door" })).toBe(true);
+    const id = editor().doc!.cabinets[0]!.id;
+    editor().select(null);
+    editor().pickForMaterial({ kind: "part", id, part: "front" }, true);
+    expect(editor().materialSelection).toEqual([{ kind: "part", id, part: "front" }]);
+    expect(editor().selection).toEqual({ kind: "cabinet", id });
+
+    const { applied } = editor().applyMaterialToSelection("preview:walnut");
+    expect(applied).toBe(1);
+    expect(editor().doc!.cabinets[0]!.config.materials.front).toBe("preview:walnut");
+    editor().undo();
+    expect(editor().doc!.cabinets[0]!.config.materials.front).toBeNull();
+    editor().redo();
+    expect(editor().doc!.cabinets[0]!.config.materials.front).toBe("preview:walnut");
+
+    // Plain click on the already-selected cabinet: the leftover part pick becomes the whole cabinet.
+    editor().select({ kind: "cabinet", id });
+    expect(editor().materialSelection).toEqual([{ kind: "cabinet", id }]);
+    editor().clearMaterialSelection();
+    expect(editor().materialSelection).toEqual([]);
+    expect(editor().selection).toBeNull();
+  });
+
+  it("room defaults are undoable and only sent when changed", () => {
+    expect(buildSavePayload(editor())!.materialDefaultsChanged).toBe(false);
+    editor().setRoomMaterial("body", "preview:walnut");
+    expect(editor().doc!.materialDefaults).toEqual({ body: "preview:walnut" });
+    expect(buildSavePayload(editor())).toMatchObject({ materialDefaults: { body: "preview:walnut" }, materialDefaultsChanged: true });
+    editor().undo();
+    expect(editor().doc!.materialDefaults).toEqual({});
+    expect(buildSavePayload(editor())!.materialDefaultsChanged).toBe(false);
   });
 });

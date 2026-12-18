@@ -1,4 +1,4 @@
-import { CABINET_DEFINITIONS, generateCabinet, type CabinetCategory, type CabinetConfig, type CabinetResult } from "@/engines/cabinet";
+import { CABINET_DEFINITIONS, generateCabinet, type CabinetCategory, type CabinetConfig, type CabinetResult, type RoomMaterialDefaults } from "@/engines/cabinet";
 import { add, normalizeDegrees, scale } from "@/features/rooms/calculations/geometry";
 import type { Point } from "@/features/rooms/types";
 
@@ -9,17 +9,24 @@ export const DEFAULT_WALL_ELEVATION_MM = 1400;
 
 export const defaultElevation = (category: CabinetCategory) => (category === "wall" ? DEFAULT_WALL_ELEVATION_MM : 0);
 
-const results = new WeakMap<CabinetConfig, CabinetResult>();
+const NO_ROOM: RoomMaterialDefaults = {};
+const results = new WeakMap<CabinetConfig, WeakMap<RoomMaterialDefaults, CabinetResult>>();
 
 /**
- * Engine result per configuration object. Edits replace the configuration object (immutable updates), so an
- * unchanged cabinet is never regenerated, and a changed one always is.
+ * Engine result per configuration object (and room defaults object, which only changes part materials). Edits
+ * replace these objects (immutable updates), so an unchanged cabinet is never regenerated, and a changed one always is.
  */
-export function generateCached(config: CabinetConfig): CabinetResult {
-  let result = results.get(config);
+export function generateCached(config: CabinetConfig, room?: RoomMaterialDefaults | null): CabinetResult {
+  const key = room ?? NO_ROOM;
+  let byRoom = results.get(config);
+  if (!byRoom) {
+    byRoom = new WeakMap();
+    results.set(config, byRoom);
+  }
+  let result = byRoom.get(key);
   if (!result) {
-    result = generateCabinet(config);
-    results.set(config, result);
+    result = generateCabinet(config, { room: room ?? null });
+    byRoom.set(key, result);
   }
   return result;
 }

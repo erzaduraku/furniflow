@@ -2329,6 +2329,7 @@ export type Database = {
           deleted_at: string | null
           floor_level: number
           id: string
+          material_defaults: NonNullable<Json>
           name: string
           notes: string | null
           project_id: string
@@ -2344,6 +2345,7 @@ export type Database = {
           deleted_at?: string | null
           floor_level?: number
           id?: string
+          material_defaults?: NonNullable<Json>
           name: string
           notes?: string | null
           project_id: string
@@ -2358,6 +2360,7 @@ export type Database = {
           deleted_at?: string | null
           floor_level?: number
           id?: string
+          material_defaults?: NonNullable<Json>
           name?: string
           notes?: string | null
           project_id?: string
@@ -2697,6 +2700,7 @@ export type Database = {
               p_deleted_cabinet_ids: string[]
               p_deleted_countertop_ids: string[]
               p_deleted_object_ids: string[]
+              p_material_defaults?: Json
               p_objects: Json
               p_project_id: string
               p_room_id: string

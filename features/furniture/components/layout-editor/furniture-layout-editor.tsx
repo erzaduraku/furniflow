@@ -29,6 +29,7 @@ import { WalkOverlay } from "../visualization/walk-overlay";
 import { EditorTopBar, type EditorCommands } from "./editor-top-bar";
 import { FurnitureLibrary } from "./furniture-library";
 import { LayoutSettingsPanel } from "./layout-settings-panel";
+import { MaterialSelectionBar } from "./kitchen-materials";
 import { LayoutSidePanel } from "./layout-side-panel";
 import type { FloorProjector } from "./layout-viewer-3d";
 
@@ -247,6 +248,7 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
           {mode !== "walkthrough" && (
             <ZoomControls onZoomOut={() => camera.current?.zoom(1 / ZOOM_FACTOR)} onZoomIn={() => camera.current?.zoom(ZOOM_FACTOR)} onFit={commands.fitRoom} />
           )}
+          {loaded && mode === "design" && <MaterialSelectionBar />}
           {mode === "walkthrough" && <WalkOverlay onExit={() => useViewer.getState().exitWalkthrough()} onScreenshot={commands.screenshot} />}
           {layoutSettings && canEdit && mode === "design" && <LayoutSettingsPanel onClose={() => setLayoutSettings(false)} />}
           <SceneSettingsPanel />

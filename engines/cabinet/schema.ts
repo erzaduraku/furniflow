@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { MATERIALS_VERSION, stripLegacyPresetMaterials } from "./materials";
+
 /*
  * Cabinet configuration (Zod). Shape and value ranges only; rules that depend on the cabinet type, the construction
  * profile or derived dimensions are checked in `validation.ts`. Lengths are millimeters.
@@ -96,6 +98,10 @@ export const cabinetConfigSchema = z.object({
     handle: materialRef.default(null),
     edgeBanding: materialRef,
   }),
+  /** Cabinet-wide material for the visible boards (fronts, body, sides); a slot's own material still wins. */
+  cabinetMaterial: materialRef.default(null),
+  /** MATERIALS_VERSION: `materials` holds only explicit choices. Missing on older configurations (cleaned on read). */
+  materialsVersion: z.literal(MATERIALS_VERSION).optional(),
   /** Custom finish colours per material slot (lowercase #rrggbb); a missing slot uses the material's colour. */
   colors: z.partialRecord(z.enum(MATERIAL_SLOTS), hexColor).default({}),
   hardware: z.object({
@@ -126,4 +132,6 @@ export const cabinetConfigSchema = z.object({
     })
     .nullable()
     .optional(),
-});
+})
+  // Every stored configuration is read through this schema: the legacy clean-up happens here, once, for all readers.
+  .transform(stripLegacyPresetMaterials);

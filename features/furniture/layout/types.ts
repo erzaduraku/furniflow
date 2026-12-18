@@ -1,4 +1,4 @@
-import type { CabinetConfig } from "@/engines/cabinet";
+import type { CabinetConfig, RoomMaterialDefaults } from "@/engines/cabinet";
 import type { Point } from "@/features/rooms/types";
 
 /*
@@ -64,10 +64,15 @@ export type LayoutDocument = {
   countertops: Countertop[];
   /** Fixed objects; optional so layouts built before objects existed stay valid. */
   objects?: RoomObject[];
+  /** Room-wide default materials (rooms.material_defaults); part in the document so undo/redo covers them. */
+  materialDefaults?: RoomMaterialDefaults;
 };
 
 export type LayoutItemKind = "cabinet" | "countertop" | "object";
 export type LayoutSelection = { kind: LayoutItemKind; id: string } | null;
+
+/** One entry of the material selection (Ctrl/Cmd + click): a whole cabinet, one of its parts, or a countertop. */
+export type MaterialPick = { kind: "cabinet"; id: string } | { kind: "part"; id: string; part: "front" | "body" } | { kind: "countertop"; id: string };
 
 /** Oriented box in plan (rectangle with a vertical extent). */
 export type PlanBox = {

@@ -2,10 +2,11 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { cabinetConfigSchema, generateCabinet, type CabinetTypeId } from "@/engines/cabinet";
+import { cabinetConfigSchema, generateCabinet, type CabinetTypeId, type RoomMaterialDefaults } from "@/engines/cabinet";
 import { uuidSchema } from "@/lib/validation/common";
 import type { Database } from "@/types/database";
 
+import { readRoomMaterialDefaults } from "../materials/validity";
 import { countertopToRpcRow, placedCabinetToRpcRow, roomObjectToRpcRow, rowsToLayout } from "../layout/persistence";
 import type { FurnitureItem, FurnitureListItem } from "../types";
 
@@ -65,14 +66,18 @@ export async function getFurnitureItem(supabase: Client, projectId: string, id: 
 
 /** This room's placed cabinets, countertops and fixed objects plus the project's cabinets that are not placed yet. */
 export async function getRoomFurnitureLayout(supabase: Client, projectId: string, roomId: string) {
-  const [furniture, countertops, objects] = await Promise.all([
+  const [furniture, countertops, objects, room] = await Promise.all([
     furnitureTable(supabase).select("*").eq("project_id", projectId).order("sort_order").order("created_at"),
     supabase.from("countertops").select("*").eq("project_id", projectId).eq("room_id", roomId).order("sort_order"),
     supabase.from("room_objects").select("*").eq("project_id", projectId).eq("room_id", roomId).order("sort_order"),
+    supabase.from("rooms").select("material_defaults").eq("project_id", projectId).eq("id", roomId).maybeSingle(),
   ]);
-  const failed = furniture.error ?? countertops.error ?? objects.error;
+  const failed = furniture.error ?? countertops.error ?? objects.error ?? room.error;
   if (failed) throw new Error("Failed to load the furniture layout", { cause: failed });
-  return rowsToLayout(roomId, furniture.data ?? [], countertops.data ?? [], objects.data ?? []);
+  return {
+    ...rowsToLayout(roomId, furniture.data ?? [], countertops.data ?? [], objects.data ?? []),
+    materialDefaults: readRoomMaterialDefaults(room.data?.material_defaults),
+  };
 }
 
 export type SaveLayoutRpcArgs = {
@@ -84,6 +89,8 @@ export type SaveLayoutRpcArgs = {
   p_deleted_cabinet_ids: string[];
   p_deleted_countertop_ids: string[];
   p_deleted_object_ids: string[];
+  /** Room defaults; null = unchanged (the room row is not touched). */
+  p_material_defaults: RoomMaterialDefaults | null;
 };
 
 /** Cabinets, countertops and fixed objects of one room in one transaction (`save_room_layout`). */

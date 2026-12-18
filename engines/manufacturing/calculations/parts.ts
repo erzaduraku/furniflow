@@ -1,4 +1,4 @@
-import { ENGINE_VERSION, generateCabinet, type CabinetPart, type GeneratedCabinet } from "@/engines/cabinet";
+import { ENGINE_VERSION, generateCabinet, resolveMaterial, type CabinetPart, type GeneratedCabinet } from "@/engines/cabinet";
 
 import type { CabinetSource, CountertopSource, ManufacturingIssue, ManufacturingPart } from "../types";
 
@@ -52,7 +52,7 @@ export function countertopToPart(c: CountertopSource): ManufacturingPart {
     type: "countertop",
     name: "Countertop",
     materialSlot: "worktop",
-    materialId: c.materialId,
+    materialId: resolveMaterial({ part: "countertop", materialId: c.materialId }, null, c.roomMaterials),
     length,
     width,
     cutLength: length,
@@ -70,7 +70,7 @@ export function collectParts(cabinets: CabinetSource[], countertops: CountertopS
   const parts: ManufacturingPart[] = [];
 
   for (const source of cabinets) {
-    const result = generateCabinet(source.config);
+    const result = generateCabinet(source.config, { room: source.roomMaterials });
     if (!result.ok) {
       // Never silently omitted: an invalid cabinet blocks the whole manufacturing result.
       for (const e of result.errors)

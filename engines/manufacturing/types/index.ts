@@ -1,4 +1,4 @@
-import type { CabinetConfig, EdgeName, EdgePosition, HardwareSlot, MaterialSlot, PartType } from "@/engines/cabinet";
+import type { CabinetConfig, EdgeName, EdgePosition, HardwareSlot, MaterialSlot, PartType, RoomMaterialDefaults } from "@/engines/cabinet";
 
 /*
  * Manufacturing engine types. All lengths in millimeters (integers or 0.5 mm steps as produced by the cabinet engine),
@@ -90,6 +90,8 @@ export type CabinetSource = {
   /** Stored configuration (validated by the cabinet engine, never trusted). */
   config: unknown;
   engineVersion: number;
+  /** Defaults of the cabinet's room; only set when the room has some (keeps older input hashes unchanged). */
+  roomMaterials?: RoomMaterialDefaults;
 };
 
 export type CountertopSource = {
@@ -100,6 +102,8 @@ export type CountertopSource = {
   thicknessMm: number;
   overhang: { front: number; back: number; left: number; right: number };
   materialId: string | null;
+  /** Defaults of the countertop's room; only set when the room has some. */
+  roomMaterials?: RoomMaterialDefaults;
 };
 
 export type ManufacturingInput = {

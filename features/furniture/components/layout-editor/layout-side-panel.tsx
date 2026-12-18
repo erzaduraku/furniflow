@@ -15,6 +15,7 @@ import { issuesOf, validateLayout } from "../../layout/collision";
 import { generateCached } from "../../layout/placement";
 import type { LayoutDocument, LayoutIssue, PlacedCabinet } from "../../layout/types";
 import { findMaterial } from "../../materials/catalog";
+import { KitchenMaterials } from "./kitchen-materials";
 import { CabinetProperties, CountertopProperties, ObjectProperties } from "./layout-properties";
 
 /** Front colours offered as swatches (the full picker is in the professional panel). */
@@ -125,8 +126,9 @@ function NothingSelected({ doc, issues, disabled, openPro }: { doc: LayoutDocume
   return (
     <div className="grid gap-4 p-3">
       <p className="flex items-center gap-2 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
-        <MousePointerClick className="size-4 shrink-0" aria-hidden /> Kliko një kabinet për ta ndryshuar
+        <MousePointerClick className="size-4 shrink-0" aria-hidden /> Kliko një kabinet për ta ndryshuar · Ctrl + klik për disa
       </p>
+      <KitchenMaterials doc={doc} disabled={disabled} />
       <IssueCard issues={issues} doc={doc} disabled={disabled} openPro={openPro} />
       <Section title="Banakët">
         {doc.countertops.length === 0 ? (
@@ -162,9 +164,9 @@ function SimpleCabinet({ cabinet, issues, doc, disabled, openPro }: { cabinet: P
   const sectionIndex = config.sections.findIndex((s) => s.front === "drawers");
   const doorIndex = config.sections.findIndex((s) => s.front === "doors");
   const parts = useMemo(() => {
-    const r = generateCached(config);
+    const r = generateCached(config, doc.materialDefaults);
     return r.ok ? r.cabinet.parts : [];
-  }, [config]);
+  }, [config, doc.materialDefaults]);
   const frontSlots = useMemo(() => {
     const present = new Set(parts.map((p) => p.materialSlot));
     return (["front", "door", "drawerFront"] as MaterialSlot[]).filter((s) => s === "front" || present.has(s));

@@ -3,6 +3,8 @@ import { z } from "zod";
 import { CABINET_TYPE_IDS, getWorkshopPreset } from "@/engines/cabinet";
 import { coordinateMm, requiredText, uuidSchema } from "@/lib/validation/common";
 
+import { roomMaterialDefaultsShape } from "./materials/validity";
+
 /** A new cabinet starts either from a type's defaults or from a workshop preset (which sets its own type). */
 export const createFurnitureSchema = z
   .object({
@@ -83,6 +85,9 @@ export const saveLayoutSchema = z.object({
   deletedCountertopIds: z.array(uuidSchema).max(200),
   objects: z.array(layoutObjectSchema).max(300).default([]),
   deletedObjectIds: z.array(uuidSchema).max(300).default([]),
+  /** Room defaults (known keys only; ids are checked against the catalog by the save action). */
+  materialDefaults: roomMaterialDefaultsShape.default({}),
+  materialDefaultsChanged: z.boolean().default(false),
 });
 
 export type SaveLayoutInput = z.input<typeof saveLayoutSchema>;

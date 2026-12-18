@@ -12,6 +12,7 @@ import { countertopToRpcRow, placedCabinetToRpcRow, roomObjectToRpcRow } from ".
 import type { LayoutDocument, PlacedCabinet, RoomObject } from "../layout/types";
 import { unknownMaterialIds } from "../materials/catalog";
 import { loadMaterialCatalog } from "../materials/load-catalog";
+import { roomMaterialDefaultsSchema } from "../materials/validity";
 import { callSaveLayoutRpc } from "../queries/furniture-queries";
 import { saveLayoutSchema } from "../schemas";
 import type { SaveLayoutResult } from "../types";
@@ -68,8 +69,13 @@ export async function saveFurnitureLayout(input: unknown): Promise<SaveLayoutRes
   } catch {
     return { error: "The material catalog could not be loaded. Please try again." };
   }
-  const unknown = unknownMaterialIds(catalog, [...cabinets.flatMap((c) => Object.values(c.config.materials)), ...countertops.map((t) => t.materialId)]);
+  const unknown = unknownMaterialIds(catalog, [
+    ...cabinets.flatMap((c) => [...Object.values(c.config.materials), c.config.cabinetMaterial]),
+    ...countertops.map((t) => t.materialId),
+  ]);
   if (unknown.length > 0) return { error: `Not saved: unknown material "${unknown[0]}".` };
+  const defaults = roomMaterialDefaultsSchema(catalog).safeParse(d.materialDefaults);
+  if (!defaults.success) return { error: `Not saved: ${defaults.error.issues[0]?.message ?? "invalid room materials."}` };
 
   let room: Awaited<ReturnType<typeof getRoomDocument>>;
   try {
@@ -79,7 +85,7 @@ export async function saveFurnitureLayout(input: unknown): Promise<SaveLayoutRes
   }
   if (!room) return { error: "The room was not found." };
 
-  const layout: LayoutDocument = { projectId: d.projectId, roomId: d.roomId, cabinets, countertops, objects };
+  const layout: LayoutDocument = { projectId: d.projectId, roomId: d.roomId, cabinets, countertops, objects, materialDefaults: defaults.data };
   const issues = validateLayout(roomContext(room.doc), layout);
   if (issues.length > 0) return { error: `Not saved: ${issues[0].message}`, issues: issues.map((i) => ({ itemId: i.itemId, message: i.message })) };
 
@@ -92,6 +98,7 @@ export async function saveFurnitureLayout(input: unknown): Promise<SaveLayoutRes
     p_deleted_cabinet_ids: d.deletedCabinetIds,
     p_deleted_countertop_ids: d.deletedCountertopIds,
     p_deleted_object_ids: d.deletedObjectIds,
+    p_material_defaults: d.materialDefaultsChanged ? defaults.data : null,
   });
   if (error) {
     if (error.code === "40001") return { error: "Furniture in this room was changed elsewhere. Reload the page to get the latest version.", conflict: true };

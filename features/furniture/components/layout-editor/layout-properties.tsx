@@ -13,7 +13,7 @@ import {
   MATERIAL_SLOT_LABELS,
   materialQuantities,
   resolveFinishColor,
-  resolveMaterialId,
+  resolveMaterial,
   type CabinetPart,
   type MaterialSlot,
 } from "@/engines/cabinet";
@@ -171,7 +171,7 @@ function MaterialsTab({ cabinet, disabled }: { cabinet: PlacedCabinet; disabled:
   const doc = useLayoutEditor((s) => s.doc);
   const partKey = useLayoutEditor((s) => s.inspect.partKey);
   const { setCabinetFinish, setPreview } = useLayoutEditor.getState();
-  const result = generateCached(cabinet.config);
+  const result = generateCached(cabinet.config, doc?.materialDefaults);
   const parts = result.ok ? result.cabinet.parts : [];
   const present = new Set(parts.map((p) => p.materialSlot).filter((s): s is MaterialSlot => s !== null));
   const hasFronts = present.has("door") || present.has("drawerFront") || present.has("front");
@@ -211,7 +211,7 @@ function MaterialsTab({ cabinet, disabled }: { cabinet: PlacedCabinet; disabled:
         <ul className="grid gap-1">
           {targets.map((t) => {
             const s = t === "edgeBanding" ? null : t;
-            const effective = s ? resolveMaterialId(cabinet.config, s) : cabinet.config.materials.edgeBanding;
+            const effective = s ? resolveMaterial({ part: s }, cabinet.config, doc?.materialDefaults) : cabinet.config.materials.edgeBanding;
             const color = s ? resolveFinishColor(cabinet.config, s) : null;
             const m = findMaterial(catalog, effective);
             const inherited = s && !cabinet.config.materials[s] && !cabinet.config.colors[s] && MATERIAL_FALLBACK[s];
@@ -298,7 +298,8 @@ function MaterialsTab({ cabinet, disabled }: { cabinet: PlacedCabinet; disabled:
 function ManufacturingTab({ cabinet }: { cabinet: PlacedCabinet }) {
   const catalog = useLayoutEditor((s) => s.catalog);
   const projectId = useLayoutEditor((s) => s.doc?.projectId);
-  const result = generateCached(cabinet.config);
+  const roomMaterials = useLayoutEditor((s) => s.doc?.materialDefaults);
+  const result = generateCached(cabinet.config, roomMaterials);
   if (!result.ok) return <p className="p-3 text-xs text-destructive">The configuration is invalid, so no manufacturing data can be derived.</p>;
   const q = materialQuantities(result.cabinet);
   const name = (id: string | null) => (id ? (findMaterial(catalog, id)?.name ?? id) : "Not selected");
