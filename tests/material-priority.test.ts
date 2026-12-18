@@ -162,7 +162,7 @@ describe("material priority: part > cabinet > room > workshop default (same ever
     expectSame(everywhere(cabinet({ cabinetMaterial: "cab-oak" }), ROOM, null), {
       door: "cab-oak",
       side: "cab-oak",
-      plinth: "cab-oak",
+      plinth: "room-plinth",
       back: WORKSHOP_MATERIALS.back,
       countertop: "room-top",
     });
@@ -172,17 +172,19 @@ describe("material priority: part > cabinet > room > workshop default (same ever
     expectSame(everywhere(cabinet({ cabinetMaterial: "cab-oak" }, { front: "part-walnut" }), ROOM, "own-top"), {
       door: "part-walnut",
       side: "cab-oak",
-      plinth: "cab-oak",
+      plinth: "room-plinth",
       back: WORKSHOP_MATERIALS.back,
       countertop: "own-top",
     });
   });
 
-  it("the plinth follows the cabinet's own body choice before the room's plinth default", () => {
+  it("plinth: room Bazamenti > cabinet body > workshop default", () => {
     const c = cabinet({}, { body: "part-walnut" });
-    expect(resolveMaterial({ part: "plinth" }, c, ROOM)).toBe("part-walnut");
+    expect(resolveMaterial({ part: "plinth" }, c, ROOM)).toBe("room-plinth");
+    expect(resolveMaterial({ part: "plinth" }, cabinet({ cabinetMaterial: "cab-oak" }), ROOM)).toBe("room-plinth");
+    expect(resolveMaterial({ part: "plinth" }, c, { body: "room-body" })).toBe("part-walnut");
     expect(resolveMaterial({ part: "plinth" }, cabinet(), { body: "room-body" })).toBe("room-body");
-    expect(resolveMaterial({ part: "plinth" }, cabinet(), ROOM)).toBe("room-plinth");
+    expect(resolveMaterial({ part: "plinth" }, cabinet(), null)).toBe(WORKSHOP_MATERIALS.body);
   });
 
   it("room body = walnut, one cabinet explicitly white: that cabinet stays white", () => {

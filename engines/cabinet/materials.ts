@@ -113,8 +113,8 @@ export function stripLegacyPresetMaterials<T extends LegacyCheck>(config: T): T 
  * THE material rule, shared by the 2D/3D preview, cut list, production order and quotation (all of them read the
  * materialId the engine puts on each part, or call this directly for countertops):
  *   part override > cabinet override > room default > workshop default.
- * The plinth has no slot of its own and follows the body: the cabinet's body choice > cabinet override > room "plinth"
- * > room "body" > workshop board.
+ * The plinth has no part override of its own (it is cut from the body slot): room "plinth" (Bazamenti) > whatever the
+ * cabinet body resolves to (body choice > cabinet override > room "body" > workshop board).
  */
 export function resolveMaterial(target: MaterialTarget, cabinet: CabinetConfig | null, room?: RoomMaterialDefaults | null): string | null {
   const { part } = target;
@@ -122,7 +122,7 @@ export function resolveMaterial(target: MaterialTarget, cabinet: CabinetConfig |
     return ("materialId" in target ? target.materialId : null) || room?.[part] || null;
   }
   if (part === "plinth") {
-    return (cabinet ? partOverride(cabinet, "body") : null) || cabinet?.cabinetMaterial || room?.plinth || room?.body || WORKSHOP_DEFAULT.body || null;
+    return room?.plinth || resolveMaterial({ part: "body" }, cabinet, room);
   }
   const own = cabinet ? partOverride(cabinet, part) : null;
   if (own) return own;
