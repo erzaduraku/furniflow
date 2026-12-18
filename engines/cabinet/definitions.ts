@@ -27,7 +27,8 @@ export type CabinetDefinition = {
 
 export const CATEGORY_LIMITS: Record<CabinetCategory, { width: Range; height: Range; depth: Range; label: string }> = {
   base: { width: [150, 1200], height: [600, 1000], depth: [300, 700], label: "Base cabinets" },
-  wall: { width: [150, 1200], height: [250, 1200], depth: [200, 450], label: "Wall cabinets" },
+  // 600 mm deep wall units: cabinets above a fridge or tall unit.
+  wall: { width: [150, 1600], height: [250, 1200], depth: [200, 600], label: "Wall cabinets" },
   tall: { width: [300, 1200], height: [1200, 2600], depth: [300, 700], label: "Tall cabinets" },
 };
 
@@ -113,6 +114,14 @@ export const CABINET_DEFINITIONS: Record<CabinetTypeId, CabinetDefinition> = {
     { width: 1000, sections: [doors(1, 1)], blindCornerWidth: 550 },
     { blindCorner: true, note: "Blind-corner construction only; L-shaped and diagonal corner units are not implemented." },
   ),
+  base_oven: def(
+    "base_oven",
+    "base",
+    "Base, oven housing",
+    "Built-in oven niche under the worktop; add a drawer below when the carcass is high enough.",
+    { width: 600, sections: [section({ front: "niche", appliance: "oven" })] },
+    { allowedFronts: ["drawers", "niche", "doors", "open"], note: "Oven ventilation openings are not defined." },
+  ),
   wall_single_door: def("wall_single_door", "wall", "Wall, single door", "One door with two shelves.", { width: 400, sections: [doors(1, 2)] }),
   wall_double_door: def("wall_double_door", "wall", "Wall, double door", "Two doors with two shelves.", { width: 800, sections: [doors(2, 2)] }),
   wall_open_shelf: def("wall_open_shelf", "wall", "Wall, open shelf", "No front, two shelves.", { width: 600, sections: [section({ front: "open", shelfCount: 2 })], handle: "none" }),
@@ -158,7 +167,7 @@ export const CABINET_DEFINITIONS: Record<CabinetTypeId, CabinetDefinition> = {
     },
     { allowedFronts: ["doors", "drawers", "niche", "open"], note: "Oven ventilation openings are not defined." },
   ),
-  tall_storage: def("tall_storage", "tall", "Tall, storage", "Two full-height doors with shelves.", { width: 800, sections: [doors(2, 4)] }),
+  tall_storage: def("tall_storage", "tall", "Tall, storage", "Two full-height doors with shelves.", { width: 800, sections: [doors(2, 4)] }, { allowedFronts: ["doors", "drawers", "open"] }),
 };
 
 export const CABINET_TYPES = Object.values(CABINET_DEFINITIONS);
@@ -190,6 +199,8 @@ export function createDefaultConfig(type: CabinetTypeId, id: string): CabinetCon
     handle: { type: d.defaults.handle ?? "bar", length: CONFIG_DEFAULTS.handleLength },
     blindCorner: d.blindCorner ? { side: "left", width: d.defaults.blindCornerWidth ?? 400 } : null,
     materials: { body: null, side: null, front: null, door: null, drawerFront: null, back: null, shelf: null, drawerBox: null, drawerBottom: null, handle: null, edgeBanding: null },
+    cabinetMaterial: null,
+    materialsVersion: 2,
     colors: {},
     hardware: { hinge: null, runner: null, handle: null, legs: null, lift: null, pullout: null },
     edgeBanding: { thickness: CONFIG_DEFAULTS.edgeBandingThickness, carcass: "front", shelves: "front", fronts: "all" },

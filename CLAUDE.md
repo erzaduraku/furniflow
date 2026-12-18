@@ -44,3 +44,14 @@
 - Server client created per request; browser client only in client components.
 - Schema changes only through migration files; every new table gets RLS + policies. Regenerate types after.
 - Secret/service-role keys never in `NEXT_PUBLIC_` vars or client code.
+
+## Token budget
+- Never read types/database.ts in full; grep for the table name and read only that range.
+- Design screens: use furniflow-design-reader, never read .dc.html files directly.
+- Tests: furniflow-tester with check:quiet; full check only at phase end.
+- Run only one test/check process at a time.
+- Migrations: furniflow-db-reviewer before showing me SQL. Before commit: furniflow-reviewer.
+- Short replies, no recaps. One phase per session.
+
+# Compact instructions
+When compacting, keep: current phase, files changed, open questions, test status. Drop file contents and logs.

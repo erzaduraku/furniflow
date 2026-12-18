@@ -2,8 +2,10 @@ import { dot, inwardNormal, orientation, pointAlongWall, pointInPolygon, polygon
 import { obstacleFootprint } from "@/features/rooms/calculations/obstacles";
 import type { ObstacleType, Opening, Point, RoomDocument, Wall } from "@/features/rooms/types";
 
+import { getCatalogObject } from "../objects/catalog";
+import { fitsCabinetNiche, isBelowSurface, objectBox, objectsOf, supportingCountertop } from "./objects";
 import { boxCenter, boxCorners, cabinetBox, countertopBox, frame, generateCached, originForCenter } from "./placement";
-import type { LayoutDocument, LayoutIssue, PlanBox } from "./types";
+import type { LayoutDocument, LayoutIssue, PlacedCabinet, PlanBox, RoomObject } from "./types";
 
 /*
  * Basic collision detection between oriented boxes (plan rectangle + vertical extent). Touching is allowed (flush
@@ -124,13 +126,51 @@ export function roomFit(ctx: RoomContext, box: PlanBox): "inside" | "wall" | "ou
 
 // ---------------------------------------------------------------------------- layout validation
 
-type Entry = { id: string; name: string; box: PlanBox; allowOverlap: boolean; kind: "cabinet" | "countertop" };
+type Entry = { id: string; name: string; box: PlanBox; allowOverlap: boolean } & (
+  | { kind: "cabinet"; cabinet: PlacedCabinet }
+  | { kind: "countertop" }
+  | { kind: "object"; object: RoomObject }
+);
 
+/** Objects with an unknown catalog id have no box: they are reported (see `unknownObjectIssues`), not checked. */
 function entries(layout: LayoutDocument): Entry[] {
-  return [
-    ...layout.cabinets.map((c) => ({ id: c.id, name: c.name, box: cabinetBox(c), allowOverlap: c.allowOverlap, kind: "cabinet" as const })),
+  const out: Entry[] = [
+    ...layout.cabinets.map((c) => ({ id: c.id, name: c.name, box: cabinetBox(c), allowOverlap: c.allowOverlap, kind: "cabinet" as const, cabinet: c })),
     ...layout.countertops.map((t) => ({ id: t.id, name: t.name, box: countertopBox(t), allowOverlap: false, kind: "countertop" as const })),
   ];
+  for (const o of objectsOf(layout)) {
+    const box = objectBox(o);
+    if (box) out.push({ id: o.id, name: o.name, box, allowOverlap: o.allowOverlap, kind: "object", object: o });
+  }
+  return out;
+}
+
+/**
+ * Overlaps that are not collisions: explicit exceptions, countertop joints, an appliance in its cabinet niche, and an
+ * object on a worktop with the slab and the base cabinets below it.
+ */
+function overlapAllowed(a: Entry, b: Entry, layout: LayoutDocument): boolean {
+  if (a.allowOverlap || b.allowOverlap || (a.kind === "countertop" && b.kind === "countertop")) return true;
+  const o = a.kind === "object" ? a : b.kind === "object" ? b : null;
+  const other = o === a ? b : a;
+  if (!o || o.kind !== "object") return false;
+  const mounting = getCatalogObject(o.object.catalogId)?.mounting;
+  if (mounting === "built-in-niche") return other.kind === "cabinet" && fitsCabinetNiche(o.object, other.cabinet);
+  if (mounting === "on-worktop" && supportingCountertop(o.object, layout)) {
+    return other.kind === "countertop" || (other.kind === "cabinet" && isBelowSurface(other.cabinet, o.object.placement.elevationMm));
+  }
+  return false;
+}
+
+function supportIssues(e: Entry, layout: LayoutDocument): LayoutIssue[] {
+  if (e.kind !== "object" || getCatalogObject(e.object.catalogId)?.mounting !== "on-worktop" || supportingCountertop(e.object, layout)) return [];
+  return [{ key: `support:${e.id}`, kind: "support", itemId: e.id, message: `"${e.name}" duhet të qëndrojë mbi një pllakë pune.` }];
+}
+
+function unknownObjectIssues(layout: LayoutDocument): LayoutIssue[] {
+  return objectsOf(layout)
+    .filter((o) => !getCatalogObject(o.catalogId))
+    .map((o) => ({ key: `unknown:${o.id}`, kind: "unknown" as const, itemId: o.id, message: `"${o.name}": objekti "${o.catalogId}" nuk ekziston më në katalog.` }));
 }
 
 function placementIssues(ctx: RoomContext, e: Entry): LayoutIssue[] {
@@ -156,14 +196,15 @@ export function validateLayout(ctx: RoomContext, layout: LayoutDocument): Layout
     const result = generateCached(c.config);
     if (!result.ok) issues.push({ key: `config:${c.id}`, kind: "config", itemId: c.id, message: `"${c.name}": ${result.errors[0].message}` });
   }
+  issues.push(...unknownObjectIssues(layout));
   const all = entries(layout);
-  for (const e of all) issues.push(...placementIssues(ctx, e));
+  for (const e of all) issues.push(...placementIssues(ctx, e), ...supportIssues(e, layout));
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
       const a = all[i];
       const b = all[j];
       // Countertops meet at corners; their joints are a fabrication detail, not a collision.
-      if (a.allowOverlap || b.allowOverlap || (a.kind === "countertop" && b.kind === "countertop")) continue;
+      if (overlapAllowed(a, b, layout)) continue;
       if (boxesOverlap(a.box, b.box)) {
         issues.push({ key: `overlap:${a.id}:${b.id}`, kind: "overlap", itemId: b.id, message: `"${b.name}" overlaps "${a.name}".` });
       }
@@ -177,12 +218,12 @@ export function validateItem(ctx: RoomContext, layout: LayoutDocument, id: strin
   const all = entries(layout);
   const e = all.find((x) => x.id === id);
   if (!e) return [];
-  const issues = placementIssues(ctx, e);
+  const issues = [...placementIssues(ctx, e), ...supportIssues(e, layout)];
   const cabinet = layout.cabinets.find((c) => c.id === id);
   const result = cabinet && generateCached(cabinet.config);
   if (result && !result.ok) issues.push({ key: `config:${id}`, kind: "config", itemId: id, message: `"${e.name}": ${result.errors[0].message}` });
   for (const o of all) {
-    if (o.id === id || e.allowOverlap || o.allowOverlap || (e.kind === "countertop" && o.kind === "countertop")) continue;
+    if (o.id === id || overlapAllowed(e, o, layout)) continue;
     if (boxesOverlap(e.box, o.box)) issues.push({ key: `overlap:${o.id}:${id}`, kind: "overlap", itemId: id, message: `"${e.name}" overlaps "${o.name}".` });
   }
   return issues;

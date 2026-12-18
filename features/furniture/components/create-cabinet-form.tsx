@@ -6,15 +6,21 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CABINET_TYPES, CATEGORY_LIMITS, type CabinetTypeId } from "@/engines/cabinet";
+import { CABINET_TYPES, CATEGORY_LIMITS, WORKSHOP_PRESETS } from "@/engines/cabinet";
 
 import { createFurnitureItem } from "../actions/furniture-actions";
 import { SelectField } from "./config-fields";
 
-const TYPE_ITEMS = CABINET_TYPES.map((t) => ({ value: t.id, label: `${CATEGORY_LIMITS[t.category].label}: ${t.label}` }));
+const PRESET_PREFIX = "preset:";
+
+// Workshop presets first, then the generic cabinet types.
+const TYPE_ITEMS = [
+  ...WORKSHOP_PRESETS.map((p) => ({ value: `${PRESET_PREFIX}${p.id}`, label: `Punëtoria: ${p.name}` })),
+  ...CABINET_TYPES.map((t) => ({ value: t.id as string, label: `${CATEGORY_LIMITS[t.category].label}: ${t.label}` })),
+];
 
 export function CreateCabinetForm({ projectId }: { projectId: string }) {
-  const [type, setType] = useState<CabinetTypeId>("base_double_door");
+  const [type, setType] = useState<string>("base_double_door");
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<"name" | "type", string>>>({});
@@ -26,7 +32,7 @@ export function CreateCabinetForm({ projectId }: { projectId: string }) {
       onSubmit={(e) => {
         e.preventDefault();
         startTransition(async () => {
-          const result = await createFurnitureItem(projectId, { name, type });
+          const result = await createFurnitureItem(projectId, type.startsWith(PRESET_PREFIX) ? { name, preset: type.slice(PRESET_PREFIX.length) } : { name, type });
           setError(result?.error);
           setFieldErrors(result?.fieldErrors ?? {});
         });

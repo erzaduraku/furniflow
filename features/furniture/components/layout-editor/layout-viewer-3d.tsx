@@ -1,10 +1,11 @@
 "use client";
 
 import { Grid, Line } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
-import { Component, useCallback, useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type Ref, type RefObject } from "react";
-import { MeshStandardMaterial, Plane, Raycaster, Vector2, Vector3 } from "three";
+import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Component, lazy, Suspense, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
+import { MeshStandardMaterial, Plane, Raycaster, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Object3D } from "three";
 
+import type { RoomMaterialDefaults } from "@/engines/cabinet";
 import { CameraRig, type CameraCommands } from "@/features/rooms/components/viewer3d/camera-rig";
 import { DimensionLabels } from "@/features/rooms/components/viewer3d/dimension-labels";
 import { RoomScene } from "@/features/rooms/components/viewer3d/room-scene";
@@ -15,17 +16,26 @@ import { buildRoomModel, type RoomModel } from "@/features/rooms/three/room-mode
 import { planToWorld, worldToPlan } from "@/features/rooms/three/units";
 import type { Point } from "@/features/rooms/types";
 
-import { useLayoutEditor } from "../../editor/layout-store";
+import { itemKind, selectIsPlacing, useLayoutEditor } from "../../editor/layout-store";
 import { issuesOf, validateLayout } from "../../layout/collision";
+import { partRoleOfSlot } from "../../layout/material-picks";
+import { generateCached } from "../../layout/placement";
 import { cabinetDimensions } from "../../layout/scene";
 import { measureClearances, type Guide } from "../../layout/snapping";
+import type { LayoutDocument, LayoutItemKind, MaterialPick } from "../../layout/types";
+import { findMaterial, type CatalogMaterial, type MaterialCatalog } from "../../materials/catalog";
+import { contentBox, shouldAutoFit } from "../../visualization/auto-fit";
 import { createProceduralTexture } from "../../visualization/textures";
+import { ORTHO_DIRECTIONS } from "../../visualization/views";
 import { useViewer, type FloorFinish } from "../../visualization/viewer-store";
 import { SceneLights } from "../visualization/scene-lights";
 import { CameraAwareVisibility, FurnitureLabels, ScreenshotBridge, ViewSync, type CaptureHandle } from "../visualization/view-helpers";
 import { WalkthroughController } from "../visualization/walkthrough";
 import { CabinetResourcesProvider } from "./cabinet-resources";
 import { CountertopMesh, GhostCabinet, PlacedCabinetMesh, type ItemClickHandler, type ItemPointerHandler } from "./layout-meshes";
+
+// Models and their loader are fetched only for rooms with fixed objects.
+const RoomObjectsLayer = lazy(() => import("./room-objects-layer"));
 
 /** Projects a screen point onto the floor (plan mm). Available to the HTML around the canvas (drag and drop). */
 export type FloorProjector = (clientX: number, clientY: number) => Point | null;
@@ -35,6 +45,21 @@ const FLOOR = new Plane(new Vector3(0, 1, 0), 0);
 const CLICK_TOLERANCE_PX = 4;
 
 const noop = () => undefined;
+
+/** Material pick for a modified click: Shift = whole cabinet, Ctrl/Cmd = the clicked part (front/body) or countertop. */
+function pickFromEvent(doc: LayoutDocument, kind: LayoutItemKind, id: string, e: ThreeEvent<PointerEvent>): MaterialPick | null {
+  if (kind === "countertop") return { kind: "countertop", id };
+  if (kind !== "cabinet") return null;
+  if (e.shiftKey && !(e.ctrlKey || e.metaKey)) return { kind: "cabinet", id };
+  // Parts are groups named "part:<key>" inside the cabinet group (see PlacedCabinetMesh).
+  let node: Object3D | null = e.object;
+  while (node && !node.name.startsWith("part:")) node = node.parent;
+  const cabinet = doc.cabinets.find((c) => c.id === id);
+  const result = cabinet && node ? generateCached(cabinet.config, doc.materialDefaults) : null;
+  const part = result?.ok ? result.cabinet.parts.find((p) => p.key === node!.name.slice(5)) : undefined;
+  const role = partRoleOfSlot(part?.materialSlot ?? null);
+  return role ? { kind: "part", id, part: role } : { kind: "cabinet", id };
+}
 
 function RoomDimensions({ model }: { model: RoomModel }) {
   const dims = useMemo(() => roomDimensions(model, null), [model]);
@@ -93,7 +118,7 @@ function PointerController({ projectorRef }: { projectorRef: Ref<FloorProjector 
       if (s.interaction) {
         const p = toFloor(e.clientX, e.clientY);
         if (p) s.dragTo(p);
-      } else if (s.placing && e.target === canvas) {
+      } else if (selectIsPlacing(s) && e.target === canvas) {
         s.movePlacing(toFloor(e.clientX, e.clientY));
       }
     };
@@ -103,10 +128,10 @@ function PointerController({ projectorRef }: { projectorRef: Ref<FloorProjector 
       const click = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= CLICK_TOLERANCE_PX;
       down = null;
       if (s.interaction) s.endDrag();
-      else if (s.placing && click && e.button === 0 && e.target === canvas && s.commitPlacing()) keepSelectionUntil = performance.now() + 300;
+      else if (selectIsPlacing(s) && click && e.button === 0 && e.target === canvas && s.commitPlacing()) keepSelectionUntil = performance.now() + 300;
     };
     const onLeave = () => {
-      if (useLayoutEditor.getState().placing) useLayoutEditor.getState().movePlacing(null);
+      if (selectIsPlacing(useLayoutEditor.getState())) useLayoutEditor.getState().movePlacing(null);
     };
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointerleave", onLeave);
@@ -132,6 +157,53 @@ function PointerController({ projectorRef }: { projectorRef: Ref<FloorProjector 
   return null;
 }
 
+/**
+ * Frames the room and the cabinets automatically: on load (again whenever the canvas size or the camera changes, until
+ * the user moves the camera) and when the first cabinet is added to an empty room.
+ *
+ * Without this the camera was framed exactly once per room and camera, in the first effect after mount. That first
+ * pass runs before the new default camera's OrbitControls exist (they are still bound to the canvas' initial camera),
+ * and it used the canvas size of that moment; a later resize of the panels, or the plan view's ortho camera, never
+ * re-framed it, which could leave the view pointing past the room (an empty grey background).
+ */
+function AutoFit({ commandsRef, restoring }: { commandsRef: RefObject<CameraCommands | null>; /** A saved orbit view is restored (after a walkthrough): keep it. */ restoring: boolean }) {
+  const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  const cameraId = useThree((s) => s.camera.uuid);
+  const controls = useThree((s) => s.controls) as { addEventListener: (t: string, f: () => void) => void; removeEventListener: (t: string, f: () => void) => void } | null;
+  const count = useLayoutEditor((s) => s.doc?.cabinets.length ?? 0);
+  const touched = useRef(restoring);
+  const lastCount = useRef<number | null>(restoring ? count : null);
+
+  const fit = useCallback(() => {
+    const c = commandsRef.current;
+    if (!c) return;
+    const ortho = useViewer.getState().orthoView;
+    if (ortho && c.look) c.look(ORTHO_DIRECTIONS[ortho]);
+    else c.fit();
+  }, [commandsRef]);
+
+  useEffect(() => {
+    if (!controls) return;
+    const onStart = () => {
+      touched.current = true;
+    };
+    controls.addEventListener("start", onStart);
+    return () => controls.removeEventListener("start", onStart);
+  }, [controls]);
+
+  useEffect(() => {
+    if (!touched.current && width > 0 && height > 0) fit();
+  }, [width, height, cameraId, controls, fit]);
+
+  useEffect(() => {
+    if (shouldAutoFit(lastCount.current, count)) fit();
+    lastCount.current = count;
+  }, [count, fit]);
+
+  return null;
+}
+
 function Guides({ guides }: { guides: Guide[] }) {
   return (
     <group name="guides">
@@ -143,22 +215,40 @@ function Guides({ guides }: { guides: Guide[] }) {
 }
 
 /** Floor finish for the visualization (appearance only, not stored with the room). One texture repeat = `tileMm`. */
-function useFloorMaterial(finish: FloorFinish) {
-  const material = useMemo(() => {
+/** Scene material for a catalog material (texture image when it has one), tiled like the procedural floor. */
+function catalogSurface(material: CatalogMaterial, tileMm: number): MeshStandardMaterial {
+  const map = material.textureUrl ? new TextureLoader().load(material.textureUrl) : null;
+  if (map) {
+    map.wrapS = map.wrapT = RepeatWrapping;
+    map.colorSpace = SRGBColorSpace;
+    map.repeat.set(1000 / tileMm, 1000 / tileMm);
+  }
+  return new MeshStandardMaterial({ color: map ? "#ffffff" : material.color, roughness: material.roughness, map });
+}
+
+/** Floor and wall materials: the room defaults ("Dyshemeja", "Muri") win over the viewer's floor finish. */
+function useSurfaceOverrides(finish: FloorFinish, defaults: RoomMaterialDefaults | undefined, catalog: MaterialCatalog) {
+  const floorMaterial = findMaterial(catalog, defaults?.floor ?? null);
+  const wallMaterial = findMaterial(catalog, defaults?.wall ?? null);
+  const floor = useMemo(() => {
+    if (floorMaterial) return catalogSurface(floorMaterial, 600);
     if (finish === "plain") return null;
     const map = createProceduralTexture(finish === "wood" ? "planks" : "tile");
     const tileMm = finish === "wood" ? 800 : 1200;
     map?.repeat.set(1000 / tileMm, 1000 / tileMm);
     return new MeshStandardMaterial({ color: finish === "wood" ? "#c9a77c" : "#e8e4dc", roughness: finish === "wood" ? 0.6 : 0.3, map });
-  }, [finish]);
+  }, [finish, floorMaterial]);
+  const wall = useMemo(() => (wallMaterial ? catalogSurface(wallMaterial, 600) : null), [wallMaterial]);
   useEffect(
     () => () => {
-      material?.map?.dispose();
-      material?.dispose();
+      for (const material of [floor, wall]) {
+        material?.map?.dispose();
+        material?.dispose();
+      }
     },
-    [material],
+    [floor, wall],
   );
-  return useMemo(() => (material ? { floor: material } : undefined), [material]);
+  return useMemo(() => (floor || wall ? { ...(floor ? { floor } : {}), ...(wall ? { wall } : {}) } : undefined), [floor, wall]);
 }
 
 function Furniture() {
@@ -166,10 +256,12 @@ function Furniture() {
   const room = useLayoutEditor((s) => s.room);
   const catalog = useLayoutEditor((s) => s.catalog);
   const selection = useLayoutEditor((s) => s.selection);
+  const materialSelection = useLayoutEditor((s) => s.materialSelection);
   const inspect = useLayoutEditor((s) => s.inspect);
   const liveIssues = useLayoutEditor((s) => s.liveIssues);
   const dragId = useLayoutEditor((s) => s.interaction?.id ?? null);
   const placing = useLayoutEditor((s) => s.placing);
+  const placingObject = useLayoutEditor((s) => s.placingObject);
   const guides = useLayoutEditor((s) => s.guides);
   const showDimensions = useLayoutEditor((s) => s.settings.showDimensions);
   const design = useViewer((s) => s.mode === "design");
@@ -191,12 +283,19 @@ function Furniture() {
   const onPointerDown = useCallback<ItemPointerHandler>((id, e) => {
     if (e.button !== 0) return;
     const s = useLayoutEditor.getState();
-    if (s.placing) return;
+    if (selectIsPlacing(s) || !s.doc) return;
     e.stopPropagation();
-    const kind = s.doc?.cabinets.some((c) => c.id === id) ? "cabinet" : "countertop";
+    const kind = itemKind(s.doc, id);
+    if (!kind) return;
+    // Ctrl/Cmd + click adds or removes one part (front, body) or a countertop; Shift + click a whole cabinet.
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      const pick = pickFromEvent(s.doc, kind, id, e);
+      if (pick) s.pickForMaterial(pick, true);
+      return;
+    }
     const wasSelected = s.selection?.id === id;
     s.select({ kind, id });
-    if (kind === "cabinet" && s.canEdit && (s.tool === "move" || (s.tool === "select" && wasSelected))) {
+    if ((kind === "cabinet" || kind === "object") && s.canEdit && (s.tool === "move" || (s.tool === "select" && wasSelected))) {
       const hit = e.ray.intersectPlane(FLOOR, new Vector3());
       if (hit) s.beginDrag(id, worldToPlan([hit.x, hit.y, hit.z]).point);
     }
@@ -216,6 +315,10 @@ function Furniture() {
   );
 
   if (!doc) return null;
+  const pickedCabinets = new Set(materialSelection.filter((p) => p.kind === "cabinet").map((p) => p.id));
+  const pickedCountertops = new Set(materialSelection.filter((p) => p.kind === "countertop").map((p) => p.id));
+  const pickedParts = new Map<string, string>();
+  for (const p of materialSelection) if (p.kind === "part") pickedParts.set(p.id, [pickedParts.get(p.id), p.part].filter(Boolean).join(","));
   const dragInvalid = dragId ? issuesOf(liveIssues, dragId).length > 0 : false;
 
   return (
@@ -225,7 +328,9 @@ function Furniture() {
           key={c.id}
           cabinet={c}
           catalog={catalog}
-          selected={selection?.id === c.id}
+          selected={selection?.id === c.id || pickedCabinets.has(c.id)}
+          room={doc.materialDefaults}
+          pickedParts={pickedParts.get(c.id)}
           invalid={c.id === dragId ? dragInvalid : invalidIds.has(c.id)}
           inspect={design && selection?.id === c.id ? inspect : undefined}
           clean={!design}
@@ -238,14 +343,30 @@ function Furniture() {
           key={t.id}
           top={t}
           catalog={catalog}
-          selected={selection?.id === t.id}
+          selected={selection?.id === t.id || pickedCountertops.has(t.id)}
+          room={doc.materialDefaults}
           invalid={invalidIds.has(t.id)}
           clean={!design}
           onPointerDown={design ? onPointerDown : undefined}
         />
       ))}
-      {design && placing?.hasPointer && <GhostCabinet cabinet={placing.cabinet} valid={placing.issues.length === 0} />}
-      {design && <Guides guides={placing?.hasPointer ? placing.guides : guides} />}
+      {((doc.objects?.length ?? 0) > 0 || (design && placingObject?.hasPointer)) && (
+        <Suspense fallback={null}>
+          <RoomObjectsLayer
+            objects={doc.objects ?? []}
+            selectedId={selection?.kind === "object" ? selection.id : null}
+            invalidIds={invalidIds}
+            dragId={dragId}
+            dragInvalid={dragInvalid}
+            clean={!design}
+            ghost={design && placingObject?.hasPointer ? { object: placingObject.object, valid: placingObject.issues.length === 0 } : null}
+            onPointerDown={design ? onPointerDown : undefined}
+            onClick={design ? onClick : undefined}
+          />
+        </Suspense>
+      )}
+      {design && placing?.hasPointer && <GhostCabinet cabinet={placing.cabinet} valid={placing.issues.length === 0} room={doc.materialDefaults} />}
+      {design && <Guides guides={placing?.hasPointer ? placing.guides : placingObject?.hasPointer ? placingObject.guides : guides} />}
       {dimensions.length > 0 && <DimensionLabels dimensions={dimensions} />}
       {labels && <FurnitureLabels cabinets={doc.cabinets} />}
     </CabinetResourcesProvider>
@@ -271,7 +392,7 @@ export default function LayoutViewer3D({
   const room = useLayoutEditor((s) => s.room);
   const doc = useLayoutEditor((s) => s.doc);
   const showGrid = useLayoutEditor((s) => s.settings.showGrid);
-  const placing = useLayoutEditor((s) => s.placing !== null);
+  const placing = useLayoutEditor(selectIsPlacing);
   const mode = useViewer((s) => s.mode);
   const projection = useViewer((s) => s.projection);
   const fov = useViewer((s) => s.fov);
@@ -281,15 +402,19 @@ export default function LayoutViewer3D({
   const ceiling = useViewer((s) => s.ceiling);
   const showRoomDimensions = useViewer((s) => s.roomDimensions);
   const floor = useViewer((s) => s.floor);
-  const floorOverride = useFloorMaterial(floor);
+  const catalog = useLayoutEditor((s) => s.catalog);
+  const floorOverride = useSurfaceOverrides(floor, doc?.materialDefaults, catalog);
   const [cameraState, setCameraState] = useState<{ autoHidden: string[]; aboveCeiling: boolean }>({ autoHidden: [], aboveCeiling: true });
   const walking = mode === "walkthrough";
   const result = useMemo(() => buildRoomModel(room?.doc), [room]);
   const model = result.ok ? result.model : null;
   const boxKey = model ? JSON.stringify(roomBox(model)) : "";
   const box = useMemo(() => (boxKey ? (JSON.parse(boxKey) as Box3) : null), [boxKey]);
+  // The camera frames the room plus every cabinet (some may stand outside the walls).
+  const fitKey = box ? JSON.stringify(contentBox(box, doc)) : "";
+  const fitBox = useMemo(() => (fitKey ? (JSON.parse(fitKey) as Box3) : null), [fitKey]);
   const clearSelection = useCallback(() => {
-    if (!useLayoutEditor.getState().placing && performance.now() > keepSelectionUntil) useLayoutEditor.getState().select(null);
+    if (!selectIsPlacing(useLayoutEditor.getState()) && performance.now() > keepSelectionUntil) useLayoutEditor.getState().clearMaterialSelection();
   }, []);
 
   if (!result.ok) {
@@ -304,7 +429,7 @@ export default function LayoutViewer3D({
       </div>
     );
   }
-  if (!model || !box) return null;
+  if (!model || !box || !fitBox) return null;
 
   const visibility = walking
     ? { ceiling: true, walls: true, hiddenWallIds: [] }
@@ -335,8 +460,9 @@ export default function LayoutViewer3D({
             <WalkthroughController model={model} layout={doc} onScreenshot={onScreenshot} />
           ) : (
             <>
-              <CameraRig box={box} roomId={model.id} projection={projection} mode="orbit" fov={fov} initialView={orbitView} commandsRef={commandsRef} />
+              <CameraRig box={fitBox} roomId={model.id} projection={projection} mode="orbit" fov={fov} initialView={orbitView} commandsRef={commandsRef} />
               <ViewSync commandsRef={commandsRef} />
+              <AutoFit commandsRef={commandsRef} restoring={orbitView !== null} />
               <CameraAwareVisibility model={model} onChange={setCameraState} />
             </>
           )}

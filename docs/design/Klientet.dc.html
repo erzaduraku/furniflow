@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<title>Klientët</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F3EF}
+a{color:#0F5F59}a:hover{color:#0A4440}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#4A4843;text-decoration:none;font-size:15px;font-weight:500}
+.nav.on{background:#E3F0EE;color:#0F5F59;font-weight:600}
+.card{background:#fff;border:1px solid #E2E0DA;border-radius:14px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;background:#0F5F59;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Inter,sans-serif;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #D6D3CC;color:#1C1B19 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Inter,sans-serif;cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
+.hint{font-size:13px;color:#5F5C56;margin:0;line-height:1.45}
+.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 6px;display:block}
+.inp{height:46px;border:1px solid #D6D3CC;border-radius:10px;padding:0 12px;font:400 15px Inter,sans-serif;width:100%;box-sizing:border-box;color:#1C1B19}
+.tile{min-height:96px;border:1px solid #D6D3CC;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer}
+.tile.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59;font-weight:600}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1C1B19; background: #F4F3EF; min-height: 900px; display: flex; flex-wrap: wrap">
+  <aside style="flex: 0 0 232px; background: #fff; border-right: 1px solid #E2E0DA; padding: 18px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="font-weight: 700; font-size: 20px; color: #0F5F59; padding: 4px 12px 18px">FurniFlow</div>
+    <nav aria-label="Menyja" style="display: flex; flex-direction: column; gap: 4px">
+<a class="nav" href="Ballina.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>Ballina</a>
+<a class="nav" href="Projektet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18"></path></svg>Projektet</a>
+<a class="nav on" href="Klientet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><path d="M16 5a3 3 0 010 6"></path><path d="M18 14.5c1.8.6 3 2.4 3.5 5.5"></path></svg>Klientët</a>
+<a class="nav" href="Kalendari.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Kalendari</a>
+<a class="nav" href="Punetoria.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V10l5 3V10l5 3V6h8v14z"></path><path d="M7 17h2M12 17h2M17 17h2"></path></svg>Punëtoria</a>
+<a class="nav" href="Cilesimet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Cilësimet</a>
+    </nav>
+    <a class="btn" href="ProjektIRi.dc.html" style="margin-top: 18px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Projekt i ri</a>
+  </aside>
+  <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; align-items: center; gap: 12px; padding: 12px 28px; background: #fff; border-bottom: 1px solid #E2E0DA">
+      <div style="flex: 1; max-width: 460px; position: relative; display: flex; align-items: center">
+        <span style="position: absolute; left: 12px; color: #8A8780; display: flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span>
+        <label for="s" style="position: absolute; left: -9999px">Kërko</label>
+        <input id="s" class="inp" placeholder="Kërko projekt, klient, ofertë…" style="padding-left: 40px">
+      </div>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 10px">
+        <button class="btn2" aria-label="Njoftimet" style="position: relative; padding: 0 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg><span style="position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #D97706"></span></button>
+        <span style="width: 40px; height: 40px; border-radius: 50%; background: #0F5F59; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">EA</span>
+      </div>
+    </header>
+    <main style="padding: 26px 28px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap"><div><h1 style="margin: 0 0 4px; font-size: 28px">Klientët</h1><p class="hint" style="font-size: 15px">Kërko me emër, telefon ose qytet</p></div><a class="btn2" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Klient i ri</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start">
+  <section class="card" style="flex: 1 1 320px; max-width: 380px; padding: 10px; display: flex; flex-direction: column; gap: 4px"><a href="#" style="display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 0 14px; border-radius: 10px; text-decoration: none; color: #1C1B19; background: #E3F0EE;"><span><strong style="font-size: 15px">Arben Krasniqi</strong><br><span class="hint">Prishtinë</span></span><span class="hint">2 projekte</span></a>
+<a href="#" style="display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 0 14px; border-radius: 10px; text-decoration: none; color: #1C1B19; "><span><strong style="font-size: 15px">Lirije Berisha</strong><br><span class="hint">Prizren</span></span><span class="hint">1 projekt</span></a>
+<a href="#" style="display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 0 14px; border-radius: 10px; text-decoration: none; color: #1C1B19; "><span><strong style="font-size: 15px">Driton Gashi</strong><br><span class="hint">Ferizaj</span></span><span class="hint">1 projekt</span></a>
+<a href="#" style="display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 0 14px; border-radius: 10px; text-decoration: none; color: #1C1B19; "><span><strong style="font-size: 15px">Fatmire Hoxha</strong><br><span class="hint">Pejë</span></span><span class="hint">1 projekt</span></a>
+<a href="#" style="display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 0 14px; border-radius: 10px; text-decoration: none; color: #1C1B19; "><span><strong style="font-size: 15px">Besart Rexhepi</strong><br><span class="hint">Gjilan</span></span><span class="hint">3 projekte</span></a></section>
+  <section class="card" style="flex: 999 1 480px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start">
+      <div><h2 style="margin: 0 0 4px; font-size: 22px">Arben Krasniqi</h2><p class="hint" style="font-size: 14px">+383 44 000 000 · arben@example.com · Rr. Agim Ramadani 15, Prishtinë</p></div>
+      <div style="display: flex; gap: 8px"><a class="btn2" href="#">Ndrysho</a><a class="btn" href="ProjektIRi.dc.html">Projekt i ri për këtë klient</a></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h3 style="margin: 0; font-size: 16px">Projektet</h3>
+      <a href="Projekti.dc.html" class="card" style="padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-decoration: none; color: #1C1B19; flex-wrap: wrap"><strong>Kuzhina · 2026</strong><div style="display: flex; gap: 3px; width: 140px"><span title="Matja" style="flex: 1; height: 6px; border-radius: 3px; background: #0F5F59"></span><span title="Dizajni" style="flex: 1; height: 6px; border-radius: 3px; background: #0F5F59"></span><span title="Oferta" style="flex: 1; height: 6px; border-radius: 3px; background: #0F5F59"></span><span title="Miratimi" style="flex: 1; height: 6px; border-radius: 3px; background: #0F5F59"></span><span title="Prodhimi" style="flex: 1; height: 6px; border-radius: 3px; background: #D97706"></span><span title="Montimi" style="flex: 1; height: 6px; border-radius: 3px; background: #D6D3CC"></span></div><span style="color: #92400E; font-size: 14px">Në prodhim</span></a>
+      <a href="#" class="card" style="padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-decoration: none; color: #1C1B19; flex-wrap: wrap"><strong>Dollap në korridor · 2025</strong><div style="display: flex; gap: 3px; width: 140px"><span title="Matja" style="flex: 1; height: 6px; border-radius: 3px; background: #0F5F59"></span><span title="Dizajni" style="flex: 1; height: 6px; border-radius: 3px; background: #0F5F59"></span><span title="Oferta" style="flex: 1; height: 6px; border-radius: 3px; background: #0F5F59"></span><span title="Miratimi" style="flex: 1; height: 6px; border-radius: 3px; background: #0F5F59"></span><span title="Prodhimi" style="flex: 1; height: 6px; border-radius: 3px; background: #0F5F59"></span><span title="Montimi" style="flex: 1; height: 6px; border-radius: 3px; background: #0F5F59"></span></div><span style="color: #166534; font-size: 14px">Përfunduar</span></a>
+    </div>
+    <div><h3 style="margin: 0 0 8px; font-size: 16px">Shënime (vetëm për stafin)</h3><p style="margin: 0; font-size: 14px; color: #4A4843; background: #F4F3EF; border-radius: 10px; padding: 12px">Preferon frontet pa doreza. Thirre pas orës 17:00.</p></div>
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><span class="chip" style="background: #DCFCE7; color: #166534">Ka qasje në portal</span><a href="Portali.dc.html" style="font-size: 14px">Shiko si e sheh klienti ›</a></div>
+  </section>
+</div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

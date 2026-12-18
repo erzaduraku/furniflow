@@ -59,8 +59,8 @@ describe("getNavigationForRoles", () => {
     getNavigationForRoles(roles).map((item) => item.title);
 
   it("shows items by role", () => {
-    expect(titles(["admin"])).toEqual(["Dashboard", "Workspace", "Customers", "Projects", "Quotations", "Production", "Administration", "Notifications"]);
-    expect(titles(["employee"])).toEqual(["Dashboard", "Workspace", "Customers", "Projects", "Production", "Notifications"]);
-    expect(titles(["client"])).toEqual(["My projects", "Notifications"]);
+    expect(titles(["admin"])).toEqual(["Ballina", "Projektet", "Klientët", "Kalendari", "Punëtoria", "Cilësimet"]);
+    expect(titles(["employee"])).toEqual(["Ballina", "Projektet", "Klientët", "Kalendari", "Punëtoria"]);
+    expect(titles(["client"])).toEqual(["Projektet e mia"]);
   });
 });

@@ -50,7 +50,7 @@ export function computeLayout(config: CabinetConfig, profile: ConstructionProfil
   const baseH = baseHeight(config);
   const carcassH = config.height - baseH;
   const topY = baseH + carcassH;
-  const rails = def.top === "rails";
+  const rails = def.top === "rails" || (profile.baseTopRails && def.category === "base");
   const innerW = r(W - 2 * t);
   const innerH = r(carcassH - 2 * t);
 

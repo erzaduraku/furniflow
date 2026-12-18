@@ -1,36 +1,44 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Pencil } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Pencil } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArchiveProjectButton } from "@/features/projects/components/archive-project-button";
+import { DesignCard } from "@/features/projects/components/hub/design-card";
+import { AppointmentsList, CustomerCard, DocumentsCard, TimelineCard } from "@/features/projects/components/hub/hub-side";
+import { JourneySteps } from "@/features/projects/components/hub/journey-steps";
+import { NextStepCard } from "@/features/projects/components/hub/next-step-card";
 import { ProjectHistory } from "@/features/projects/components/project-history";
-import { ProjectModules } from "@/features/projects/components/project-modules";
-import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
 import { ProjectStatusControl } from "@/features/projects/components/project-status-control";
 import { ProjectVersions } from "@/features/projects/components/project-versions";
-import { formatDate, formatPrice, personName } from "@/features/projects/format";
+import { formatPrice, personName } from "@/features/projects/format";
+import { buildHubSteps } from "@/features/projects/hub";
+import { HUB_LABELS as L } from "@/features/projects/labels";
+import { loadProjectHub } from "@/features/projects/queries/hub-queries";
 import {
   getActualPrice,
   getProject,
   getProjectPermissions,
+  listAssignableStaff,
   listProjectHistory,
   listProjectVersions,
 } from "@/features/projects/queries/project-queries";
-import { typeLabel } from "@/features/projects/status";
+import { statusLabel, typeLabel } from "@/features/projects/status";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
+import { formatDateSq } from "@/lib/format/date-sq";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Project" };
+export const metadata: Metadata = { title: "Projekti" };
 
-const SAVED_MESSAGES: Record<string, string> = {
-  created: "Project created.",
-  updated: "Changes saved. A new version was recorded if project details changed.",
-  restored: "Project restored.",
+const STATUS_CHIP: Record<string, string> = {
+  completed: "bg-success-soft text-success",
+  installed: "bg-success-soft text-success",
+  cancelled: "bg-muted text-muted-foreground",
+  draft: "bg-muted text-muted-foreground",
 };
 
 function Detail({ label, value }: { label: string; value: React.ReactNode }) {
@@ -51,21 +59,34 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   if (!project) notFound();
 
   const permissions = await getProjectPermissions(supabase, user, project.id);
-  const { isAdmin } = permissions;
+  const { isAdmin, canEdit } = permissions;
   const archived = Boolean(project.deleted_at);
-  const [versions, actualPrice, history] = await Promise.all([
+  const [hub, versions, actualPrice, history, staff] = await Promise.all([
+    loadProjectHub(supabase, project.id, project.status, isAdmin),
     listProjectVersions(supabase, project.id),
     isAdmin ? getActualPrice(supabase, project.id) : null,
     isAdmin ? listProjectHistory(supabase, project.id) : [],
+    canEdit ? listAssignableStaff(supabase) : [],
   ]);
-  const savedMessage = typeof saved === "string" ? SAVED_MESSAGES[saved] : undefined;
+  const steps = buildHubSteps(hub.journey, hub.facts);
+  const savedMessage = typeof saved === "string" ? L.saved[saved] : undefined;
 
   return (
-    <>
-      <Link href="/projects" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden />
-        Projects
-      </Link>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <Link href="/projects" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+            {L.back}
+          </Link>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{project.name}</h1>
+          <p className="text-[15px] text-muted-foreground">
+            {[project.code, project.customer.name, hub.siteAddress].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+        <span className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold", STATUS_CHIP[project.status] ?? "bg-attention-soft text-attention-foreground")}>
+          {statusLabel(project.status)}
+        </span>
+      </div>
 
       {savedMessage && (
         <Alert role="status">
@@ -76,104 +97,73 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
       {project.deleted_at && (
         <Alert>
           <AlertTriangle aria-hidden />
-          <AlertDescription>
-            This project is archived on {formatDate(project.deleted_at)}. It is hidden from employees and clients.
-          </AlertDescription>
+          <AlertDescription>{L.archivedOn(formatDateSq(project.deleted_at))}</AlertDescription>
         </Alert>
       )}
 
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-2xl font-semibold tracking-tight">{project.name}</h2>
-            <ProjectStatusBadge status={project.status} />
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {project.code} · {typeLabel(project.project_type)} ·{" "}
-            <Link href={`/customers/${project.customer.id}`} className="hover:underline">
-              {project.customer.name}
-            </Link>
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {permissions.canEdit && !archived && (
-            <>
-              <ProjectStatusControl projectId={project.id} status={project.status} updatedAt={project.updated_at} />
-              <Link href={`/projects/${project.id}/edit`} className={buttonVariants({ variant: "outline" })}>
-                <Pencil aria-hidden />
-                Edit
-              </Link>
-            </>
-          )}
-          {isAdmin && <ArchiveProjectButton projectId={project.id} name={project.name} archived={archived} />}
-        </div>
-      </section>
+      <JourneySteps steps={steps} />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Project information</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <Detail label="Project type" value={typeLabel(project.project_type)} />
-              <Detail label="Status" value={<ProjectStatusBadge status={project.status} />} />
-              <Detail label="Assigned to" value={personName(project.assignee)} />
-              <Detail label="Created by" value={project.creator ? personName(project.creator) : null} />
-              <Detail label="Estimated price" value={formatPrice(project.internals?.estimated_price)} />
-              {isAdmin && <Detail label="Actual price (admins only)" value={formatPrice(actualPrice)} />}
-              <Detail label="Created" value={formatDate(project.created_at)} />
-              <Detail label="Last updated" value={formatDate(project.updated_at)} />
-              <div className="sm:col-span-2">
-                <Detail
-                  label="Description"
-                  value={project.description && <span className="whitespace-pre-wrap">{project.description}</span>}
-                />
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
+        <div className="min-w-0 space-y-4">
+          {!archived && <NextStepCard projectId={project.id} hub={hub} canEdit={canEdit} isAdmin={isAdmin} staff={staff} />}
+          <DesignCard projectId={project.id} hub={hub} />
+
+          <details className="group rounded-[14px] border bg-card">
+            <summary className="flex min-h-12 cursor-pointer items-center px-5 font-semibold">{L.more}</summary>
+            <div className="space-y-5 border-t p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                {canEdit && !archived && (
+                  <>
+                    <ProjectStatusControl projectId={project.id} status={project.status} updatedAt={project.updated_at} />
+                    <Link href={`/projects/${project.id}/edit`} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl")}>
+                      <Pencil aria-hidden />
+                      {L.edit}
+                    </Link>
+                  </>
+                )}
+                {isAdmin && <ArchiveProjectButton projectId={project.id} name={project.name} archived={archived} />}
               </div>
-            </dl>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Customer</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <Detail
-                label="Name"
-                value={
-                  <Link href={`/customers/${project.customer.id}`} className="hover:underline">
-                    {project.customer.name}
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <Detail label={L.type} value={typeLabel(project.project_type)} />
+                <Detail label={L.assignedTo} value={personName(project.assignee)} />
+                <Detail label={L.estimatedPrice} value={formatPrice(project.internals?.estimated_price)} />
+                {isAdmin && <Detail label={L.actualPrice} value={formatPrice(actualPrice)} />}
+                <Detail label={L.created} value={formatDateSq(project.created_at)} />
+                {project.description && <Detail label={L.description} value={<span className="whitespace-pre-wrap">{project.description}</span>} />}
+              </dl>
+              <nav aria-label={L.modules} className="flex flex-wrap gap-x-5">
+                {[
+                  { href: `/projects/${project.id}/rooms`, label: L.moduleLinks.rooms },
+                  { href: `/projects/${project.id}/furniture`, label: L.moduleLinks.furniture },
+                  { href: `/projects/${project.id}/manufacturing`, label: L.moduleLinks.manufacturing },
+                  ...(isAdmin ? [{ href: `/quotations?project=${project.id}&view=all`, label: L.moduleLinks.quotations }] : []),
+                  { href: `/production?project=${project.id}&group=all`, label: L.moduleLinks.production },
+                  { href: `/projects/${project.id}/client`, label: L.moduleLinks.client },
+                ].map((link) => (
+                  <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+                    {link.label}
                   </Link>
-                }
-              />
-              <Detail label="City" value={project.customer.city} />
-              <Detail label="Email" value={project.customer.email} />
-              <Detail label="Phone" value={project.customer.phone} />
-              {project.customer.deleted_at && <Detail label="Customer status" value="Archived" />}
-            </dl>
-          </CardContent>
-        </Card>
+                ))}
+              </nav>
+              <div>
+                <h3 className="mb-1 text-sm font-semibold">{L.internalNotes}</h3>
+                <p className="text-sm whitespace-pre-wrap text-muted-foreground">{project.internals?.internal_notes || L.noNotes}</p>
+              </div>
+              <div className="grid gap-5 xl:grid-cols-2">
+                <ProjectVersions projectId={project.id} versions={versions} />
+                {isAdmin && <ProjectHistory entries={history} />}
+              </div>
+            </div>
+          </details>
+        </div>
 
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Internal notes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm whitespace-pre-wrap text-muted-foreground">
-              {project.internals?.internal_notes || "No internal notes."}
-            </p>
-          </CardContent>
-        </Card>
+        <aside className="space-y-4">
+          <CustomerCard projectId={project.id} customer={project.customer} />
+          <AppointmentsList projectId={project.id} hub={hub} canEdit={canEdit && !archived} />
+          <TimelineCard hub={hub} />
+          <DocumentsCard projectId={project.id} hub={hub} />
+        </aside>
       </div>
-
-      <ProjectModules projectId={project.id} isAdmin={isAdmin} />
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ProjectVersions projectId={project.id} versions={versions} />
-        {isAdmin && <ProjectHistory entries={history} />}
-      </div>
-    </>
+    </div>
   );
 }

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<title>Prezantimi për klientin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F3EF}
+a{color:#0F5F59}a:hover{color:#0A4440}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#4A4843;text-decoration:none;font-size:15px;font-weight:500}
+.nav.on{background:#E3F0EE;color:#0F5F59;font-weight:600}
+.card{background:#fff;border:1px solid #E2E0DA;border-radius:14px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;background:#0F5F59;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Inter,sans-serif;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #D6D3CC;color:#1C1B19 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Inter,sans-serif;cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
+.hint{font-size:13px;color:#5F5C56;margin:0;line-height:1.45}
+.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 6px;display:block}
+.inp{height:46px;border:1px solid #D6D3CC;border-radius:10px;padding:0 12px;font:400 15px Inter,sans-serif;width:100%;box-sizing:border-box;color:#1C1B19}
+.tile{min-height:96px;border:1px solid #D6D3CC;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer}
+.tile.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59;font-weight:600}
+</style>
+<style>
+.ib{min-width:44px;min-height:44px;border-radius:10px;border:1px solid #D6D3CC;background:#fff;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.seg{min-height:40px;padding:0 16px;border-radius:8px;border:0;background:transparent;font:500 14px Inter,sans-serif;color:#4A4843;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.seg.on{background:#fff;color:#0F5F59;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.sw{width:40px;height:40px;border-radius:50%;cursor:pointer}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #fff; background: #1B1B1A; height: 100vh; min-height: 760px; position: relative; overflow: hidden">
+  <img src="{{ shot }}" alt="Kuzhina, pamje prezantimi" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+  <div style="position: absolute; top: 20px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+    <div style="background: rgba(20,20,19,.72); border-radius: 12px; padding: 10px 16px"><strong style="font-size: 17px">Kuzhina · Krasniqi</strong><div style="font-size: 13px; color: #D6D3CC">Prezantim · pa vegla editimi</div></div>
+    <a class="ib" href="Dizajni3D.dc.html" style="background: rgba(255,255,255,.95)">Mbyll prezantimin</a>
+  </div>
+  <div style="position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); background: rgba(20,20,19,.8); border-radius: 16px; padding: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 40px); box-sizing: border-box">
+    <button onClick="{{ pickA }}" style="min-height: 48px; padding: 0 16px; border-radius: 12px; border: {{ ringA }}; background: transparent; color: #fff; font: 600 14px Inter,sans-serif; cursor: pointer">A · E bardhë</button>
+    <button onClick="{{ pickB }}" style="min-height: 48px; padding: 0 16px; border-radius: 12px; border: {{ ringB }}; background: transparent; color: #fff; font: 600 14px Inter,sans-serif; cursor: pointer">B · Gjelbër + dru</button>
+    <span style="width: 1px; height: 32px; background: #555"></span>
+    <a class="ib" href="EcBrenda.dc.html">Ec brenda</a>
+    <button class="ib">Ruaj foto</button>
+    <a class="btn" href="Portali.dc.html">Dërgoja klientit për miratim</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { v: 'B' }; }
+  renderVals() {
+    const a = this.state.v === 'A';
+    return {
+      shot: a ? '/_blob/6bf7adfde594c3e1cc2254a67fdbdecd' : '/_blob/80e92637628a7ba971e68de47da4756e',
+      ringA: a ? '2px solid #fff' : '1px solid #666',
+      ringB: a ? '1px solid #666' : '2px solid #fff',
+      pickA: () => this.setState({ v: 'A' }),
+      pickB: () => this.setState({ v: 'B' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

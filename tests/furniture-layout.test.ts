@@ -360,7 +360,7 @@ describe("layout editor store", () => {
 describe("materials and countertops", () => {
   it("searches and filters the catalog and checks references", () => {
     expect(searchMaterials(PREVIEW_CATALOG, "oak", null).map((m) => m.id)).toEqual(["preview:oak"]);
-    expect(searchMaterials(PREVIEW_CATALOG, "", "mdf")).toHaveLength(2);
+    expect(searchMaterials(PREVIEW_CATALOG, "", "mdf")).toHaveLength(4);
     expect(unknownMaterialIds(PREVIEW_CATALOG, ["preview:oak", null, "fake"])).toEqual(["fake"]);
   });
 
@@ -465,7 +465,7 @@ describe("saveFurnitureLayout", () => {
     const rpc = mockRpc({ data: { cabinets: { [a.id]: "t1" }, countertops: {} } });
     await expect(saveFurnitureLayout(input([a]))).resolves.toEqual({ cabinets: { [a.id]: "t1" }, countertops: {} });
     const args = (rpc.mock.calls[0] as unknown[])[1] as { p_cabinets: { id: string; components: unknown[]; position_x_mm: number }[] };
-    expect((rpc.mock.calls[0] as unknown[])[0]).toBe("save_furniture_layout");
+    expect((rpc.mock.calls[0] as unknown[])[0]).toBe("save_room_layout");
     expect(args.p_cabinets[0]).toMatchObject({ id: a.id, position_x_mm: 0 });
     expect(args.p_cabinets[0].components.length).toBeGreaterThan(0);
   });

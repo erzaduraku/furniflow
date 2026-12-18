@@ -123,8 +123,9 @@ const clamp = (v: number, [min, max]: readonly [number, number]) => Math.min(max
 const INITIAL = {
   mode: "design" as VisualizationMode,
   returnMode: "design" as const,
-  projection: "perspective" as Projection,
-  orthoView: null,
+  // The editor opens in the plan (top) view.
+  projection: "orthographic" as Projection,
+  orthoView: "top" as OrthoView | null,
   fov: DEFAULT_FOV,
   orbitView: null,
   pendingView: null,

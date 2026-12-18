@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { StoredLayout } from "@/features/furniture/layout/persistence";
 import { rowsToLayout, type CountertopRow, type PlacedFurnitureRow } from "@/features/furniture/layout/persistence";
 import { rowsToDocument, type ObstacleRow, type OpeningRow, type WallRow } from "@/features/rooms/persistence";
+import { readRoomMaterialDefaults } from "@/features/furniture/materials/validity";
 import type { RoomDocument } from "@/features/rooms/types";
 import type { Json } from "@/types/database";
 
@@ -17,6 +18,8 @@ const roomSchema = z.object({
   name: z.string(),
   room_type: z.string(),
   ceiling_height_mm: z.number(),
+  /** Only present when the room has default materials (see private.project_design_snapshot). */
+  material_defaults: z.unknown().optional(),
 });
 const wallSchema = z.object({
   id: z.string(),
@@ -61,6 +64,7 @@ export function parseDesignSnapshot(json: Json, publishedAt: string): PublishedD
     const { unreadable, ...layout } = rowsToLayout(doc.id, furnitureRows, countertopRows);
     // Read-only: there is nothing to place.
     layout.unplaced = [];
+    layout.materialDefaults = readRoomMaterialDefaults(entry.room.material_defaults);
     return {
       doc,
       layout,
@@ -85,8 +89,10 @@ export function designMaterialIds(design: PublishedDesign): string[] {
   for (const room of design.rooms) {
     for (const { cabinet } of room.layout.cabinets) {
       for (const value of Object.values(cabinet.config.materials)) if (typeof value === "string" && value) ids.add(value);
+      if (cabinet.config.cabinetMaterial) ids.add(cabinet.config.cabinetMaterial);
     }
     for (const { countertop } of room.layout.countertops) if (countertop.materialId) ids.add(countertop.materialId);
+    for (const id of Object.values(room.layout.materialDefaults ?? {})) if (id) ids.add(id);
   }
   return [...ids].sort();
 }

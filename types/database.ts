@@ -1305,6 +1305,71 @@ export type Database = {
         }
         Relationships: []
       }
+      project_appointments: {
+        Row: {
+          assignee: string | null
+          created_at: string
+          created_by: string | null
+          ends_at: string
+          id: string
+          kind: string
+          notes: string | null
+          project_id: string
+          starts_at: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignee?: string | null
+          created_at?: string
+          created_by?: string | null
+          ends_at: string
+          id?: string
+          kind: string
+          notes?: string | null
+          project_id: string
+          starts_at: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          assignee?: string | null
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string
+          id?: string
+          kind?: string
+          notes?: string | null
+          project_id?: string
+          starts_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_appointments_assignee_fkey"
+            columns: ["assignee"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_appointments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_appointments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_financials: {
         Row: {
           actual_price: number | null
@@ -2061,6 +2126,80 @@ export type Database = {
         }
         Relationships: []
       }
+      room_objects: {
+        Row: {
+          allow_overlap: boolean
+          catalog_id: string
+          created_at: string
+          created_by: string | null
+          elevation_mm: number
+          id: string
+          name: string
+          position_x_mm: number
+          position_y_mm: number
+          project_id: string
+          room_id: string
+          rotation_deg: number
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allow_overlap?: boolean
+          catalog_id: string
+          created_at?: string
+          created_by?: string | null
+          elevation_mm?: number
+          id?: string
+          name: string
+          position_x_mm: number
+          position_y_mm: number
+          project_id: string
+          room_id: string
+          rotation_deg?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          allow_overlap?: boolean
+          catalog_id?: string
+          created_at?: string
+          created_by?: string | null
+          elevation_mm?: number
+          id?: string
+          name?: string
+          position_x_mm?: number
+          position_y_mm?: number
+          project_id?: string
+          room_id?: string
+          rotation_deg?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_objects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "room_objects_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "room_objects_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       room_obstacles: {
         Row: {
           created_at: string
@@ -2190,6 +2329,7 @@ export type Database = {
           deleted_at: string | null
           floor_level: number
           id: string
+          material_defaults: NonNullable<Json>
           name: string
           notes: string | null
           project_id: string
@@ -2205,6 +2345,7 @@ export type Database = {
           deleted_at?: string | null
           floor_level?: number
           id?: string
+          material_defaults?: NonNullable<Json>
           name: string
           notes?: string | null
           project_id: string
@@ -2219,6 +2360,7 @@ export type Database = {
           deleted_at?: string | null
           floor_level?: number
           id?: string
+          material_defaults?: NonNullable<Json>
           name?: string
           notes?: string | null
           project_id?: string
@@ -2482,6 +2624,16 @@ export type Database = {
         Args: { p_quotation_id: string }
         Returns: undefined
       }
+      portal_appointments: {
+        Args: { p_project_id: string }
+        Returns: {
+          ends_at: string
+          id: string
+          kind: string
+          starts_at: string
+          status: string
+        }[]
+      }
       project_design_state: {
         Args: { p_project_id: string }
         Returns: {
@@ -2540,24 +2692,53 @@ export type Database = {
         }
         Returns: string
       }
-      save_room_layout: {
-        Args: {
-          p_ceiling_height_mm: number
-          p_expected_updated_at: string
-          p_name: string
-          p_obstacles: Json
-          p_openings: Json
-          p_room_id: string
-          p_room_type: string
-          p_walls: Json
-        }
-        Returns: string
-      }
+      save_room_layout:
+        | {
+            Args: {
+              p_cabinets: Json
+              p_countertops: Json
+              p_deleted_cabinet_ids: string[]
+              p_deleted_countertop_ids: string[]
+              p_deleted_object_ids: string[]
+              p_material_defaults?: Json
+              p_objects: Json
+              p_project_id: string
+              p_room_id: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_ceiling_height_mm: number
+              p_expected_updated_at: string
+              p_name: string
+              p_obstacles: Json
+              p_openings: Json
+              p_room_id: string
+              p_room_type: string
+              p_walls: Json
+            }
+            Returns: string
+          }
       schedule_installation: {
         Args: {
           p_installation: Json
           p_production_order_id: string
           p_team: string[]
+        }
+        Returns: string
+      }
+      start_project: {
+        Args: {
+          p_customer_id: string
+          p_first_name: string
+          p_last_name: string
+          p_measurement_minutes?: number
+          p_measurement_starts_at?: string
+          p_phone: string
+          p_project_name: string
+          p_project_type: string
+          p_site_address: string
         }
         Returns: string
       }

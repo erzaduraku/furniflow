@@ -1,71 +1,96 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertCircle, Plus } from "lucide-react";
+import { AlertCircle, Plus, Search } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
-import { ProjectFilters } from "@/features/projects/components/project-filters";
-import { ProjectPagination } from "@/features/projects/components/project-pagination";
-import { ProjectTable, ProjectTableSkeleton } from "@/features/projects/components/project-table";
-import { listAssignableStaff, listProjects } from "@/features/projects/queries/project-queries";
-import {
-  hasProjectFilters,
-  parseProjectSearch,
-  projectListHref,
-  type ProjectSearchParams,
-} from "@/features/projects/schemas/project-search";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ProjectOverviewTable } from "@/features/projects/components/project-overview-table";
+import { ProjectTabs, projectTabHref } from "@/features/projects/components/project-tabs";
+import { PROJECT_LIST_LABELS } from "@/features/projects/labels";
+import { listProjectOverviews, PROJECT_TABS, type ProjectTab } from "@/features/projects/queries/overview-queries";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Projects" };
+export const metadata: Metadata = { title: PROJECT_LIST_LABELS.title };
+
+type ListParams = { tab: ProjectTab; q: string; page: number };
+
+function first(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value) ?? "";
+}
+
+function parseParams(raw: Record<string, string | string[] | undefined>, isAdmin: boolean): ListParams {
+  const tabValue = first(raw.tab);
+  let tab: ProjectTab = (PROJECT_TABS as readonly string[]).includes(tabValue) ? (tabValue as ProjectTab) : "active";
+  // Archived projects are admin-only (RLS hides them from employees anyway).
+  if (tab === "archived" && !isAdmin) tab = "active";
+  const pageValue = first(raw.page);
+  const page = /^\d{1,5}$/.test(pageValue) ? Math.max(1, Number(pageValue)) : 1;
+  return { tab, q: first(raw.q).slice(0, 100), page };
+}
 
 export default async function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   const user = await requireUser(STAFF_ROLES);
   const isAdmin = user.roles.includes("admin");
-  const params = parseProjectSearch(await searchParams);
-  // Archived projects are admin-only (RLS hides them from employees anyway).
-  if (!isAdmin) params.view = "active";
-  const staff = await listAssignableStaff(await createClient());
+  const params = parseParams(await searchParams, isAdmin);
+  const tabs = PROJECT_TABS.filter((tab) => tab !== "archived" || isAdmin);
 
   return (
     <>
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-semibold tracking-tight">Projects</h2>
-          <p className="text-sm text-muted-foreground">
-            {isAdmin ? "All workshop projects." : "Projects you are assigned to."}
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">{PROJECT_LIST_LABELS.title}</h1>
+          <p className="text-sm text-muted-foreground">{isAdmin ? PROJECT_LIST_LABELS.subtitleAdmin : PROJECT_LIST_LABELS.subtitleEmployee}</p>
         </div>
         {isAdmin && (
-          <Link href="/projects/new" className={buttonVariants()}>
+          <Link href="/projects/new" className={cn(buttonVariants(), "h-12 rounded-xl px-5 text-base")}>
             <Plus aria-hidden />
-            New project
+            {PROJECT_LIST_LABELS.newProject}
           </Link>
         )}
       </section>
 
-      <ProjectFilters params={params} staff={staff} showViews={isAdmin} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ProjectTabs current={params.tab} q={params.q} tabs={tabs} />
+        <form action="/projects" className="flex w-full gap-2 sm:w-auto">
+          {params.tab !== "active" && <input type="hidden" name="tab" value={params.tab} />}
+          <label htmlFor="project-search" className="sr-only">{PROJECT_LIST_LABELS.search}</label>
+          <input
+            id="project-search"
+            name="q"
+            type="search"
+            defaultValue={params.q}
+            placeholder={PROJECT_LIST_LABELS.search}
+            className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:w-64"
+          />
+          <button type="submit" aria-label={PROJECT_LIST_LABELS.searchButton} className={cn(buttonVariants({ variant: "outline" }), "size-11 rounded-xl bg-card")}>
+            <Search aria-hidden />
+          </button>
+        </form>
+      </div>
 
-      <Suspense key={projectListHref(params)} fallback={<ProjectTableSkeleton />}>
+      <Suspense key={projectTabHref(params.tab, params.q, params.page)} fallback={<Skeleton className="h-96 w-full rounded-[14px]" />}>
         <ProjectResults params={params} />
       </Suspense>
     </>
   );
 }
 
-async function ProjectResults({ params }: { params: ProjectSearchParams }) {
-  const result = await listProjects(await createClient(), params);
+async function ProjectResults({ params }: { params: ListParams }) {
+  const result = await listProjectOverviews(await createClient(), params);
 
   if (result.outOfRange) {
     return (
       <Alert>
         <AlertCircle aria-hidden />
         <AlertDescription>
-          This page does not exist.{" "}
-          <Link href={projectListHref({ ...params, page: 1 })} className="underline">
-            Go to the first page
+          {PROJECT_LIST_LABELS.outOfRange}{" "}
+          <Link href={projectTabHref(params.tab, params.q)} className="underline">
+            {PROJECT_LIST_LABELS.firstPage}
           </Link>
         </AlertDescription>
       </Alert>
@@ -74,8 +99,22 @@ async function ProjectResults({ params }: { params: ProjectSearchParams }) {
 
   return (
     <div className="space-y-4">
-      <ProjectTable projects={result.projects} filtered={hasProjectFilters(params)} archived={params.view === "archived"} />
-      <ProjectPagination params={params} total={result.total} pageCount={result.pageCount} />
+      <ProjectOverviewTable projects={result.projects} filtered={Boolean(params.q)} />
+      {result.pageCount > 1 && (
+        <nav className="flex items-center justify-between gap-2 text-sm" aria-label={PROJECT_LIST_LABELS.page(params.page, result.pageCount)}>
+          {params.page > 1 ? (
+            <Link href={projectTabHref(params.tab, params.q, params.page - 1)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl bg-card")}>
+              {PROJECT_LIST_LABELS.previous}
+            </Link>
+          ) : <span />}
+          <span className="text-muted-foreground">{PROJECT_LIST_LABELS.page(params.page, result.pageCount)}</span>
+          {params.page < result.pageCount ? (
+            <Link href={projectTabHref(params.tab, params.q, params.page + 1)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl bg-card")}>
+              {PROJECT_LIST_LABELS.next}
+            </Link>
+          ) : <span />}
+        </nav>
+      )}
     </div>
   );
 }

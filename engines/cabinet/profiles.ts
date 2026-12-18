@@ -58,6 +58,8 @@ export const constructionProfileSchema = z.object({
   }),
   /** Sink cabinets: depth of the front and rear rails that replace the top panel. */
   sinkRailDepth: z.number().positive(),
+  /** When true, every base cabinet gets front and rear rails instead of a top panel (the worktop covers it). */
+  baseTopRails: z.boolean(),
   plinth: z.object({ setback: z.number().min(0).max(150), legSize: z.number().positive(), legInset: z.number().min(0) }),
   /** Minimum clear width of a column between sides/partitions. */
   minColumnWidth: z.number().positive(),
@@ -91,6 +93,7 @@ const STANDARD: ConstructionProfile = {
     bottomRecess: 10,
   },
   sinkRailDepth: 100,
+  baseTopRails: false,
   plinth: { setback: 50, legSize: 40, legInset: 40 },
   minColumnWidth: 100,
   minSectionHeight: 100,
@@ -107,10 +110,32 @@ const OVERLAY_BACK: ConstructionProfile = {
   subtractBandingFromCutSize: false,
 };
 
+/**
+ * The client workshop's construction, read from its SketchUp dynamic components (`Kendi 120cm`, `kutia baze`, …):
+ * 18 mm chipboard (iverica), sides full height, top and bottom between them (rails = width − 2 × 18 mm),
+ * 3 mm hardboard back (lesonit) in grooves (back = width − 22 mm → 7 mm groove per side), 10 cm rails instead of a
+ * top panel on base cabinets ("lidhse 10 cm"), fronts 3 mm narrower than the cabinet (1.5 mm reveal per side),
+ * legs (këmbëza) 35 mm in from the sides, and handleless fronts with a gola (aluminium grip) profile.
+ */
+const WORKSHOP: ConstructionProfile = {
+  ...STANDARD,
+  id: "punetoria",
+  name: "Punëtoria (iverica 18, lesonit në kanal, lidhëse 10 cm, gola)",
+  back: { mode: "grooved", grooveDepth: 7, setback: 16 },
+  // The workshop hangs single fridge doors up to 650 mm wide (fridge cabinet, `kutia frigoriferit`: 648 mm).
+  fronts: { ...STANDARD.fronts, edgeGap: 1.5, gap: 3, maxDoorWidth: 650 },
+  sinkRailDepth: 100,
+  baseTopRails: true,
+  plinth: { setback: 50, legSize: 40, legInset: 35 },
+};
+
 export const CONSTRUCTION_PROFILES: Record<string, ConstructionProfile> = {
   [STANDARD.id]: STANDARD,
   [OVERLAY_BACK.id]: OVERLAY_BACK,
+  [WORKSHOP.id]: WORKSHOP,
 };
+
+export const WORKSHOP_PROFILE_ID = WORKSHOP.id;
 
 export const DEFAULT_PROFILE_ID = STANDARD.id;
 

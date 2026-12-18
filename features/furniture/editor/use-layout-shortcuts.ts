@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { useLayoutEditor, type LayoutTool } from "./layout-store";
+import { selectIsPlacing, useLayoutEditor, type LayoutTool } from "./layout-store";
 import { useViewer } from "../visualization/viewer-store";
 import { saveLayoutNow } from "./use-layout-persistence";
 
@@ -50,8 +50,8 @@ export function useLayoutShortcuts() {
         s.deleteSelected();
       } else if (key === "escape") {
         if (s.interaction) s.cancelDrag();
-        else if (s.placing) s.cancelPlacing();
-        else s.select(null);
+        else if (selectIsPlacing(s)) s.cancelPlacing();
+        else s.clearMaterialSelection();
       } else if (TOOL_KEYS[key]) {
         s.setTool(TOOL_KEYS[key]);
       } else if (key === "q" || key === "e") {

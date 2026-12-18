@@ -59,6 +59,22 @@ describe("furniture persistence", () => {
     expect((inserted.config as { id: string }).id).toBe(inserted.id);
   });
 
+  it("creates a cabinet from a workshop preset with the workshop construction", async () => {
+    const calls = mockTable({});
+    await expect(createFurnitureItem(PROJECT, { name: "Kendi", preset: "kendi-120" })).rejects.toThrow(/redirect:\/projects\/.+\/furniture\//);
+    const inserted = calls.insert[0][0] as Record<string, unknown>;
+    expect(inserted).toMatchObject({ project_id: PROJECT, name: "Kendi", cabinet_type: "base_corner", category: "base" });
+    const config = inserted.config as { id: string; profileId: string; width: number };
+    expect(config).toMatchObject({ id: inserted.id, profileId: "punetoria", width: 1200 });
+  });
+
+  it("rejects unknown presets and a request with both a type and a preset", async () => {
+    mockTable({});
+    expect((await createFurnitureItem(PROJECT, { name: "X", preset: "nope" }))?.fieldErrors?.type).toBeDefined();
+    expect((await createFurnitureItem(PROJECT, { name: "X", type: "base_drawer", preset: "kendi-120" }))?.fieldErrors?.type).toBeDefined();
+    expect((await createFurnitureItem(PROJECT, { name: "X" }))?.fieldErrors?.type).toBeDefined();
+  });
+
   it("rejects unknown cabinet types and non-staff users", async () => {
     expect((await createFurnitureItem(PROJECT, { name: "X", type: "sofa" }))?.fieldErrors?.type).toBeDefined();
     session.getCurrentUser.mockResolvedValue(client);

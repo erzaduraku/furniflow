@@ -29,5 +29,5 @@ export type FurnitureActionResult = { error: string; fieldErrors?: Partial<Recor
 export type SaveFurnitureResult = { updatedAt: string } | { error: string; conflict?: boolean; issues?: { path: string; message: string }[] };
 
 export type SaveLayoutResult =
-  | { cabinets: Record<string, string>; countertops: Record<string, string> }
+  | { cabinets: Record<string, string>; countertops: Record<string, string>; objects?: Record<string, string> }
   | { error: string; conflict?: boolean; issues?: { itemId: string; message: string }[] };

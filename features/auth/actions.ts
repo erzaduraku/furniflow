@@ -6,6 +6,8 @@ import { LOGIN_PATH, getSafeRedirectPath } from "@/lib/auth/routes";
 import { createClient } from "@/lib/supabase/server";
 import { signInSchema } from "@/lib/validation/auth";
 
+import { LOGIN_LABELS } from "./labels";
+
 export type SignInState = {
   error?: string;
   fieldErrors?: Partial<Record<"email" | "password", string>>;
@@ -38,8 +40,8 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     // Same message for unknown email and wrong password, to avoid account enumeration.
     const message =
       error.status === 429
-        ? "Too many sign-in attempts. Please wait a moment and try again."
-        : "Invalid email or password.";
+        ? LOGIN_LABELS.errorRateLimited
+        : LOGIN_LABELS.errorInvalid;
     return { error: message, email: parsed.data.email };
   }
 

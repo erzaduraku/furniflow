@@ -3,26 +3,26 @@ import { PROJECT_STATUSES, PROJECT_TYPES, type ProjectStatus, type ProjectType }
 export { PROJECT_STATUSES, PROJECT_TYPES, type ProjectStatus, type ProjectType };
 
 export const STATUS_LABELS: Record<ProjectStatus, string> = {
-  draft: "Draft",
-  designing: "Designing",
-  waiting_for_client_approval: "Waiting for client approval",
-  approved: "Approved",
-  in_production: "In production",
-  ready_for_installation: "Ready for installation",
-  installed: "Installed",
-  completed: "Completed",
-  cancelled: "Cancelled",
+  draft: "E re",
+  designing: "Në dizajn",
+  waiting_for_client_approval: "Pret miratimin",
+  approved: "Miratuar",
+  in_production: "Në prodhim",
+  ready_for_installation: "Gati për montim",
+  installed: "Montuar",
+  completed: "Përfunduar",
+  cancelled: "Anuluar",
 };
 
 export const TYPE_LABELS: Record<ProjectType, string> = {
-  kitchen: "Kitchen",
-  wardrobe: "Wardrobe",
-  living_room: "Living room",
-  bathroom: "Bathroom",
-  bedroom: "Bedroom",
-  office: "Office",
-  hallway: "Hallway",
-  custom_furniture: "Custom furniture",
+  kitchen: "Kuzhinë",
+  wardrobe: "Dollap",
+  living_room: "Dhomë ndenjeje",
+  bathroom: "Banjo",
+  bedroom: "Dhomë gjumi",
+  office: "Zyrë",
+  hallway: "Korridor",
+  custom_furniture: "Tjetër",
 };
 
 /** Allowed status changes. Mirrors `private.project_status_allowed` in the database. */

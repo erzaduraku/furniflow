@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<title>Zgjedhja e materialeve</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F3EF}
+a{color:#0F5F59}a:hover{color:#0A4440}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#4A4843;text-decoration:none;font-size:15px;font-weight:500}
+.nav.on{background:#E3F0EE;color:#0F5F59;font-weight:600}
+.card{background:#fff;border:1px solid #E2E0DA;border-radius:14px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;background:#0F5F59;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Inter,sans-serif;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #D6D3CC;color:#1C1B19 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Inter,sans-serif;cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
+.hint{font-size:13px;color:#5F5C56;margin:0;line-height:1.45}
+.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 6px;display:block}
+.inp{height:46px;border:1px solid #D6D3CC;border-radius:10px;padding:0 12px;font:400 15px Inter,sans-serif;width:100%;box-sizing:border-box;color:#1C1B19}
+.tile{min-height:96px;border:1px solid #D6D3CC;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer}
+.tile.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59;font-weight:600}
+</style>
+<style>
+.ib{min-width:44px;min-height:44px;border-radius:10px;border:1px solid #D6D3CC;background:#fff;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.seg{min-height:40px;padding:0 16px;border-radius:8px;border:0;background:transparent;font:500 14px Inter,sans-serif;color:#4A4843;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.seg.on{background:#fff;color:#0F5F59;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.sw{width:40px;height:40px;border-radius:50%;cursor:pointer}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1C1B19; background: #F4F3EF; height: 100vh; min-height: 760px; display: flex; flex-direction: column; overflow: hidden">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #E2E0DA">
+    <a href="Projekti.dc.html" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: #1C1B19; font-weight: 600; font-size: 16px; min-height: 44px">← Kuzhina · Krasniqi</a>
+    <div style="flex: 1; display: flex; justify-content: center"><div role="group" aria-label="Pamja" style="display: flex; gap: 2px; background: #EDECE7; border-radius: 10px; padding: 3px"><a class="seg" href="Editori.dc.html">Plani</a><a class="seg on" href="Dizajni3D.dc.html">3D</a><a class="seg" href="EcBrenda.dc.html">Ec brenda</a></div></div>
+    <div style="display: flex; align-items: center; gap: 6px"><span style="font-size: 13px; color: #166534; padding: 0 8px">✓ Ruajtur</span><a class="ib" href="Prezantimi.dc.html">Prezanto klientit</a><button class="ib">Më shumë ⋯</button></div>
+  </header>
+  <main style="display: flex; flex: 1; min-height: 0">
+    <section aria-label="Pamja 3D, zgjedhja e pjesëve" style="flex: 1 1 auto; min-width: 0; position: relative; background: #F6F5F2; display: flex; align-items: center; justify-content: center">
+      <img src="{{ shot }}" alt="Kuzhina në 3D me pjesët e zgjedhura" style="width: 100%; height: 100%; object-fit: contain">
+      <div style="position: absolute; top: 14px; left: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <span style="background: #0F5F59; color: #fff; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600">{{ count }}</span>
+        <button class="ib" onClick="{{ clear }}" style="min-height: 38px">Pastro</button>
+      </div>
+      <div style="position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: rgba(28,27,25,.86); color: #fff; border-radius: 12px; padding: 10px 16px; font-size: 13px; display: flex; gap: 16px; flex-wrap: wrap; justify-content: center">
+        <span><strong>Ctrl + klik</strong> shto / hiq një pjesë</span><span><strong>Shift + klik</strong> gjithë kabineti</span><span><strong>Esc</strong> pastro</span>
+      </div>
+      <sc-if value="{{ applied }}" hint-placeholder-val="{{ false }}">
+        <figure style="position: absolute; top: 14px; right: 14px; margin: 0; width: 300px; background: #fff; border-radius: 12px; padding: 8px; box-shadow: 0 4px 18px rgba(0,0,0,.14)">
+          <img src="/_blob/b1794fb895392ab5c18a3a0f416727d8" alt="Pamje nga afër e kapakëve të fiokëve në arrë" style="width: 100%; border-radius: 8px; display: block">
+          <figcaption style="font-size: 12px; color: #5F5C56; padding: 6px 2px 0">Nga afër · arrë mbi fiokë, pllakë Evora Marvel</figcaption>
+        </figure>
+      </sc-if>
+    </section>
+    <aside aria-label="Materialet" style="flex: 0 0 340px; background: #fff; border-left: 1px solid #E2E0DA; padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; overflow-y: auto">
+      <div>
+        <h2 style="margin: 0 0 4px; font-size: 18px">Të zgjedhura</h2>
+        <p class="hint">{{ summary }}</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <span class="chip" style="background: #E3F0EE; color: #0F5F59">Fiokë · kutia A ×3</span>
+        <span class="chip" style="background: #E3F0EE; color: #0F5F59">Fiokë · kutia B ×3</span>
+      </div>
+      <div><span class="lbl">Zgjidh shpejt</span>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+          <button class="ib">Të gjitha frontet</button><button class="ib">Vetëm fiokët</button><button class="ib">Vetëm lart</button><button class="ib">Pllaka e punës</button><button class="ib">Anësoret e dukshme</button><button class="ib">Bazamenti</button>
+        </div></div>
+      <div role="tablist" style="display: flex; border-bottom: 1px solid #E2E0DA">
+        <button role="tab" onClick="{{ tabFronts }}" style="flex: 1; min-height: 42px; border: 0; border-bottom: {{ tf }}; background: transparent; font: 600 14px Inter,sans-serif; color: #1C1B19; cursor: pointer">Fronte</button>
+        <button role="tab" onClick="{{ tabTops }}" style="flex: 1; min-height: 42px; border: 0; border-bottom: {{ tt }}; background: transparent; font: 600 14px Inter,sans-serif; color: #1C1B19; cursor: pointer">Pllaka pune</button>
+        <button role="tab" style="flex: 1; min-height: 42px; border: 0; border-bottom: 2px solid transparent; background: transparent; font: 600 14px Inter,sans-serif; color: #5F5C56">Trupi</button>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{ swatches }}" as="s" hint-placeholder-count="6">
+          <button onClick="{{ s.pick }}" style="border: {{ s.ring }}; border-radius: 12px; padding: 4px; background: #fff; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font: 500 12px Inter,sans-serif; color: #1C1B19">
+            <span style="display: block; height: 64px; border-radius: 8px; background-color: {{ s.color }}; background-image: {{ s.bg }}; background-size: cover"></span>{{ s.n }}
+          </button>
+        </sc-for>
+      </div>
+      <div style="border-top: 1px solid #E2E0DA; padding-top: 14px; display: flex; flex-direction: column; gap: 8px">
+        <a class="btn" href="Dizajni3D.dc.html">Mbaro</a>
+        <p class="hint">Materiali vendoset vetëm te pjesët e zgjedhura. Lista e prerjes ndan vetë pllakat sipas materialit, dhe oferta rillogaritet.</p>
+      </div>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { applied: false, cleared: false, tab: 'fronts' }; }
+  renderVals() {
+    const D = {"fronts": [{"n": "E bardhë mat", "c": "#F2F0EA", "img": null}, {"n": "Gri e çelët", "c": "#C9CBCC", "img": null}, {"n": "Gjelbër sage", "c": "#8FA38C", "img": null}, {"n": "Antracit", "c": "#3C4046", "img": null}, {"n": "Lis", "c": "", "img": "/_blob/90335768550dd600c2c193dbbaa21202"}, {"n": "Arrë", "c": "", "img": "/_blob/fb262d8089834f0addbfd0eee0f040e7"}], "tops": [{"n": "Evora Marvel", "img": "/_blob/a2311d11f2459dfbaf6401f871a66b27"}, {"n": "Belgian Fossil", "img": "/_blob/9a950629b380e986a4c80c4245a1e8b1"}, {"n": "Beton", "img": "/_blob/457ec537bc97dc1261603a6190a07176"}, {"n": "Belgique", "img": "/_blob/6799e518a3248bbde6982ca5573f49dd"}, {"n": "Neige", "img": "/_blob/eb5446c14e8ae405d6c5dcc858103b64"}, {"n": "Iron Copper", "img": "/_blob/4fa9ec4faf53d7395f28abf9d0b526ee"}, {"n": "Desert Grey", "img": "/_blob/d0c0f4bc6f6bd34b46994c633a4f0e00"}, {"n": "Markina Black", "img": "/_blob/080ccba8e7c061531cec792f80c09463"}]};
+    const s = this.state;
+    const list = s.tab === 'fronts' ? D.fronts : D.tops;
+    const swatches = list.map((m) => {
+      const on = s.tab === 'fronts' && s.applied && m.n === 'Arrë';
+      return { n: m.n, color: m.c || '#ddd', bg: m.img ? 'url(' + m.img + ')' : 'none', ring: on ? '3px solid #0F5F59' : '1px solid #E2E0DA',
+        pick: () => { if (s.tab === 'fronts' && m.n === 'Arrë' && !s.cleared) this.setState({ applied: true }); } };
+    });
+    const none = s.cleared;
+    return {
+      shot: none || s.applied ? '/_blob/69bc8a95856bd3b272d19300c11d4d12' : '/_blob/de5da5363e8d79d6d0a3cb252b83ad06',
+      applied: s.applied && !none,
+      count: none ? 'Asnjë pjesë e zgjedhur' : '6 pjesë të zgjedhura',
+      summary: none ? 'Mbaj Ctrl dhe kliko pjesët në 3D.' : (s.applied ? 'Arrë u vendos te 6 kapakët e fiokëve.' : '6 kapakë fiokësh · kliko një material për t\'ua vendosur'),
+      clear: () => this.setState({ cleared: true }),
+      swatches,
+      tf: s.tab === 'fronts' ? '2px solid #0F5F59' : '2px solid transparent',
+      tt: s.tab === 'tops' ? '2px solid #0F5F59' : '2px solid transparent',
+      tabFronts: () => this.setState({ tab: 'fronts' }),
+      tabTops: () => this.setState({ tab: 'tops' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

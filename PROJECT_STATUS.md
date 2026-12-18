@@ -511,6 +511,25 @@ Last updated: 2026-12-16
 - [ ] Recent/saved colours are per browser; portal pages still use the preview catalog (clients cannot read `materials`)
 - [ ] Browser check of the panel, preview/apply and reload persistence (needs the first admin account)
 
+## Feature: Workshop components from SketchUp ✅ (browser check pending)
+
+- [x] 55 client `.skp` files inventoried (thumbnails, dynamic-component parameters and formulas, materials); see `docs/komponentet-e-punetorise.md`
+- [x] Construction profile `punetoria` from the client's formulas: 10 cm rails instead of a top panel on base cabinets
+  (`baseTopRails`), 3 mm lesonit back in 7 mm grooves (= width − 22 mm), 1.5 mm front reveal, legs 35 mm in, gola, doors up to 650 mm
+- [x] 17 presets (`engines/cabinet/presets.ts`): base, drawers, sink, oven, wire pull-out, corners, middle units, wall units,
+  open shelves, fridge and oven towers, tall shelving and drawer units; new type `base_oven`; `tall_storage` allows drawers
+- [x] Wall cabinet limits: width up to 1600 mm (open shelves), depth up to 600 mm (units above a fridge)
+- [x] Furniture editor library: "Komponentët e punëtorisë" with the client's own pictures; presets resize and regenerate like any cabinet
+- [x] Workshop boards (iverica, mediapan, lesonit, gola) and 31 Evora worktop ceramics with textures in the preview catalog
+- [x] Tests: `tests/workshop-presets.test.ts` (every preset generates; rails/back/door sizes match the SketchUp formulas)
+
+### Open items
+- [ ] Confirm the estimated sizes (Kuti lart 120, open shelves 150/130) and the oven/fridge niche heights with the workshop
+- [ ] Add the workshop materials to the `materials` table (sheet size, price) so manufacturing and quotations use them
+- [ ] Fixed 3D objects (appliances, decor, doors, windows): export with `scripts/sketchup/eksporto-per-furniflow.rb`, convert with
+  `scripts/models/konverto-ne-glb.sh`, then build object placement (library, persistence, 3D)
+- [ ] "Kendi i mesit" is L-shaped in SketchUp; built as a blind corner until L-shaped corners exist
+
 ## Next phases (not started)
 
 - [ ] User management UI (invite users, assign roles)

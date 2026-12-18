@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { getUnreadCount } from "@/features/notifications/queries";
-import type { Role } from "@/lib/auth/roles";
+import { GlobalSearch } from "@/features/search/components/global-search";
+import { hasAnyRole, STAFF_ROLES, type Role } from "@/lib/auth/roles";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,6 +28,13 @@ export async function RoleGate({
 export async function SessionSidebar() {
   const user = await getCurrentUser();
   return <AppSidebar roles={user?.roles ?? []} />;
+}
+
+/** Global search, for active staff only (clients only see the portal). */
+export async function SessionSearch() {
+  const user = await getCurrentUser();
+  if (!user?.isActive || !hasAnyRole(user.roles, STAFF_ROLES)) return null;
+  return <GlobalSearch />;
 }
 
 export async function SessionUserMenu() {

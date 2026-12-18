@@ -83,7 +83,9 @@ export function removeItems(layout: LayoutDocument, ids: string[]): LayoutDocume
   const set = new Set(ids);
   const cabinets = layout.cabinets.filter((c) => !set.has(c.id));
   const countertops = layout.countertops.filter((t) => !set.has(t.id));
-  return cabinets.length === layout.cabinets.length && countertops.length === layout.countertops.length ? layout : { ...layout, cabinets, countertops };
+  const objects = layout.objects?.filter((o) => !set.has(o.id));
+  const unchanged = cabinets.length === layout.cabinets.length && countertops.length === layout.countertops.length && objects?.length === layout.objects?.length;
+  return unchanged ? layout : { ...layout, cabinets, countertops, ...(objects ? { objects } : {}) };
 }
 
 /** Copy with a new id, placed to the right of the original (snapped there if possible). */

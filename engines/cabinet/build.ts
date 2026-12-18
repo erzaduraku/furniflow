@@ -1,5 +1,5 @@
 import { computeFronts, computeLayout, layoutDimensions, r, type FrontRect, type Layout } from "./layout";
-import { resolveFinishColor, resolveMaterialId } from "./materials";
+import { resolveFinishColor, resolveMaterial, type RoomMaterialDefaults } from "./materials";
 import type { ConstructionProfile } from "./profiles";
 import type { CabinetDefinition } from "./definitions";
 import type {
@@ -58,7 +58,7 @@ type PanelSpec = {
   notes?: string[];
 };
 
-type Ctx = { config: CabinetConfig; profile: ConstructionProfile; parts: CabinetPart[]; issues: CabinetIssue[] };
+type Ctx = { config: CabinetConfig; profile: ConstructionProfile; parts: CabinetPart[]; issues: CabinetIssue[]; room: RoomMaterialDefaults | null };
 
 function axisSizes(plane: Plane, lengthAxis: Axis, length: number, width: number, thickness: number) {
   const [a, b] = PLANE_AXES[plane];
@@ -103,7 +103,7 @@ function addPanel(ctx: Ctx, s: PanelSpec) {
     cutWidth: r(width - bandOn(["L1", "L2"])),
     quantity: 1,
     materialSlot: s.slot,
-    materialId: resolveMaterialId(config, s.slot),
+    materialId: resolveMaterial({ part: s.type === "plinth" ? "plinth" : s.slot }, config, ctx.room),
     finishColor,
     hardwareSlot: null,
     hardwareId: null,
@@ -141,7 +141,7 @@ function addHardware(
     quantity: 1,
     // Handles carry the visible finish chosen for them; other hardware has no material slot.
     materialSlot: h.slot === "handle" ? "handle" : null,
-    materialId: h.slot === "handle" ? resolveMaterialId(ctx.config, "handle") : null,
+    materialId: h.slot === "handle" ? resolveMaterial({ part: "handle" }, ctx.config, ctx.room) : null,
     finishColor: h.slot === "handle" ? resolveFinishColor(ctx.config, "handle") : null,
     hardwareSlot: h.slot,
     hardwareId: ctx.config.hardware[h.slot],
@@ -559,7 +559,8 @@ function buildBase(ctx: Ctx, L: Layout) {
  * Generates every component of a cabinet from its configuration. Returns structured errors instead of geometry when
  * the configuration, a derived dimension or a generated part is invalid.
  */
-export function generateCabinet(input: unknown): CabinetResult {
+/** `room`: the room's default materials (rooms.material_defaults), the third level of resolveMaterial. */
+export function generateCabinet(input: unknown, options: { room?: RoomMaterialDefaults | null } = {}): CabinetResult {
   const parsed = parseConfig(input);
   if (!parsed.ok) return parsed;
   const { config, def, profile } = parsed;
@@ -571,7 +572,7 @@ export function generateCabinet(input: unknown): CabinetResult {
   const layout = computeLayout(config, profile, def, issues);
   if (!layout) return { ok: false, errors: issues };
 
-  const ctx: Ctx = { config, profile, parts: [], issues };
+  const ctx: Ctx = { config, profile, parts: [], issues, room: options.room ?? null };
   const fronts = computeFronts(config, profile, layout);
   buildCarcass(ctx, layout);
   buildInterior(ctx, layout);

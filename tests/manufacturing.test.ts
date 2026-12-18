@@ -262,7 +262,8 @@ describe("manufacturing validation", () => {
     const c = createDefaultConfig("base_single_door", "c1");
     const preview: ManufacturingMaterial = { ...board("preview:white", 18), source: "preview", thicknessMm: null, sheet: null };
     const r = generateManufacturing(
-      input([{ ...c, materials: { ...c.materials, body: "preview:white", front: "nope" } }], { catalog: { ...CATALOG, materials: [...CATALOG.materials, preview] } }),
+      // Fronts have no workshop default, so an empty front is still "missing"; the back would use the workshop board.
+      input([{ ...c, materials: { ...c.materials, body: "preview:white", back: "nope" } }], { catalog: { ...CATALOG, materials: [...CATALOG.materials, preview] } }),
     );
     const codes = new Set(r.issues.map((i) => i.code));
     expect(codes.has("material_missing")).toBe(true);

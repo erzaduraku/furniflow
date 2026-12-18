@@ -55,17 +55,39 @@ type Candidate = { value: number; delta: number; guide: Guide; neighbour: Placed
  * the result is a valid placement (see `validateLayout`).
  */
 export function snapCabinet(ctx: RoomContext, layout: LayoutDocument, cabinet: PlacedCabinet, desiredCenter: Point, settings: SnapSettings): SnapResult {
-  const { width: W, depth: D, height: H } = cabinetExtents(cabinet.config);
-  let elevation = cabinet.placement.elevationMm;
+  const { width, depth, height } = cabinetExtents(cabinet.config);
+  const footprint = { id: cabinet.id, width, depth, height, elevationMm: cabinet.placement.elevationMm, rotationDeg: cabinet.placement.rotationDeg, alignWallTops: categoryOf(cabinet.config) === "wall" };
+  const r = snapFootprint(ctx, layout, footprint, desiredCenter, settings);
+  return { placement: roundPlacement({ xMm: r.origin.x, yMm: r.origin.y, elevationMm: r.elevationMm, rotationDeg: r.rotationDeg }), guides: r.guides, wallId: r.wallId };
+}
+
+/** A box to snap: its plan size, height band and current rotation. */
+export type Footprint = {
+  id: string;
+  width: number;
+  depth: number;
+  height: number;
+  elevationMm: number;
+  rotationDeg: number;
+  /** Wall cabinets align their top edge with wall-cabinet neighbours. */
+  alignWallTops: boolean;
+};
+
+/** Snapped rear-left corner of the footprint (before rounding), with its rotation and elevation. */
+export type FootprintSnap = { origin: Point; rotationDeg: number; elevationMm: number; guides: Guide[]; wallId: string | null };
+
+/** Snapping of any footprint against walls, corners and the cabinets of the layout (cabinets and fixed objects share it). */
+export function snapFootprint(ctx: RoomContext, layout: LayoutDocument, f: Footprint, desiredCenter: Point, settings: SnapSettings): FootprintSnap {
+  const { width: W, depth: D, height: H } = f;
+  let elevation = f.elevationMm;
 
   if (!settings.enabled) {
-    const origin = originForCenter(desiredCenter, W, D, cabinet.placement.rotationDeg);
-    return { placement: roundPlacement({ ...cabinet.placement, xMm: origin.x, yMm: origin.y }), guides: [], wallId: null };
+    return { origin: originForCenter(desiredCenter, W, D, f.rotationDeg), rotationDeg: f.rotationDeg, elevationMm: elevation, guides: [], wallId: null };
   }
 
   const t = settings.thresholdMm;
   const wall = nearestWall(ctx, desiredCenter, W, D, t);
-  const rotation = wall ? wall.rotationDeg : cabinet.placement.rotationDeg;
+  const rotation = wall ? wall.rotationDeg : f.rotationDeg;
   const { u, v } = frame(rotation);
   let A = dot(desiredCenter, u) - W / 2;
   let B = dot(desiredCenter, v) - D / 2;
@@ -97,7 +119,7 @@ export function snapCabinet(ctx: RoomContext, layout: LayoutDocument, cabinet: P
   const candidates: Candidate[] = [];
   let backCandidate: { value: number; delta: number } | null = null;
   for (const other of layout.cabinets) {
-    if (other.id === cabinet.id || !sameRotation(other.placement.rotationDeg, rotation)) continue;
+    if (other.id === f.id || !sameRotation(other.placement.rotationDeg, rotation)) continue;
     const ob = cabinetBox(other);
     const oa = dot(ob.origin, u);
     const obb = dot(ob.origin, v);
@@ -123,7 +145,7 @@ export function snapCabinet(ctx: RoomContext, layout: LayoutDocument, cabinet: P
     guides.push(best.guide);
     // Wall cabinets next to wall cabinets: align the top edges.
     const n = best.neighbour;
-    if (n && categoryOf(cabinet.config) === "wall" && categoryOf(n.config) === "wall") {
+    if (n && f.alignWallTops && categoryOf(n.config) === "wall") {
       const top = cabinetBox(n).topMm;
       if (top - H !== elevation) {
         elevation = top - H;
@@ -141,11 +163,7 @@ export function snapCabinet(ctx: RoomContext, layout: LayoutDocument, cabinet: P
   if (!wall && !snappedA && !backCandidate && settings.gridMm > 0) {
     origin = { x: Math.round(origin.x / settings.gridMm) * settings.gridMm, y: Math.round(origin.y / settings.gridMm) * settings.gridMm };
   }
-  return {
-    placement: roundPlacement({ xMm: origin.x, yMm: origin.y, elevationMm: Math.max(0, elevation), rotationDeg: rotation }),
-    guides,
-    wallId: wall?.wall.id ?? null,
-  };
+  return { origin, rotationDeg: rotation, elevationMm: Math.max(0, elevation), guides, wallId: wall?.wall.id ?? null };
 }
 
 // ---------------------------------------------------------------------------- distances

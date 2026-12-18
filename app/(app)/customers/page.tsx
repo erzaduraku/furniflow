@@ -1,75 +1,159 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertCircle, Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
-import { CustomerFilters } from "@/features/customers/components/customer-filters";
-import { CustomerPagination } from "@/features/customers/components/customer-pagination";
-import { CustomerTable, CustomerTableSkeleton } from "@/features/customers/components/customer-table";
-import { listCustomerCities, listCustomers } from "@/features/customers/queries/customer-queries";
-import {
-  customerListHref,
-  parseCustomerSearch,
-  type CustomerSearchParams,
-} from "@/features/customers/schemas/customer-search";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CustomerProfile } from "@/features/customers/components/customer-profile";
+import { CUSTOMER_LABELS as L } from "@/features/customers/labels";
+import { hasPortalAccess, listCustomerRows } from "@/features/customers/queries/customer-overview-queries";
+import { getCustomer } from "@/features/customers/queries/customer-queries";
+import { listCustomerProjectOverviews } from "@/features/projects/queries/overview-queries";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
+import { uuidSchema } from "@/lib/validation/common";
 
-export const metadata: Metadata = { title: "Customers" };
+export const metadata: Metadata = { title: L.title };
+
+type ListParams = { q: string; page: number; selected: string | null };
+
+function first(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value) ?? "";
+}
+
+function hrefFor(params: Partial<ListParams>): string {
+  const search = new URLSearchParams();
+  if (params.q) search.set("q", params.q);
+  if (params.page && params.page > 1) search.set("page", String(params.page));
+  if (params.selected) search.set("selected", params.selected);
+  const query = search.toString();
+  return query ? `/customers?${query}` : "/customers";
+}
 
 export default async function CustomersPage({ searchParams }: PageProps<"/customers">) {
   const user = await requireUser(STAFF_ROLES);
-  const params = parseCustomerSearch(await searchParams);
-  const cities = await listCustomerCities(await createClient());
+  const raw = await searchParams;
+  const pageValue = first(raw.page);
+  const selectedValue = first(raw.selected);
+  const params: ListParams = {
+    q: first(raw.q).trim().slice(0, 100),
+    page: /^\d{1,5}$/.test(pageValue) ? Math.max(1, Number(pageValue)) : 1,
+    selected: uuidSchema.safeParse(selectedValue).success ? selectedValue : null,
+  };
+  const isAdmin = user.roles.includes("admin");
 
   return (
     <>
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-semibold tracking-tight">Customers</h2>
-          <p className="text-sm text-muted-foreground">Search, review and manage workshop customers.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{L.title}</h1>
+          <p className="text-sm text-muted-foreground">{L.subtitle}</p>
         </div>
-        {user.roles.includes("admin") && (
-          <Link href="/customers/new" className={buttonVariants()}>
+        {isAdmin && (
+          <Link href="/customers/new" className={cn(buttonVariants({ variant: "outline" }), "h-12 rounded-xl bg-card px-5")}>
             <Plus aria-hidden />
-            New customer
+            {L.newCustomer}
           </Link>
         )}
       </section>
 
-      <CustomerFilters q={params.q} city={params.city} sort={params.sort} cities={cities} />
+      <div className="grid items-start gap-4 lg:grid-cols-[340px_1fr]">
+        <div className={cn("space-y-3", params.selected && "hidden lg:block")}>
+          <form action="/customers" className="flex gap-2">
+            <label htmlFor="customer-search" className="sr-only">{L.search}</label>
+            <input
+              id="customer-search"
+              name="q"
+              type="search"
+              defaultValue={params.q}
+              placeholder={L.search}
+              className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+            />
+            <button type="submit" aria-label={L.searchButton} className={cn(buttonVariants({ variant: "outline" }), "size-11 rounded-xl bg-card")}>
+              <Search aria-hidden />
+            </button>
+          </form>
+          <Suspense key={hrefFor({ q: params.q, page: params.page })} fallback={<Skeleton className="h-96 w-full rounded-[14px]" />}>
+            <CustomerList params={params} />
+          </Suspense>
+        </div>
 
-      <Suspense key={customerListHref(params)} fallback={<CustomerTableSkeleton />}>
-        <CustomerResults params={params} />
-      </Suspense>
+        <div className={cn(!params.selected && "hidden lg:block")}>
+          {params.selected ? (
+            <>
+              <Link href={hrefFor({ q: params.q, page: params.page })} className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-primary lg:hidden">
+                {L.backToList}
+              </Link>
+              <Suspense key={params.selected} fallback={<Skeleton className="h-96 w-full rounded-[14px]" />}>
+                <SelectedCustomer id={params.selected} isAdmin={isAdmin} />
+              </Suspense>
+            </>
+          ) : (
+            <div className="rounded-[14px] border border-dashed bg-card/60 px-6 py-16 text-center text-sm text-muted-foreground">{L.pickOne}</div>
+          )}
+        </div>
+      </div>
     </>
   );
 }
 
-async function CustomerResults({ params }: { params: CustomerSearchParams }) {
-  const result = await listCustomers(await createClient(), params);
-
-  if (result.outOfRange) {
+async function CustomerList({ params }: { params: ListParams }) {
+  const result = await listCustomerRows(await createClient(), params);
+  if (result.customers.length === 0) {
     return (
-      <Alert>
-        <AlertCircle aria-hidden />
-        <AlertDescription>
-          This page does not exist.{" "}
-          <Link href={customerListHref({ ...params, page: 1 })} className="underline">
-            Go to the first page
-          </Link>
-        </AlertDescription>
-      </Alert>
+      <p className="rounded-[14px] border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
+        {params.q ? L.emptyFiltered : L.empty}
+      </p>
     );
   }
-
   return (
-    <div className="space-y-4">
-      <CustomerTable customers={result.customers} filtered={Boolean(params.q || params.city)} />
-      <CustomerPagination params={params} total={result.total} pageCount={result.pageCount} />
+    <div className="space-y-3">
+      <ul aria-label={L.list} className="divide-y overflow-hidden rounded-[14px] border bg-card">
+        {result.customers.map((customer) => {
+          const selected = customer.id === params.selected;
+          return (
+            <li key={customer.id}>
+              <Link
+                href={hrefFor({ ...params, selected: customer.id })}
+                aria-current={selected ? "true" : undefined}
+                className={cn(
+                  "flex min-h-14 items-center justify-between gap-3 px-4 py-3 hover:bg-accent/60",
+                  selected && "bg-accent text-accent-foreground hover:bg-accent",
+                )}
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{customer.name}</span>
+                  {customer.city && <span className="block truncate text-xs text-muted-foreground">{customer.city}</span>}
+                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">{L.projects(customer.projectCount)}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {result.pageCount > 1 && (
+        <nav className="flex items-center justify-between gap-2 text-sm" aria-label={L.page(params.page, result.pageCount)}>
+          {params.page > 1 ? (
+            <Link href={hrefFor({ ...params, page: params.page - 1 })} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl bg-card")}>{L.previous}</Link>
+          ) : <span />}
+          <span className="text-muted-foreground">{L.page(params.page, result.pageCount)}</span>
+          {params.page < result.pageCount ? (
+            <Link href={hrefFor({ ...params, page: params.page + 1 })} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl bg-card")}>{L.next}</Link>
+          ) : <span />}
+        </nav>
+      )}
     </div>
   );
+}
+
+async function SelectedCustomer({ id, isAdmin }: { id: string; isAdmin: boolean }) {
+  const supabase = await createClient();
+  const customer = await getCustomer(supabase, id);
+  if (!customer) return <p className="rounded-[14px] border bg-card px-6 py-10 text-center text-sm text-muted-foreground">{L.notFound}</p>;
+  const projects = await listCustomerProjectOverviews(supabase, customer.id);
+  const portalAccess = await hasPortalAccess(supabase, projects.map((project) => project.id));
+  return <CustomerProfile customer={customer} projects={projects} portalAccess={portalAccess} isAdmin={isAdmin} />;
 }
