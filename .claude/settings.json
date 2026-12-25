@@ -12,9 +12,13 @@
       "Bash(npx supabase migration repair*)",
       "PowerShell(npx supabase migration repair*)",
       "Bash(git push*)",
-      "PowerShell(git push*)"
+      "PowerShell(git push*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge:*)"
     ],
     "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
       "Bash(npx supabase db reset*)",
       "PowerShell(npx supabase db reset*)",
       "Bash(supabase db reset*)",
