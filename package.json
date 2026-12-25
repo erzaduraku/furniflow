@@ -36,6 +36,7 @@
     "react-dom": "19.3.1",
     "react-hook-form": "^7.93.0",
     "react-konva": "^19.3.2",
+    "read-excel-file": "^9.3.32",
     "server-only": "^0.0.1",
     "shadcn": "^4.24.1",
     "three": "^0.187.0",

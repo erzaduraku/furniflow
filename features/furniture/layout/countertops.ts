@@ -1,12 +1,13 @@
 import { dot, normalizeDegrees } from "@/features/rooms/calculations/geometry";
 
+import { objectBox, objectsOf } from "./objects";
 import { cabinetBox, categoryOf, frame, localToPlan, roundPlacement } from "./placement";
-import type { Countertop, CountertopOverhang, LayoutDocument, PlacedCabinet } from "./types";
+import type { Countertop, CountertopOverhang, LayoutDocument, PlacedCabinet, PlanBox } from "./types";
 
 /*
  * Countertops are generated from the base cabinet arrangement: base cabinets with the same orientation, back line and
  * top height that touch (within the cabinet spacing) form a run; each run gets one slab on top of it. Cut-outs (sink,
- * hob), joints and fabrication are not part of this phase.
+ * hob), joints and fabrication are not part of this phase. A dishwasher in the line is covered like a cabinet.
  */
 
 export const COUNTERTOP_DEFAULTS = { thicknessMm: 38, overhang: { front: 20, back: 0, left: 0, right: 0 } satisfies CountertopOverhang } as const;
@@ -14,52 +15,77 @@ export const COUNTERTOP_DEFAULTS = { thicknessMm: 38, overhang: { front: 20, bac
 /** Run members must touch within this gap (plus the configured spacing). */
 const RUN_GAP_MM = 2;
 
-type Member = { cabinet: PlacedCabinet; a: number; b: number; width: number; depth: number; top: number };
+/** Built-in dishwasher without a cabinet of its own: it stands under the worktop between base cabinets. */
+const UNDER_WORKTOP_ID = "pjatalarese-60";
 
-/** Groups base cabinets into straight runs; each run is ordered left to right (seen from the front). */
-export function cabinetRuns(layout: LayoutDocument, spacingMm = 0): PlacedCabinet[][] {
+type Member = { cabinet: PlacedCabinet | null; box: PlanBox; a: number; b: number; width: number };
+
+const rotationKey = (deg: number) => Math.round(normalizeDegrees(deg) * 10) / 10;
+
+export const underWorktopObjects = (layout: LayoutDocument) => objectsOf(layout).filter((o) => o.catalogId === UNDER_WORKTOP_ID);
+
+/** Groups base cabinets (and dishwashers between or beside them) into straight runs, left to right seen from the front. */
+function worktopRuns(layout: LayoutDocument, spacingMm: number): Member[][] {
+  const member = (cabinet: PlacedCabinet | null, box: PlanBox): Member => {
+    const { u, v } = frame(box.rotationDeg);
+    return { cabinet, box, a: dot(box.origin, u), b: dot(box.origin, v), width: box.widthMm };
+  };
   const groups = new Map<string, Member[]>();
   for (const cabinet of layout.cabinets) {
     if (categoryOf(cabinet.config) !== "base") continue;
-    const box = cabinetBox(cabinet);
-    const rot = Math.round(normalizeDegrees(box.rotationDeg) * 10) / 10;
-    const { u, v } = frame(box.rotationDeg);
-    const b = dot(box.origin, v);
-    const key = `${rot}:${Math.round(b)}:${box.topMm}`;
-    const list = groups.get(key) ?? [];
-    list.push({ cabinet, a: dot(box.origin, u), b, width: box.widthMm, depth: box.depthMm, top: box.topMm });
-    groups.set(key, list);
+    const m = member(cabinet, cabinetBox(cabinet));
+    const key = `${rotationKey(m.box.rotationDeg)}:${Math.round(m.b)}:${m.box.topMm}`;
+    groups.set(key, [...(groups.get(key) ?? []), m]);
   }
-  const runs: PlacedCabinet[][] = [];
+  const dishwashers = underWorktopObjects(layout).flatMap((o) => {
+    const box = objectBox(o);
+    return box ? [member(null, box)] : [];
+  });
+  const runs: Member[][] = [];
   for (const members of groups.values()) {
+    const { box, b } = members[0];
+    for (const d of dishwashers) {
+      const inLine = rotationKey(d.box.rotationDeg) === rotationKey(box.rotationDeg) && Math.abs(d.b - b) <= 1 && d.box.topMm <= box.topMm;
+      const inCabinet = members.some((m) => Math.min(m.a + m.width, d.a + d.width) - Math.max(m.a, d.a) > RUN_GAP_MM);
+      if (inLine && !inCabinet) members.push(d);
+    }
     members.sort((x, y) => x.a - y.a);
     let run: Member[] = [];
     for (const m of members) {
       const last = run[run.length - 1];
       if (last && m.a - (last.a + last.width) > spacingMm + RUN_GAP_MM) {
-        runs.push(run.map((r) => r.cabinet));
+        runs.push(run);
         run = [];
       }
       run.push(m);
     }
-    if (run.length) runs.push(run.map((r) => r.cabinet));
+    runs.push(run);
   }
-  return runs;
+  return runs.filter((run) => run.some((m) => m.cabinet));
+}
+
+const cabinetsOf = (run: Member[]) => run.flatMap((m) => (m.cabinet ? [m.cabinet] : []));
+
+/** Groups base cabinets into straight runs; each run is ordered left to right (seen from the front). */
+export function cabinetRuns(layout: LayoutDocument, spacingMm = 0): PlacedCabinet[][] {
+  return worktopRuns(layout, spacingMm).map(cabinetsOf);
 }
 
 /** One countertop per run. Settings (thickness, overhang, material, name) of a previous top over the same cabinets are kept. */
 export function generateCountertops(layout: LayoutDocument, makeId: () => string, spacingMm = 0): Countertop[] {
   const used = new Set<string>();
-  return cabinetRuns(layout, spacingMm).map((run, i) => {
-    const first = cabinetBox(run[0]);
-    const last = cabinetBox(run[run.length - 1]);
+  return worktopRuns(layout, spacingMm).map((run, i) => {
+    const cabinets = cabinetsOf(run);
+    const first = cabinetBox(cabinets[0]);
     const { u } = frame(first.rotationDeg);
-    const length = dot(last.origin, u) + last.widthMm - dot(first.origin, u);
-    const depth = Math.max(...run.map((c) => cabinetBox(c).depthMm));
-    const ids = run.map((c) => c.id);
+    const start = run[0].a;
+    const last = run[run.length - 1];
+    const length = last.a + last.width - start;
+    const depth = Math.max(...cabinets.map((c) => cabinetBox(c).depthMm));
+    const ids = cabinets.map((c) => c.id);
     const previous = layout.countertops.find((t) => !used.has(t.id) && t.cabinetIds.some((id) => ids.includes(id)));
     if (previous) used.add(previous.id);
-    const origin = localToPlan(run[0].placement, 0, 0);
+    const origin = localToPlan(cabinets[0].placement, start - dot(first.origin, u), 0);
     return {
       id: previous?.id ?? makeId(),
       name: previous?.name ?? `Countertop ${i + 1}`,

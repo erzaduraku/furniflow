@@ -173,8 +173,15 @@ const GENERIC_ENTRIES: Entry[] = GENERIC_TYPES.map((type) => {
 
 const TABS: { id: LibraryTab; label: string }[] = [
   { id: "workshop", label: "Punëtoria" },
-  { id: "other", label: "Të tjera" },
-  { id: "objects", label: "Pajisje dhe dekor" },
+  { id: "objects", label: "Pajisje & dekor" },
+];
+
+type ObjectFilter = "all" | "appliance" | "decor";
+
+const OBJECT_CHIPS: { id: ObjectFilter; label: string }[] = [
+  { id: "all", label: "Të gjitha" },
+  { id: "appliance", label: "Pajisje" },
+  { id: "decor", label: "Dekor" },
 ];
 
 const cm = (mm: number) => Math.round(mm / 10);
@@ -220,8 +227,8 @@ function ObjectCard({ object, disabled }: { object: CatalogObject; disabled: boo
   );
 }
 
-function ObjectLibrary({ query, disabled }: { query: string; disabled: boolean }) {
-  const groups = groupObjectsForLibrary(query);
+function ObjectLibrary({ query, filter, disabled }: { query: string; filter: ObjectFilter; disabled: boolean }) {
+  const groups = groupObjectsForLibrary(query).filter((g) => filter === "all" || (filter === "appliance") === (g.category === "appliance"));
   if (groups.length === 0) return <p className="px-1 py-4 text-center text-xs text-muted-foreground">Asnjë objekt nuk përputhet me kërkimin.</p>;
   return (
     <div className="grid gap-3">
@@ -246,25 +253,27 @@ export function FurnitureLibrary({ configuratorHref }: { configuratorHref: strin
   const placedIds = useLayoutEditor((s) => s.doc?.cabinets.map((c) => c.id).join(",") ?? "");
   const [tab, setTab] = useState<LibraryTab>("workshop");
   const [group, setGroup] = useState<LibraryGroupFilter>("all");
+  const [objectFilter, setObjectFilter] = useState<ObjectFilter>("all");
   const [query, setQuery] = useState("");
 
-  const entries = useMemo(() => {
-    if (tab === "workshop") return WORKSHOP_ENTRIES;
+  // Configured cabinets and generic engine types, listed under the workshop's own components.
+  const others = useMemo(() => {
     const custom: Entry[] = unplaced
       .filter((u) => !placedIds.includes(u.id))
       .map((u) => ({ key: `unplaced:${u.id}`, name: u.name, group: groupOfConfig(u.config), config: u.config, source: { unplacedId: u.id } }));
     return [...custom, ...GENERIC_ENTRIES];
-  }, [tab, unplaced, placedIds]);
-  const shown = filterLibrary(entries, { query, group });
+  }, [unplaced, placedIds]);
+  const shown = filterLibrary(WORKSHOP_ENTRIES, { query, group });
+  const shownOthers = filterLibrary(others, { query, group });
 
   return (
     <aside aria-label="Biblioteka e mobilieve" className="flex w-72 shrink-0 flex-col border-r bg-muted/30">
       <div className="grid gap-2 border-b p-2">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Kërko sipas emrit…" aria-label="Kërko kabinet sipas emrit" className="h-11 pl-8" />
+          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Kërko: sirtarë, kënd, frigorifer…" aria-label="Kërko në bibliotekë" className="h-11 pl-8" />
         </div>
-        <div role="tablist" aria-label="Burimi" className="grid grid-cols-3 rounded-lg border bg-background p-0.5">
+        <div role="tablist" aria-label="Burimi" className="grid grid-cols-2 rounded-lg border bg-background p-0.5">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -273,7 +282,11 @@ export function FurnitureLibrary({ configuratorHref }: { configuratorHref: strin
               id={`library-tab-${t.id}`}
               aria-selected={tab === t.id}
               aria-controls="library-panel"
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setTab(t.id);
+                setGroup("all");
+                setObjectFilter("all");
+              }}
               className={cn(
                 "h-10 rounded-md px-1 text-xs leading-tight font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 tab === t.id && "bg-muted text-foreground shadow-sm",
@@ -283,6 +296,21 @@ export function FurnitureLibrary({ configuratorHref }: { configuratorHref: strin
             </button>
           ))}
         </div>
+        {tab === "objects" && (
+          <div role="group" aria-label="Filtro sipas llojit" className="flex gap-1.5">
+            {OBJECT_CHIPS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={objectFilter === c.id}
+                onClick={() => setObjectFilter(c.id)}
+                className={cn("h-11 rounded-full border bg-background px-3 text-xs font-medium", objectFilter === c.id && "border-primary bg-primary text-primary-foreground")}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
         {tab !== "objects" && (
           <div role="group" aria-label="Filtro sipas llojit" className="-mx-2 flex gap-1.5 overflow-x-auto px-2 pb-0.5 [scrollbar-width:thin]">
             {LIBRARY_GROUP_CHIPS.map((c) => (
@@ -304,8 +332,8 @@ export function FurnitureLibrary({ configuratorHref }: { configuratorHref: strin
       </div>
       <div role="tabpanel" id="library-panel" aria-labelledby={`library-tab-${tab}`} className="min-h-0 flex-1 overflow-y-auto p-2">
         {tab === "objects" ? (
-          <ObjectLibrary query={query} disabled={!canEdit} />
-        ) : shown.length === 0 ? (
+          <ObjectLibrary query={query} filter={objectFilter} disabled={!canEdit} />
+        ) : shown.length + shownOthers.length === 0 ? (
           <p className="px-1 py-4 text-center text-xs text-muted-foreground">Asnjë kabinet nuk përputhet me kërkimin.</p>
         ) : (
           <ul className="grid grid-cols-2 gap-2">
@@ -314,7 +342,17 @@ export function FurnitureLibrary({ configuratorHref }: { configuratorHref: strin
             ))}
           </ul>
         )}
-        {tab === "other" && (
+        {tab === "workshop" && shownOthers.length > 0 && (
+          <>
+            <h3 className="px-1 pt-3 pb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Të tjera</h3>
+            <ul className="grid grid-cols-2 gap-2">
+              {shownOthers.map((e) => (
+                <LibraryCard key={e.key} entry={e} disabled={!canEdit} />
+              ))}
+            </ul>
+          </>
+        )}
+        {tab === "workshop" && (
           <p className="px-1 pt-3 text-xs text-muted-foreground">
             Kabinetet e konfiguruara te{" "}
             <Link href={configuratorHref} className="underline">
@@ -324,6 +362,7 @@ export function FurnitureLibrary({ configuratorHref }: { configuratorHref: strin
           </p>
         )}
       </div>
+      <p className="border-t p-2 text-xs text-muted-foreground">Tërhiqe te muri: ngjitet vetë, kthehet nga dhoma dhe shmang dyert e dritaret.</p>
     </aside>
   );
 }

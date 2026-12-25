@@ -1,3 +1,5 @@
+import type { PriceItem } from "@/lib/hardware/price-item";
+import type { ChoiceRules } from "@/lib/hardware/rules";
 import type { CabinetConfig, EdgeName, EdgePosition, HardwareSlot, MaterialSlot, PartType, RoomMaterialDefaults } from "@/engines/cabinet";
 
 /*
@@ -39,7 +41,8 @@ export type HardwareCategory =
   | "shelf_support"
   | "other";
 
-export type HardwareUnit = "pcs" | "pair" | "set";
+/** "m" only comes from supplier list articles sold by length (gola profile). */
+export type HardwareUnit = "pcs" | "pair" | "set" | "m";
 
 export type ManufacturingHardware = {
   id: string;
@@ -61,6 +64,8 @@ export type CuttingSettings = {
 };
 
 export type HardwareRules = {
+  /** Handle length, two-handle and leg rules used with a supplier price list (defaults when missing). */
+  choice?: ChoiceRules;
   /** Hinges per door by door height (defaults to the cabinet engine's table). */
   hinges: readonly { maxDoorHeight: number | null; count: number }[];
   /** Runner pairs per drawer box. */
@@ -110,6 +115,8 @@ export type ManufacturingInput = {
   project: { id: string; name: string; code: string | null; version: number | null };
   cabinets: CabinetSource[];
   countertops: CountertopSource[];
+  /** Articles of the active supplier list; when present, handles, runners, hinges and legs are chosen from it. */
+  priceList?: PriceItem[];
   catalog: ManufacturingCatalog;
   settings: ManufacturingSettings;
 };

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<title>Dorëzimi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F3EF}
+a{color:#0F5F59}a:hover{color:#0A4440}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#4A4843;text-decoration:none;font-size:15px;font-weight:500}
+.nav.on{background:#E3F0EE;color:#0F5F59;font-weight:600}
+.card{background:#fff;border:1px solid #E2E0DA;border-radius:14px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;background:#0F5F59;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Inter,sans-serif;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #D6D3CC;color:#1C1B19 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Inter,sans-serif;cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
+.hint{font-size:13px;color:#5F5C56;margin:0;line-height:1.45}
+.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 6px;display:block}
+.inp{height:46px;border:1px solid #D6D3CC;border-radius:10px;padding:0 12px;font:400 15px Inter,sans-serif;width:100%;box-sizing:border-box;color:#1C1B19}
+.tile{min-height:96px;border:1px solid #D6D3CC;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer}
+.tile.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59;font-weight:600}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; color: #1C1B19; background: #F4F3EF; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<header style="background: #fff; padding: 12px 16px 12px; border-bottom: 1px solid #E2E0DA; display: flex; flex-direction: column; gap: 4px">
+  <a href="Kalendari.dc.html" style="display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 14px; font-weight: 600; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Montimet e sotme</a>
+  <h1 style="margin: 0; font-size: 22px">Dorëzimi · Krasniqi</h1><p class="hint">Arben · e enjte 14 janar · 08:00</p>
+</header>
+<div style="flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+  <section class="card" style="padding: 8px 14px 4px"><ol style="list-style: none; margin: 0; padding: 0"><li style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #ECEAE4"><span style="width: 24px; height: 24px; border-radius: 50%; background: #0F5F59; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span><span style="display: flex; flex-direction: column"><strong style="font-size: 14px">Kutitë poshtë dhe lart</strong><span style="font-size: 12px; color: #5F5C56">niveluar, të lidhura</span></span></li><li style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #ECEAE4"><span style="width: 24px; height: 24px; border-radius: 50%; background: #0F5F59; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span><span style="display: flex; flex-direction: column"><strong style="font-size: 14px">Banaku dhe prerjet</strong><span style="font-size: 12px; color: #5F5C56">lavamani, soba</span></span></li><li style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #ECEAE4"><span style="width: 24px; height: 24px; border-radius: 50%; background: #0F5F59; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span><span style="display: flex; flex-direction: column"><strong style="font-size: 14px">Dyert dhe sirtarët</strong><span style="font-size: 12px; color: #5F5C56">rregulluar, mbyllje e butë</span></span></li><li style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #ECEAE4"><span style="width: 24px; height: 24px; border-radius: 50%; background: #FEF3C7; color: #92400E; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px; font-weight: 700; font-size: 14px">!</span><span style="display: flex; flex-direction: column"><strong style="font-size: 14px">1 front i dëmtuar</strong><span style="font-size: 12px; color: #92400E">sirtari K2 · zëvendësohet</span></span></li><li style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #ECEAE4"><span style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid #CFCBC2; background: #fff; box-sizing: border-box; flex: 0 0 24px"></span><span style="display: flex; flex-direction: column"><strong style="font-size: 14px">Pastrimi dhe mbeturinat</strong><span style="font-size: 12px; color: #5F5C56"></span></span></li></ol></section>
+  <section class="card" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 15px">Foto të punës së kryer</h2><span class="hint">4 foto</span></div>
+    <div style="display: flex; gap: 6px">
+      <img src="/_blob/9da59f7bba0e969fd39942d495d85727" alt="Kuzhina e montuar" style="flex: 1; min-width: 0; height: 64px; object-fit: cover; border-radius: 8px; display: block">
+      <img src="/_blob/6bf7adfde594c3e1cc2254a67fdbdecd" alt="" style="flex: 1; min-width: 0; height: 64px; object-fit: cover; border-radius: 8px; display: block">
+      <img src="/_blob/80e92637628a7ba971e68de47da4756e" alt="" style="flex: 1; min-width: 0; height: 64px; object-fit: cover; border-radius: 8px; display: block">
+      <button type="button" aria-label="Shto foto" style="flex: 1; min-width: 0; height: 64px; border-radius: 8px; border: 2px dashed #B5AE9F; background: #fff; color: #4A4843; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="M21 16l-5-5-9 8"></path></svg></button>
+    </div>
+  </section>
+  <section style="display: flex; flex-direction: column; gap: 6px">
+    <span class="lbl" style="margin: 0">Nënshkrimi i klientit</span>
+    <div style="height: 92px; border: 2px dashed #B5AE9F; border-radius: 12px; background: #fff; position: relative; display: flex; align-items: center; justify-content: center">
+      <svg width="190" height="56" viewBox="0 0 190 56" aria-hidden="true"><path d="M8 38 C 26 8, 40 52, 58 28 S 88 14, 98 36 S 128 46, 146 20 L 182 28" fill="none" stroke="#1C1B19" stroke-width="2.5" stroke-linecap="round"></path></svg>
+    </div>
+    <p class="hint">Klienti konfirmon që kuzhina u montua. Fronti i dëmtuar mbetet i hapur si detyrë, me garanci.</p>
+  </section>
+</div>
+<footer style="background: #fff; border-top: 1px solid #E2E0DA; padding: 12px 16px 22px">
+  <a class="btn" href="KlientiPorosia.dc.html" style="width: 100%; box-sizing: border-box; min-height: 52px; font-size: 16px">Përfundo dorëzimin</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

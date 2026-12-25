@@ -13,7 +13,7 @@ type Client = SupabaseClient<Database>;
 // All reads use the caller's session: RLS decides which customers are visible
 // (admins: all; employees: customers of their assigned projects; clients: none).
 
-const SEARCH_COLUMNS = ["first_name", "last_name", "email", "phone"] as const;
+const SEARCH_COLUMNS = ["first_name", "last_name", "email", "phone", "city"] as const;
 const MAX_SEARCH_TERMS = 5;
 
 /** Escapes LIKE wildcards, then quotes the value for a PostgREST filter. */

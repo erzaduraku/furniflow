@@ -1,3 +1,6 @@
+import { isAutoPricing } from "@/features/quotations/auto-pricing";
+import { MANUAL_LABELS } from "@/features/quotations/labels";
+import { isManualQuotation } from "@/features/quotations/manual";
 import { IncompletePricingError, quotationFileName, renderQuotationPdf, toCustomerDocument } from "@/features/quotations/pdf/quotation-pdf";
 import { getQuotation, getWorkshopSettings } from "@/features/quotations/queries/quotation-queries";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -12,6 +15,10 @@ export async function GET(_request: Request, ctx: RouteContext<"/quotations/[id]
   const supabase = await createClient();
   const quotation = await getQuotation(supabase, id);
   if (!quotation) return new Response("Not found", { status: 404 });
+  // An unreleased draft from the automatic-pricing days has no typed total: its line prices must not leave.
+  if ((quotation.status === "draft" || quotation.status === "pending_approval") && !isManualQuotation(quotation.items) && !(await isAutoPricing(supabase))) {
+    return new Response(MANUAL_LABELS.totalRequired, { status: 409 });
+  }
 
   try {
     const doc = toCustomerDocument(quotation, await getWorkshopSettings(supabase));

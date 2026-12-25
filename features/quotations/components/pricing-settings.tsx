@@ -4,33 +4,38 @@ import { Loader2, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { Chip } from "@/components/layout/design";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import { saveCatalogPrice, saveWorkshopSettings } from "../actions/pricing-actions";
+import { PRICING_LABELS as L } from "../labels";
 import type { CatalogPriceRow, WorkshopSettings } from "../queries/quotation-queries";
+import { CATEGORY_LABELS, UNIT_LABELS } from "../status";
+
+const labelIn = (labels: Record<string, string>, key: string) => labels[key] ?? key;
 
 type SettingsForm = Record<Exclude<keyof WorkshopSettings, "id" | "updatedAt" | "quotationValidityDays">, string> & { quotationValidityDays: string };
 
 const FIELDS: { key: keyof SettingsForm; label: string; textarea?: boolean }[] = [
-  { key: "companyName", label: "Company name" },
-  { key: "companyEmail", label: "Email" },
-  { key: "companyPhone", label: "Phone" },
-  { key: "companyTaxId", label: "Tax / VAT ID" },
-  { key: "companyAddress", label: "Address", textarea: true },
-  { key: "currency", label: "Currency (ISO code)" },
-  { key: "defaultMarginPct", label: "Default profit margin %" },
-  { key: "defaultTaxRate", label: "Default tax rate % (empty = no tax)" },
-  { key: "laborHourlyRate", label: "Labor rate per hour" },
-  { key: "laborMinutesPerPart", label: "Labor minutes per part (cutting, banding, drilling)" },
-  { key: "laborMinutesPerCabinet", label: "Labor minutes per cabinet (assembly)" },
-  { key: "installationPerCabinet", label: "Installation per cabinet" },
-  { key: "installationPerCountertop", label: "Installation per countertop" },
-  { key: "transportCost", label: "Transport cost per job" },
-  { key: "quotationValidityDays", label: "Quotation validity (days)" },
-  { key: "quotationTerms", label: "Default terms and conditions", textarea: true },
+  { key: "companyName", label: L.fields.companyName },
+  { key: "companyEmail", label: L.fields.companyEmail },
+  { key: "companyPhone", label: L.fields.companyPhone },
+  { key: "companyTaxId", label: L.fields.companyTaxId },
+  { key: "companyAddress", label: L.fields.companyAddress, textarea: true },
+  { key: "currency", label: L.fields.currency },
+  { key: "defaultMarginPct", label: L.fields.defaultMarginPct },
+  { key: "defaultTaxRate", label: L.fields.defaultTaxRate },
+  { key: "laborHourlyRate", label: L.fields.laborHourlyRate },
+  { key: "laborMinutesPerPart", label: L.fields.laborMinutesPerPart },
+  { key: "laborMinutesPerCabinet", label: L.fields.laborMinutesPerCabinet },
+  { key: "installationPerCabinet", label: L.fields.installationPerCabinet },
+  { key: "installationPerCountertop", label: L.fields.installationPerCountertop },
+  { key: "transportCost", label: L.fields.transportCost },
+  { key: "quotationValidityDays", label: L.fields.quotationValidityDays },
+  { key: "quotationTerms", label: L.fields.quotationTerms, textarea: true },
 ];
 
 export function WorkshopSettingsForm({ settings }: { settings: WorkshopSettings }) {
@@ -47,7 +52,7 @@ export function WorkshopSettingsForm({ settings }: { settings: WorkshopSettings 
     setMessage(undefined);
     startTransition(async () => {
       const result = await saveWorkshopSettings(form);
-      setMessage(result.ok ? { error: false, text: "Saved." } : { error: true, text: result.error });
+      setMessage(result.ok ? { error: false, text: L.saved } : { error: true, text: result.error });
       if (result.ok) router.refresh();
     });
   };
@@ -69,7 +74,7 @@ export function WorkshopSettingsForm({ settings }: { settings: WorkshopSettings 
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending}>
           {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
-          Save settings
+          {L.save}
         </Button>
         {message && (
           <p role={message.error ? "alert" : "status"} className={message.error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
@@ -83,18 +88,22 @@ export function WorkshopSettingsForm({ settings }: { settings: WorkshopSettings 
 
 /** Supplier price list: one cost per catalog item and purchase unit. Empty cost removes the price. */
 export function PriceList({ rows, currency }: { rows: CatalogPriceRow[]; currency: string }) {
-  if (rows.length === 0) return <p className="text-sm text-muted-foreground">No active materials or hardware in the catalog yet.</p>;
+  if (rows.length === 0) return <p className="text-sm text-muted-foreground">{L.empty}</p>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] text-sm">
-        <thead className="text-left text-xs text-muted-foreground">
+        <thead className="text-left text-xs font-semibold text-muted-foreground uppercase">
           <tr>
-            <th className="py-2 pr-2">Item</th>
-            <th className="pr-2">Category</th>
-            <th className="pr-2">Unit</th>
-            <th className="pr-2 text-right">Cost ({currency})</th>
-            <th className="pr-2">Supplier</th>
-            <th className="sr-only">Save</th>
+            <th className="py-2 pr-2">{L.columns.item}</th>
+            <th className="pr-2">{L.columns.category}</th>
+            <th className="pr-2">{L.columns.size}</th>
+            <th className="pr-2">{L.columns.unit}</th>
+            <th className="pr-2 text-right">{L.columns.cost(currency)}</th>
+            <th className="pr-2">{L.columns.supplier}</th>
+            <th className="pr-2">{L.columns.state}</th>
+            <th>
+              <span className="sr-only">{L.save}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -136,20 +145,24 @@ function PriceRow({ row, unit, price, currency }: { row: CatalogPriceRow; unit: 
   return (
     <tr className="border-t">
       <td className="py-1.5 pr-2">
-        {row.name} <span className="text-xs text-muted-foreground">{row.itemId}</span>
+        <span className="font-semibold" title={row.itemId}>{row.name}</span>
       </td>
-      <td className="pr-2">{row.category}</td>
-      <td className="pr-2">{unit === "m2" ? "m²" : unit}</td>
+      <td className="pr-2">{labelIn(CATEGORY_LABELS, row.category)}</td>
+      <td className="pr-2 whitespace-nowrap text-muted-foreground">{row.size ?? "—"}</td>
+      <td className="pr-2">{labelIn(UNIT_LABELS, unit)}</td>
       <td className="w-32 pr-2">
-        <Input className="text-right" inputMode="decimal" aria-label={`Cost per ${unit} of ${row.name}`} placeholder="No price" value={cost} onChange={(e) => setCost(e.target.value)} />
-        {price && price.currency !== currency && <p className="text-xs text-amber-700">{price.currency}</p>}
+        <Input className="text-right" inputMode="decimal" aria-label={L.costOf(row.name, labelIn(UNIT_LABELS, unit))} placeholder="…" value={cost} onChange={(e) => setCost(e.target.value)} />
+        {price && price.currency !== currency && <p className="text-xs text-attention-foreground">{price.currency}</p>}
       </td>
-      <td className="w-48 pr-2">
-        <Input aria-label={`Supplier of ${row.name}`} value={supplier} onChange={(e) => setSupplier(e.target.value)} />
+      <td className="w-36 pr-2">
+        <Input aria-label={L.supplierOf(row.name)} value={supplier} onChange={(e) => setSupplier(e.target.value)} />
+      </td>
+      <td className="pr-2">
+        <Chip tone={price ? "success" : "attention"}>{price ? L.ready : L.noPrice}</Chip>
       </td>
       <td>
         <Button size="sm" variant="outline" disabled={!dirty || pending} onClick={save}>
-          {pending ? <Loader2 className="animate-spin" aria-hidden /> : "Save"}
+          {pending ? <Loader2 className="animate-spin" aria-hidden /> : L.save}
         </Button>
         {error && <p className="text-xs text-destructive">{error}</p>}
       </td>

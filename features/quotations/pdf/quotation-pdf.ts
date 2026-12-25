@@ -1,6 +1,7 @@
 import { formatMoney, formatQuantity } from "@/lib/money/decimal";
 import { PdfDocument, wrapText } from "@/lib/pdf/simple-pdf";
 
+import { hasManualTotal, isManualQuotation, isTotalItem } from "../manual";
 import type { QuotationDetails, WorkshopSettings } from "../queries/quotation-queries";
 import { QUOTATION_STATUS_LABELS, UNIT_LABELS, type QuotationStatus, type QuotationUnit } from "../status";
 
@@ -11,6 +12,8 @@ import { QUOTATION_STATUS_LABELS, UNIT_LABELS, type QuotationStatus, type Quotat
  */
 
 export type CustomerQuotationDocument = {
+  /** Typed price: the client sees what is included and the total, no amounts per line. */
+  manual: boolean;
   company: { name: string | null; address: string | null; email: string | null; phone: string | null; taxId: string | null };
   customer: { name: string; companyName: string | null; addressLines: string[]; email: string | null; phone: string | null };
   project: { name: string; code: string; siteAddress: string | null };
@@ -38,10 +41,12 @@ export class IncompletePricingError extends Error {
 }
 
 export function toCustomerDocument(q: QuotationDetails, settings: WorkshopSettings | null): CustomerQuotationDocument {
-  if (!q.pricingComplete || q.items.some((i) => i.unitPrice === null || i.totalPrice === null)) throw new IncompletePricingError();
+  const manual = isManualQuotation(q.items);
+  if (!q.pricingComplete || (manual && !hasManualTotal(q.items)) || q.items.some((i) => i.unitPrice === null || i.totalPrice === null)) throw new IncompletePricingError();
   const c = q.customer;
   const cityLine = [c.postal_code, c.city].filter(Boolean).join(" ");
   return {
+    manual,
     company: {
       name: settings?.companyName ?? null,
       address: settings?.companyAddress ?? null,
@@ -70,7 +75,8 @@ export function toCustomerDocument(q: QuotationDetails, settings: WorkshopSettin
       approvedAt: q.approvedAt?.slice(0, 10) ?? null,
       acceptedAt: q.acceptedAt?.slice(0, 10) ?? null,
     },
-    items: q.items.map((i, index) => ({
+    // The typed total is printed as the total, not as a line of its own.
+    items: q.items.filter((i) => !manual || !isTotalItem(i)).map((i, index) => ({
       position: index + 1,
       description: i.description,
       quantity: i.quantity,
@@ -154,10 +160,12 @@ export function renderQuotationPdf(doc: CustomerQuotationDocument): Uint8Array {
     pdf.rect(MARGIN, y - 11, right - MARGIN, 16, { gray: 0.92 });
     pdf.text(COLUMNS.pos, y, "#", { size: 9, font: "bold" });
     pdf.text(COLUMNS.desc, y, "Description", { size: 9, font: "bold" });
-    pdf.text(COLUMNS.qty, y, "Qty", { size: 9, font: "bold", align: "right" });
-    pdf.text(COLUMNS.unit, y, "Unit", { size: 9, font: "bold" });
-    pdf.text(COLUMNS.unitPrice, y, "Unit price", { size: 9, font: "bold", align: "right" });
-    pdf.text(COLUMNS.total, y, "Amount", { size: 9, font: "bold", align: "right" });
+    if (!doc.manual) {
+      pdf.text(COLUMNS.qty, y, "Qty", { size: 9, font: "bold", align: "right" });
+      pdf.text(COLUMNS.unit, y, "Unit", { size: 9, font: "bold" });
+      pdf.text(COLUMNS.unitPrice, y, "Unit price", { size: 9, font: "bold", align: "right" });
+      pdf.text(COLUMNS.total, y, "Amount", { size: 9, font: "bold", align: "right" });
+    }
     y += 18;
   };
   const bottom = pdf.height - MARGIN - 30;
@@ -177,18 +185,20 @@ export function renderQuotationPdf(doc: CustomerQuotationDocument): Uint8Array {
     ensure(lines.length * 11 + 6, true);
     pdf.text(COLUMNS.pos, y, String(item.position), { size: 9, gray: 0.4 });
     lines.forEach((line, i) => pdf.text(COLUMNS.desc, y + i * 11, line, { size: 9 }));
-    pdf.text(COLUMNS.qty, y, formatQuantity(item.quantity), { size: 9, align: "right" });
-    pdf.text(COLUMNS.unit, y, UNIT_LABELS[item.unit], { size: 9 });
-    pdf.text(COLUMNS.unitPrice, y, money(item.unitPrice), { size: 9, align: "right" });
-    pdf.text(COLUMNS.total, y, money(item.totalPrice), { size: 9, align: "right" });
+    if (!doc.manual) {
+      pdf.text(COLUMNS.qty, y, formatQuantity(item.quantity), { size: 9, align: "right" });
+      pdf.text(COLUMNS.unit, y, UNIT_LABELS[item.unit], { size: 9 });
+      pdf.text(COLUMNS.unitPrice, y, money(item.unitPrice), { size: 9, align: "right" });
+      pdf.text(COLUMNS.total, y, money(item.totalPrice), { size: 9, align: "right" });
+    }
     y += lines.length * 11 + 6;
     pdf.line(MARGIN, y - 4, right, y - 4, { gray: 0.88, width: 0.3 });
   }
 
   // Totals.
-  const totals: [string, string, boolean][] = [["Subtotal", money(doc.totals.subtotal), false]];
-  if (doc.totals.discountLabel) totals.push([doc.totals.discountLabel, `-${money(doc.totals.discount)}`, false]);
-  if (doc.totals.taxRate !== null) totals.push([`Tax (${formatQuantity(doc.totals.taxRate)} %)`, money(doc.totals.taxAmount), false]);
+  const totals: [string, string, boolean][] = doc.manual ? [] : [["Subtotal", money(doc.totals.subtotal), false]];
+  if (!doc.manual && doc.totals.discountLabel) totals.push([doc.totals.discountLabel, `-${money(doc.totals.discount)}`, false]);
+  if (!doc.manual && doc.totals.taxRate !== null) totals.push([`Tax (${formatQuantity(doc.totals.taxRate)} %)`, money(doc.totals.taxAmount), false]);
   totals.push([`Total (${q.currency})`, money(doc.totals.total), true]);
   ensure(totals.length * 15 + 20);
   y += 8;

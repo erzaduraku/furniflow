@@ -14,6 +14,8 @@ import type {
 } from "@/engines/manufacturing";
 import type { RoomMaterialDefaults } from "@/engines/cabinet";
 import { readRoomMaterialDefaults } from "@/features/furniture/materials/validity";
+import { loadActivePriceList, loadHardwareRules } from "@/features/hardware/queries";
+import type { readHardwareRules } from "@/lib/hardware/rules";
 import { PREVIEW_MATERIALS } from "@/features/furniture/preview-materials";
 import { uuidSchema } from "@/lib/validation/common";
 import type { Database } from "@/types/database";
@@ -93,7 +95,7 @@ export async function loadManufacturingInput(
   project: { id: string; name: string; code: string | null },
   settings: ManufacturingSettings,
 ): Promise<{ input: ManufacturingInput; catalogAvailable: boolean }> {
-  const [items, tops, version, catalog, rooms] = await Promise.all([
+  const [items, tops, version, catalog, rooms, priceList] = await Promise.all([
     supabase.from("furniture_items").select("id, name, config, engine_version, room_id").eq("project_id", project.id),
     supabase
       .from("countertops")
@@ -102,6 +104,7 @@ export async function loadManufacturingInput(
     supabase.from("project_versions").select("version_number").eq("project_id", project.id).order("version_number", { ascending: false }).limit(1).maybeSingle(),
     loadManufacturingCatalog(supabase),
     supabase.from("rooms").select("id, material_defaults").eq("project_id", project.id),
+    loadActivePriceList(supabase),
   ]);
   const failed = items.error ?? tops.error ?? version.error ?? rooms.error;
   if (failed) throw new Error("Failed to load the project's furniture", { cause: failed });
@@ -140,10 +143,17 @@ export async function loadManufacturingInput(
       cabinets,
       countertops,
       catalog: catalog.catalog,
-      settings,
+      // Workshop hardware rules only matter when hardware is chosen from a supplier list.
+      settings: priceList ? withHardwareRules(settings, await loadHardwareRules(supabase)) : settings,
+      ...(priceList ? { priceList: priceList.items } : {}),
     },
     catalogAvailable: catalog.available,
   };
+}
+
+/** Workshop rules over the engine settings; the choosing rules matter only with a supplier list. */
+export function withHardwareRules(settings: ManufacturingSettings, rules: ReturnType<typeof readHardwareRules>): ManufacturingSettings {
+  return { ...settings, hardware: { ...settings.hardware, ...(rules.hinges ? { hinges: rules.hinges } : {}), choice: rules.choice } };
 }
 
 // ---------------------------------------------------------------------------- snapshots

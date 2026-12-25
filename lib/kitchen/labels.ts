@@ -1,0 +1,73 @@
+/** Every Albanian string of the kitchen flow (logic messages and screens). Walls are passed as their letter. */
+
+const m2 = (mm: number) => (mm / 1000).toFixed(2);
+
+export const KITCHEN_WORDS = {
+  kinds: {
+    corner: "Kënd",
+    sink: "Lavaman",
+    dishwasher: "Pjatalarëse",
+    hob: "Sobë",
+    cooktop: "Sobë",
+    drawer: "Sirtarë",
+    door: "Dyer",
+    open: "Raft",
+    fridge: "Frigorifer",
+    oven: "Kolonë furre",
+    tall: "Kolonë",
+    upper: "Lart",
+  },
+  worktop: (n: number) => `Banaku ${n}`,
+  filler: "Mbushës",
+} as const;
+
+export const FIT_LABELS = {
+  widthTitle: (name: string, from: number, to: number) => `${name}: ${to / 10} cm (ishte ${from / 10})`,
+  widthReason: (wall: string) => `që kuzhina të mbushë murin ${wall} deri në cep.`,
+  addedTitle: (name: string) => `U shtua: ${name}`,
+  addedReason: (wall: string) => `muri ${wall} është më i gjatë se shablloni.`,
+  droppedTitle: (name: string) => `U hoq: ${name}`,
+  droppedReason: (wall: string) => `muri ${wall} nuk ka vend për të.`,
+  fillerTitle: (mm: number, wall: string) => `Mbushës ${mm} mm në fund të murit ${wall}`,
+  fillerReason: "që dyert të hapen lirshëm pranë murit.",
+  sinkWindow: "Lavamani nën dritare",
+  sinkMoved: (wall: string) => `Lavamani te uji · muri ${wall}`,
+  sinkReason: "aty është uji; pjatalarësja ngjitur me të.",
+  sinkReasonAlone: "aty është uji.",
+  hobMoved: (wall: string) => `Soba te muri ${wall}`,
+  hobReason: "që të ketë banak në të dy anët.",
+  fridgeMoved: (wall: string) => `Frigoriferi në fund të murit ${wall}`,
+  fridgeReason: "larg sobës dhe pa zënë derën a dritaren.",
+  uppersTitle: "Asnjë kuti lart para dritares",
+  uppersReason: (removed: number, left: number) => `${removed === 1 ? "u hoq 1 kuti" : `u hoqën ${removed} kuti`}; mbetën ${left} kuti lart.`,
+  lowTitle: (mm: number) => `Kutitë poshtë u ulën ${mm} mm`,
+  lowReason: "që banaku të hyjë nën dritare.",
+  adapted: (from: number, to: number) => `Përshtatet: ${m2(from)} → ${m2(to)} m`,
+  adaptedSide: (side: "left" | "right", from: number, to: number) => `Përshtatet: krahu i ${side === "left" ? "majtë" : "djathtë"} ${m2(from)} → ${m2(to)} m`,
+  adaptedOther: (count: number) => (count === 1 ? "Përshtatet: 1 ndryshim" : `Përshtatet: ${count} ndryshime`),
+  exact: "Hyn pa ndryshime",
+  noWall: "Nuk hyn: dhoma nuk ka mure për këtë formë",
+  noRoomFor: (wall: string, need: number, have: number) => `Nuk hyn: muri ${wall} kërkon ${m2(need)} m, ka ${m2(have)} m`,
+  noCorner: "Nuk hyn: këndi është i zënë nga dera ose dritarja",
+  noIsland: (need: number, direction: "width" | "depth") => `Nuk hyn: ishulli kërkon ${m2(need)} m ${direction === "width" ? "gjerësi" : "thellësi"}`,
+  noWalkway: (need: number) => `Nuk hyn: duhen ${m2(need)} m mes krahëve`,
+  noTall: "Nuk hyn: frigoriferi zë derën ose dritaren",
+  noPlace: "Nuk hyn në këtë dhomë",
+} as const;
+
+export const ADVICE_LABELS = {
+  dishwasherGood: "Pjatalarësja është ngjitur me lavamanin: tubat janë të shkurtër.",
+  dishwasherFar: "Pjatalarësja është larg lavamanit. Afroje që tubat të jenë të shkurtër.",
+  hobGood: "Soba ka banak pune në të dy anët.",
+  hobWall: "Soba është ngjitur me murin. Lër të paktën 300 mm hapësirë pune anash saj.",
+  hobTall: "Soba është ngjitur me një kolonë të lartë. Lër të paktën 300 mm banak mes tyre.",
+  hobEnd: "Soba është në fund të banakut. Lër të paktën 300 mm hapësirë pune anash saj.",
+  fridgeOven: "Frigoriferi është ngjitur me furrën. Lër një kabinet mes tyre.",
+  sinkWater: (mm: number) => `Lavamani është ${(mm / 1000).toFixed(1)} m larg ujit. Afroje te lidhja.`,
+  doorClear: "Para derës ka më pak se 900 mm hapësirë të lirë.",
+  walkway: (mm: number) => `Mes kabineteve ka vetëm ${mm} mm kalim. Duhen të paktën 900 mm.`,
+  gap: (mm: number, wall: string) => `Mbetën ${mm} mm bosh te muri ${wall}.`,
+  gapSmall: (mm: number, wall: string) => `Te muri ${wall} mbetën ${mm} mm: tepër pak për mbushës (të paktën 30 mm).`,
+  ceiling: "Kabinetet e sipërme mund të shkojnë deri në tavan: më shumë vend për ruajtje.",
+  problem: "Një kabinet zë derën, dritaren ose një kabinet tjetër. Zhvendose ose fshije.",
+} as const;

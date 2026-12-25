@@ -11,6 +11,7 @@ import { DEFAULT_VIEW_DIRECTION } from "@/features/rooms/three/camera";
 import { buildRoomModel } from "@/features/rooms/three/room-model";
 import type { RoomDocument } from "@/features/rooms/types";
 
+import type { KitchenPricing } from "@/features/kitchen/price";
 import { cn } from "@/lib/utils";
 
 import { selectIsPlacing, useLayoutEditor } from "../../editor/layout-store";
@@ -20,18 +21,22 @@ import { useLayoutShortcuts } from "../../editor/use-layout-shortcuts";
 import { issuesOf } from "../../layout/collision";
 import type { StoredLayout } from "../../layout/persistence";
 import type { MaterialCatalog } from "../../materials/catalog";
+import { saveRender } from "../../visualization/render-upload";
 import { downloadBlob, screenshotFilename } from "../../visualization/screenshot";
 import { defaultViews, type SavedView } from "../../visualization/views";
 import { useViewer, type VisualizationMode } from "../../visualization/viewer-store";
 import { SceneSettingsPanel } from "../visualization/scene-settings-panel";
 import type { CaptureHandle } from "../visualization/view-helpers";
 import { WalkOverlay } from "../visualization/walk-overlay";
+import { CameraPresets } from "./camera-presets";
 import { EditorTopBar, type EditorCommands } from "./editor-top-bar";
 import { FurnitureLibrary } from "./furniture-library";
+import { HardwareAside, HardwareHeader, HardwareSummary } from "./hardware-panel";
 import { LayoutSettingsPanel } from "./layout-settings-panel";
 import { MaterialSelectionBar } from "./kitchen-materials";
 import { LayoutSidePanel } from "./layout-side-panel";
 import type { FloorProjector } from "./layout-viewer-3d";
+import { PriceChip } from "./price-chip";
 
 // Three.js and the editor scene are downloaded only when the editor opens.
 const LayoutViewer3D = dynamic(() => import("./layout-viewer-3d"), { ssr: false, loading: () => <Skeleton className="h-full rounded-none" /> });
@@ -47,6 +52,9 @@ type Props = {
   backHref: string;
   configuratorHref: string;
   title: string;
+  /** Staff only: the price chip and the Hekurishtet screen. */
+  pricing?: KitchenPricing;
+  offerHref?: string;
 };
 
 /** Short floating hint while a cabinet is placed or dragged ("Ngjitet te muri C · 0 mm"). */
@@ -125,7 +133,7 @@ function ZoomControls({ onZoomOut, onZoomIn, onFit }: { onZoomOut: () => void; o
 }
 
 /** Furniture placement editor: library on the left, the room in 3D in the middle, properties on the right. */
-export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEdit, backHref, configuratorHref, title }: Props) {
+export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEdit, backHref, configuratorHref, title, pricing, offerHref }: Props) {
   const loaded = useLayoutEditor((s) => s.doc?.roomId === room.id);
   const camera = useRef<CameraCommands>(null);
   const projector = useRef<FloorProjector>(null);
@@ -133,6 +141,9 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
   const workspace = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [layoutSettings, setLayoutSettings] = useState(false);
+  const [hardware, setHardware] = useState(false);
+  const [onlyPicked, setOnlyPicked] = useState(false);
+  const [savingPhoto, setSavingPhoto] = useState(false);
   const mode = useViewer((s) => s.mode);
 
   useEffect(() => {
@@ -172,6 +183,22 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
       useLayoutEditor.getState().setNotice(e instanceof Error ? e.message : "Foto e ekranit nuk mund të krijohej.");
     }
   }, [title]);
+
+  const savePhoto = useCallback(async () => {
+    setSavingPhoto(true);
+    const { setNotice } = useLayoutEditor.getState();
+    try {
+      const blob = await capture.current?.capture();
+      if (!blob) throw new Error("capture");
+      const view = useViewer.getState().orthoView;
+      await saveRender(blob, { projectId: room.projectId, roomId: room.id, label: `${room.name} · ${view === "front" ? "Përpara" : view === "top" ? "Nga lart" : "Nga këndi"}` });
+      setNotice("Fotoja u ruajt te dokumentet e projektit.");
+    } catch {
+      setNotice("Fotoja nuk u ruajt. Provoni përsëri.");
+    } finally {
+      setSavingPhoto(false);
+    }
+  }, [room]);
 
   const setMode = useCallback((next: VisualizationMode) => {
     const v = useViewer.getState();
@@ -224,11 +251,30 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
 
   return (
     <div ref={workspace} className="-m-4 flex h-[calc(100svh-3.5rem)] flex-col bg-background md:-m-6">
-      <EditorTopBar backHref={backHref} roomName={room.name} commands={commands} defaults={presets} walls={wallList} fullscreen={fullscreen} />
+      <EditorTopBar
+        backHref={backHref}
+        roomName={room.name}
+        commands={commands}
+        defaults={presets}
+        walls={wallList}
+        fullscreen={fullscreen}
+        actions={
+          pricing && offerHref && (
+            <>
+              <Button type="button" variant={hardware ? "default" : "outline"} className="h-11" aria-pressed={hardware} onClick={() => setHardware((v) => !v)}>
+                Hekurishtet
+              </Button>
+              {loaded && <PriceChip pricing={pricing} href={offerHref} />}
+            </>
+          )
+        }
+      />
       <div className="flex min-h-0 flex-1">
-        {canEdit && mode === "design" && <FurnitureLibrary configuratorHref={configuratorHref} />}
+        {canEdit && mode === "design" && !hardware && <FurnitureLibrary configuratorHref={configuratorHref} />}
+        <div className="flex min-w-0 flex-1 flex-col">
+        {hardware && loaded && <HardwareHeader onlyPicked={onlyPicked} setOnlyPicked={setOnlyPicked} onClose={() => setHardware(false)} />}
         <div
-          className="relative min-w-0 flex-1 overflow-hidden"
+          className="relative min-h-0 flex-1 overflow-hidden"
           onDragOver={(e) => {
             if (!selectIsPlacing(useLayoutEditor.getState())) return;
             e.preventDefault();
@@ -248,12 +294,18 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
           {mode !== "walkthrough" && (
             <ZoomControls onZoomOut={() => camera.current?.zoom(1 / ZOOM_FACTOR)} onZoomIn={() => camera.current?.zoom(ZOOM_FACTOR)} onFit={commands.fitRoom} />
           )}
-          {loaded && mode === "design" && <MaterialSelectionBar />}
+          {loaded && mode === "design" && !hardware && <MaterialSelectionBar />}
+          {hardware && pricing && <HardwareSummary pricing={pricing} />}
+          {loaded && !hardware && mode !== "walkthrough" && (
+            <CameraPresets onAngle={commands.show3D} onSavePhoto={canEdit ? () => void savePhoto() : null} saving={savingPhoto} />
+          )}
           {mode === "walkthrough" && <WalkOverlay onExit={() => useViewer.getState().exitWalkthrough()} onScreenshot={commands.screenshot} />}
           {layoutSettings && canEdit && mode === "design" && <LayoutSettingsPanel onClose={() => setLayoutSettings(false)} />}
           <SceneSettingsPanel />
         </div>
-        {loaded && mode === "design" && <LayoutSidePanel />}
+        </div>
+        {loaded && mode === "design" && !hardware && <LayoutSidePanel />}
+        {loaded && hardware && pricing && offerHref && <HardwareAside pricing={pricing} onlyPicked={onlyPicked} offerHref={offerHref} />}
       </div>
     </div>
   );

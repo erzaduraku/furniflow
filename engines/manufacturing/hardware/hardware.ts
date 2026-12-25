@@ -1,4 +1,7 @@
 import { HARDWARE_SLOT_LABELS, type HardwareSlot } from "@/engines/cabinet";
+import { chooseHardware } from "@/lib/hardware/choose";
+import type { PriceItem } from "@/lib/hardware/price-item";
+import { DEFAULT_CHOICE_RULES } from "@/lib/hardware/rules";
 
 import type { GeneratedInstance } from "../calculations/parts";
 import type { HardwareCategory, HardwareLine, HardwareRules, HardwareUnit, ManufacturingCatalog, ManufacturingIssue } from "../types";
@@ -17,7 +20,30 @@ import type { HardwareCategory, HardwareLine, HardwareRules, HardwareUnit, Manuf
  *   per cabinet   fixed items (connectors, screws, …), only when configured
  */
 
-type Need = { category: HardwareCategory; slot: HardwareSlot | null; hardwareId: string | null; quantity: number; unit: HardwareUnit; rule: string; partIds: string[] };
+/** `listed` marks a need filled from the supplier list; its name and code come from there. */
+type Need = { category: HardwareCategory; slot: HardwareSlot | null; hardwareId: string | null; quantity: number; unit: HardwareUnit; rule: string; partIds: string[]; listed?: { name: string; code: string | null } };
+
+/** Ids of supplier list articles in BOM and price rows; "?" marks a need the list has no article for. */
+export const listHardwareId = (code: string | null, name: string) => (code === null ? `list:?${name}` : `list:${code}`);
+
+/** Replaces the slots the list covers. A product picked by hand stays unless a choice was made for its slot. */
+function fromList(needs: Need[], { source, cabinet }: GeneratedInstance, rules: HardwareRules, priceList: readonly PriceItem[]): Need[] {
+  const picked = cabinet.config.hardware;
+  const covered = (slot: HardwareSlot | null) => (slot === "handle" || slot === "runner" || slot === "hinge" || slot === "legs") && (!picked[slot] || !!cabinet.config.hardwareStyle?.[slot]);
+  const chosen = chooseHardware(cabinet, { ...(rules.choice ?? DEFAULT_CHOICE_RULES), hinges: rules.hinges }, priceList)
+    .filter((c) => covered(c.slot))
+    .map<Need>((c) => ({
+      category: c.slot,
+      slot: c.slot,
+      hardwareId: listHardwareId(c.code, c.name),
+      quantity: c.quantity,
+      unit: c.unit,
+      rule: c.rule,
+      partIds: c.partKeys.map((k) => `${source.instanceId}:${k}`),
+      listed: { name: c.name, code: c.code },
+    }));
+  return [...needs.filter((n) => !covered(n.slot)), ...chosen];
+}
 
 export function hingesFor(doorHeight: number, rules: HardwareRules["hinges"]) {
   const rule = rules.find((r) => r.maxDoorHeight === null || doorHeight <= r.maxDoorHeight);
@@ -68,7 +94,7 @@ function needsFor({ source, cabinet }: GeneratedInstance, rules: HardwareRules, 
   return out;
 }
 
-export function calculateHardware(instances: GeneratedInstance[], catalog: ManufacturingCatalog, rules: HardwareRules) {
+export function calculateHardware(instances: GeneratedInstance[], catalog: ManufacturingCatalog, rules: HardwareRules, priceList?: readonly PriceItem[]) {
   const issues: ManufacturingIssue[] = [];
   const hardware = new Map(catalog.hardware.map((h) => [h.id, h]));
   const lines = new Map<string, HardwareLine>();
@@ -76,7 +102,8 @@ export function calculateHardware(instances: GeneratedInstance[], catalog: Manuf
 
   for (const inst of instances) {
     if (!rules.shelfSupports) shelvesWithoutRule += inst.cabinet.parts.filter((p) => p.type === "shelf").length;
-    const needs = needsFor(inst, rules, issues);
+    const rows = needsFor(inst, rules, issues);
+    const needs = priceList ? fromList(rows, inst, rules, priceList) : rows;
     const reported = new Set<string>();
     for (const need of needs) {
       const item = need.hardwareId ? hardware.get(need.hardwareId) : undefined;
@@ -90,6 +117,9 @@ export function calculateHardware(instances: GeneratedInstance[], catalog: Manuf
             message: `${inst.source.name}: ${quantity} ${need.unit === "pcs" ? "×" : need.unit + "(s) of"} ${need.slot ? HARDWARE_SLOT_LABELS[need.slot].toLowerCase() : need.category} required but no product is selected.`,
           });
         reported.add(need.category);
+      } else if (need.listed) {
+        if (need.listed.code === null && !issues.some((i) => i.code === "hardware_unpriced" && i.materialId === need.hardwareId))
+          issues.push({ severity: "warning", code: "hardware_unpriced", materialId: need.hardwareId, message: `"${need.listed.name}" nuk është në listën e furnitorit (pa çmim).` });
       } else if (!item && !issues.some((i) => i.code === "hardware_unknown" && i.materialId === need.hardwareId))
         issues.push({ severity: "error", code: "hardware_unknown", materialId: need.hardwareId, message: `Hardware "${need.hardwareId}" does not exist in the hardware catalog.` });
 
@@ -101,14 +131,14 @@ export function calculateHardware(instances: GeneratedInstance[], catalog: Manuf
           key,
           category,
           hardwareId: need.hardwareId,
-          name: item?.name ?? (need.slot ? `${HARDWARE_SLOT_LABELS[need.slot]} (not selected)` : need.hardwareId ?? need.category),
-          productCode: item?.productCode ?? null,
+          name: need.listed?.name ?? item?.name ?? (need.slot ? `${HARDWARE_SLOT_LABELS[need.slot]} (not selected)` : need.hardwareId ?? need.category),
+          productCode: need.listed ? need.listed.code : (item?.productCode ?? null),
           unit: need.unit,
           quantity: 0,
           rule: need.rule,
           sources: [],
         } satisfies HardwareLine);
-      line.quantity += need.quantity;
+      line.quantity = Math.round((line.quantity + need.quantity) * 1000) / 1000;
       const src = line.sources.find((s) => s.instanceId === inst.source.instanceId);
       if (src) {
         src.quantity += need.quantity;

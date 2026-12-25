@@ -1,5 +1,7 @@
 import "server-only";
 
+import { loadActivePriceList } from "@/features/hardware/queries";
+import { withListPrices } from "@/lib/hardware/prices";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ilikeContains } from "@/features/customers/queries/customer-queries";
@@ -84,10 +86,14 @@ export function defaultPricingConfig(settings: WorkshopSettings): PricingConfig 
   };
 }
 
+/** Manual catalog prices, with the active supplier list on top for hardware. */
 export async function listCatalogPrices(supabase: Client): Promise<CatalogPrice[]> {
-  const { data, error } = await supabase.from("catalog_prices").select("id, material_id, hardware_id, unit, unit_cost, currency");
+  const [{ data, error }, list] = await Promise.all([
+    supabase.from("catalog_prices").select("id, material_id, hardware_id, unit, unit_cost, currency"),
+    loadActivePriceList(supabase),
+  ]);
   if (error) throw new Error("Failed to load catalog prices", { cause: error });
-  return data.map((r) => ({
+  const manual = data.map((r) => ({
     id: r.id,
     materialId: r.material_id,
     hardwareId: r.hardware_id,
@@ -95,6 +101,10 @@ export async function listCatalogPrices(supabase: Client): Promise<CatalogPrice[
     unitCost: String(r.unit_cost),
     currency: r.currency,
   }));
+  if (!list) return manual;
+  const [products, settings] = await Promise.all([supabase.from("hardware_items").select("id, product_code, unit"), getWorkshopSettings(supabase)]);
+  if (products.error) throw new Error("Failed to load hardware products", { cause: products.error });
+  return withListPrices(manual, list.items, products.data.map((p) => ({ id: p.id, productCode: p.product_code, unit: p.unit })), settings?.currency ?? "EUR");
 }
 
 export type CatalogPriceRow = {
@@ -102,6 +112,8 @@ export type CatalogPriceRow = {
   itemId: string;
   name: string;
   category: string;
+  /** Board size in mm, "2800 × 2070"; null for everything else. */
+  size: string | null;
   units: readonly CatalogPrice["unit"][];
   prices: { id: string; unit: string; unitCost: string; currency: string; supplier: string | null; updatedAt: string }[];
 };
@@ -109,7 +121,7 @@ export type CatalogPriceRow = {
 /** Every active catalog item with its prices (admin price list). */
 export async function listPriceList(supabase: Client): Promise<CatalogPriceRow[]> {
   const [materials, hardware, prices] = await Promise.all([
-    supabase.from("materials").select("id, name, category").eq("is_active", true).order("name"),
+    supabase.from("materials").select("id, name, category, sheet_length_mm, sheet_width_mm").eq("is_active", true).order("name"),
     supabase.from("hardware_items").select("id, name, category, unit").eq("is_active", true).order("name"),
     supabase.from("catalog_prices").select("id, material_id, hardware_id, unit, unit_cost, currency, supplier, updated_at"),
   ]);
@@ -126,6 +138,7 @@ export async function listPriceList(supabase: Client): Promise<CatalogPriceRow[]
       itemId: m.id,
       name: m.name,
       category: m.category,
+      size: m.sheet_length_mm && m.sheet_width_mm ? `${m.sheet_length_mm} × ${m.sheet_width_mm}` : null,
       units: (m.category === "edge_banding" ? ["m"] : ["sheet", "m2"]) as CatalogPrice["unit"][],
       prices: pricesFor("material", m.id),
     })),
@@ -134,6 +147,7 @@ export async function listPriceList(supabase: Client): Promise<CatalogPriceRow[]
       itemId: h.id,
       name: h.name,
       category: h.category,
+      size: null,
       units: [h.unit as CatalogPrice["unit"]],
       prices: pricesFor("hardware", h.id),
     })),

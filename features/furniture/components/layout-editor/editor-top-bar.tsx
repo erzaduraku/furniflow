@@ -312,7 +312,10 @@ export function EditorTopBar({
   defaults,
   walls,
   fullscreen,
+  actions,
 }: {
+  /** Price chip and screen switches, before the save status. */
+  actions?: React.ReactNode;
   backHref: string;
   roomName: string;
   commands: EditorCommands;
@@ -344,6 +347,7 @@ export function EditorTopBar({
             </Button>
           </>
         )}
+        {actions}
         <div className="min-w-0 px-1">{editable ? <SaveStatus /> : <span className="text-xs text-muted-foreground">Vetëm për lexim</span>}</div>
         <MoreMenu commands={commands} defaults={defaults} walls={walls} fullscreen={fullscreen} />
       </div>

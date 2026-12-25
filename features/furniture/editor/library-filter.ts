@@ -68,7 +68,8 @@ const PRESETS_BY_NAME_LENGTH = [...WORKSHOP_PRESETS].sort((a, b) => b.name.lengt
 
 /** Workshop preset a placed cabinet was added from, recognised by its name ("Kutia bazë 2" → "Kutia bazë"). */
 export function presetForCabinetName(name: string): WorkshopPreset | null {
-  return PRESETS_BY_NAME_LENGTH.find((p) => name === p.name || name.startsWith(`${p.name} `)) ?? null;
+  const matches = (n: string) => name === n || name.startsWith(`${n} `);
+  return PRESETS_BY_NAME_LENGTH.find((p) => matches(p.name) || p.formerNames?.some(matches)) ?? null;
 }
 
 /** Common widths (mm) offered as one-click pills. */

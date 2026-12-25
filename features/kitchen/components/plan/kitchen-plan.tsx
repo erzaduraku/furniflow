@@ -1,0 +1,167 @@
+"use client";
+
+import { useMemo } from "react";
+
+import { roomContext } from "@/features/furniture/layout/collision";
+import { objectBox } from "@/features/furniture/layout/objects";
+import { boxCenter, boxCorners, cabinetBox, categoryOf } from "@/features/furniture/layout/placement";
+import type { LayoutDocument, PlanBox } from "@/features/furniture/layout/types";
+import { add, inwardNormal, orientation, pointAlongWall, roomBounds, scale, sub, wallAngleDeg, wallOutline, wallLength } from "@/features/rooms/calculations/geometry";
+import type { Point, RoomDocument } from "@/features/rooms/types";
+import { BASE_DEPTH_MM, kindOf } from "@/lib/kitchen/cabinets";
+import { DISHWASHER_ID, EXTRACTOR_HOB, hostedAppliances } from "@/lib/kitchen/fittings";
+import { KITCHEN_WORDS } from "@/lib/kitchen/labels";
+import { wallLetter } from "@/lib/kitchen/room-shapes";
+import { pointAt } from "@/lib/kitchen/run-frame";
+import { gapsOf, kitchenRuns } from "@/lib/kitchen/units";
+import { cn } from "@/lib/utils";
+
+import { FITTED_LABELS, ROOM_LABELS } from "../../labels";
+
+const path = (points: Point[]) => `M${points.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join("L")}Z`;
+const FILLER_MAX_MM = 300;
+
+export type PlanProps = {
+  room: RoomDocument;
+  layout: LayoutDocument;
+  /** Card preview: no texts. */
+  compact?: boolean;
+  wallLabels?: boolean;
+  highlight?: ReadonlySet<string>;
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+  note?: string;
+  className?: string;
+};
+
+/** Top plan of a kitchen, drawn from the same documents as everything else (plan mm, y down). */
+export function KitchenPlan({ room, layout, compact = false, wallLabels = false, highlight, selectedId, onSelect, note, className }: PlanProps) {
+  const view = useMemo(() => {
+    const ctx = roomContext(room);
+    const fillers = kitchenRuns(ctx, layout)
+      .filter((r) => r.level === "base")
+      .flatMap((r) => gapsOf(ctx, layout, r))
+      .filter((g) => !g.open && g.to - g.from >= 30 && g.to - g.from <= FILLER_MAX_MM)
+      .map((g) => ({ key: `${g.run.key}:${g.from}`, corners: [pointAt(g.run.frame, g.from), pointAt(g.run.frame, g.to), pointAt(g.run.frame, g.to, BASE_DEPTH_MM), pointAt(g.run.frame, g.from, BASE_DEPTH_MM)] }));
+    return { fillers, hosted: hostedAppliances(layout), orient: orientation(room.walls) || 1 };
+  }, [room, layout]);
+  const bounds = roomBounds(room.walls);
+  if (!bounds || room.walls.length < 3) return null;
+  const margin = compact ? 100 : wallLabels ? 450 : 200;
+  const box = { x: bounds.minX - margin, y: bounds.minY - margin, w: bounds.maxX - bounds.minX + margin * 2, h: bounds.maxY - bounds.minY + margin * 2 };
+  const font = Math.max(box.w, box.h) / 34;
+  const { orient } = view;
+
+  const cabinets = layout.cabinets.filter((c) => categoryOf(c.config) !== "wall");
+  const uppers = layout.cabinets.filter((c) => categoryOf(c.config) === "wall");
+  const dishwashers = (layout.objects ?? []).flatMap((o) => {
+    const b = o.catalogId === DISHWASHER_ID ? objectBox(o) : null;
+    return b ? [{ id: o.id, box: b }] : [];
+  });
+  const items = [
+    ...cabinets.map((c) => ({ id: c.id, box: cabinetBox(c), name: c.name, kind: kindOf(c.config), appliances: view.hosted.get(c.id) ?? [] })),
+    ...dishwashers.map((d) => ({ id: d.id, box: d.box, name: `${KITCHEN_WORDS.kinds.dishwasher} 60`, kind: "dishwasher" as const, appliances: [] as string[] })),
+  ];
+
+  return (
+    <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className={cn("h-auto w-full", className)} role={onSelect ? "group" : "img"} aria-label={ROOM_LABELS.plan}>
+      <path d={path(room.walls.map((w) => w.start))} className="fill-background" />
+      {room.walls.map((w, i) => (
+        <path key={w.id} d={path(wallOutline(room.walls, i, orient))} className="fill-foreground/85" />
+      ))}
+      {room.openings.map((o) => {
+        const wall = room.walls.find((w) => w.id === o.wallId);
+        if (!wall) return null;
+        const out = scale(inwardNormal(wall, orient), -wall.thicknessMm);
+        const a = pointAlongWall(wall, o.offsetMm);
+        const b = pointAlongWall(wall, o.offsetMm + o.widthMm);
+        const swing = o.type === "door" && o.opensInward && (o.swing === "left" || o.swing === "right");
+        const hinge = o.swing === "right" ? b : a;
+        const other = o.swing === "right" ? a : b;
+        const open = add(hinge, scale(inwardNormal(wall, orient), o.widthMm));
+        const turn = (other.x - hinge.x) * (open.y - hinge.y) - (other.y - hinge.y) * (open.x - hinge.x);
+        return (
+          <g key={o.id}>
+            <path d={path([a, b, add(b, out), add(a, out)])} className={o.type === "window" ? "fill-accent stroke-primary" : "fill-background"} strokeWidth={o.type === "window" ? 16 : 0} />
+            {swing && (
+              <>
+                <path d={`M${other.x},${other.y}A${o.widthMm},${o.widthMm} 0 0 ${turn > 0 ? 1 : 0} ${open.x},${open.y}`} fill="none" className="stroke-muted-2" strokeWidth={12} strokeDasharray="50 40" />
+                <line x1={hinge.x} y1={hinge.y} x2={open.x} y2={open.y} className="stroke-ink-2" strokeWidth={28} />
+              </>
+            )}
+          </g>
+        );
+      })}
+
+      {view.fillers.map((f) => (
+        <path key={f.key} d={path(f.corners)} className="fill-surface-2 stroke-muted-2" strokeWidth={8} />
+      ))}
+
+      {items.map((item) => (
+        <PlanItem key={item.id} item={item} font={font} compact={compact} changed={highlight?.has(item.id) ?? false} selected={item.id === selectedId} onSelect={onSelect} />
+      ))}
+      {uppers.map((c) => (
+        <path key={c.id} d={path(boxCorners(cabinetBox(c)))} fill="none" className={cn("pointer-events-none stroke-primary", c.id === selectedId && "fill-primary/10")} strokeWidth={compact ? 14 : 10} strokeDasharray="60 45" />
+      ))}
+
+      {wallLabels &&
+        room.walls.map((wall) => {
+          const at = add(pointAlongWall(wall, wallLength(wall) / 2), scale(inwardNormal(wall, orient), -(wall.thicknessMm + 170)));
+          const deg = wallAngleDeg(wall);
+          return (
+            <text key={wall.id} x={at.x} y={at.y} fontSize={font} textAnchor="middle" dominantBaseline="middle" transform={`rotate(${deg > 90 && deg <= 270 ? deg - 180 : deg} ${at.x} ${at.y})`} className="fill-ink-2 font-semibold">
+              {FITTED_LABELS.wall(wallLetter(room.walls, wall.id), Math.round(Math.hypot(...Object.values(sub(wall.end, wall.start)) as [number, number])))}
+            </text>
+          );
+        })}
+      {note && !compact && (
+        <text x={(bounds.minX + bounds.maxX) / 2} y={(bounds.minY + bounds.maxY) / 2} fontSize={font} textAnchor="middle" className="fill-muted-2">
+          {note}
+        </text>
+      )}
+    </svg>
+  );
+}
+
+type Item = { id: string; box: PlanBox; name: string; kind: ReturnType<typeof kindOf> | "dishwasher"; appliances: string[] };
+
+function PlanItem({ item, font, compact, changed, selected, onSelect }: { item: Item; font: number; compact: boolean; changed: boolean; selected: boolean; onSelect?: (id: string) => void }) {
+  const c = boxCenter(item.box);
+  const { widthMm: w, depthMm: d, rotationDeg } = item.box;
+  const sink = item.kind === "sink";
+  const hob = item.kind === "hob" || item.appliances.includes(EXTRACTOR_HOB);
+  const fill = changed ? "fill-attention-soft stroke-attention" : item.kind === "fridge" || item.kind === "oven" || item.kind === "tall" ? "fill-muted stroke-ink-2" : "fill-wood/20 stroke-wood";
+  const [word, size] = item.name.split(/ (?=\d+$)/);
+  const small = Math.min(w, d) < 420;
+  return (
+    <g
+      onClick={onSelect && (() => onSelect(item.id))}
+      onKeyDown={onSelect && ((e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(item.id)))}
+      tabIndex={onSelect ? 0 : undefined}
+      role={onSelect ? "button" : undefined}
+      aria-label={onSelect ? item.name : undefined}
+      aria-pressed={onSelect ? selected : undefined}
+      className={onSelect ? "cursor-pointer outline-none focus-visible:opacity-70" : undefined}
+    >
+      <path d={path(boxCorners(item.box))} className={cn(fill, selected && "fill-accent stroke-primary")} strokeWidth={selected ? 34 : changed ? 18 : 10} />
+      {(sink || hob) && (
+        <g transform={`translate(${c.x} ${c.y}) rotate(${rotationDeg})`} className="pointer-events-none fill-card stroke-ink-2" strokeWidth={10}>
+          {sink && <rect x={-w * 0.3} y={-d * 0.32} width={w * 0.6} height={d * 0.42} rx={50} />}
+          {hob && [-1, 1].flatMap((x) => [-1, 1].map((y) => <circle key={`${x}${y}`} cx={x * 100} cy={y * 80 - d * 0.12} r={55} fill="none" />))}
+        </g>
+      )}
+      {!compact && (
+        <text x={c.x} y={sink || hob ? c.y + d * 0.36 : c.y} fontSize={font * 0.85} textAnchor="middle" dominantBaseline="middle" className="pointer-events-none fill-foreground">
+          {small || sink || hob || !size ? (
+            small ? (size ?? word) : item.name
+          ) : (
+            <>
+              <tspan x={c.x} dy="-0.55em">{word}</tspan>
+              <tspan x={c.x} dy="1.2em">{size}</tspan>
+            </>
+          )}
+        </text>
+      )}
+    </g>
+  );
+}

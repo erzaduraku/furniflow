@@ -1,4 +1,4 @@
-import { generateCountertops } from "../layout/countertops";
+import { generateCountertops, underWorktopObjects } from "../layout/countertops";
 import { cabinetBox, categoryOf } from "../layout/placement";
 import type { LayoutDocument } from "../layout/types";
 
@@ -8,14 +8,16 @@ import type { LayoutDocument } from "../layout/types";
  * `generateCountertops`). Edits that leave the base cabinets as they were keep the countertops untouched.
  */
 
-/** Footprint of every base cabinet; equal signatures mean the countertop runs cannot have changed. */
-export function baseCabinetSignature(layout: Pick<LayoutDocument, "cabinets">): string {
+/** Footprint of every base cabinet and dishwasher; equal signatures mean the countertop runs cannot have changed. */
+export function baseCabinetSignature(layout: LayoutDocument): string {
+  const dishwashers = underWorktopObjects(layout).map((o) => `${o.id}:${o.placement.xMm},${o.placement.yMm},${o.placement.rotationDeg}`);
   return layout.cabinets
     .filter((c) => categoryOf(c.config) === "base")
     .map((c) => {
       const b = cabinetBox(c);
       return `${c.id}:${b.origin.x},${b.origin.y},${b.rotationDeg},${b.widthMm},${b.depthMm},${b.topMm}`;
     })
+    .concat(dishwashers)
     .sort()
     .join("|");
 }

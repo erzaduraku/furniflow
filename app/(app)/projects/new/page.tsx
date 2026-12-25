@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import type { CustomerHit } from "@/features/projects/actions/start-project-actions";
 import { StartProjectForm } from "@/features/projects/components/start-project-form";
@@ -26,8 +27,11 @@ export default async function NewProjectPage({ searchParams }: PageProps<"/proje
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-[820px] space-y-6">
       <section className="space-y-1">
+        <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+          {NEW_PROJECT_LABELS.back}
+        </Link>
         <h1 className="text-2xl font-semibold tracking-tight">{NEW_PROJECT_LABELS.title}</h1>
         <p className="text-sm text-muted-foreground">{NEW_PROJECT_LABELS.subtitle}</p>
       </section>

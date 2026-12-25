@@ -244,9 +244,19 @@ export function ConfigPanel(props: Props & { hideMaterials?: boolean }) {
               { value: "none", label: "None" },
             ]}
             disabled={disabled}
-            onChange={(v) => onChange((d) => void (d.handle.type = v))}
+            onChange={(v) =>
+              onChange((d) => {
+                d.handle.type = v;
+                // A type set here replaces the choice made on the Hekurishtet screen.
+                delete d.handle.auto;
+                delete d.hardwareStyle?.handle;
+              })
+            }
           />
-          {config.handle.type === "bar" && num("handle-length", "Length", (c) => c.handle.length, (d, v) => (d.handle.length = v))}
+          {config.handle.type === "bar" && num("handle-length", "Length", (c) => c.handle.length, (d, v) => {
+            d.handle.length = v;
+            delete d.handle.auto;
+          })}
         </div>
       </FieldGroup>
 

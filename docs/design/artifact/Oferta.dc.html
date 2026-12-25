@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<title>Oferta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F3EF}
+a{color:#0F5F59}a:hover{color:#0A4440}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#4A4843;text-decoration:none;font-size:15px;font-weight:500}
+.nav.on{background:#E3F0EE;color:#0F5F59;font-weight:600}
+.card{background:#fff;border:1px solid #E2E0DA;border-radius:14px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;background:#0F5F59;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Inter,sans-serif;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #D6D3CC;color:#1C1B19 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Inter,sans-serif;cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
+.hint{font-size:13px;color:#5F5C56;margin:0;line-height:1.45}
+.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 6px;display:block}
+.inp{height:46px;border:1px solid #D6D3CC;border-radius:10px;padding:0 12px;font:400 15px Inter,sans-serif;width:100%;box-sizing:border-box;color:#1C1B19}
+.tile{min-height:96px;border:1px solid #D6D3CC;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer}
+.tile.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59;font-weight:600}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1C1B19; background: #F4F3EF; min-height: 900px; display: flex; flex-wrap: wrap">
+  <aside style="flex: 0 0 232px; background: #fff; border-right: 1px solid #E2E0DA; padding: 18px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="font-weight: 700; font-size: 20px; color: #0F5F59; padding: 4px 12px 18px">FurniFlow</div>
+    <nav aria-label="Menyja" style="display: flex; flex-direction: column; gap: 4px">
+<a class="nav" href="Ballina.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>Ballina</a>
+<a class="nav on" href="Projektet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18"></path></svg>Projektet</a>
+<a class="nav" href="Klientet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><path d="M16 5a3 3 0 010 6"></path><path d="M18 14.5c1.8.6 3 2.4 3.5 5.5"></path></svg>Klientët</a>
+<a class="nav" href="Kalendari.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Kalendari</a>
+<a class="nav" href="Punetoria.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V10l5 3V10l5 3V6h8v14z"></path><path d="M7 17h2M12 17h2M17 17h2"></path></svg>Punëtoria</a>
+<a class="nav" href="Cilesimet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Cilësimet</a>
+    </nav>
+    <a class="btn" href="ProjektIRi.dc.html" style="margin-top: 18px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Projekt i ri</a>
+  </aside>
+  <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; align-items: center; gap: 12px; padding: 12px 28px; background: #fff; border-bottom: 1px solid #E2E0DA">
+      <div style="flex: 1; max-width: 460px; position: relative; display: flex; align-items: center">
+        <span style="position: absolute; left: 12px; color: #8A8780; display: flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span>
+        <label for="s" style="position: absolute; left: -9999px">Kërko</label>
+        <input id="s" class="inp" placeholder="Kërko projekt, klient, ofertë…" style="padding-left: 40px">
+      </div>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 10px">
+        <button class="btn2" aria-label="Njoftimet" style="position: relative; padding: 0 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg><span style="position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #D97706"></span></button>
+        <span style="width: 40px; height: 40px; border-radius: 50%; background: #0F5F59; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">EA</span>
+      </div>
+    </header>
+    <main style="padding: 26px 28px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+  <div><a href="Projekti.dc.html" style="font-size: 14px">← Kuzhina · Krasniqi</a>
+  <h1 style="margin: 8px 0 4px; font-size: 28px">Oferta Q26-0012 · versioni 2</h1>
+  <p class="hint" style="font-size: 15px">E krijuar vetë nga dizajni. Ndrysho vetëm atë që duhet.</p></div>
+  <span class="chip" style="background: #F0EEE9; color: #4A4843; font-size: 13px; padding: 6px 12px">Draft</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start">
+  <section class="card" aria-label="Rreshtat e ofertës" style="flex: 999 1 560px; min-width: 0; padding: 8px 20px 16px">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 14px 4px; border-bottom: 1px solid #EEEDE8">
+  <div style="flex: 1; min-width: 0"><strong style="font-size: 15px">Kabinetet</strong><p class="hint">11 njësi · iverica 18, frontet mediapan, gola</p></div>
+  <span class="chip" style="background: #E3F0EE; color: #0F5F59">nga dizajni</span>
+  <span style="flex: 0 0 90px; text-align: right; font-size: 15px; color: #8A8780">… €</span>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 4px; border-bottom: 1px solid #EEEDE8">
+  <div style="flex: 1; min-width: 0"><strong style="font-size: 15px">Banaku</strong><p class="hint">Evora Marvel · 4.25 m · 2 copë</p></div>
+  <span class="chip" style="background: #E3F0EE; color: #0F5F59">nga dizajni</span>
+  <span style="flex: 0 0 90px; text-align: right; font-size: 15px; color: #8A8780">… €</span>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 4px; border-bottom: 1px solid #EEEDE8">
+  <div style="flex: 1; min-width: 0"><strong style="font-size: 15px">Kantimi dhe pajisjet</strong><p class="hint">menteshat, shinat e sirtarëve, këmbëzat</p></div>
+  <span class="chip" style="background: #E3F0EE; color: #0F5F59">nga dizajni</span>
+  <span style="flex: 0 0 90px; text-align: right; font-size: 15px; color: #8A8780">… €</span>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 4px; border-bottom: 1px solid #EEEDE8">
+  <div style="flex: 1; min-width: 0"><strong style="font-size: 15px">Puna dhe montimi</strong><p class="hint">llogaritur nga numri i pjesëve dhe kabineteve</p></div>
+  <span class="chip" style="background: #E3F0EE; color: #0F5F59">nga dizajni</span>
+  <span style="flex: 0 0 90px; text-align: right; font-size: 15px; color: #8A8780">… €</span>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 4px; border-bottom: 1px solid #EEEDE8">
+  <div style="flex: 1; min-width: 0"><strong style="font-size: 15px">Transporti</strong><p class="hint">Prishtinë</p></div>
+  <span class="chip" style="background: #F0EEE9; color: #5F5C56">manual</span>
+  <span style="flex: 0 0 90px; text-align: right; font-size: 15px; color: #8A8780">… €</span>
+</div>
+    <div style="display: flex; gap: 14px; padding-top: 14px; flex-wrap: wrap">
+      <a href="#" style="font-size: 14px; font-weight: 600">+ Shto rresht</a>
+      <a href="#" style="font-size: 14px">Shiko çdo pjesë (Profesional) ›</a>
+      <a href="#" style="font-size: 14px">Rillogarit nga dizajni</a>
+    </div>
+  </section>
+  <aside class="card" aria-label="Totali" style="flex: 1 1 320px; max-width: 380px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; font-size: 14px"><span class="hint" style="font-size: 14px">Kosto (vetëm ti e sheh)</span><span>… €</span></div>
+    <div>
+      <div style="display: flex; justify-content: space-between"><label class="lbl" for="mz">Fitimi</label><strong style="font-size: 14px">25 %</strong></div>
+      <input id="mz" type="range" min="0" max="60" defaultValue="25" style="width: 100%; accent-color: #0F5F59">
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <div><label class="lbl" for="zb">Zbritje</label><input id="zb" class="inp" defaultValue="0 %"></div>
+      <div><label class="lbl" for="tv">TVSH</label><input id="tv" class="inp" defaultValue="18 %"></div>
+    </div>
+    <div style="border-top: 1px solid #E2E0DA; padding-top: 14px; display: flex; justify-content: space-between; align-items: baseline">
+      <span style="font-size: 15px; font-weight: 600">Totali për klientin</span><strong style="font-size: 26px">[ÇMIMI] €</strong>
+    </div>
+    <p class="hint">Vlen 30 ditë · deri më 16.01.2027</p>
+    <a class="btn" href="Portali.dc.html" style="min-height: 52px; font-size: 16px">Dërgoja klientit</a>
+    <a class="btn2" href="#">Shkarko PDF</a>
+  </aside>
+</div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { isManualQuotation, isTotalItem } from "@/features/quotations/manual";
 import { CLIENT_VISIBLE_STATUSES, type QuotationStatus, type QuotationUnit } from "@/features/quotations/status";
 import { uuidSchema } from "@/lib/validation/common";
 import type { Database, Tables } from "@/types/database";
@@ -303,6 +304,8 @@ export type ClientQuotation = {
   rejectedAt: string | null;
   supersededAt: string | null;
   createdAt: string;
+  /** Typed price: only descriptions and the total are shown. */
+  manual: boolean;
   items: { id: string; position: number; description: string; quantity: string; unit: QuotationUnit; unitPrice: string | null; totalPrice: string | null }[];
   responses: { id: string; response: string; comment: string | null; created_at: string }[];
   versions: ClientQuotationSummary[];
@@ -317,7 +320,7 @@ export async function getClientQuotation(supabase: Client, id: string): Promise<
   const q = data as QuotationRow;
 
   const [items, responses, versions] = await Promise.all([
-    supabase.from("quotation_items").select("id, position, description, quantity, unit, unit_price, total_price").eq("quotation_id", id).order("position"),
+    supabase.from("quotation_items").select("id, position, description, quantity, unit, unit_price, total_price, source_reference").eq("quotation_id", id).order("position"),
     db.from("quotation_client_responses").select("id, response, comment, created_at").eq("quotation_id", id).order("created_at"),
     supabase.from("quotations").select(QUOTATION_COLUMNS).eq("quotation_number", q.quotation_number).order("version_number", { ascending: false }),
   ]);
@@ -325,6 +328,8 @@ export async function getClientQuotation(supabase: Client, id: string): Promise<
   if (failed) throw new Error("Failed to load the quotation", { cause: failed });
 
   const str = (v: number | string | null) => (v === null ? null : String(v));
+  const rows = (items.data ?? []).map((i) => ({ ...i, sourceReference: i.source_reference }));
+  const manual = isManualQuotation(rows);
   return {
     id: q.id,
     projectId: q.project_id,
@@ -347,7 +352,9 @@ export async function getClientQuotation(supabase: Client, id: string): Promise<
     rejectedAt: q.rejected_at,
     supersededAt: q.superseded_at,
     createdAt: q.created_at,
-    items: (items.data ?? []).map((i) => ({
+    manual,
+    // The typed total is shown as the total, not as a line of its own.
+    items: rows.filter((i) => !manual || !isTotalItem(i)).map((i) => ({
       id: i.id,
       position: i.position,
       description: i.description,

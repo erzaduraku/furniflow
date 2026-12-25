@@ -92,6 +92,8 @@ export const workshopSettingsSchema = z.object({
   quotationValidityDays: z.coerce.number().int().min(1).max(365),
   quotationTerms: optionalText(10000),
 });
+/** The three rates edited on their own in "Standardi i punëtorisë". */
+export const workshopRatesSchema = workshopSettingsSchema.pick({ defaultMarginPct: true, laborHourlyRate: true, installationPerCabinet: true });
 export type WorkshopSettingsInput = z.input<typeof workshopSettingsSchema>;
 
 export const catalogPriceSchema = z

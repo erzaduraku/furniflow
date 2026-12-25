@@ -155,10 +155,10 @@ describe("customer search params", () => {
 
 // ---------------------------------------------------------------- queries
 describe("buildCustomerSearchFilters", () => {
-  it("searches first name, last name, email and phone for every word", () => {
+  it("searches first name, last name, email, phone and city for every word", () => {
     expect(buildCustomerSearchFilters(" ana  kra ")).toEqual([
-      'first_name.ilike."%ana%",last_name.ilike."%ana%",email.ilike."%ana%",phone.ilike."%ana%"',
-      'first_name.ilike."%kra%",last_name.ilike."%kra%",email.ilike."%kra%",phone.ilike."%kra%"',
+      'first_name.ilike."%ana%",last_name.ilike."%ana%",email.ilike."%ana%",phone.ilike."%ana%",city.ilike."%ana%"',
+      'first_name.ilike."%kra%",last_name.ilike."%kra%",email.ilike."%kra%",phone.ilike."%kra%",city.ilike."%kra%"',
     ]);
     expect(buildCustomerSearchFilters("   ")).toEqual([]);
   });

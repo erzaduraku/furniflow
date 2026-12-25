@@ -45,7 +45,7 @@ beforeEach(() => {
 describe("library filtering", () => {
   const items = [
     { name: "Kutia bazë", group: "base" as const },
-    { name: "Kutia e fiokëve me 3 kapakë", group: "base" as const },
+    { name: "Kutia e sirtarëve me 3 kapakë", group: "base" as const },
     { name: "Kendi 120 cm", group: "corner" as const },
     { name: "Kuti lart 60 cm", group: "wall" as const },
     { name: "Kutia e frigoriferit", group: "tall" as const },
@@ -53,14 +53,14 @@ describe("library filtering", () => {
 
   it("searches by name, ignoring case and diacritics, every word in any order", () => {
     expect(filterLibrary(items, { query: "KUTIA BAZE", group: "all" }).map((i) => i.name)).toEqual(["Kutia bazë"]);
-    expect(filterLibrary(items, { query: "kapake fioke", group: "all" }).map((i) => i.name)).toEqual(["Kutia e fiokëve me 3 kapakë"]);
+    expect(filterLibrary(items, { query: "kapake sirtare", group: "all" }).map((i) => i.name)).toEqual(["Kutia e sirtarëve me 3 kapakë"]);
     expect(filterLibrary(items, { query: "  ", group: "all" })).toHaveLength(items.length);
     expect(filterLibrary(items, { query: "divan", group: "all" })).toEqual([]);
     expect(matchesSearch("Çelës", "celes")).toBe(true);
   });
 
   it("filters by group and combines group with search", () => {
-    expect(filterLibrary(items, { query: "", group: "base" }).map((i) => i.name)).toEqual(["Kutia bazë", "Kutia e fiokëve me 3 kapakë"]);
+    expect(filterLibrary(items, { query: "", group: "base" }).map((i) => i.name)).toEqual(["Kutia bazë", "Kutia e sirtarëve me 3 kapakë"]);
     expect(filterLibrary(items, { query: "kutia", group: "tall" }).map((i) => i.name)).toEqual(["Kutia e frigoriferit"]);
     expect(filterLibrary(items, { query: "kendi", group: "base" })).toEqual([]);
   });
@@ -90,6 +90,8 @@ describe("library filtering", () => {
   it("recognises the preset a placed cabinet came from by its name (longest name wins)", () => {
     expect(presetForCabinetName("Kutia bazë 2")?.id).toBe("kutia-baze");
     expect(presetForCabinetName("Kuti lart 120 cm 1")?.id).toBe("kuti-lart-120");
+    expect(presetForCabinetName("Kutia e sirtarëve me 3 kapakë 2")?.id).toBe("kutia-fiokeve-3");
+    expect(presetForCabinetName("Kutia e fiokëve me 3 kapakë 2")?.id).toBe("kutia-fiokeve-3");
     expect(presetForCabinetName("Base, single door 1")).toBeNull();
   });
 

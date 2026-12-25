@@ -10,6 +10,8 @@ export type HubRoom = { id: string; name: string; ceilingMm: number; widthMm: nu
 export type HubFacts = {
   projectId: string;
   isAdmin: boolean;
+  /** Kitchens are made in the step-by-step flow. */
+  isKitchen?: boolean;
   rooms: HubRoom[];
   furnitureCount: number;
   measurementAt: string | null;
@@ -31,7 +33,12 @@ export function roomSize(walls: readonly { start_x_mm: number; start_y_mm: numbe
   return { widthMm: Math.max(...xs) - Math.min(...xs), depthMm: Math.max(...ys) - Math.min(...ys) };
 }
 
-export function designHref(facts: Pick<HubFacts, "projectId" | "rooms">): string {
+export function measureHref(facts: Pick<HubFacts, "projectId" | "isKitchen">): string {
+  return `/projects/${facts.projectId}/${facts.isKitchen ? "kitchen" : "rooms"}`;
+}
+
+export function designHref(facts: Pick<HubFacts, "projectId" | "rooms" | "isKitchen" | "furnitureCount">): string {
+  if (facts.isKitchen && facts.furnitureCount === 0) return measureHref(facts);
   const room = facts.rooms[0];
   return room ? `/projects/${facts.projectId}/rooms/${room.id}/furniture` : `/projects/${facts.projectId}/rooms`;
 }
@@ -62,7 +69,7 @@ export function buildHubSteps(journey: Journey, facts: HubFacts): HubStep[] {
 
   const id = facts.projectId;
   const hrefs: (string | null)[] = [
-    `/projects/${id}/rooms`,
+    measureHref(facts),
     designHref(facts),
     facts.quotation ? `/quotations/${facts.quotation.id}` : facts.isAdmin ? `/quotations/new?project=${id}` : null,
     `/projects/${id}/client`,

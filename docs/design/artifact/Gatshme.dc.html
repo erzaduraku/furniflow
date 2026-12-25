@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<title>Hapi 3 – Kuzhinat e gatshme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F3EF}
+a{color:#0F5F59}a:hover{color:#0A4440}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px 24px;background:#fff;border-bottom:1px solid #E2E0DA}
+.steps{display:flex;flex-wrap:wrap;gap:6px;flex:1;justify-content:center}
+.st{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:999px;font-size:14px;color:#5F5C56;text-decoration:none}
+.st b{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#E8E6E0;color:#4A4843;font-size:12px}
+.st.on{background:#E3F0EE;color:#0F5F59;font-weight:600}.st.on b{background:#0F5F59;color:#fff}.st.ok b{background:#CFE5E1;color:#0F5F59}
+.side{flex:1 1 340px;max-width:420px;display:flex;flex-direction:column;gap:20px;background:#fff;border:1px solid #E2E0DA;border-radius:14px;padding:22px;box-sizing:border-box}
+.main{flex:999 1 560px;min-width:0;background:#fff;border:1px solid #E2E0DA;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
+.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 8px;display:block}
+.pill{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #D6D3CC;background:#fff;font:500 15px Inter,sans-serif;color:#1C1B19;cursor:pointer}
+.pill.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59}
+.inp{height:44px;border:1px solid #D6D3CC;border-radius:10px;padding:0 12px;font:500 16px Inter,sans-serif;width:100%;box-sizing:border-box;color:#1C1B19}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;background:#0F5F59;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid #D6D3CC;color:#1C1B19 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff}
+.hint{font-size:13px;color:#5F5C56;margin:0;line-height:1.45}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1C1B19; background: #F4F3EF; min-height: 800px; display: flex; flex-direction: column">
+  <header class="top">
+    <div style="font-weight: 700; font-size: 18px; color: #0F5F59">FurniFlow</div>
+    <nav class="steps" aria-label="Hapat">
+      <a class="st ok" href="Main.dc.html"><b>✓</b>Dhoma</a>
+      <a class="st ok" href="Dyer.dc.html"><b>✓</b>Dyer &amp; dritare</a>
+      <a class="st on" href="Kuzhina.dc.html"><b>3</b>Kuzhina</a>
+      <a class="st" href="Rregullo.dc.html"><b>4</b>Rregullo</a>
+      <a class="st" href="Perfundo.dc.html"><b>5</b>Përfundo</a>
+    </nav>
+    <div style="font-size: 13px; color: #5F5C56">P26-0012 · Kuzhina · Ruajtur</div>
+  </header>
+
+    <main style="display: flex; flex-direction: column; gap: 16px; padding: 20px 24px; flex: 1">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+      <div>
+        <h1 style="margin: 0 0 6px; font-size: 24px">Nis nga një kuzhinë e gatshme</h1>
+        <p class="hint" style="font-size: 14px">Dhoma juaj: 3.20 × 2.45 m · dritarja te muri A · dera te muri C. Çdo kuzhinë më poshtë është provuar tashmë në këtë dhomë.</p>
+      </div>
+      <div role="group" aria-label="Forma" style="display: flex; gap: 6px; flex-wrap: wrap"><button class="pill on" type="button" aria-pressed="true">Të gjitha</button><button class="pill" type="button" aria-pressed="false">Në rresht</button><button class="pill" type="button" aria-pressed="false">L</button><button class="pill" type="button" aria-pressed="false">U</button><button class="pill" type="button" aria-pressed="false">Me ishull</button></div>
+    </div>
+    <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: stretch">
+      <article style="flex: 1 1 260px; min-width: 0; background: #fff; border: 2px solid #0F5F59; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; ">
+  <img src="/_blob/0d682d2a6775555ec7601d56b8cd4721" alt="Forma L · Arra dhe e bardhë" style="width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block">
+  <div style="padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1">
+    <h2 style="margin: 0; font-size: 16px">Forma L · Arra dhe e bardhë</h2>
+    <p class="hint">8 kuti poshtë · 4 lart · pllakë Marvel</p>
+    <span style="display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #DCFCE7; color: #166534"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Hyn pa ndryshime</span>
+    <div style="margin-top: auto; padding-top: 4px; display: flex"><a class="btn" href="Pershtate.dc.html" style="min-height: 44px">Përdore këtë</a></div>
+  </div>
+</article><article style="flex: 1 1 260px; min-width: 0; background: #fff; border: 1px solid #E2E0DA; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; ">
+  <img src="/_blob/dfe03488ee02bab911eaf2c9096b76a2" alt="Në një rresht · E bardhë mat" style="width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block">
+  <div style="padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1">
+    <h2 style="margin: 0; font-size: 16px">Në një rresht · E bardhë mat</h2>
+    <p class="hint">6 kuti · kolonë frigoriferi · banak lisi</p>
+    <span style="display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #E3F0EE; color: #0F5F59"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Përshtatet: 3.60 → 3.20 m</span>
+    <div style="margin-top: auto; padding-top: 4px; display: flex"><a class="btn" href="Pershtate.dc.html" style="min-height: 44px">Përdore këtë</a></div>
+  </div>
+</article><article style="flex: 1 1 260px; min-width: 0; background: #fff; border: 1px solid #E2E0DA; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; ">
+  <img src="/_blob/ffd076d96bb5882214d8ec470e8d6bee" alt="Forma U · Antracit" style="width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block">
+  <div style="padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1">
+    <h2 style="margin: 0; font-size: 16px">Forma U · Antracit</h2>
+    <p class="hint">9 kuti poshtë · pllakë Belgian Fossil</p>
+    <span style="display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #E3F0EE; color: #0F5F59"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Përshtatet: krahu i djathtë 1.80 → 1.20 m</span>
+    <div style="margin-top: auto; padding-top: 4px; display: flex"><a class="btn" href="Pershtate.dc.html" style="min-height: 44px">Përdore këtë</a></div>
+  </div>
+</article><article style="flex: 1 1 260px; min-width: 0; background: #fff; border: 1px solid #E2E0DA; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; opacity: 0.72;">
+  <img src="/_blob/d5e0756d22d728e1ba04bec36b49afbb" alt="Me ishull · Gjelbër ulliri" style="width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block">
+  <div style="padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1">
+    <h2 style="margin: 0; font-size: 16px">Me ishull · Gjelbër ulliri</h2>
+    <p class="hint">Ishull me sobë · 2 kolona</p>
+    <span style="display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #FEE2E2; color: #991B1B"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Nuk hyn: ishulli kërkon 3.80 m gjerësi</span>
+    <div style="margin-top: auto; padding-top: 4px; display: flex"><span class="btn2" aria-disabled="true" style="min-height: 44px; color: #8A8780 !important">Nuk hyn në këtë dhomë</span></div>
+  </div>
+</article>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; background: #fff; border: 1px solid #E2E0DA; border-radius: 14px; padding: 14px 18px">
+      <div style="display: flex; gap: 22px; flex-wrap: wrap"><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #4A4843"><b style="width: 24px; height: 24px; border-radius: 50%; background: #0F5F59; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px">1</b>Zgjidh një kuzhinë</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #4A4843"><b style="width: 24px; height: 24px; border-radius: 50%; background: #0F5F59; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px">2</b>Sistemi e vendos te muret, dera dhe dritarja</span><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #4A4843"><b style="width: 24px; height: 24px; border-radius: 50%; background: #0F5F59; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px">3</b>Ndrysho çfarë të duash</span></div>
+      <a href="Kuzhina.dc.html" style="font-size: 14px; font-weight: 600">Ose nis nga forma, hap pas hapi →</a>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

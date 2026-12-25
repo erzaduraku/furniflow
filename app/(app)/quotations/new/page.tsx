@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness";
 import { getProject } from "@/features/projects/queries/project-queries";
 import { CreateQuotationForm } from "@/features/quotations/components/create-quotation-form";
+import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
@@ -27,6 +28,7 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
     .limit(300);
 
   let manufacturingProblem: string | null = null;
+  const auto = await isAutoPricing(supabase);
   const project = projectId ? await getProject(supabase, projectId) : null;
   if (project) {
     const freshness = await getSnapshotFreshness(supabase, project);
@@ -42,8 +44,9 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
         <CardHeader>
           <CardTitle>New quotation</CardTitle>
           <CardDescription>
-            Items are priced from the project&apos;s current manufacturing data and the workshop price list. Outdated or blocked
-            manufacturing data is never used.
+            {auto
+              ? "Items are priced from the project's current manufacturing data and the workshop price list. Outdated or blocked manufacturing data is never used."
+              : "What is included comes from the project's current manufacturing data. You type the total price."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -51,6 +54,7 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
             projects={(projects ?? []).map((p) => ({ id: p.id, label: `${p.code} · ${p.name}${p.customer ? ` (${p.customer.name})` : ""}` }))}
             projectId={project ? project.id : ""}
             manufacturingProblem={manufacturingProblem}
+            auto={auto}
           />
         </CardContent>
       </Card>

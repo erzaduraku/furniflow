@@ -7,6 +7,7 @@ import { ListPagination } from "@/components/layout/list-pagination";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { QuotationFilters } from "@/features/quotations/components/quotation-filters";
 import { QuotationTable } from "@/features/quotations/components/quotation-list";
 import { listQuotations } from "@/features/quotations/queries/quotation-queries";
@@ -19,19 +20,22 @@ export const metadata: Metadata = { title: "Quotations" };
 export default async function QuotationsPage({ searchParams }: PageProps<"/quotations">) {
   await requireUser(["admin"]);
   const params = parseQuotationSearch(await searchParams);
+  const auto = await isAutoPricing(await createClient());
 
   return (
     <>
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-2xl font-semibold tracking-tight">Quotations</h2>
-          <p className="text-sm text-muted-foreground">Offers for customers, priced from the manufacturing data.</p>
+          <p className="text-sm text-muted-foreground">Offers for customers.</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/admin/pricing" className={buttonVariants({ variant: "outline" })}>
-            <Settings2 aria-hidden />
-            Prices & rates
-          </Link>
+          {auto && (
+            <Link href="/admin?tab=materials" className={buttonVariants({ variant: "outline" })}>
+              <Settings2 aria-hidden />
+              Materialet & çmimet
+            </Link>
+          )}
           <Link href={params.project ? `/quotations/new?project=${params.project}` : "/quotations/new"} className={buttonVariants()}>
             <Plus aria-hidden />
             New quotation

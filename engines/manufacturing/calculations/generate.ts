@@ -38,6 +38,7 @@ export function manufacturingInputHash(input: ManufacturingInput) {
       materials: [...input.catalog.materials].sort((a, b) => (a.id < b.id ? -1 : 1)),
       hardware: [...input.catalog.hardware].sort((a, b) => (a.id < b.id ? -1 : 1)),
       settings: input.settings,
+      ...(input.priceList ? { priceList: [...input.priceList].sort((a, b) => (a.code < b.code ? -1 : 1)) } : {}),
     }),
   );
 }
@@ -69,7 +70,7 @@ export function generateManufacturing(input: ManufacturingInput): ManufacturingR
       issues.push({ severity: "error", code: "part_unplaced", partId: u.pieceId, materialId: plan.materialId, message: `${u.label}: not placed on ${plan.materialName}. ${u.reason}` });
 
   const edgeBanding = calculateEdgeBanding(collected.parts, catalog, settings.edgeBandingAllowanceMm);
-  const hw = calculateHardware(collected.instances, catalog, settings.hardware);
+  const hw = calculateHardware(collected.instances, catalog, settings.hardware, input.priceList);
   issues.push(...hw.issues);
 
   const notes = new Set(collected.instances.flatMap((i) => i.cabinet.notes));
@@ -98,7 +99,7 @@ export function generateManufacturing(input: ManufacturingInput): ManufacturingR
       sheets: cuttingPlans.reduce((s, p) => s + p.boards.length, 0),
       netBoardAreaM2: Math.round(bom.reduce((s, b) => s + (b.netAreaM2 ?? 0), 0) * 1000) / 1000,
       edgeBandingM: Math.round(edgeBanding.reduce((s, g) => s + g.totalLengthM, 0) * 1000) / 1000,
-      hardwareItems: hw.lines.reduce((s, l) => s + l.quantity, 0),
+      hardwareItems: hw.lines.reduce((s, l) => s + (l.unit === "m" ? 0 : l.quantity), 0),
       utilizationPct: boardArea > 0 ? Math.round((usedArea / boardArea) * 1000) / 10 : null,
       errors: count("error"),
       warnings: count("warning"),

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Plus, Search } from "lucide-react";
 
+import { designButton } from "@/components/layout/design";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CustomerProfile } from "@/features/customers/components/customer-profile";
@@ -49,18 +50,18 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
     <>
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{L.title}</h1>
-          <p className="text-sm text-muted-foreground">{L.subtitle}</p>
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight">{L.title}</h1>
+          <p className="text-[15px] text-muted-foreground">{L.subtitle}</p>
         </div>
         {isAdmin && (
-          <Link href="/customers/new" className={cn(buttonVariants({ variant: "outline" }), "h-12 rounded-xl bg-card px-5")}>
+          <Link href="/customers/new" className={designButton("secondary")}>
             <Plus aria-hidden />
             {L.newCustomer}
           </Link>
         )}
       </section>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[340px_1fr]">
+      <div className="grid items-start gap-5.5 lg:grid-cols-[320px_1fr]">
         <div className={cn("space-y-3", params.selected && "hidden lg:block")}>
           <form action="/customers" className="flex gap-2">
             <label htmlFor="customer-search" className="sr-only">{L.search}</label>
@@ -111,7 +112,7 @@ async function CustomerList({ params }: { params: ListParams }) {
   }
   return (
     <div className="space-y-3">
-      <ul aria-label={L.list} className="divide-y overflow-hidden rounded-[14px] border bg-card">
+      <ul aria-label={L.list} className="space-y-1 rounded-card border bg-card p-2.5">
         {result.customers.map((customer) => {
           const selected = customer.id === params.selected;
           return (
@@ -120,15 +121,15 @@ async function CustomerList({ params }: { params: ListParams }) {
                 href={hrefFor({ ...params, selected: customer.id })}
                 aria-current={selected ? "true" : undefined}
                 className={cn(
-                  "flex min-h-14 items-center justify-between gap-3 px-4 py-3 hover:bg-accent/60",
-                  selected && "bg-accent text-accent-foreground hover:bg-accent",
+                  "flex min-h-14 items-center justify-between gap-3 rounded-lg px-3.5 py-2 hover:bg-accent/60",
+                  selected && "bg-accent hover:bg-accent",
                 )}
               >
                 <span className="min-w-0">
-                  <span className="block truncate font-medium">{customer.name}</span>
-                  {customer.city && <span className="block truncate text-xs text-muted-foreground">{customer.city}</span>}
+                  <span className="block truncate text-[15px] font-semibold">{customer.name}</span>
+                  {customer.city && <span className="block truncate text-[13px] text-muted-foreground">{customer.city}</span>}
                 </span>
-                <span className="shrink-0 text-xs text-muted-foreground">{L.projects(customer.projectCount)}</span>
+                <span className="shrink-0 text-[13px] text-muted-foreground">{L.projects(customer.projectCount)}</span>
               </Link>
             </li>
           );

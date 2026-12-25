@@ -250,7 +250,7 @@ const quotation: ClientQuotation = {
   validUntil: "2026-12-31", notes: "Note", terms: null, sentAt: "2026-12-10T10:00:00Z", acceptedAt: null, rejectedAt: null, supersededAt: null,
   createdAt: "2026-12-09T10:00:00Z",
   items: [{ id: "i1", position: 0, description: "Cabinets", quantity: "1", unit: "pcs", unitPrice: "100.00", totalPrice: "100.00" }],
-  responses: [], versions: [],
+  responses: [], versions: [], manual: false,
 };
 
 describe("client quotation PDF", () => {
