@@ -219,6 +219,8 @@ export const HUB_LABELS = {
     quotations: "Ofertat",
     production: "Porositë e prodhimit",
     client: "Portali i klientit",
+    preproduction: "Kontrolli para prodhimit",
+    change: "Ndryshimi pas miratimit",
   },
   internalNotes: "Shënime të brendshme",
   noNotes: "Asnjë shënim.",

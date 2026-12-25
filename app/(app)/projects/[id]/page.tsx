@@ -139,6 +139,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                   ...(isAdmin ? [{ href: `/quotations?project=${project.id}&view=all`, label: L.moduleLinks.quotations }] : []),
                   { href: `/production?project=${project.id}&group=all`, label: L.moduleLinks.production },
                   { href: `/projects/${project.id}/client`, label: L.moduleLinks.client },
+                  { href: `/projects/${project.id}/kontrolli`, label: L.moduleLinks.preproduction },
+                  { href: `/projects/${project.id}/ndryshimi`, label: L.moduleLinks.change },
                 ].map((link) => (
                   <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
                     {link.label}

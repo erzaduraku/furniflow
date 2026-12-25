@@ -33,6 +33,8 @@ begin
   update public.projects set status = 'waiting_for_client_approval' where id = proj1;
   update public.projects set status = 'approved' where id = proj1;
   insert into public.project_members (project_id, user_id, member_role) values (proj1, emp1_id, 'designer');
+  -- Stage changes below are not about the pre-production gate (see preproduction_test.sql).
+  insert into public.preproduction_checks (project_id, item, done_at, note) values (proj1, 'override', now(), 'test');
   insert into public.client_shares (project_id, client_id) values (proj1, cli1_id);
   insert into public.manufacturing_snapshots (project_id, project_version, input_hash, calculation_version, engine_version, status, settings, result, created_by)
     values (proj1, 3, 'hash-ready-1', 1, 1, 'ready', '{}', '{}', admin_id) returning id into snap_ok;

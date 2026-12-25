@@ -82,10 +82,10 @@ How to read a `.dc.html` file:
 | Materialet | /projects/[id]/rooms/[roomId]/furniture | partly | "Anësoret e dukshme" sets the side board of every cabinet, not only exposed ones; drawer/upper groups pick all fronts of those cabinets; not checked in the browser |
 | Hekurishtet | /projects/[id]/rooms/[roomId]/furniture | partly | Option cards without pictures; 3D shows bar/knob handles only (no gola or edge profile); prices need the prompt 3 migration and an active list; not checked in the browser |
 | Cmimet | /admin/pricing | done | Upload, column mapping and diff have no artboard; needs the prompt 3 migration; not checked in the browser |
-| Oferta | /quotations/[id] | done | Redesigned in 529f819 |
-| Porosia | /production/new, /production/[id] | done | Verify against design in prompt 4 |
-| Ndryshimi | /projects/[id]/versions/[version] | partly | Version pages exist; no v2 → v3 diff view |
-| KontrolliPara | /production/[id] | partly | No pre-production check; payment terms only |
+| Oferta | /quotations/[id] | done | Editor split into smaller components; signed-in view not checked in the browser |
+| Porosia | /production/[id] | done | "Si ta bësh" buttons open the manufacturing page until prompt 5; ticks follow the stage; not checked in the browser |
+| Ndryshimi | /projects/[id]/ndryshimi | partly | Needs the prompt 4 migration; no 3D side-by-side compare (opens the editor); no new installation date; not checked in the browser |
+| KontrolliPara | /projects/[id]/kontrolli | done | Six checks (design five + materials); needs the prompt 4 migration; portal shows requests as notifications only; not checked in the browser |
 | Punetoria | /workspace | done | Verify against design in prompt 5 |
 | SiTaBesh | /projects/[id]/manufacturing | done | Verify against design in prompt 5 |
 | Prerja | /projects/[id]/manufacturing | done | Cut layout viewer and optimiser present |

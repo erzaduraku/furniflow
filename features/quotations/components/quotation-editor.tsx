@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ChevronRight, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { AlertTriangle, ChevronRight, Loader2, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 
@@ -15,20 +15,19 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { formatDateSq } from "@/lib/format/date-sq";
-import { compare, dec, div, isDecimalText, mul, sub, toFixed, ZERO } from "@/lib/money/decimal";
 import { cn } from "@/lib/utils";
 
 import { changeQuotationStatus, previewGeneratedLines, saveQuotationDraft, setQuotationShared } from "../actions/quotation-actions";
-import { moneySq, OFFER_LABELS as L } from "../labels";
+import { OFFER_LABELS as L } from "../labels";
 import { isGeneratedItem } from "../payload";
 import { calculateTotals, customerUnitPrice, type PricingConfig, type PricingIssue } from "../pricing/engine";
 import type { QuotationItemInput } from "../schemas";
-import { CATEGORY_LABELS, DISCOUNT_TYPES, QUOTATION_CATEGORIES, QUOTATION_UNITS, UNIT_LABELS, type DiscountType } from "../status";
+import type { DiscountType } from "../status";
+import { CARD, validNumber } from "./quotation-editor-shared";
 import { QuotationLineGroups } from "./quotation-lines";
+import { QuotationPartsTable } from "./quotation-parts-table";
+import { QuotationPricingForms } from "./quotation-pricing-forms";
+import { QuotationTotalsCard } from "./quotation-totals-card";
 
 type Props = {
   quotationId: string;
@@ -48,11 +47,7 @@ type Props = {
   };
 };
 
-const CARD ="rounded-[14px] border bg-card";
-const SELECT = "h-11 w-full rounded-[10px] border border-input bg-card px-3 text-[15px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
-const FIELD = "h-[46px] rounded-[10px] bg-card text-[15px]";
 const FOOT_LINK = "inline-flex min-h-11 items-center gap-1 text-sm text-primary hover:underline disabled:opacity-50";
-const validNumber = (v: string | null | undefined) => v !== null && v !== undefined && v.trim() !== "" && isDecimalText(v);
 const DAY = 86_400_000;
 
 /** Draft quotation editor (admins). Totals shown here are a preview; the server recalculates them on save. */
@@ -95,8 +90,6 @@ export function QuotationEditor({ quotationId, updatedAt: initialUpdatedAt, curr
     if (invalidItems.length || !validNumber(discountValue) || (taxRate && !validNumber(taxRate))) return null;
     return calculateTotals({ items, discountType, discountValue, taxRate: taxRate || null });
   }, [items, discountType, discountValue, taxRate, invalidItems.length]);
-
-  const money = (v: string | null) => moneySq(v, currency);
 
   const draftInput = () => ({ items, discountType, discountValue: discountType === "none" ? "0" : discountValue, taxRate, validUntil: validUntil || null, notes, terms, internalNotes, pricing });
 
@@ -166,23 +159,6 @@ export function QuotationEditor({ quotationId, updatedAt: initialUpdatedAt, curr
     touch();
   };
 
-  const optionalField = (key: "laborHourlyRate" | "laborMinutesPerPart" | "laborMinutesPerCabinet" | "installationPerCabinet" | "installationPerCountertop" | "transportCost", label: string) => (
-    <div className="space-y-1.5">
-      <Label htmlFor={`pricing-${key}`} className="text-[13px] font-semibold">
-        {label}
-      </Label>
-      <Input id={`pricing-${key}`} className={FIELD} inputMode="decimal" value={pricing[key] ?? ""} placeholder={L.notSet} onChange={(e) => setPricingField(key, e.target.value.trim() === "" ? null : e.target.value)} />
-    </div>
-  );
-
-  const margin = (item: QuotationItemInput) => {
-    if (!validNumber(item.unitCost) || !validNumber(item.unitPrice)) return null;
-    const cost = dec(item.unitCost as string);
-    if (compare(cost, ZERO) === 0) return null;
-    const diff = sub(dec(item.unitPrice as string), cost);
-    return `${toFixed(div(mul(diff, dec(100)), cost), 0)} %`;
-  };
-
   const marginValue = validNumber(pricing.marginPct) ? Math.round(Number(pricing.marginPct)) : 0;
   const validDays = validUntil ? Math.round((new Date(`${validUntil}T00:00:00Z`).getTime() - now) / DAY) : null;
   const canSend = !pending && totals !== null && totals.missingPrices === 0 && totals.errors.length === 0 && items.length > 0;
@@ -221,275 +197,17 @@ export function QuotationEditor({ quotationId, updatedAt: initialUpdatedAt, curr
           </div>
         </section>
 
-        <section aria-labelledby="offer-total" className={cn(CARD, "flex flex-[1_1_320px] flex-col gap-3.5 p-5 lg:max-w-[380px]")}>
-          <h2 id="offer-total" className="text-base font-semibold">
-            {L.total}
-          </h2>
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>{L.cost}</span>
-            <span className="tabular-nums">{totals?.costTotal ? money(totals.costTotal) : L.costIncomplete}</span>
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="offer-margin" className="text-[13px] font-semibold">
-                {L.profit}
-              </Label>
-              <span className="text-[15px] font-semibold tabular-nums">{marginValue} %</span>
-            </div>
-            <input id="offer-margin" type="range" min={0} max={60} step={1} value={marginValue} onChange={(e) => setMargin(e.target.value)} className="h-11 w-full accent-primary" />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="offer-discount" className="text-[13px] font-semibold">
-                {L.discount} {discountType === "amount" ? `(${currency === "EUR" ? "€" : currency})` : "(%)"}
-              </Label>
-              <Input
-                id="offer-discount"
-                className={cn(FIELD, "text-right")}
-                inputMode="decimal"
-                aria-invalid={discountValue.trim() !== "" && !validNumber(discountValue)}
-                value={discountType === "none" ? "0" : discountValue}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setDiscountValue(v);
-                  if (discountType === "none" && v.trim() !== "" && v.trim() !== "0") setDiscountType("percent");
-                  if (discountType === "percent" && (v.trim() === "" || Number(v) === 0)) setDiscountType("none");
-                  touch();
-                }}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="offer-vat" className="text-[13px] font-semibold">
-                {L.vat} (%)
-              </Label>
-              <Input id="offer-vat" className={cn(FIELD, "text-right")} inputMode="decimal" aria-invalid={taxRate !== "" && !validNumber(taxRate)} value={taxRate} onChange={(e) => (setTaxRate(e.target.value), touch())} />
-            </div>
-          </div>
-          <div className="border-t pt-3.5">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-[15px] font-semibold">{L.clientTotal}</span>
-              <span className="text-[26px] font-bold tabular-nums" aria-live="polite">
-                {totals ? money(totals.total) : "—"}
-              </span>
-            </div>
-            {totals === null && <p className="mt-1 text-[13px] text-destructive">{L.fixValues}</p>}
-            {totals && totals.missingPrices > 0 && <p className="mt-1 text-[13px] text-attention-foreground">{L.missingPrices(totals.missingPrices)}</p>}
-            {totals?.errors.map((e) => (
-              <p key={e} className="mt-1 text-[13px] text-destructive">
-                {e}
-              </p>
-            ))}
-            <p className="mt-1 text-[13px] text-muted-foreground">
-              {validUntil ? (validDays !== null && validDays >= 0 ? L.validFor(validDays, formatDateSq(validUntil)) : L.validUntil(formatDateSq(validUntil))) : L.noValidity}
-            </p>
-          </div>
-          <Button className="h-[52px] rounded-xl text-base" disabled={!canSend} onClick={() => setSending(true)}>
-            {L.send}
-          </Button>
-          {pdfBlocked ? (
-            <Button variant="outline" className="h-[46px] rounded-xl bg-card text-[15px]" disabled title={pdfBlocked}>
-              {L.downloadPdf}
-            </Button>
-          ) : (
-            <a href={`/quotations/${quotationId}/pdf`} className="inline-flex h-[46px] items-center justify-center rounded-xl border border-input bg-card text-[15px] font-medium hover:bg-muted">
-              {L.downloadPdf}
-            </a>
-          )}
-        </section>
+        <QuotationTotalsCard
+          {...{ quotationId, currency, totals, marginValue, setMargin, discountType, setDiscountType, discountValue, setDiscountValue, taxRate, setTaxRate, touch, validUntil, validDays, canSend, setSending, pdfBlocked }}
+        />
       </div>
 
       {showParts && (
         <div id="offer-parts" className="space-y-[22px]">
-          <section aria-labelledby="offer-parts-title" className={cn(CARD, "space-y-3 p-5")}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="offer-parts-title" className="text-base font-semibold">
-                {L.partsTitle}
-              </h2>
-              <Button variant="outline" className="h-11 rounded-xl bg-card" onClick={addManual} disabled={pending}>
-                <Plus aria-hidden /> {L.addLine.replace("+ ", "")}
-              </Button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[960px] text-sm">
-                <thead className="text-left text-xs text-muted-foreground">
-                  <tr>
-                    <th className="py-2 pr-2">{L.colDescription}</th>
-                    <th className="pr-2">{L.colCategory}</th>
-                    <th className="pr-2 text-right">{L.colQty}</th>
-                    <th className="pr-2">{L.colUnit}</th>
-                    <th className="pr-2 text-right" title={L.internalOnly}>
-                      {L.colUnitCost}
-                    </th>
-                    <th className="pr-2 text-right">{L.colUnitPrice}</th>
-                    <th className="pr-2 text-right" title={L.internalOnly}>
-                      {L.colMargin}
-                    </th>
-                    <th className="pr-2 text-right">{L.colTotal}</th>
-                    <th className="sr-only">{L.colActions}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item, index) => (
-                    <tr key={item.id} className="border-t align-top">
-                      <td className="py-1.5 pr-2">
-                        <Input value={item.description} maxLength={500} aria-label={L.colDescription} onChange={(e) => updateItem(item.id, { description: e.target.value })} />
-                        {item.sourceReference && <p className="mt-0.5 text-[11px] text-muted-foreground">{item.sourceReference}</p>}
-                      </td>
-                      <td className="py-1.5 pr-2">
-                        <select className="h-9 rounded-md border border-input bg-card px-2 text-sm" aria-label={L.colCategory} value={item.category} onChange={(e) => updateItem(item.id, { category: e.target.value as QuotationItemInput["category"] })}>
-                          {QUOTATION_CATEGORIES.map((c) => (
-                            <option key={c} value={c}>
-                              {CATEGORY_LABELS[c]}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="w-24 py-1.5 pr-2">
-                        <Input className="text-right" inputMode="decimal" aria-label={L.colQty} aria-invalid={!validNumber(item.quantity)} value={item.quantity} onChange={(e) => updateItem(item.id, { quantity: e.target.value })} />
-                      </td>
-                      <td className="py-1.5 pr-2">
-                        <select className="h-9 rounded-md border border-input bg-card px-2 text-sm" aria-label={L.colUnit} value={item.unit} onChange={(e) => updateItem(item.id, { unit: e.target.value as QuotationItemInput["unit"] })}>
-                          {QUOTATION_UNITS.map((u) => (
-                            <option key={u} value={u}>
-                              {UNIT_LABELS[u]}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="w-28 py-1.5 pr-2 text-right">
-                        {item.costSource?.kind === "manual" ? (
-                          <Input className="text-right" inputMode="decimal" aria-label={L.colUnitCost} placeholder="—" value={item.unitCost ?? ""} onChange={(e) => updateItem(item.id, { unitCost: e.target.value.trim() === "" ? null : e.target.value })} />
-                        ) : (
-                          <span className="tabular-nums text-muted-foreground">{item.unitCost ?? "—"}</span>
-                        )}
-                      </td>
-                      <td className="w-28 py-1.5 pr-2">
-                        <Input
-                          className="text-right"
-                          inputMode="decimal"
-                          aria-label={L.colUnitPrice}
-                          placeholder={L.missing}
-                          aria-invalid={item.unitPrice === null || !validNumber(item.unitPrice)}
-                          value={item.unitPrice ?? ""}
-                          onChange={(e) => updateItem(item.id, { unitPrice: e.target.value.trim() === "" ? null : e.target.value })}
-                        />
-                      </td>
-                      <td className="py-1.5 pr-2 text-right text-xs text-muted-foreground tabular-nums">{margin(item) ?? "—"}</td>
-                      <td className="py-1.5 pr-2 text-right tabular-nums">
-                        {item.unitPrice === null ? <span className="text-attention-foreground">{L.priceMissing}</span> : money(totals?.lines[index]?.totalPrice ?? null)}
-                      </td>
-                      <td className="py-1.5">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={L.remove(item.description)}
-                          onClick={() => {
-                            setItems((list) => list.filter((i) => i.id !== item.id));
-                            touch();
-                          }}
-                        >
-                          <Trash2 aria-hidden />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                  {items.length === 0 && (
-                    <tr>
-                      <td colSpan={9} className="py-6 text-center text-muted-foreground">
-                        {L.noLines}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <div className="grid gap-[22px] lg:grid-cols-2">
-            <section aria-labelledby="offer-pricing" className={cn(CARD, "space-y-4 p-5")}>
-              <h2 id="offer-pricing" className="text-base font-semibold">
-                {L.pricingTitle}
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {optionalField("laborHourlyRate", L.laborRate(currency))}
-                {optionalField("laborMinutesPerPart", L.laborPerPart)}
-                {optionalField("laborMinutesPerCabinet", L.laborPerCabinet)}
-              </div>
-              <label className="flex min-h-11 items-center gap-2 text-[15px]">
-                <input type="checkbox" className="size-4 accent-primary" checked={pricing.includeInstallation} onChange={(e) => setPricingField("includeInstallation", e.target.checked)} /> {L.includeInstallation}
-              </label>
-              {pricing.includeInstallation && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {optionalField("installationPerCabinet", L.perCabinet(currency))}
-                  {optionalField("installationPerCountertop", L.perCountertop(currency))}
-                </div>
-              )}
-              <label className="flex min-h-11 items-center gap-2 text-[15px]">
-                <input type="checkbox" className="size-4 accent-primary" checked={pricing.includeTransport} onChange={(e) => setPricingField("includeTransport", e.target.checked)} /> {L.includeTransport}
-              </label>
-              {pricing.includeTransport && <div className="grid gap-3 sm:grid-cols-2">{optionalField("transportCost", L.transportCost(currency))}</div>}
-              <div className="space-y-2">
-                <p className="text-[13px] font-semibold">{L.extras}</p>
-                {pricing.extras.map((extra, i) => (
-                  <div key={i} className="flex gap-2">
-                    <Input aria-label={L.extraDescription} value={extra.description} onChange={(e) => setPricingField("extras", pricing.extras.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />
-                    <Input aria-label={L.extraAmount} className="w-32 text-right" inputMode="decimal" value={extra.amount} onChange={(e) => setPricingField("extras", pricing.extras.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
-                    <Button variant="ghost" size="icon-sm" aria-label={L.removeExtra} onClick={() => setPricingField("extras", pricing.extras.filter((_, j) => j !== i))}>
-                      <Trash2 aria-hidden />
-                    </Button>
-                  </div>
-                ))}
-                <Button variant="outline" className="h-11 rounded-xl bg-card" onClick={() => setPricingField("extras", [...pricing.extras, { description: "", amount: "0" }])}>
-                  <Plus aria-hidden /> {L.addExtra}
-                </Button>
-              </div>
-              <p className="text-[13px] text-muted-foreground">{L.pricingNote}</p>
-              <div className="space-y-1.5">
-                <Label htmlFor="internal-notes" className="text-[13px] font-semibold">
-                  {L.internalNotes}
-                </Label>
-                <Textarea id="internal-notes" maxLength={5000} value={internalNotes} onChange={(e) => (setInternalNotes(e.target.value), touch())} />
-              </div>
-            </section>
-
-            <section aria-labelledby="offer-terms" className={cn(CARD, "space-y-4 p-5")}>
-              <h2 id="offer-terms" className="text-base font-semibold">
-                {L.termsTitle}
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="discount-type" className="text-[13px] font-semibold">
-                    {L.discountType}
-                  </Label>
-                  <select id="discount-type" className={SELECT} value={discountType} onChange={(e) => (setDiscountType(e.target.value as DiscountType), touch())}>
-                    {DISCOUNT_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t === "none" ? L.discountNone : t === "percent" ? L.discountPercent : L.discountAmount(currency)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="valid-until" className="text-[13px] font-semibold">
-                    {L.validUntilField}
-                  </Label>
-                  <Input id="valid-until" type="date" className={FIELD} value={validUntil} onChange={(e) => (setValidUntil(e.target.value), touch())} />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="notes" className="text-[13px] font-semibold">
-                  {L.notes}
-                </Label>
-                <Textarea id="notes" maxLength={5000} value={notes} onChange={(e) => (setNotes(e.target.value), touch())} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="terms" className="text-[13px] font-semibold">
-                  {L.terms}
-                </Label>
-                <Textarea id="terms" maxLength={10000} rows={5} value={terms} onChange={(e) => (setTerms(e.target.value), touch())} />
-              </div>
-            </section>
-          </div>
+          <QuotationPartsTable {...{ items, setItems, updateItem, totals, currency, pending, addManual, touch }} />
+          <QuotationPricingForms
+            {...{ currency, pricing, setPricingField, discountType, setDiscountType, validUntil, setValidUntil, notes, setNotes, terms, setTerms, internalNotes, setInternalNotes, touch }}
+          />
         </div>
       )}
 
