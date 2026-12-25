@@ -7,18 +7,12 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 
 export type SpaceUsage = { databaseBytes: number; storageBytes: number };
 
-type SpaceRow = { database_bytes: number | string; storage_bytes: number | string };
-// admin_space_usage is added by migration 20261225090000; until types/database.ts is regenerated it is not in the
-// generated function list, so the call goes through this narrow signature.
-type SpaceRpc = (fn: "admin_space_usage") => PromiseLike<{ data: SpaceRow[] | null; error: unknown }>;
-
-/** Database and file storage size (admin only). Null when the function is missing or fails. */
+/** Database and file storage size (admin only). Null when it cannot be read. */
 export async function getSpaceUsage(supabase: Client): Promise<SpaceUsage | null> {
-  const rpc = supabase.rpc.bind(supabase) as unknown as SpaceRpc;
-  const { data, error } = await rpc("admin_space_usage");
+  const { data, error } = await supabase.rpc("admin_space_usage");
   const row = data?.[0];
   if (error || !row) return null;
-  return { databaseBytes: Number(row.database_bytes), storageBytes: Number(row.storage_bytes) };
+  return { databaseBytes: row.database_bytes, storageBytes: row.storage_bytes };
 }
 
 export type StaffUser = { id: string; name: string; email: string; roles: string[]; active: boolean };

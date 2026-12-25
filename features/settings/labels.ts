@@ -33,7 +33,7 @@ export const SETTINGS_LABELS = {
   files: "Skedarët (foto, renderime)",
   usage: (used: string, limit: string, percent: number) => `${used} nga ${limit} · ${percent} %`,
   spaceWarning: "Afër kufirit të planit falas. Fshi skedarët e vjetër ose kalo në një plan me pagesë.",
-  spaceUnavailable: "Madhësia nuk u lexua. Funksioni i databazës mund të mos jetë instaluar ende.",
+  spaceUnavailable: "Madhësia nuk u lexua. Rifresko faqen.",
 
   materialsTitle: "Materialet",
   materialsHint: "Pllakat: çmimi për pllakë ose për m². Kantimi: për metër. Hekurishtet: për copë, palë ose set.",

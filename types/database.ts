@@ -2576,6 +2576,13 @@ export type Database = {
     }
     Functions: {
       accept_project_invitation: { Args: { p_token: string }; Returns: string }
+      admin_space_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          database_bytes: number
+          storage_bytes: number
+        }[]
+      }
       create_project: {
         Args: {
           p_actual_price?: number

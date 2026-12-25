@@ -67,7 +67,7 @@ How to read a `.dc.html` file:
 | Projektet | /projects | done | "Të përfunduara këtë muaj" uses updated_at (no completion date stored); signed-in view not checked in the browser |
 | Klientet | /customers, /customers/[id] | done | Aligned to a render of the design; signed-in view not checked in the browser |
 | Kalendari | /calendar | done | Aligned to a render of the design; signed-in view not checked in the browser |
-| Cilesimet | /admin | partly | Default materials read-only; signed-in view not checked in the browser; Hapësira needs migration 20261225090000; Excel import and "+ Shto material" missing |
+| Cilesimet | /admin | partly | Default materials read-only; signed-in view not checked in the browser; Excel import and "+ Shto material" missing |
 | ProjektIRi | /projects/new | partly | Single form; no multi-step wizard |
 | Projekti | /projects/[id] | done | Verify against design in prompt 2 |
 | Main | /projects/[id]/rooms/[roomId] | done | Verify against design in prompt 2 |
