@@ -83,13 +83,13 @@ How to read a `.dc.html` file:
 | Hekurishtet | /projects/[id]/rooms/[roomId]/furniture | partly | Option cards without pictures; 3D shows bar/knob handles only (no gola or edge profile); prices need the prompt 3 migration and an active list; not checked in the browser |
 | Cmimet | /admin/pricing | done | Upload, column mapping and diff have no artboard; needs the prompt 3 migration; not checked in the browser |
 | Oferta | /quotations/[id] | done | Editor split into smaller components; signed-in view not checked in the browser |
-| Porosia | /production/[id] | done | "Si ta bësh" buttons open the manufacturing page until prompt 5; ticks follow the stage; not checked in the browser |
+| Porosia | /production/[id] | done | ticks follow the stage; not checked in the browser |
 | Ndryshimi | /projects/[id]/ndryshimi | partly | Needs the prompt 4 migration; no 3D side-by-side compare (opens the editor); no new installation date; not checked in the browser |
 | KontrolliPara | /projects/[id]/kontrolli | done | Six checks (design five + materials); needs the prompt 4 migration; portal shows requests as notifications only; not checked in the browser |
-| Punetoria | /workspace | done | Verify against design in prompt 5 |
-| SiTaBesh | /projects/[id]/manufacturing | done | Verify against design in prompt 5 |
-| Prerja | /projects/[id]/manufacturing | done | Cut layout viewer and optimiser present |
-| Montimi | — | missing | No assembly how-to |
+| Punetoria | /production | done | Board is the default view, the old list with filters is `?view=list`; not checked in the browser |
+| SiTaBesh | /production/[id]/pjeset | partly | Screws and connectors are listed only when a hardware rule counts them; labels at /production/[id]/etiketat; not checked in the browser |
+| Prerja | /production/[id]/prerja | done | Materials without a sheet size in the catalog use the standard 2800 × 2070 sheet; print at /production/[id]/plani; not checked in the browser |
+| Montimi | /production/[id]/montimi | done | Ticks are kept per browser (not shared); texts of steps 1, 2, 4, 5, 6 are ours (the design has only step 3); not checked in the browser |
 | MatjaTelefon | — | missing | No phone on-site measuring flow |
 | Dorezimi | /production/[id] | partly | Installation form exists; no phone layout |
 | Portali | /portal | done | Verify against design in prompt 7 |
