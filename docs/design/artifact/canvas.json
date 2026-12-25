@@ -1,0 +1,547 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Ballina.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "A · Ballina",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Cilesimet.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "K · Cilësimet",
+      "w": 1440,
+      "x": 1520,
+      "y": 3300
+    },
+    "Cmimet.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "K2 · Lista e çmimeve të furnitorit",
+      "w": 1440,
+      "x": 4560,
+      "y": 3300
+    },
+    "Dizajni3D.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "6 · 3D dhe materialet",
+      "w": 1440,
+      "x": 0,
+      "y": 1940
+    },
+    "Dorezimi.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "app",
+      "title": "Q · Dorëzimi te klienti (telefoni i montuesit)",
+      "w": 390,
+      "x": 3510,
+      "y": 6900
+    },
+    "Dyer.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "2 · Dyer & dritare",
+      "w": 1280,
+      "x": 1360,
+      "y": 0
+    },
+    "EcBrenda.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "8 · Ec brenda",
+      "w": 1440,
+      "x": 3040,
+      "y": 1940
+    },
+    "Editori.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "Editori i mobilieve – i thjeshtuar",
+      "w": 1440,
+      "x": 2720,
+      "y": 920
+    },
+    "Gatshme.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "3a · Kuzhinat e gatshme (provuar në këtë dhomë)",
+      "w": 1280,
+      "x": 4080,
+      "y": 0
+    },
+    "Harta.dc.html": {
+      "h": 884,
+      "page": "rrjedha",
+      "title": "Harta e rrjedhës: stafi, klienti, punëtoria",
+      "w": 2704,
+      "x": 0,
+      "y": 0
+    },
+    "Hekurishtet.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "6c · Hekurishtet: doreza, shina, mentesha, këmbë",
+      "w": 1440,
+      "x": 6080,
+      "y": 1940
+    },
+    "Hyrja.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "L · Hyrja",
+      "w": 1440,
+      "x": 3040,
+      "y": 3300
+    },
+    "Kalendari.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "I · Kalendari",
+      "w": 1440,
+      "x": 3040,
+      "y": 2280
+    },
+    "Klientet.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "H · Klientët",
+      "w": 1440,
+      "x": 1520,
+      "y": 2280
+    },
+    "Klienti360.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "klienti",
+      "title": "P3 · Pamja 360° (prekni 1 · 2 · 3)",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "KlientiBallina.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "klienti",
+      "title": "P1 · Kuzhina juaj",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "KlientiMiratimi.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "klienti",
+      "title": "P5 · Mirato",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "KlientiPorosia.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "klienti",
+      "title": "P6 · Ndjek porosinë",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "KlientiShenim.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "klienti",
+      "title": "P4 · Kërko ndryshim me një prekje",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "KlientiVendi.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "klienti",
+      "title": "P2 · Ku doni të qëndroni? (si në stadium)",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "KlientiVersionet.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "klienti",
+      "title": "P7 · Zgjidhni versionin A ose B (me çmim)",
+      "w": 390,
+      "x": 3260,
+      "y": 0
+    },
+    "KontrolliPara.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "N3 · Kontrolli para prodhimit + pagesat",
+      "w": 1440,
+      "x": 2901,
+      "y": 6900
+    },
+    "Kuzhina.dc.html": {
+      "expand": "fill",
+      "h": 880,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "3 · Kuzhina",
+      "w": 1280,
+      "x": 2720,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "1 · Dhoma",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    },
+    "Materialet.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "6b · Zgjedhja e materialeve (Ctrl + klik)",
+      "w": 1440,
+      "x": 4560,
+      "y": 1940
+    },
+    "MatjaTelefon.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "app",
+      "title": "M1 · Matja në vend (telefon)",
+      "w": 390,
+      "x": 3040,
+      "y": 6900
+    },
+    "Montimi.dc.html": {
+      "expand": "fill",
+      "h": 1240,
+      "is_interactive": true,
+      "page": "app",
+      "title": "O · Si ta bësh 3 · Montimi",
+      "w": 1440,
+      "x": 3040,
+      "y": 4860
+    },
+    "Ndryshimi.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "N2 · Ndryshim pas miratimit (v2 → v3)",
+      "w": 1440,
+      "x": 0,
+      "y": 6900
+    },
+    "Oferta.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "D · Oferta",
+      "w": 1440,
+      "x": 0,
+      "y": 1260
+    },
+    "Perfundo.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "5 · Përfundo",
+      "w": 1280,
+      "x": 1360,
+      "y": 920
+    },
+    "Pershtate.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "3b · Përshtatja në dhomë + ndrysho shpejt",
+      "w": 1280,
+      "x": 5440,
+      "y": 0
+    },
+    "Porosia.dc.html": {
+      "expand": "fill",
+      "h": 1120,
+      "is_interactive": true,
+      "page": "app",
+      "title": "J · Porosia e prodhimit",
+      "w": 1440,
+      "x": 0,
+      "y": 3300
+    },
+    "Portali.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "app",
+      "title": "F · Portali i klientit (telefon)",
+      "w": 390,
+      "x": 3040,
+      "y": 1260
+    },
+    "Prerja.dc.html": {
+      "expand": "fill",
+      "h": 1600,
+      "is_interactive": true,
+      "page": "app",
+      "title": "N · Si ta bësh 2 · Prerja",
+      "w": 1440,
+      "x": 1520,
+      "y": 4860
+    },
+    "Prezantimi.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "7 · Prezantimi për klientin",
+      "w": 1440,
+      "x": 1520,
+      "y": 1940
+    },
+    "ProjektIRi.dc.html": {
+      "expand": "fill",
+      "h": 1140,
+      "is_interactive": true,
+      "page": "app",
+      "title": "B · Projekt i ri",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Projektet.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "G · Projektet",
+      "w": 1440,
+      "x": 0,
+      "y": 2280
+    },
+    "Projekti.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "C · Qendra e projektit",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "Punetoria.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "E · Punëtoria",
+      "w": 1440,
+      "x": 1520,
+      "y": 1260
+    },
+    "Rregullo.dc.html": {
+      "expand": "fill",
+      "h": 880,
+      "is_interactive": true,
+      "page": "kuzhina",
+      "title": "4 · Rregullo + Këshilltari",
+      "w": 1280,
+      "x": 0,
+      "y": 920
+    },
+    "SiTaBesh.dc.html": {
+      "expand": "fill",
+      "h": 1110,
+      "is_interactive": true,
+      "page": "app",
+      "title": "M · Si ta bësh 1 · Pjesët dhe masat",
+      "w": 1440,
+      "x": 0,
+      "y": 4860
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-17T15:15:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "page": "kuzhina",
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "app_t",
+    "t",
+    "sitabesh_t",
+    "sitabesh_flow",
+    "klienti_t",
+    "klienti_ide",
+    "para_t"
+  ],
+  "notes": {
+    "app_t": {
+      "kind": "title1",
+      "maxW": 4400,
+      "page": "app",
+      "text": "FurniFlow — aplikacioni i thjeshtuar",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "klienti_ide": {
+      "fill": "teal",
+      "page": "klienti",
+      "text": "Pse kështu\n\n• Si te Coohom: plani i dhomës me pika, prek një pikë dhe kalon te pamja nga aty.\n• Si te Homestyler: klienti shënon direkt mbi foto, jo me mesazhe të gjata.\n• Ndryshe nga IKEA: gjithçka punon në telefon, pa llogari.\n\nFotot dhe pamjet 360° renderohen nga vetë modeli 3D, pa AI, ndaj masat dhe dyert janë të sakta.",
+      "w": 360,
+      "x": 2820,
+      "y": 0
+    },
+    "klienti_t": {
+      "kind": "title1",
+      "maxW": 2740,
+      "page": "klienti",
+      "text": "Ana e klientit: nga linku te montimi",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "para_t": {
+      "kind": "title1",
+      "maxW": 3900,
+      "page": "app",
+      "text": "Nga matja te dorëzimi: hapat që mungonin",
+      "w": 240,
+      "x": 0,
+      "y": 6600
+    },
+    "sitabesh_flow": {
+      "fill": "teal",
+      "page": "app",
+      "text": "Rrjedha e punëtorit\n\nPunëtoria → Porosia → \"Si ta bëj\" → zgjidh komponentin (K1, K2…)\n\n1 · Pjesët dhe masat: çdo pjesë me numër, masat, materiali, kantimi dhe hekurishtet.\n2 · Prerja: plani i pllakës për gjithë porosinë, pjesët e komponentit me ngjyrë, radha e prerjeve.\n3 · Montimi: hap pas hapi me foto, pjesa e re me ngjyrë, kontrollet.\n\nGjithçka del vetë nga dizajni i miratuar. Punëtori nuk shkruan asnjë masë.",
+      "w": 380,
+      "x": 4560,
+      "y": 4860
+    },
+    "sitabesh_t": {
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "app",
+      "text": "Punëtoria: si ta bësh një komponent",
+      "w": 240,
+      "x": 0,
+      "y": 4560
+    },
+    "t": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "kuzhina",
+      "text": "FurniFlow — dizajni i kuzhinës: nga dhoma te 3D dhe oferta",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Dyer.dc.html",
+    "Kuzhina.dc.html",
+    "Rregullo.dc.html",
+    "Perfundo.dc.html",
+    "Editori.dc.html",
+    "Dizajni3D.dc.html",
+    "Prezantimi.dc.html",
+    "EcBrenda.dc.html",
+    "Materialet.dc.html",
+    "Gatshme.dc.html",
+    "Pershtate.dc.html",
+    "KlientiBallina.dc.html",
+    "KlientiVendi.dc.html",
+    "Klienti360.dc.html",
+    "KlientiShenim.dc.html",
+    "KlientiMiratimi.dc.html",
+    "KlientiPorosia.dc.html",
+    "Harta.dc.html",
+    "Hekurishtet.dc.html",
+    "KlientiVersionet.dc.html",
+    "Ballina.dc.html",
+    "ProjektIRi.dc.html",
+    "Projekti.dc.html",
+    "Oferta.dc.html",
+    "Punetoria.dc.html",
+    "Portali.dc.html",
+    "Projektet.dc.html",
+    "Klientet.dc.html",
+    "Kalendari.dc.html",
+    "Porosia.dc.html",
+    "Cilesimet.dc.html",
+    "Hyrja.dc.html",
+    "SiTaBesh.dc.html",
+    "Prerja.dc.html",
+    "Montimi.dc.html",
+    "Cmimet.dc.html",
+    "Ndryshimi.dc.html",
+    "KontrolliPara.dc.html",
+    "MatjaTelefon.dc.html",
+    "Dorezimi.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "rrjedha",
+      "name": "Harta e rrjedhës"
+    },
+    {
+      "id": "kuzhina",
+      "name": "Rrjedha e kuzhinës"
+    },
+    {
+      "id": "app",
+      "name": "Aplikacioni"
+    },
+    {
+      "id": "klienti",
+      "name": "Ana e klientit (telefon)"
+    }
+  ],
+  "title": "FurniFlow – rrjedha e re e kuzhinës"
+}

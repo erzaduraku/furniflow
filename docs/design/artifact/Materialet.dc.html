@@ -49,8 +49,8 @@ a{color:#0F5F59}a:hover{color:#0A4440}
       </div>
       <sc-if value="{{ applied }}" hint-placeholder-val="{{ false }}">
         <figure style="position: absolute; top: 14px; right: 14px; margin: 0; width: 300px; background: #fff; border-radius: 12px; padding: 8px; box-shadow: 0 4px 18px rgba(0,0,0,.14)">
-          <img src="/_blob/b1794fb895392ab5c18a3a0f416727d8" alt="Pamje nga afër e kapakëve të fiokëve në arrë" style="width: 100%; border-radius: 8px; display: block">
-          <figcaption style="font-size: 12px; color: #5F5C56; padding: 6px 2px 0">Nga afër · arrë mbi fiokë, pllakë Evora Marvel</figcaption>
+          <img src="/_blob/b1794fb895392ab5c18a3a0f416727d8" alt="Pamje nga afër e kapakëve të sirtarëve në arrë" style="width: 100%; border-radius: 8px; display: block">
+          <figcaption style="font-size: 12px; color: #5F5C56; padding: 6px 2px 0">Nga afër · arrë mbi sirtarë, pllakë Evora Marvel</figcaption>
         </figure>
       </sc-if>
     </section>
@@ -60,16 +60,16 @@ a{color:#0F5F59}a:hover{color:#0A4440}
         <p class="hint">{{ summary }}</p>
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 6px">
-        <span class="chip" style="background: #E3F0EE; color: #0F5F59">Fiokë · kutia A ×3</span>
-        <span class="chip" style="background: #E3F0EE; color: #0F5F59">Fiokë · kutia B ×3</span>
+        <span class="chip" style="background: #E3F0EE; color: #0F5F59">Sirtarë · kutia A ×3</span>
+        <span class="chip" style="background: #E3F0EE; color: #0F5F59">Sirtarë · kutia B ×3</span>
       </div>
       <div><span class="lbl">Zgjidh shpejt</span>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
-          <button class="ib">Të gjitha frontet</button><button class="ib">Vetëm fiokët</button><button class="ib">Vetëm lart</button><button class="ib">Pllaka e punës</button><button class="ib">Anësoret e dukshme</button><button class="ib">Bazamenti</button>
+          <button class="ib">Të gjitha frontet</button><button class="ib">Vetëm sirtarët</button><button class="ib">Vetëm lart</button><button class="ib">Banaku</button><button class="ib">Anësoret e dukshme</button><button class="ib">Bazamenti</button>
         </div></div>
       <div role="tablist" style="display: flex; border-bottom: 1px solid #E2E0DA">
         <button role="tab" onClick="{{ tabFronts }}" style="flex: 1; min-height: 42px; border: 0; border-bottom: {{ tf }}; background: transparent; font: 600 14px Inter,sans-serif; color: #1C1B19; cursor: pointer">Fronte</button>
-        <button role="tab" onClick="{{ tabTops }}" style="flex: 1; min-height: 42px; border: 0; border-bottom: {{ tt }}; background: transparent; font: 600 14px Inter,sans-serif; color: #1C1B19; cursor: pointer">Pllaka pune</button>
+        <button role="tab" onClick="{{ tabTops }}" style="flex: 1; min-height: 42px; border: 0; border-bottom: {{ tt }}; background: transparent; font: 600 14px Inter,sans-serif; color: #1C1B19; cursor: pointer">Banaku</button>
         <button role="tab" style="flex: 1; min-height: 42px; border: 0; border-bottom: 2px solid transparent; background: transparent; font: 600 14px Inter,sans-serif; color: #5F5C56">Trupi</button>
       </div>
       <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
@@ -104,7 +104,7 @@ class Component extends DCLogic {
       shot: none || s.applied ? '/_blob/69bc8a95856bd3b272d19300c11d4d12' : '/_blob/de5da5363e8d79d6d0a3cb252b83ad06',
       applied: s.applied && !none,
       count: none ? 'Asnjë pjesë e zgjedhur' : '6 pjesë të zgjedhura',
-      summary: none ? 'Mbaj Ctrl dhe kliko pjesët në 3D.' : (s.applied ? 'Arrë u vendos te 6 kapakët e fiokëve.' : '6 kapakë fiokësh · kliko një material për t\'ua vendosur'),
+      summary: none ? 'Mbaj Ctrl dhe kliko pjesët në 3D.' : (s.applied ? 'Arrë u vendos te 6 kapakët e sirtarëve.' : '6 kapakë sirtarësh · kliko një material për t\'ua vendosur'),
       clear: () => this.setState({ cleared: true }),
       swatches,
       tf: s.tab === 'fronts' ? '2px solid #0F5F59' : '2px solid transparent',
