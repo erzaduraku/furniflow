@@ -1,0 +1,54 @@
+name: PR · What changed
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const { owner, repo } = context.repo;
+            const opts = { owner, repo, pull_number: pr.number, per_page: 100 };
+            const files = await github.paginate(github.rest.pulls.listFiles, opts);
+            const commits = await github.paginate(github.rest.pulls.listCommits, opts);
+            const groups = [
+              ['Database migrations', f => f.startsWith('supabase/migrations/')],
+              ['SQL tests', f => f.startsWith('supabase/tests/')],
+              ['Tests', f => f.startsWith('tests/') || /\.test\.tsx?$/.test(f)],
+              ['Pages', f => f.startsWith('app/')],
+              ['Components', f => f.startsWith('features/') || f.startsWith('components/')],
+              ['Logic', f => f.startsWith('lib/')],
+              ['Docs', f => f.startsWith('docs/') || f.endsWith('.md')],
+              ['Config', () => true],
+            ];
+            const icon = { added: '🆕', modified: '✏️', removed: '🗑️', renamed: '↪️' };
+            const byGroup = new Map(groups.map(([n]) => [n, []]));
+            let add = 0, del = 0;
+            for (const f of files) {
+              add += f.additions; del += f.deletions;
+              byGroup.get(groups.find(([, t]) => t(f.filename))[0]).push(f);
+            }
+            const out = ['<!-- auto:start -->', '## What changed (automatic)', '',
+              `**${files.length} files** · +${add} / −${del} · ${commits.length} commits`, ''];
+            if (byGroup.get('Database migrations').length)
+              out.push('> ⚠️ This PR has database migrations. Make sure they are pushed to Supabase before merging.', '');
+            out.push('### Commits', ...commits.map(c => `- ${c.commit.message.split('\n')[0]} (\`${c.sha.slice(0, 7)}\`)`), '');
+            for (const [name, list] of byGroup) {
+              if (!list.length) continue;
+              out.push(`<details><summary><b>${name}</b> (${list.length})</summary>`, '',
+                ...list.slice(0, 80).map(f => `- ${icon[f.status] ?? '•'} \`${f.filename}\``),
+                ...(list.length > 80 ? [`- … and ${list.length - 80} more`] : []), '', '</details>', '');
+            }
+            out.push('<!-- auto:end -->');
+            const block = out.join('\n');
+            const { data: current } = await github.rest.pulls.get({ owner, repo, pull_number: pr.number });
+            const body = current.body ?? '';
+            const re = /<!-- auto:start -->[\s\S]*<!-- auto:end -->/;
+            const next = re.test(body) ? body.replace(re, () => block) : (body ? body + '\n\n' : '') + block;
+            if (next !== body) await github.rest.pulls.update({ owner, repo, pull_number: pr.number, body: next });
