@@ -155,6 +155,21 @@ export async function listProjectOverviews(
   };
 }
 
+/** Header counts of the project list: active projects and projects finished since `monthStart` (by last change). */
+export async function countProjectSummary(supabase: Client, monthStart: Date): Promise<{ active: number; finishedThisMonth: number }> {
+  const [active, finished] = await Promise.all([
+    supabase.from("projects").select("id", { count: "exact", head: true }).is("deleted_at", null).in("status", [...TAB_STATUSES.active]),
+    supabase
+      .from("projects")
+      .select("id", { count: "exact", head: true })
+      .is("deleted_at", null)
+      .in("status", [...TAB_STATUSES.finished])
+      .gte("updated_at", monthStart.toISOString()),
+  ]);
+  if (active.error || finished.error) throw new Error("Failed to count projects", { cause: active.error ?? finished.error });
+  return { active: active.count ?? 0, finishedThisMonth: finished.count ?? 0 };
+}
+
 /** Active projects (most recently changed first) for the dashboard. */
 export async function listActiveProjectOverviews(supabase: Client, limit: number): Promise<{ projects: ProjectOverview[]; total: number }> {
   const { data, count, error } = await supabase

@@ -54,7 +54,7 @@ export function AppSidebar({ roles }: { roles: readonly Role[] }) {
               <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-sidebar-primary text-sidebar-primary-foreground">
                 <Armchair className="size-4" aria-hidden />
               </span>
-              <span className="truncate text-base font-semibold tracking-tight">FurniFlow</span>
+              <span className="truncate text-xl font-bold tracking-tight text-primary">FurniFlow</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

@@ -100,7 +100,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{L.title}</h1>
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight">{L.title}</h1>
           <p className="text-[15px] text-muted-foreground">{L.subtitle}</p>
         </div>
         <nav aria-label={L.viewsLabel} className="flex gap-1 rounded-xl bg-muted p-1">

@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { CABINET_DEFINITIONS, type MaterialSlot } from "@/engines/cabinet";
+import { drawerCount, TERMS } from "@/lib/i18n/terms";
 import { cn } from "@/lib/utils";
 
 import { rememberRecentColor } from "../../editor/color-memory";
@@ -201,13 +202,13 @@ function SimpleCabinet({ cabinet, issues, doc, disabled, openPro }: { cabinet: P
       </Section>
 
       {sectionIndex >= 0 ? (
-        <Section title="Fiokët">
+        <Section title={TERMS.drawers}>
           <div className="flex flex-wrap gap-1.5">
             {Array.from({ length: MAX_DRAWERS }, (_, i) => i + 1).map((n) => (
               <Pill
                 key={n}
                 pressed={config.sections[sectionIndex].drawerCount === n}
-                label={`${n} fiokë`}
+                label={drawerCount(n)}
                 disabled={disabled}
                 onClick={() =>
                   editConfig(cabinet.id, (d) => {

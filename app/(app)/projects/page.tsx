@@ -4,12 +4,14 @@ import { Suspense } from "react";
 import { AlertCircle, Plus, Search } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { designButton } from "@/components/layout/design";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProjectOverviewTable } from "@/features/projects/components/project-overview-table";
 import { ProjectTabs, projectTabHref } from "@/features/projects/components/project-tabs";
 import { PROJECT_LIST_LABELS } from "@/features/projects/labels";
-import { listProjectOverviews, PROJECT_TABS, type ProjectTab } from "@/features/projects/queries/overview-queries";
+import { countProjectSummary, listProjectOverviews, PROJECT_TABS, type ProjectTab } from "@/features/projects/queries/overview-queries";
+import { localDayKey, zonedLocalToIso } from "@/lib/format/date-sq";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -43,11 +45,15 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
     <>
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{PROJECT_LIST_LABELS.title}</h1>
-          <p className="text-sm text-muted-foreground">{isAdmin ? PROJECT_LIST_LABELS.subtitleAdmin : PROJECT_LIST_LABELS.subtitleEmployee}</p>
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight">{PROJECT_LIST_LABELS.title}</h1>
+          <p className="text-[15px] text-muted-foreground">
+            <Suspense fallback={isAdmin ? PROJECT_LIST_LABELS.subtitleAdmin : PROJECT_LIST_LABELS.subtitleEmployee}>
+              <ProjectSummary />
+            </Suspense>
+          </p>
         </div>
         {isAdmin && (
-          <Link href="/projects/new" className={cn(buttonVariants(), "h-12 rounded-xl px-5 text-base")}>
+          <Link href="/projects/new" className={designButton()}>
             <Plus aria-hidden />
             {PROJECT_LIST_LABELS.newProject}
           </Link>
@@ -117,4 +123,12 @@ async function ProjectResults({ params }: { params: ListParams }) {
       )}
     </div>
   );
+}
+
+async function ProjectSummary() {
+  // Read request data (cookies) before the clock, as cacheComponents requires.
+  const supabase = await createClient();
+  const monthStart = zonedLocalToIso(`${localDayKey(new Date()).slice(0, 7)}-01`, "00:00");
+  const { active, finishedThisMonth } = await countProjectSummary(supabase, new Date(monthStart ?? Date.now()));
+  return PROJECT_LIST_LABELS.summary(active, finishedThisMonth);
 }

@@ -2,9 +2,9 @@
 
 export const CUSTOMER_LABELS = {
   title: "Klientët",
-  subtitle: "Lista e klientëve dhe profili i secilit në një ekran.",
+  subtitle: "Kërko me emër, telefon ose qytet",
   newCustomer: "Klient i ri",
-  search: "Kërko klient (emri, telefoni, email)",
+  search: "Kërko klient (emri, telefoni, qyteti, email)",
   searchButton: "Kërko",
   list: "Lista e klientëve",
   projects: (count: number) => (count === 1 ? "1 projekt" : `${count} projekte`),

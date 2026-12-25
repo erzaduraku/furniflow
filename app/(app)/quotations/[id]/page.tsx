@@ -130,7 +130,7 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
                 {L.lines}
               </h2>
               <QuotationLineGroups items={q.items} currency={q.currency} />
-              <details className="group mt-2 border-t border-[#eeede8] pt-2">
+              <details className="group mt-2 border-t border-line-soft pt-2">
                 <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm text-primary hover:underline">
                   {L.showParts} <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
                 </summary>

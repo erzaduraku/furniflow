@@ -1,3 +1,5 @@
+import { TERMS } from "@/lib/i18n/terms";
+
 export const QUOTATION_STATUSES = ["draft", "pending_approval", "sent", "viewed", "accepted", "rejected", "expired", "cancelled"] as const;
 export type QuotationStatus = (typeof QUOTATION_STATUSES)[number];
 
@@ -57,12 +59,12 @@ export type QuotationCategory = (typeof QUOTATION_CATEGORIES)[number];
 export const CATEGORY_LABELS: Record<QuotationCategory, string> = {
   boards: "Pllaka (iverica)",
   panels: "MDF dhe panele",
-  edge_banding: "Kantimi",
-  hardware: "Pajisjet",
-  handles: "Dorezat",
-  hinges: "Menteshat",
-  drawer_systems: "Sistemet e fiokëve",
-  countertops: "Pllaka e punës",
+  edge_banding: TERMS.edgeBanding,
+  hardware: TERMS.hardware,
+  handles: TERMS.handles,
+  hinges: TERMS.hinges,
+  drawer_systems: TERMS.drawerRunners,
+  countertops: TERMS.countertop,
   accessories: "Aksesorët",
   labor: "Puna",
   installation: "Montimi",

@@ -29,6 +29,7 @@ export const PROJECT_LIST_LABELS = {
   title: "Projektet",
   subtitleAdmin: "Të gjitha projektet e punëtorisë.",
   subtitleEmployee: "Projektet ku je i caktuar.",
+  summary: (active: number, finished: number) => `${active} aktive · ${finished} të përfunduara këtë muaj`,
   newProject: "Projekt i ri",
   search: "Kërko projekt (emri ose kodi)",
   searchButton: "Kërko",
@@ -154,7 +155,7 @@ export const HUB_LABELS = {
     },
     production: {
       title: "Krijo porosinë e prodhimit",
-      body: "Klienti miratoi dizajnin. Lista e prerjes, plani i pllakave dhe pajisjet dalin nga dizajni i miratuar. Zgjidh kush e merr dhe datën e montimit.",
+      body: "Klienti miratoi dizajnin. Lista e prerjes, plani i pllakave dhe hekurishtet dalin nga dizajni i miratuar. Zgjidh kush e merr dhe datën e montimit.",
       assignee: "Përgjegjës në punëtori",
       assigneeNone: "Pa caktuar",
       installationDate: "Data e montimit",

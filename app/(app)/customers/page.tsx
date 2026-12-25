@@ -49,7 +49,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
     <>
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{L.title}</h1>
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight">{L.title}</h1>
           <p className="text-sm text-muted-foreground">{L.subtitle}</p>
         </div>
         {isAdmin && (

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { designButton } from "@/components/layout/design";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ActiveProjectCards, AwaitingList, Panel, TodoList, UpcomingList, WorkshopSummary } from "@/features/dashboard/components/dashboard-sections";
 import { DASHBOARD_LABELS as L } from "@/features/dashboard/labels";
@@ -15,7 +15,6 @@ import { hasAnyRole, STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { APP_TIME_ZONE, formatLongDay } from "@/lib/format/date-sq";
 import { createClient } from "@/lib/supabase/server";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: L.pageTitle };
 
@@ -62,7 +61,7 @@ async function Dashboard() {
     <div className="space-y-6">
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight">
             {L.greeting(hour)}
             {firstName ? `, ${firstName}` : ""}
           </h1>
@@ -71,7 +70,7 @@ async function Dashboard() {
           </p>
         </div>
         {isAdmin && (
-          <Link href="/projects/new" className={cn(buttonVariants(), "h-[52px] rounded-xl px-6 text-base")}>
+          <Link href="/projects/new" className={designButton("primary", "h-13 px-6 text-base")}>
             <Plus aria-hidden />
             {L.newProject}
           </Link>

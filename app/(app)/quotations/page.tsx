@@ -28,9 +28,9 @@ export default async function QuotationsPage({ searchParams }: PageProps<"/quota
           <p className="text-sm text-muted-foreground">Offers for customers, priced from the manufacturing data.</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/admin/pricing" className={buttonVariants({ variant: "outline" })}>
+          <Link href="/admin?tab=materials" className={buttonVariants({ variant: "outline" })}>
             <Settings2 aria-hidden />
-            Prices & rates
+            Materialet & çmimet
           </Link>
           <Link href={params.project ? `/quotations/new?project=${params.project}` : "/quotations/new"} className={buttonVariants()}>
             <Plus aria-hidden />

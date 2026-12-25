@@ -31,8 +31,9 @@ export function LoginForm({ next }: { next: string }) {
       <div className="grid gap-2">
         <Label htmlFor="email">{LOGIN_LABELS.email}</Label>
         <Input
-          className="h-12 rounded-xl"
+          className="h-11.5 rounded-lg text-[15px]"
           id="email"
+          placeholder={LOGIN_LABELS.emailPlaceholder}
           name="email"
           type="email"
           autoComplete="email"
@@ -51,7 +52,7 @@ export function LoginForm({ next }: { next: string }) {
       <div className="grid gap-2">
         <Label htmlFor="password">{LOGIN_LABELS.password}</Label>
         <Input
-          className="h-12 rounded-xl"
+          className="h-11.5 rounded-lg text-[15px]"
           id="password"
           name="password"
           type="password"
@@ -67,12 +68,12 @@ export function LoginForm({ next }: { next: string }) {
         )}
       </div>
 
-      <Button type="submit" disabled={pending} className="h-12 w-full rounded-xl text-base">
+      <Button type="submit" disabled={pending} className="h-13 w-full rounded-[12px] text-base font-semibold hover:bg-primary-hover">
         {pending && <Loader2 className="animate-spin" aria-hidden />}
         {pending ? LOGIN_LABELS.submitting : LOGIN_LABELS.submit}
       </Button>
 
-      <div>
+      <div className="text-center">
         <button
           type="button"
           aria-expanded={showForgot}

@@ -59,23 +59,28 @@ export function TodoList({ items }: { items: TodoItem[] }) {
 export function ActiveProjectCards({ projects }: { projects: ProjectOverview[] }) {
   if (projects.length === 0) return <p className="text-sm text-muted-foreground">{L.activeEmpty}</p>;
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {projects.map((project) => (
-        <li key={project.id}>
-          <Link href={`/projects/${project.id}`} className="flex h-full flex-col gap-2 rounded-xl border p-4 hover:border-primary hover:bg-accent/40">
-            <span className="font-medium">{project.name}</span>
-            <span className="line-clamp-1 text-xs text-muted-foreground">
-              {project.description || [project.customer?.name, project.code].filter(Boolean).join(" · ")}
-            </span>
-            <JourneyBar journey={project.journey} className="mt-1 max-w-none" />
-            <span className="text-xs text-muted-foreground">
-              {currentStepLabel(project.journey) ?? (project.journey.cancelled ? JOURNEY_LABELS.cancelled : JOURNEY_LABELS.done)}
-            </span>
-            <span className={cn("text-sm font-medium", NEXT_STEP_TONE[project.nextStep.tone])}>{project.nextStep.text}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-3">
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {projects.map((project) => (
+          <li key={project.id}>
+            <Link href={`/projects/${project.id}`} className="flex h-full flex-col gap-2.5 rounded-card border bg-card p-4 hover:border-primary">
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="text-[15px] font-semibold">{project.name}</span>
+                <span className="shrink-0 text-[13px] text-muted-foreground">
+                  {currentStepLabel(project.journey) ?? (project.journey.cancelled ? JOURNEY_LABELS.cancelled : JOURNEY_LABELS.done)}
+                </span>
+              </span>
+              <span className="line-clamp-1 text-[13px] text-muted-foreground">
+                {project.description || [project.customer?.name, project.code].filter(Boolean).join(" · ")}
+              </span>
+              <JourneyBar journey={project.journey} className="max-w-none" />
+              <span className={cn("text-[13px]", NEXT_STEP_TONE[project.nextStep.tone])}>{project.nextStep.text}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="text-[13px] leading-snug text-muted-foreground">{L.journeyHint}</p>
+    </div>
   );
 }
 

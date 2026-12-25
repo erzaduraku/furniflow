@@ -27,6 +27,8 @@ export type WorkshopPreset = {
   thumbnail: string;
   /** What was estimated or simplified when translating, shown to the user. */
   note: string | null;
+  /** Earlier display names, so cabinets saved under them are still recognised. */
+  formerNames?: readonly string[];
   type: CabinetTypeId;
   width: number;
   height: number;
@@ -74,7 +76,8 @@ export const WORKSHOP_PRESETS: WorkshopPreset[] = [
   },
   {
     id: "kutia-fiokeve-3",
-    name: "Kutia e fiokëve me 3 kapakë",
+    name: "Kutia e sirtarëve me 3 kapakë",
+    formerNames: ["Kutia e fiokëve me 3 kapakë"],
     group: "base",
     source: "kutia fijokeve me 3 kapaka.skp",
     thumbnail: thumb("kutia-fiokeve-3"),
@@ -88,7 +91,8 @@ export const WORKSHOP_PRESETS: WorkshopPreset[] = [
   },
   {
     id: "kutia-fiokeve-2",
-    name: "Kutia e fiokëve me 2 kapakë",
+    name: "Kutia e sirtarëve me 2 kapakë",
+    formerNames: ["Kutia e fiokëve me 2 kapakë"],
     group: "base",
     source: "kutia fijokeve me dy kapaka.skp",
     thumbnail: thumb("kutia-fiokeve-2"),
@@ -130,11 +134,12 @@ export const WORKSHOP_PRESETS: WorkshopPreset[] = [
   },
   {
     id: "kuti-teli",
-    name: "Kuti teli (fiokë e ngushtë)",
+    name: "Kuti teli (sirtar i ngushtë)",
+    formerNames: ["Kuti teli (fiokë e ngushtë)"],
     group: "base",
     source: "kuti teli.skp",
     thumbnail: thumb("kuti-teli"),
-    note: "Mekanizmi i telit modelohet si një fiokë me një kapak.",
+    note: "Mekanizmi i telit modelohet si një sirtar me një kapak.",
     type: "base_pullout",
     width: 200,
     height: BASE_H,
@@ -291,11 +296,12 @@ export const WORKSHOP_PRESETS: WorkshopPreset[] = [
   },
   {
     id: "kuti-90-fioka",
-    name: "Kuti 90 me fioka 90 × 200",
+    name: "Kuti 90 me sirtarë 90 × 200",
+    formerNames: ["Kuti 90 me fioka 90 × 200"],
     group: "tall",
     source: "kuti 90 me fioka komplet 90x200.skp",
     thumbnail: thumb("kuti-90-fioka"),
-    note: "Pjesa sipër fiokave është e hapur, pa rafte.",
+    note: "Pjesa sipër sirtarëve është e hapur, pa rafte.",
     type: "tall_storage",
     width: 900,
     height: 2000,

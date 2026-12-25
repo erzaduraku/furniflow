@@ -1,6 +1,4 @@
-import Link from "next/link";
-
-import { cn } from "@/lib/utils";
+import { SegmentedNav } from "@/components/layout/segmented-nav";
 
 import { PROJECT_LIST_LABELS } from "../labels";
 import type { ProjectTab } from "../queries/overview-queries";
@@ -15,24 +13,6 @@ export function projectTabHref(tab: ProjectTab, q = "", page = 1): string {
 }
 
 export function ProjectTabs({ current, q, tabs }: { current: ProjectTab; q: string; tabs: readonly ProjectTab[] }) {
-  return (
-    <nav aria-label={PROJECT_LIST_LABELS.tabsLabel} className="-mx-1 overflow-x-auto px-1">
-      <ul className="flex gap-1 rounded-xl border bg-card p-1 sm:inline-flex">
-        {tabs.map((tab) => (
-          <li key={tab}>
-            <Link
-              href={projectTabHref(tab, q)}
-              aria-current={tab === current ? "page" : undefined}
-              className={cn(
-                "flex min-h-11 items-center rounded-lg px-4 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted",
-                tab === current && "bg-accent text-accent-foreground hover:bg-accent",
-              )}
-            >
-              {PROJECT_LIST_LABELS.tabs[tab]}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
+  const items = tabs.map((tab) => ({ key: tab, href: projectTabHref(tab, q), label: PROJECT_LIST_LABELS.tabs[tab] }));
+  return <SegmentedNav items={items} current={current} label={PROJECT_LIST_LABELS.tabsLabel} />;
 }

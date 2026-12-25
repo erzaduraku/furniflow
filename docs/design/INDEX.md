@@ -62,12 +62,12 @@ How to read a `.dc.html` file:
 
 | File | Route | Status (done / partly / missing) | Gap |
 |---|---|---|---|
-| Hyrja | /login | partly | Align to two-panel design and Albanian texts (prompt 1) |
-| Ballina | / | partly | Align cards: Duhet bërë sot, Projektet aktive, Punëtoria, Kalendari (prompt 1) |
-| Projektet | /projects | partly | Tabs Aktive…Të gjitha, 6-step bar, next action column (prompt 1) |
-| Klientet | /customers, /customers/[id] | partly | List + detail panel on one screen, staff notes block (prompt 1) |
-| Kalendari | /calendar | partly | Java/Muaji/Lista switch, "+ Shto", type colours (prompt 1) |
-| Cilesimet | /admin, /admin/pricing | partly | Tabs, Standardi i punëtorisë, Hapësira card; users and quotation settings missing |
+| Hyrja | /login | done | Not yet compared side by side in the browser |
+| Ballina | / | done | Extra card "Presin miratimin e klientit"; not yet compared in the browser |
+| Projektet | /projects | done | "Të përfunduara këtë muaj" uses updated_at (no completion date stored) |
+| Klientet | /customers, /customers/[id] | done | Not yet compared side by side in the browser |
+| Kalendari | /calendar | done | Not yet compared side by side in the browser |
+| Cilesimet | /admin | partly | Default materials read-only; Hapësira needs migration 20261225090000; Excel import and "+ Shto material" missing |
 | ProjektIRi | /projects/new | partly | Single form; no multi-step wizard |
 | Projekti | /projects/[id] | done | Verify against design in prompt 2 |
 | Main | /projects/[id]/rooms/[roomId] | done | Verify against design in prompt 2 |

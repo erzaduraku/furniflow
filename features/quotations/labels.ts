@@ -1,5 +1,6 @@
 // User-facing strings of the staff quotation screen ("D · Oferta" in docs/design).
 
+import { TERMS } from "@/lib/i18n/terms";
 import { dec, toFixed } from "@/lib/money/decimal";
 
 import type { QuotationCategory } from "./status";
@@ -157,8 +158,8 @@ export const HISTORY_LABELS = {
 /** Summary rows of the offer: categories grouped the way the workshop talks about a kitchen. */
 export const LINE_GROUPS: readonly { key: string; label: string; categories: readonly QuotationCategory[] }[] = [
   { key: "cabinets", label: "Kabinetet", categories: ["boards", "panels"] },
-  { key: "countertops", label: "Pllaka e punës", categories: ["countertops"] },
-  { key: "hardware", label: "Kantimi dhe pajisjet", categories: ["edge_banding", "hardware", "handles", "hinges", "drawer_systems", "accessories"] },
+  { key: "countertops", label: TERMS.countertop, categories: ["countertops"] },
+  { key: "hardware", label: "Kantimi dhe hekurishtet", categories: ["edge_banding", "hardware", "handles", "hinges", "drawer_systems", "accessories"] },
   { key: "labor", label: "Puna dhe montimi", categories: ["labor", "installation"] },
   { key: "transport", label: "Transporti", categories: ["transport"] },
   { key: "other", label: "Tjetër", categories: ["other"] },
@@ -173,3 +174,42 @@ export function moneySq(value: string | null | undefined, currency: string): str
   const symbol = currency === "EUR" ? "€" : currency;
   return `${negative ? "-" : ""}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${fraction} ${symbol}`;
 }
+
+/** Prices and rates in Cilësimet. */
+export const PRICING_LABELS = {
+  fields: {
+    companyName: "Emri i kompanisë",
+    companyEmail: "Email",
+    companyPhone: "Telefoni",
+    companyTaxId: "Numri fiskal / TVSH",
+    companyAddress: "Adresa",
+    currency: "Valuta (kodi ISO)",
+    defaultMarginPct: "Fitimi i paracaktuar %",
+    defaultTaxRate: "TVSH % (bosh = pa TVSH)",
+    laborHourlyRate: "Puna (për orë)",
+    laborMinutesPerPart: "Minuta pune për pjesë (prerje, kantim, shpim)",
+    laborMinutesPerCabinet: "Minuta pune për kabinet (montim në punëtori)",
+    installationPerCabinet: "Montimi (për kabinet)",
+    installationPerCountertop: "Montimi (për banak)",
+    transportCost: "Transporti për punë",
+    quotationValidityDays: "Vlefshmëria e ofertës (ditë)",
+    quotationTerms: "Kushtet e ofertës",
+  },
+  save: "Ruaj",
+  saved: "U ruajt.",
+  empty: "Nuk ka ende materiale ose hekurishte aktive në katalog.",
+  columns: { item: "Emri", category: "Lloji", unit: "Njësia", cost: (currency: string) => `Çmimi (${currency})`, supplier: "Furnitori", state: "Gjendja" },
+  ready: "gati",
+  noPrice: "pa çmim",
+  costOf: (name: string, unit: string) => `Çmimi për ${unit}: ${name}`,
+  supplierOf: (name: string) => `Furnitori: ${name}`,
+  errors: {
+    notAllowed: "Vetëm administratori mund t'i ndryshojë çmimet.",
+    saveFailed: "Çmimi nuk u ruajt.",
+    settingsFailed: "Cilësimet nuk u ruajtën. Provo përsëri.",
+    invalidField: (label: string) => `Vlera nuk është e vlefshme: ${label}.`,
+    invalidPrice: "Shkruaj një çmim të vlefshëm, p.sh. 12.50.",
+    unknownPrice: "Ky çmim nuk u gjet.",
+    removeFailed: "Çmimi nuk u fshi.",
+  },
+} as const;

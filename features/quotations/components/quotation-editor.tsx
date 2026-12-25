@@ -208,7 +208,7 @@ export function QuotationEditor({ quotationId, updatedAt: initialUpdatedAt, curr
             </Alert>
           )}
           <QuotationLineGroups items={items} currency={currency} />
-          <div className="mt-2 flex flex-wrap items-center gap-x-5 border-t border-[#eeede8] pt-2">
+          <div className="mt-2 flex flex-wrap items-center gap-x-5 border-t border-line-soft pt-2">
             <button type="button" className={cn(FOOT_LINK, "font-semibold")} onClick={addManual} disabled={pending}>
               {L.addLine}
             </button>
