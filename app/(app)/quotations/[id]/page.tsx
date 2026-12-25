@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { AlertTriangle, ChevronRight } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness";
-import { formatDate, formatDateTime, personName } from "@/features/projects/format";
+import { personName } from "@/features/projects/format";
 import { QuotationActionsBar } from "@/features/quotations/components/quotation-actions-bar";
 import { QuotationEditor } from "@/features/quotations/components/quotation-editor";
 import { QuotationEvents, QuotationItemsTable, QuotationVersions } from "@/features/quotations/components/quotation-history";
-import { QuotationStatusBadge } from "@/features/quotations/components/quotation-list";
+import { QuotationLineGroups } from "@/features/quotations/components/quotation-lines";
+import { moneySq, OFFER_LABELS as L } from "@/features/quotations/labels";
 import { diffVersions } from "@/features/quotations/payload";
 import {
   defaultPricingConfig,
@@ -19,11 +19,21 @@ import {
   listQuotationEvents,
   listQuotationVersions,
 } from "@/features/quotations/queries/quotation-queries";
-import { formatMoney } from "@/lib/money/decimal";
+import { QUOTATION_STATUS_LABELS, type QuotationStatus } from "@/features/quotations/status";
+import { formatDateSq, formatDateTimeSq } from "@/lib/format/date-sq";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Quotation" };
+export const metadata: Metadata = { title: L.pageTitle };
+
+const CARD = "rounded-[14px] border bg-card";
+const STATUS_CHIP: Partial<Record<QuotationStatus, string>> = {
+  sent: "bg-accent text-accent-foreground",
+  viewed: "bg-accent text-accent-foreground",
+  accepted: "bg-success-soft text-success",
+  pending_approval: "bg-attention-soft text-attention-foreground",
+};
 
 export default async function QuotationPage({ params }: PageProps<"/quotations/[id]">) {
   await requireUser(["admin"]);
@@ -44,41 +54,31 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
   const editable = q.status === "draft" && isLatest && !q.archivedAt;
   const diff = previous ? diffVersions(previous.items, q.items) : null;
   const pricing = q.internal.pricing ?? (settings ? defaultPricingConfig(settings) : null);
+  const money = (v: string | null) => moneySq(v, q.currency);
 
   return (
-    <>
-      <Link href="/quotations" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
-        <ArrowLeft className="size-4" aria-hidden /> Quotations
-      </Link>
-
-      <section className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
-            {q.quotationNumber} <span className="text-base font-normal text-muted-foreground">version {q.versionNumber}</span>
-            <QuotationStatusBadge status={q.status} />
-            {q.archivedAt && <span className="text-sm font-normal text-muted-foreground">(archived)</span>}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {q.customer.name} ·{" "}
-            <Link href={`/projects/${q.project.id}`} className="hover:underline">
-              {q.project.code} {q.project.name}
-            </Link>{" "}
-            · created {formatDate(q.createdAt)} by {personName(q.createdBy)}
-            {q.validUntil && ` · valid until ${formatDate(q.validUntil)}`}
+    <div className="space-y-[22px]">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <Link href={`/projects/${q.project.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+            ← {q.project.name} · {q.customer.name}
+          </Link>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{L.title(q.quotationNumber, q.versionNumber)}</h1>
+          <p className="text-[15px] text-muted-foreground">
+            {L.hint}
+            {q.archivedAt && ` · ${L.archived}`}
           </p>
         </div>
-        <p className="text-2xl font-semibold tabular-nums">{formatMoney(q.total, q.currency)}</p>
-      </section>
-
-      <QuotationActionsBar id={q.id} status={q.status} updatedAt={q.updatedAt} isLatest={isLatest} archived={!!q.archivedAt} shared={q.sharedWithClient} pricingComplete={q.pricingComplete} />
+        <span className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold", STATUS_CHIP[q.status] ?? "bg-secondary text-secondary-foreground")}>{QUOTATION_STATUS_LABELS[q.status]}</span>
+      </div>
 
       {!isLatest && latest && (
         <Alert>
           <AlertTriangle aria-hidden />
           <AlertDescription>
-            This version was superseded.{" "}
+            {L.superseded}{" "}
             <Link href={`/quotations/${latest.id}`} className="underline">
-              Open version {latest.version_number}
+              {L.openVersion(latest.version_number)}
             </Link>
           </AlertDescription>
         </Alert>
@@ -86,21 +86,21 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
       {!q.pricingComplete && (
         <Alert>
           <AlertTriangle aria-hidden />
-          <AlertDescription>Some items have no price. The total is incomplete, and the quotation cannot be sent or exported until every item is priced.</AlertDescription>
+          <AlertDescription>{L.pricesMissing}</AlertDescription>
         </Alert>
       )}
       {freshness && !freshness.usable && (
         <Alert>
           <AlertTriangle aria-hidden />
-          <AlertDescription>Manufacturing data changed since these items were generated: {freshness.reason} Recalculate the items before releasing the quotation.</AlertDescription>
+          <AlertDescription>{L.designChanged(freshness.reason ?? "")}</AlertDescription>
         </Alert>
       )}
       {q.approvedAt && (
         <p className="text-sm text-muted-foreground">
-          Approved by {personName(q.approvedBy)} on {formatDateTime(q.approvedAt)}
-          {q.acceptedAt && ` · accepted on ${formatDateTime(q.acceptedAt)}`}
-          {q.rejectedAt && ` · rejected on ${formatDateTime(q.rejectedAt)}`}
-          {q.sharedWithClient && " · shared with the client"}
+          {L.approvedBy(personName(q.approvedBy), formatDateTimeSq(q.approvedAt))}
+          {q.acceptedAt && L.acceptedOn(formatDateTimeSq(q.acceptedAt))}
+          {q.rejectedAt && L.rejectedOn(formatDateTimeSq(q.rejectedAt))}
+          {q.sharedWithClient && L.sharedWithClient}
         </p>
       )}
 
@@ -123,48 +123,84 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
           }}
         />
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>Items</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <QuotationItemsTable items={q.items} currency={q.currency} showInternal />
-            <dl className="ml-auto max-w-sm space-y-1 text-sm tabular-nums">
-              <div className="flex justify-between">
-                <dt>Subtotal</dt>
-                <dd>{formatMoney(q.subtotal, q.currency)}</dd>
-              </div>
-              {q.discountType !== "none" && (
-                <div className="flex justify-between">
-                  <dt>Discount{q.discountType === "percent" ? ` (${q.discountValue} %)` : ""}</dt>
-                  <dd>-{formatMoney(q.discount, q.currency)}</dd>
+        <div className="space-y-[22px]">
+          <div className="flex flex-col gap-[22px] lg:flex-row lg:items-start">
+            <section aria-labelledby="offer-lines" className={cn(CARD, "min-w-0 flex-[1_1_560px] px-5 pt-2 pb-4")}>
+              <h2 id="offer-lines" className="sr-only">
+                {L.lines}
+              </h2>
+              <QuotationLineGroups items={q.items} currency={q.currency} />
+              <details className="group mt-2 border-t border-[#eeede8] pt-2">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm text-primary hover:underline">
+                  {L.showParts} <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
+                </summary>
+                <div className="mt-2 space-y-3">
+                  <QuotationItemsTable items={q.items} currency={q.currency} showInternal />
+                  {q.notes && <p className="text-sm whitespace-pre-line">{q.notes}</p>}
+                  {q.internal.internalNotes && <p className="text-sm whitespace-pre-line text-muted-foreground">{q.internal.internalNotes}</p>}
                 </div>
-              )}
-              {q.taxRate !== null && (
-                <div className="flex justify-between">
-                  <dt>Tax ({q.taxRate} %)</dt>
-                  <dd>{formatMoney(q.taxAmount, q.currency)}</dd>
+              </details>
+            </section>
+
+            <section aria-labelledby="offer-total" className={cn(CARD, "flex flex-[1_1_320px] flex-col gap-3.5 p-5 lg:max-w-[380px]")}>
+              <h2 id="offer-total" className="text-base font-semibold">
+                {L.total}
+              </h2>
+              <dl className="space-y-2 text-sm tabular-nums">
+                <div className="flex justify-between text-muted-foreground">
+                  <dt>{L.cost}</dt>
+                  <dd>{q.internal.costTotal ? money(q.internal.costTotal) : L.costIncomplete}</dd>
                 </div>
+                {q.discountType !== "none" && (
+                  <div className="flex justify-between">
+                    <dt>
+                      {L.discount}
+                      {q.discountType === "percent" ? ` (${q.discountValue} %)` : ""}
+                    </dt>
+                    <dd>-{money(q.discount)}</dd>
+                  </div>
+                )}
+                {q.taxRate !== null && (
+                  <div className="flex justify-between">
+                    <dt>
+                      {L.vat} ({q.taxRate} %)
+                    </dt>
+                    <dd>{money(q.taxAmount)}</dd>
+                  </div>
+                )}
+              </dl>
+              <div className="border-t pt-3.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-[15px] font-semibold">{L.clientTotal}</span>
+                  <span className="text-[26px] font-bold tabular-nums">{money(q.total)}</span>
+                </div>
+                <p className="mt-1 text-[13px] text-muted-foreground">{q.validUntil ? L.validUntil(formatDateSq(q.validUntil)) : L.noValidity}</p>
+              </div>
+              {q.pricingComplete ? (
+                <a href={`/quotations/${q.id}/pdf`} className="inline-flex h-[46px] items-center justify-center rounded-xl border border-input bg-card text-[15px] font-medium hover:bg-muted">
+                  {L.downloadPdf}
+                </a>
+              ) : (
+                <button type="button" disabled title={L.pdfNeedsPrices} className="h-[46px] rounded-xl border border-input bg-card text-[15px] font-medium opacity-50">
+                  {L.downloadPdf}
+                </button>
               )}
-              <div className="flex justify-between border-t pt-1 font-semibold">
-                <dt>Total</dt>
-                <dd>{formatMoney(q.total, q.currency)}</dd>
-              </div>
-              <div className="flex justify-between text-muted-foreground">
-                <dt>Internal cost</dt>
-                <dd>{q.internal.costTotal ? formatMoney(q.internal.costTotal, q.currency) : "incomplete"}</dd>
-              </div>
-            </dl>
-            {q.notes && <p className="text-sm whitespace-pre-line">{q.notes}</p>}
-            {q.internal.internalNotes && <p className="text-sm whitespace-pre-line text-muted-foreground">Internal: {q.internal.internalNotes}</p>}
-          </CardContent>
-        </Card>
+            </section>
+          </div>
+        </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <section aria-labelledby="offer-more" className="space-y-2">
+        <h2 id="offer-more" className="text-base font-semibold">
+          {L.moreActions}
+        </h2>
+        <QuotationActionsBar id={q.id} status={q.status} updatedAt={q.updatedAt} isLatest={isLatest} archived={!!q.archivedAt} shared={q.sharedWithClient} />
+      </section>
+
+      <div className="grid gap-[22px] lg:grid-cols-2">
         <QuotationVersions versions={versions} currentId={q.id} diff={diff} />
         <QuotationEvents events={events} />
       </div>
-    </>
+    </div>
   );
 }

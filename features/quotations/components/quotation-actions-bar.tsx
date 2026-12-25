@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArchiveRestore, Copy, FileDown, GitBranchPlus, Loader2, Share2 } from "lucide-react";
+import { Archive, ArchiveRestore, Copy, GitBranchPlus, Loader2, Share2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -13,7 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 import {
@@ -23,6 +23,7 @@ import {
   setQuotationArchived,
   setQuotationShared,
 } from "../actions/quotation-actions";
+import { ACTION_LABELS as L } from "../labels";
 import { CLIENT_VISIBLE_STATUSES, QUOTATION_STATUS_LABELS, QUOTATION_TRANSITIONS, type QuotationStatus } from "../status";
 
 type Props = {
@@ -32,12 +33,11 @@ type Props = {
   isLatest: boolean;
   archived: boolean;
   shared: boolean;
-  pricingComplete: boolean;
 };
 
 const DESTRUCTIVE = new Set<QuotationStatus>(["cancelled", "rejected", "expired"]);
 
-export function QuotationActionsBar({ id, status, updatedAt, isLatest, archived, shared, pricingComplete }: Props) {
+export function QuotationActionsBar({ id, status, updatedAt, isLatest, archived, shared }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
@@ -57,7 +57,8 @@ export function QuotationActionsBar({ id, status, updatedAt, isLatest, archived,
     });
   };
 
-  const transitions = isLatest && !archived ? QUOTATION_TRANSITIONS[status] : [];
+  // A draft is sent from the totals card ("Dërgoja klientit"), which also shares it with the client.
+  const transitions = isLatest && !archived ? QUOTATION_TRANSITIONS[status].filter((to) => !(status === "draft" && to === "sent")) : [];
 
   return (
     <div className="space-y-2">
@@ -70,35 +71,26 @@ export function QuotationActionsBar({ id, status, updatedAt, isLatest, archived,
             disabled={pending}
             onClick={() => (DESTRUCTIVE.has(to) || to === "sent" ? setConfirm(to) : run(() => changeQuotationStatus(id, updatedAt, to)))}
           >
-            {to === "pending_approval" ? "Request approval" : to === "draft" ? "Back to draft" : to === "sent" ? (status === "pending_approval" ? "Approve & mark sent" : "Mark as sent") : `Mark ${QUOTATION_STATUS_LABELS[to].toLowerCase()}`}
+            {to === "pending_approval" ? L.requestApproval : to === "draft" ? L.backToDraft : to === "sent" ? (status === "pending_approval" ? L.approveAndSend : L.markSent) : L.mark(QUOTATION_STATUS_LABELS[to])}
           </Button>
         ))}
-        {pricingComplete ? (
-          <a href={`/quotations/${id}/pdf`} className={buttonVariants({ size: "sm", variant: "outline" })}>
-            <FileDown aria-hidden /> PDF
-          </a>
-        ) : (
-          <Button size="sm" variant="outline" disabled title="Every item needs a price first">
-            <FileDown aria-hidden /> PDF
-          </Button>
-        )}
         {isLatest && status !== "draft" && !archived && (
           <Button size="sm" variant="outline" disabled={pending} onClick={() => setRevising(true)}>
-            <GitBranchPlus aria-hidden /> New version
+            <GitBranchPlus aria-hidden /> {L.newVersion}
           </Button>
         )}
         <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => duplicateQuotation(id), (newId) => `/quotations/${newId}`)}>
-          <Copy aria-hidden /> Duplicate
+          <Copy aria-hidden /> {L.duplicate}
         </Button>
         {CLIENT_VISIBLE_STATUSES.includes(status) && !archived && (
           <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => setQuotationShared(id, !shared))}>
-            <Share2 aria-hidden /> {shared ? "Stop sharing with client" : "Share with client"}
+            <Share2 aria-hidden /> {shared ? L.unshare : L.share}
           </Button>
         )}
         <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => setQuotationArchived(id, !archived))}>
-          {archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />} {archived ? "Restore" : "Archive"}
+          {archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />} {archived ? L.restore : L.archive}
         </Button>
-        {pending && <Loader2 className="size-4 animate-spin self-center text-muted-foreground" aria-label="Working" />}
+        {pending && <Loader2 className="size-4 animate-spin self-center text-muted-foreground" aria-label={L.working} />}
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -109,18 +101,18 @@ export function QuotationActionsBar({ id, status, updatedAt, isLatest, archived,
       <AlertDialog open={confirm !== null} onOpenChange={(open) => !pending && !open && setConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{confirm === "sent" ? "Mark this quotation as sent?" : `Mark as ${confirm ? QUOTATION_STATUS_LABELS[confirm].toLowerCase() : ""}?`}</AlertDialogTitle>
+            <AlertDialogTitle>{confirm === "sent" ? L.confirmSentTitle : L.confirmStatusTitle(confirm ? QUOTATION_STATUS_LABELS[confirm] : "")}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirm === "sent"
-                ? "The quotation is locked after sending: later changes create a new version. Nothing is emailed automatically; download the PDF to send it yourself."
-                : "This status is final for this version."}
+                ? L.confirmSentBody
+                : L.confirmFinalBody}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Keep status</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{L.keepStatus}</AlertDialogCancel>
             <Button variant={confirm === "sent" ? "default" : "destructive"} disabled={pending} onClick={() => confirm && run(() => changeQuotationStatus(id, updatedAt, confirm))}>
               {pending && <Loader2 className="animate-spin" aria-hidden />}
-              Confirm
+              {L.confirm}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -129,17 +121,17 @@ export function QuotationActionsBar({ id, status, updatedAt, isLatest, archived,
       <AlertDialog open={revising} onOpenChange={(open) => !pending && setRevising(open)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Create a new version?</AlertDialogTitle>
+            <AlertDialogTitle>{L.revisionTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              The current version stays unchanged with its prices. The new version starts as a draft with the same items.
+              {L.revisionBody}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <Textarea aria-label="Reason for the revision" placeholder="Reason (optional), e.g. customer asked for a different worktop" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <Textarea aria-label={L.revisionReason} placeholder={L.revisionPlaceholder} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{L.cancel}</AlertDialogCancel>
             <Button disabled={pending} onClick={() => run(() => createQuotationRevision(id, reason), (newId) => `/quotations/${newId}`)}>
               {pending && <Loader2 className="animate-spin" aria-hidden />}
-              Create version
+              {L.createVersion}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
