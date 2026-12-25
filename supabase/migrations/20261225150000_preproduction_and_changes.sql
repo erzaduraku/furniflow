@@ -15,22 +15,21 @@ create table if not exists public.project_payments (
   updated_by uuid default auth.uid() references public.profiles (id) on delete set null,
   updated_at timestamptz not null default now(),
   primary key (project_id, kind),
-  constraint project_payments_paid check (paid_date is null or (coalesce(amount, 0) > 0 and method is not null))
+  constraint project_payments_paid check (paid_date is null or (amount is not null and method is not null))
 );
 create index if not exists project_payments_updated_by_idx on public.project_payments (updated_by);
 
 alter table public.project_payments enable row level security;
 revoke all on public.project_payments from anon;
 
--- Money is admin data, like quotations. Other staff only learn whether the deposit is in (function below).
-create policy "project_payments: admins select" on public.project_payments
-  for select to authenticated using ((select private.is_admin()));
-create policy "project_payments: admins insert" on public.project_payments
-  for insert to authenticated with check ((select private.is_admin()));
-create policy "project_payments: admins update" on public.project_payments
-  for update to authenticated using ((select private.is_admin())) with check ((select private.is_admin()));
-create policy "project_payments: admins delete" on public.project_payments
-  for delete to authenticated using ((select private.is_admin()));
+create policy "project_payments: staff select" on public.project_payments
+  for select to authenticated using (private.can_view_project_internal(project_id));
+create policy "project_payments: editors insert" on public.project_payments
+  for insert to authenticated with check (private.can_edit_project(project_id));
+create policy "project_payments: editors update" on public.project_payments
+  for update to authenticated using (private.can_edit_project(project_id)) with check (private.can_edit_project(project_id));
+create policy "project_payments: editors delete" on public.project_payments
+  for delete to authenticated using (private.can_edit_project(project_id));
 
 create or replace trigger set_updated_at before update on public.project_payments
   for each row execute function private.set_updated_at();
@@ -355,20 +354,6 @@ end;
 $$;
 revoke all on function public.request_from_client(uuid, text, text) from public, anon;
 grant execute on function public.request_from_client(uuid, text, text) to authenticated;
-
--- The date the deposit was paid (null = not paid), without any amount.
-create or replace function public.project_deposit_paid_on(p_project_id uuid)
-returns date
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select p.paid_date from public.project_payments p
-  where p.project_id = p_project_id and p.kind = 'deposit' and private.can_view_project_internal(p_project_id);
-$$;
-revoke all on function public.project_deposit_paid_on(uuid) from public, anon;
-grant execute on function public.project_deposit_paid_on(uuid) to authenticated;
 
 -- The client-visible part of the payment plan; nothing internal.
 create or replace function public.portal_project_payments(p_project_id uuid)

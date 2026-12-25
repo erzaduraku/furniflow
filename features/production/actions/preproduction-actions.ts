@@ -12,7 +12,7 @@ import { uuidSchema } from "@/lib/validation/common";
 
 import { PREPRODUCTION_LABELS as L } from "../labels";
 import { MANUAL_CHECK_ITEMS, PAYMENT_KINDS, PAYMENT_METHODS } from "../preproduction";
-import { isMissingSchema, preproductionDb } from "../queries/preproduction-db";
+import { isMissingSchema } from "../queries/preproduction-db";
 
 export type PreproductionResult = { ok: true } | { ok: false; error: string };
 
@@ -39,7 +39,7 @@ async function access(projectId: string) {
   if (!project || project.deleted_at) return null;
   const permissions = await getProjectPermissions(supabase, user, project.id);
   if (!permissions.canEdit) return null;
-  return { user, permissions, db: preproductionDb(supabase) };
+  return { user, permissions, db: supabase };
 }
 
 function done(projectId: string, error: PostgrestError | null): PreproductionResult {
@@ -74,9 +74,11 @@ export async function savePayment(projectId: string, input: unknown): Promise<Pr
   const parsed = paymentSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? L.errors.failed };
   const p = parsed.data;
+  // `numeric` columns take decimal text, so money is never a float; the generated types only know `number`.
+  const money = (v: string) => v as unknown as number;
   const { error } = await a.db
     .from("project_payments")
-    .upsert({ project_id: projectId, kind: p.kind, percent: p.percent, amount: p.amount, due_date: p.dueDate, paid_date: p.paidDate, method: p.method }, { onConflict: "project_id,kind" });
+    .upsert({ project_id: projectId, kind: p.kind, percent: money(p.percent), amount: p.amount === null ? null : money(p.amount), due_date: p.dueDate, paid_date: p.paidDate, method: p.method }, { onConflict: "project_id,kind" });
   return done(projectId, error);
 }
 

@@ -5,8 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { personName } from "@/features/projects/format";
 import type { Database } from "@/types/database";
 
-import type { ApprovalState, CheckRow, ManualCheckItem, PaymentRow } from "../preproduction";
-import { isMissingSchema, preproductionDb } from "./preproduction-db";
+import type { ApprovalState, CheckRow, ManualCheckItem, PaymentKind, PaymentMethod, PaymentRow } from "../preproduction";
+import { isMissingSchema } from "./preproduction-db";
 
 type Client = SupabaseClient<Database>;
 
@@ -61,11 +61,10 @@ export type Preproduction = {
 };
 
 export async function loadPreproduction(supabase: Client, projectId: string): Promise<Preproduction> {
-  const db = preproductionDb(supabase);
   const [checks, payments, deposit, approval, quotations] = await Promise.all([
-    db.from("preproduction_checks").select("item, done_at, done_by, note, requested_at").eq("project_id", projectId),
-    db.from("project_payments").select("kind, percent, amount, due_date, paid_date, method").eq("project_id", projectId),
-    db.rpc("project_deposit_paid_on", { p_project_id: projectId }),
+    supabase.from("preproduction_checks").select("item, done_at, done_by, note, requested_at").eq("project_id", projectId),
+    supabase.from("project_payments").select("kind, percent, amount, due_date, paid_date, method").eq("project_id", projectId),
+    supabase.rpc("project_deposit_paid_on", { p_project_id: projectId }),
     getApprovalInfo(supabase, projectId),
     supabase.from("quotations").select("id, total_amount, status").eq("project_id", projectId).is("superseded_at", null).is("archived_at", null).in("status", ["accepted", "sent", "viewed"]).order("created_at", { ascending: false }),
   ]);
@@ -80,7 +79,7 @@ export async function loadPreproduction(supabase: Client, projectId: string): Pr
   return {
     available: !missing,
     checks: (checks.data ?? []).map((c) => ({ item: c.item as ManualCheckItem | "override", doneAt: c.done_at, doneBy: c.done_by ? (names.get(c.done_by) ?? null) : null, note: c.note, requestedAt: c.requested_at })),
-    payments: (payments.data ?? []).map((p) => ({ kind: p.kind, percent: String(p.percent), amount: text(p.amount), dueDate: p.due_date, paidDate: p.paid_date, method: p.method })),
+    payments: (payments.data ?? []).map((p) => ({ kind: p.kind as PaymentKind, percent: String(p.percent), amount: text(p.amount), dueDate: p.due_date, paidDate: p.paid_date, method: p.method as PaymentMethod | null })),
     depositPaidOn: deposit.data ?? null,
     approval,
     total: quotation ? String(quotation.total_amount) : null,

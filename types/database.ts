@@ -1022,6 +1022,52 @@ export type Database = {
           },
         ]
       }
+      preproduction_checks: {
+        Row: {
+          done_at: string | null
+          done_by: string | null
+          item: string
+          note: string | null
+          project_id: string
+          requested_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          done_at?: string | null
+          done_by?: string | null
+          item: string
+          note?: string | null
+          project_id: string
+          requested_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          done_at?: string | null
+          done_by?: string | null
+          item?: string
+          note?: string | null
+          project_id?: string
+          requested_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "preproduction_checks_done_by_fkey"
+            columns: ["done_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "preproduction_checks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       production_events: {
         Row: {
           actor_id: string | null
@@ -1572,6 +1618,114 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_payments: {
+        Row: {
+          amount: number | null
+          due_date: string | null
+          kind: string
+          method: string | null
+          paid_date: string | null
+          percent: number
+          project_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          due_date?: string | null
+          kind: string
+          method?: string | null
+          paid_date?: string | null
+          percent: number
+          project_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          amount?: number | null
+          due_date?: string | null
+          kind?: string
+          method?: string | null
+          paid_date?: string | null
+          percent?: number
+          project_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_payments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_payments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_renders: {
+        Row: {
+          client_visible: boolean
+          created_at: string
+          created_by: string | null
+          id: string
+          label: string
+          path: string
+          project_id: string
+          room_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_visible?: boolean
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label: string
+          path: string
+          project_id: string
+          room_id?: string | null
+        }
+        Update: {
+          client_visible?: boolean
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label?: string
+          path?: string
+          project_id?: string
+          room_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_renders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_renders_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_renders_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
             referencedColumns: ["id"]
           },
         ]
@@ -2385,6 +2539,84 @@ export type Database = {
           },
         ]
       }
+      supplier_price_items: {
+        Row: {
+          attrs: NonNullable<Json>
+          category: string
+          code: string
+          id: string
+          list_id: string
+          name: string
+          price: number | null
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          attrs?: NonNullable<Json>
+          category: string
+          code: string
+          id?: string
+          list_id: string
+          name: string
+          price?: number | null
+          unit: string
+        }
+        Update: {
+          attrs?: NonNullable<Json>
+          category?: string
+          code?: string
+          id?: string
+          list_id?: string
+          name?: string
+          price?: number | null
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_price_items_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_price_lists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_price_lists: {
+        Row: {
+          active: boolean
+          created_by: string | null
+          id: string
+          imported_at: string
+          name: string
+          supplier: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_by?: string | null
+          id?: string
+          imported_at?: string
+          name: string
+          supplier: string
+        }
+        Update: {
+          active?: boolean
+          created_by?: string | null
+          id?: string
+          imported_at?: string
+          name?: string
+          supplier?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_price_lists_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           assigned_by: string | null
@@ -2491,6 +2723,7 @@ export type Database = {
       }
       workshop_settings: {
         Row: {
+          auto_pricing: boolean
           company_address: string | null
           company_email: string | null
           company_name: string | null
@@ -2500,6 +2733,7 @@ export type Database = {
           currency: string
           default_margin_pct: number | null
           default_tax_rate: number | null
+          hardware_rules: Json | null
           id: string
           installation_per_cabinet: number | null
           installation_per_countertop: number | null
@@ -2515,6 +2749,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          auto_pricing?: boolean
           company_address?: string | null
           company_email?: string | null
           company_name?: string | null
@@ -2524,6 +2759,7 @@ export type Database = {
           currency?: string
           default_margin_pct?: number | null
           default_tax_rate?: number | null
+          hardware_rules?: Json | null
           id?: string
           installation_per_cabinet?: number | null
           installation_per_countertop?: number | null
@@ -2538,6 +2774,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          auto_pricing?: boolean
           company_address?: string | null
           company_email?: string | null
           company_name?: string | null
@@ -2547,6 +2784,7 @@ export type Database = {
           currency?: string
           default_margin_pct?: number | null
           default_tax_rate?: number | null
+          hardware_rules?: Json | null
           id?: string
           installation_per_cabinet?: number | null
           installation_per_countertop?: number | null
@@ -2576,6 +2814,7 @@ export type Database = {
     }
     Functions: {
       accept_project_invitation: { Args: { p_token: string }; Returns: string }
+      activate_price_list: { Args: { p_list_id: string }; Returns: undefined }
       admin_space_usage: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2627,6 +2866,10 @@ export type Database = {
         }
         Returns: string
       }
+      import_price_list: {
+        Args: { p_items: Json; p_name: string; p_supplier: string }
+        Returns: string
+      }
       mark_quotation_viewed: {
         Args: { p_quotation_id: string }
         Returns: undefined
@@ -2641,6 +2884,21 @@ export type Database = {
           status: string
         }[]
       }
+      portal_project_payments: {
+        Args: { p_project_id: string }
+        Returns: {
+          amount: number
+          due_date: string
+          kind: string
+          paid_date: string
+          percent: number
+        }[]
+      }
+      project_deposit_paid_on: {
+        Args: { p_project_id: string }
+        Returns: string
+      }
+      project_design_current: { Args: { p_project_id: string }; Returns: Json }
       project_design_state: {
         Args: { p_project_id: string }
         Returns: {
@@ -2674,9 +2932,17 @@ export type Database = {
         Args: { p_quotation_id: string }
         Returns: Json
       }
+      request_from_client: {
+        Args: { p_item: string; p_message: string; p_project_id: string }
+        Returns: undefined
+      }
       respond_to_quotation: {
         Args: { p_comment?: string; p_quotation_id: string; p_response: string }
         Returns: string
+      }
+      restore_approved_design: {
+        Args: { p_review_id: string }
+        Returns: undefined
       }
       save_furniture_layout: {
         Args: {
@@ -2764,6 +3030,10 @@ export type Database = {
           p_status?: string
         }
         Returns: string
+      }
+      workshop_hardware_rules: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
     }
     Enums: {

@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 
 import { generateCabinet, type CabinetConfig } from "@/engines/cabinet";
-import { preproductionDb } from "@/features/production/queries/preproduction-db";
 import { getApprovalInfo } from "@/features/production/queries/preproduction-queries";
 import { STAFF_ROLES, hasAnyRole } from "@/lib/auth/roles";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -20,7 +19,7 @@ export async function restoreApprovedVersion(projectId: string): Promise<{ ok: t
   const supabase = await createClient();
   const { approvedReviewId } = await getApprovalInfo(supabase, projectId);
   if (!approvedReviewId) return { ok: false, error: L.errors.failed };
-  const { error } = await preproductionDb(supabase).rpc("restore_approved_design", { p_review_id: approvedReviewId });
+  const { error } = await supabase.rpc("restore_approved_design", { p_review_id: approvedReviewId });
   if (error) return { ok: false, error: error.code === "42501" ? L.errors.notAllowed : error.code === "22023" ? L.errors.stage : L.errors.failed };
 
   // Parts are derived from the configuration and are not part of the snapshot: regenerate them.

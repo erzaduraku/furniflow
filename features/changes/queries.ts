@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_MANUFACTURING_SETTINGS, generateManufacturing, type ManufacturingInput } from "@/engines/manufacturing";
 import { readRoomMaterialDefaults } from "@/features/furniture/materials/validity";
 import { getSnapshot, loadManufacturingInput } from "@/features/manufacturing/queries/manufacturing-queries";
-import { isMissingSchema, preproductionDb } from "@/features/production/queries/preproduction-db";
+import { isMissingSchema } from "@/features/production/queries/preproduction-db";
 import { getApprovalInfo } from "@/features/production/queries/preproduction-queries";
 import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { calculateTotals, generateQuotationLines } from "@/features/quotations/pricing/engine";
@@ -89,10 +89,9 @@ export async function loadDesignChange(supabase: Client, project: Project, isAdm
   if (!approval.approvedReviewId || approvedNumber === null) return { state: "never_approved", approvedNumber };
   if (approval.state === "approved") return { state: "none", approvedNumber };
 
-  const db = preproductionDb(supabase);
   const [approved, current, reviews, request, renders, state] = await Promise.all([
     supabase.from("design_reviews").select("design_snapshot").eq("id", approval.approvedReviewId).single(),
-    db.rpc("project_design_current", { p_project_id: project.id }),
+    supabase.rpc("project_design_current", { p_project_id: project.id }),
     supabase.from("design_reviews").select("review_number, status, design_hash, quotation_id").eq("project_id", project.id).order("review_number", { ascending: false }).limit(1).single(),
     supabase.from("change_requests").select("title, description").eq("project_id", project.id).in("status", ["submitted", "under_review", "in_progress", "waiting_for_client"]).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     // Not in the generated types until the supplier-prices migration is applied.
