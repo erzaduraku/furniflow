@@ -60,7 +60,9 @@
 - At the end (check:quiet + build + review green) ask me exactly: "Push and open PR?"
   Only after I say yes: git push -u origin <branch>, then gh pr create --base main with:
   what was built (bullets), migrations (file names + whether pushed to the remote DB),
+  test results and how it was tested (only what really ran; say what was not tested),
   how to test (3-5 steps), what differs from the design.
+- Fill the PR template in English; the 'What changed' block is added by GitHub Actions, never write or edit it.
 - Never merge, never push to main, never force-push. I merge on GitHub after the Vercel preview is green.
 - One prompt per PR; split if a PR would touch more than ~60 files.
 
