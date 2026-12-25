@@ -8,7 +8,7 @@ const WIDE_QUERY = "(min-width: 1280px)";
 
 /**
  * Collapses the sidebar to icons below 1280 px and opens it again above. Runs on mount and when the width crosses the
- * limit only, so the toggle button keeps working in between. Must sit directly under SidebarProvider: inside Sidebar
+ * limit only, so the toggle button keeps working in between. Must sit beside the sidebar in its Suspense: inside Sidebar
  * it would remount with the mobile sheet.
  */
 export function SidebarAutoCollapse() {

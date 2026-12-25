@@ -16,8 +16,9 @@ import {
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <SidebarProvider style={{ "--sidebar-width": "232px" } as CSSProperties}>
-      <SidebarAutoCollapse />
       <Suspense fallback={<AppSidebar roles={[]} />}>
+        {/* Inside the boundary: collapsing before the streamed sidebar hydrates causes a mismatch. */}
+        <SidebarAutoCollapse />
         <SessionSidebar />
       </Suspense>
       <SidebarInset>
