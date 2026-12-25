@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ilikeContains } from "@/features/customers/queries/customer-queries";
 import { personName } from "@/features/projects/format";
+import type { CurrentUser } from "@/lib/auth/session";
 import { uuidSchema } from "@/lib/validation/common";
 import type { Database } from "@/types/database";
 
@@ -35,11 +36,12 @@ export type ProductionOrderRow = {
   planned_completion_date: string | null;
   actual_completion_date: string | null;
   created_at: string;
+  updated_at: string;
   project: { id: string; name: string; code: string; customer: { name: string } | null } | null;
   assignee: Person;
 };
 
-const ORDER_LIST_COLUMNS = `id, order_number, status, priority, planned_start_date, planned_completion_date, actual_completion_date, created_at,
+const ORDER_LIST_COLUMNS = `id, order_number, status, priority, planned_start_date, planned_completion_date, actual_completion_date, created_at, updated_at,
   project:projects!production_orders_project_id_fkey(id, name, code, customer:customers!projects_customer_id_fkey(name)),
   assignee:profiles!production_orders_assigned_to_fkey(${PERSON})`;
 
@@ -82,15 +84,32 @@ export async function listProductionOrders(supabase: Client, params: ProductionS
   return { rows: data as ProductionOrderRow[], total, pageCount: Math.ceil(total / PRODUCTION_PAGE_SIZE), outOfRange: total > 0 && data.length === 0 };
 }
 
+export type BoardOrder = ProductionOrderRow & { installationStart: string | null; /** Manager of the project or assigned to the order. */ canMove: boolean };
+
 /** Active orders for the stage board (capped). */
-export async function listBoardOrders(supabase: Client, params: ProductionSearchParams) {
+export async function listBoardOrders(supabase: Client, params: ProductionSearchParams, user: CurrentUser): Promise<BoardOrder[]> {
   let query = supabase.from("production_orders").select(ORDER_LIST_COLUMNS).in("status", [...STATUS_GROUPS.active]);
   if (params.priority) query = query.eq("priority", params.priority);
   if (params.assignee) query = query.eq("assigned_to", params.assignee);
   if (params.project) query = query.eq("project_id", params.project);
   const { data, error } = await query.order("planned_completion_date", { ascending: true, nullsFirst: false }).limit(300);
   if (error) throw new Error("Failed to load the production board", { cause: error });
-  return data as ProductionOrderRow[];
+  const orders = data as ProductionOrderRow[];
+  if (!orders.length) return [];
+  const [installations, managed] = await Promise.all([
+    supabase
+      .from("installations")
+      .select("production_order_id, planned_start")
+      .in("production_order_id", orders.map((o) => o.id))
+      .neq("status", "cancelled"),
+    supabase.from("project_members").select("project_id").eq("user_id", user.id).in("member_role", ["lead", "designer"]),
+  ]);
+  const failed = installations.error ?? managed.error;
+  if (failed) throw new Error("Failed to load the production board", { cause: failed });
+  const projects = new Set(managed.data!.map((m) => m.project_id));
+  const canMove = (o: ProductionOrderRow) => user.roles.includes("admin") || o.assignee?.id === user.id || (!!o.project && projects.has(o.project.id));
+  const starts = new Map(installations.data!.map((i) => [i.production_order_id, i.planned_start]));
+  return orders.map((o) => ({ ...o, installationStart: starts.get(o.id) ?? null, canMove: canMove(o) }));
 }
 
 // ------------------------------------------------------------------------------------------------------ dashboard

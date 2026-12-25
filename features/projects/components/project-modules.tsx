@@ -10,7 +10,7 @@ const MODULES: { title: string; description: string; icon: LucideIcon; path?: st
   { title: "Materials", description: "Boards, edging and hardware for the design.", icon: Layers },
   { title: "Quotations", description: "Prices and offers for the customer.", icon: Receipt, href: (id) => `/quotations?project=${id}&view=all`, adminOnly: true },
   { title: "Manufacturing", description: "Bill of materials, cutting lists and cutting layouts.", icon: Calculator, path: "manufacturing" },
-  { title: "Production", description: "Workshop scheduling and progress.", icon: Factory, href: (id) => `/production?project=${id}&group=all` },
+  { title: "Production", description: "Workshop scheduling and progress.", icon: Factory, href: (id) => `/production?project=${id}&group=all&view=list` },
   { title: "Client portal", description: "Sharing, design approvals and client change requests.", icon: UsersRound, path: "client" },
 ];
 

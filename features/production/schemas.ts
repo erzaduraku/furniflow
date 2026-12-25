@@ -81,7 +81,7 @@ export const productionSearchSchema = z.object({
   priority: z.preprocess(firstValue, z.enum(PRIORITIES).or(z.literal("")).catch("")).default(""),
   assignee: z.preprocess(firstValue, z.uuid().or(z.literal("")).catch("")).default(""),
   project: z.preprocess(firstValue, z.uuid().or(z.literal("")).catch("")).default(""),
-  view: z.preprocess(firstValue, z.enum(["list", "board"]).catch("list")).default("list"),
+  view: z.preprocess(firstValue, z.enum(["list", "board"]).catch("board")).default("board"),
   sort: z.preprocess(firstValue, z.enum(PRODUCTION_SORTS).catch("newest")).default("newest"),
   page: z.preprocess(firstValue, z.coerce.number().int().min(1).max(100_000).catch(1)).default(1),
 });
@@ -99,7 +99,7 @@ export function productionListHref(params: Partial<ProductionSearchParams>): str
   if (params.priority) search.set("priority", params.priority);
   if (params.assignee) search.set("assignee", params.assignee);
   if (params.project) search.set("project", params.project);
-  if (params.view && params.view !== "list") search.set("view", params.view);
+  if (params.view && params.view !== "board") search.set("view", params.view);
   if (params.sort && params.sort !== "newest") search.set("sort", params.sort);
   if (params.page && params.page > 1) search.set("page", String(params.page));
   const query = search.toString();

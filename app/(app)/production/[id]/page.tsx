@@ -129,7 +129,7 @@ export default async function ProductionOrderPage({ params, searchParams }: Page
           {snapshot && <OrderContents result={snapshot.result} />}
         </div>
         <aside className="flex flex-[1_1_300px] flex-col gap-4 lg:max-w-[360px]">
-          {snapshot ? <WorkerLinks projectId={project.id} snapshotId={order.manufacturing_snapshot_id} /> : <p className="text-sm text-muted-foreground">{L.noSnapshot}</p>}
+          {snapshot ? <WorkerLinks orderId={order.id} projectId={project.id} snapshotId={order.manufacturing_snapshot_id} /> : <p className="text-sm text-muted-foreground">{L.noSnapshot}</p>}
           <section className="space-y-1.5 rounded-[14px] border bg-card p-5 text-sm">
             <h2 className="text-base font-semibold">{L.source(approval.approvedNumber)}</h2>
             {snapshot && <p>{[...new Set(snapshot.result.bom.filter((b) => b.kind === "board").map((b) => (b.thicknessMm ? `${b.name} ${b.thicknessMm}` : b.name)))].join(" · ")}</p>}

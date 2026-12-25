@@ -16,7 +16,7 @@ export function fitWithin(width: number, height: number, maxEdge = RENDER_MAX_ED
   return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
 
-async function toWebp(image: Blob): Promise<Blob> {
+export async function toWebp(image: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(image);
   const { width, height } = fitWithin(bitmap.width, bitmap.height);
   const canvas = document.createElement("canvas");

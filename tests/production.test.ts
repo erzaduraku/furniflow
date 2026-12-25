@@ -109,7 +109,7 @@ describe("production workflow rules", () => {
   it("parses dashboard filters safely", () => {
     const p = parseProductionSearch({ group: "bogus", priority: "urgent", sort: "due", page: "-3", assignee: "x" });
     expect(p).toMatchObject({ group: "active", priority: "urgent", sort: "due", page: 1, assignee: "" });
-    expect(productionListHref({ ...p, view: "board" })).toBe("/production?priority=urgent&view=board&sort=due");
+    expect(productionListHref({ ...p, view: "list" })).toBe("/production?priority=urgent&view=list&sort=due");
   });
 });
 

@@ -4,12 +4,18 @@ export const APP_TIME_ZONE = "Europe/Belgrade";
 
 const longDay = new Intl.DateTimeFormat("sq-AL", { weekday: "long", day: "numeric", month: "long", timeZone: APP_TIME_ZONE });
 const dateOnly = new Intl.DateTimeFormat("sq-AL", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: APP_TIME_ZONE });
+const shortDay = new Intl.DateTimeFormat("sq-AL", { day: "numeric", month: "short", timeZone: APP_TIME_ZONE });
 const timeOnly = new Intl.DateTimeFormat("sq-AL", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: APP_TIME_ZONE });
 const ymd = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: APP_TIME_ZONE });
 
 /** "e enjte, 17 dhjetor" */
 export function formatLongDay(value: string | Date): string {
   return longDay.format(new Date(value));
+}
+
+/** "17 dhj" */
+export function formatShortDaySq(value: string | Date): string {
+  return shortDay.format(new Date(value));
 }
 
 /** "17.12.2026" */

@@ -7,7 +7,7 @@ import { formatDate, personName } from "@/features/projects/format";
 
 import type { DashboardStats, ProductionOrderRow } from "../queries/production-queries";
 import { productionListHref } from "../schemas";
-import { PRODUCTION_STAGES, PRODUCTION_STATUS_LABELS, TASK_STATUS_LABELS } from "../status";
+import { TASK_STATUS_LABELS } from "../status";
 import { PriorityBadge, ProductionProgress, ProductionStatusBadge } from "./production-badges";
 
 const STAT_CARDS = [
@@ -23,7 +23,7 @@ export function DashboardStatsCards({ stats }: { stats: DashboardStats }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
       {STAT_CARDS.map(({ key, label, icon: Icon }) => (
-        <Link key={key} href={productionListHref({ group: key })} className="rounded-xl transition-colors hover:bg-muted/50">
+        <Link key={key} href={productionListHref({ group: key, view: "list" })} className="rounded-xl transition-colors hover:bg-muted/50">
           <Card size="sm">
             <CardHeader>
               <CardDescription className="flex items-center gap-1.5">
@@ -169,37 +169,6 @@ export function ProductionTable({ rows, today }: { rows: ProductionOrderRow[]; t
           })}
         </TableBody>
       </Table>
-    </div>
-  );
-}
-
-/** Active orders in one column per stage. */
-export function ProductionBoard({ orders }: { orders: ProductionOrderRow[] }) {
-  const stages = PRODUCTION_STAGES.filter((s) => s !== "completed");
-  return (
-    <div className="flex gap-3 overflow-x-auto pb-2">
-      {stages.map((stage) => {
-        const column = orders.filter((o) => o.status === stage);
-        return (
-          <section key={stage} className="w-60 shrink-0 space-y-2 rounded-lg bg-muted/40 p-2" aria-label={PRODUCTION_STATUS_LABELS[stage]}>
-            <h3 className="flex justify-between px-1 text-sm font-medium">
-              {PRODUCTION_STATUS_LABELS[stage]} <span className="text-muted-foreground">{column.length}</span>
-            </h3>
-            {column.map((o) => (
-              <Link key={o.id} href={`/production/${o.id}`} className="block rounded-md border bg-background p-2 text-sm shadow-xs hover:border-primary">
-                <p className="flex items-center justify-between gap-2 font-medium">
-                  {o.order_number} <PriorityBadge priority={o.priority} />
-                </p>
-                <p className="truncate text-muted-foreground">{o.project?.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {personName(o.assignee)}
-                  {o.planned_completion_date && ` · due ${formatDate(o.planned_completion_date)}`}
-                </p>
-              </Link>
-            ))}
-          </section>
-        );
-      })}
     </div>
   );
 }

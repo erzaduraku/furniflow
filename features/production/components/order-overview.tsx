@@ -44,25 +44,24 @@ export function OrderStages({ status }: { status: ProductionStatus }) {
   );
 }
 
-/** "Për punëtorët". The three "Si ta bësh" screens come with the workshop prompt: until then they open the manufacturing page. */
-export function WorkerLinks({ projectId, snapshotId }: { projectId: string; snapshotId: string }) {
-  const manufacturing = `/projects/${projectId}/manufacturing?snapshot=${snapshotId}`;
+/** "Për punëtorët": the three "Si ta bësh" screens and the print view of all documents. */
+export function WorkerLinks({ orderId, projectId, snapshotId }: { orderId: string; projectId: string; snapshotId: string }) {
   const link = "flex min-h-[46px] items-center rounded-xl border border-input bg-card px-4 text-[15px] font-medium hover:bg-muted";
   return (
     <section aria-labelledby="workers" className={cn(CARD, "space-y-2")}>
       <h2 id="workers" className="text-base font-semibold">
         {L.workers}
       </h2>
-      <Link href={manufacturing} className="flex min-h-[46px] items-center rounded-xl bg-primary px-4 text-[15px] font-medium text-primary-foreground">
+      <Link href={`/production/${orderId}/pjeset`} className="flex min-h-[46px] items-center rounded-xl bg-primary px-4 text-[15px] font-medium text-primary-foreground">
         {L.howTo}
       </Link>
-      <Link href={manufacturing} className={link}>
+      <Link href={`/production/${orderId}/pjeset`} className={link}>
         {L.cutList}
       </Link>
-      <Link href={manufacturing} className={link}>
+      <Link href={`/production/${orderId}/prerja`} className={link}>
         {L.boardPlan}
       </Link>
-      <Link href={manufacturing} className={link}>
+      <Link href={`/production/${orderId}/montimi`} className={link}>
         {L.assemblySteps}
       </Link>
       <Link href={`/projects/${projectId}/manufacturing/print?snapshot=${snapshotId}`} className={cn(link, "gap-2")}>

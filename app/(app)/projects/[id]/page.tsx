@@ -137,7 +137,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                   { href: `/projects/${project.id}/furniture`, label: L.moduleLinks.furniture },
                   { href: `/projects/${project.id}/manufacturing`, label: L.moduleLinks.manufacturing },
                   ...(isAdmin ? [{ href: `/quotations?project=${project.id}&view=all`, label: L.moduleLinks.quotations }] : []),
-                  { href: `/production?project=${project.id}&group=all`, label: L.moduleLinks.production },
+                  { href: `/production?project=${project.id}&group=all&view=list`, label: L.moduleLinks.production },
                   { href: `/projects/${project.id}/client`, label: L.moduleLinks.client },
                   { href: `/projects/${project.id}/kontrolli`, label: L.moduleLinks.preproduction },
                   { href: `/projects/${project.id}/ndryshimi`, label: L.moduleLinks.change },
