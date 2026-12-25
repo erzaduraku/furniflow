@@ -44,7 +44,8 @@ export function withHandle(config: CabinetConfig, id: HandleId): CabinetConfig {
   const colors = { ...config.colors };
   delete colors.handle;
   if (finish.finishColor) colors.handle = finish.finishColor;
-  return { ...config, handle: { ...config.handle, type: finish.type }, colors };
+  const hardwareStyle = config.hardwareStyle && { ...config.hardwareStyle, handle: undefined };
+  return { ...config, handle: { ...config.handle, type: finish.type }, colors, ...(hardwareStyle ? { hardwareStyle } : {}) };
 }
 
 export function handleOf(config: CabinetConfig): HandleId | null {

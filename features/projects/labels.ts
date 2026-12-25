@@ -203,6 +203,7 @@ export const HUB_LABELS = {
   documentCutting: "Lista e prerjes (CSV)",
   documentLayouts: "Plani i pllakave (CSV)",
   documentPrint: "Printo për punëtorinë",
+  documentRender: (label: string) => `Foto 3D · ${label}`,
   documentsEmpty: "Dokumentet dalin pasi të llogaritet prodhimi.",
   appointments: "Takimet",
   appointmentsEmpty: "Asnjë takim.",

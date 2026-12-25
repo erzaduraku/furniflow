@@ -1,5 +1,7 @@
 import "server-only";
 
+import { loadActivePriceList } from "@/features/hardware/queries";
+import { withListPrices } from "@/lib/hardware/prices";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ilikeContains } from "@/features/customers/queries/customer-queries";
@@ -84,10 +86,14 @@ export function defaultPricingConfig(settings: WorkshopSettings): PricingConfig 
   };
 }
 
+/** Manual catalog prices, with the active supplier list on top for hardware. */
 export async function listCatalogPrices(supabase: Client): Promise<CatalogPrice[]> {
-  const { data, error } = await supabase.from("catalog_prices").select("id, material_id, hardware_id, unit, unit_cost, currency");
+  const [{ data, error }, list] = await Promise.all([
+    supabase.from("catalog_prices").select("id, material_id, hardware_id, unit, unit_cost, currency"),
+    loadActivePriceList(supabase),
+  ]);
   if (error) throw new Error("Failed to load catalog prices", { cause: error });
-  return data.map((r) => ({
+  const manual = data.map((r) => ({
     id: r.id,
     materialId: r.material_id,
     hardwareId: r.hardware_id,
@@ -95,6 +101,10 @@ export async function listCatalogPrices(supabase: Client): Promise<CatalogPrice[
     unitCost: String(r.unit_cost),
     currency: r.currency,
   }));
+  if (!list) return manual;
+  const [products, settings] = await Promise.all([supabase.from("hardware_items").select("id, product_code, unit"), getWorkshopSettings(supabase)]);
+  if (products.error) throw new Error("Failed to load hardware products", { cause: products.error });
+  return withListPrices(manual, list.items, products.data.map((p) => ({ id: p.id, productCode: p.product_code, unit: p.unit })), settings?.currency ?? "EUR");
 }
 
 export type CatalogPriceRow = {

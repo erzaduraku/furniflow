@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { FurnitureLayoutEditor } from "@/features/furniture/components/layout-editor/furniture-layout-editor";
 import { loadMaterialCatalog } from "@/features/furniture/materials/load-catalog";
 import { getRoomFurnitureLayout } from "@/features/furniture/queries/furniture-queries";
+import { loadPricing } from "@/features/kitchen/queries";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { getRoomDocument } from "@/features/rooms/queries/room-queries";
 import { STAFF_ROLES } from "@/lib/auth/roles";
@@ -25,7 +26,10 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
     loadMaterialCatalog(supabase),
   ]);
   if (!room) notFound();
-  const { unreadable, ...layout } = await getRoomFurnitureLayout(supabase, project.id, room.doc.id);
+  const [{ unreadable, ...layout }, pricing] = await Promise.all([
+    getRoomFurnitureLayout(supabase, project.id, room.doc.id),
+    loadPricing(supabase, { id: project.id, isAdmin: permissions.isAdmin }),
+  ]);
 
   return (
     <FurnitureLayoutEditor
@@ -37,6 +41,8 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
       backHref={`/projects/${project.id}/rooms/${room.doc.id}?view=3d`}
       configuratorHref={`/projects/${project.id}/furniture`}
       title={`${project.name} / ${room.doc.name} / Furniture`}
+      pricing={pricing}
+      offerHref={pricing.offer?.quotationId ? `/quotations/${pricing.offer.quotationId}` : `/quotations/new?project=${project.id}`}
     />
   );
 }

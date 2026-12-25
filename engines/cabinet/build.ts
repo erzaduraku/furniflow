@@ -1,3 +1,5 @@
+import { handleLengthFor, handlesPerFront } from "@/lib/hardware/rules";
+
 import { computeFronts, computeLayout, layoutDimensions, r, type FrontRect, type Layout } from "./layout";
 import { resolveFinishColor, resolveMaterial, type RoomMaterialDefaults } from "./materials";
 import type { ConstructionProfile } from "./profiles";
@@ -408,8 +410,12 @@ function buildFronts(ctx: Ctx, L: Layout, def: CabinetDefinition, fronts: FrontR
 
 function addHandle(ctx: Ctx, L: Layout, def: CabinetDefinition, f: FrontRect, frontKey: string, label: string) {
   const { config } = ctx;
-  const { type, length } = config.handle;
+  const { type, auto } = config.handle;
   if (type === "none" || type === "edge-profile") return;
+  const frontWidth = f.x1 - f.x0;
+  const length = auto ? handleLengthFor(frontWidth) : config.handle.length;
+  // Wide horizontal fronts carry two handles, a quarter in from each side.
+  const count = auto && f.kind !== "door" ? handlesPerFront(frontWidth) : 1;
   const sec = config.sections[f.section];
   const inset = HANDLE.edgeInset;
   const z = L.frontZ1;
@@ -441,16 +447,19 @@ function addHandle(ctx: Ctx, L: Layout, def: CabinetDefinition, f: FrontRect, fr
         ? [HANDLE.barSection, length, HANDLE.barProjection]
         : [length, HANDLE.barSection, HANDLE.barProjection]
       : [HANDLE.knob, HANDLE.knob, HANDLE.knobProjection];
-  addHardware(ctx, {
-    key: `handle-${frontKey}`,
-    type: "handle",
-    name: `Handle, ${label.toLowerCase()}`,
-    at: [cx - size[0] / 2, cy - size[1] / 2, z],
-    size,
-    slot: "handle",
-    section: f.section,
-    notes: ["Drilling positions not defined."],
-  });
+  const centres = count === 2 ? [f.x0 + frontWidth / 4, f.x1 - frontWidth / 4] : [cx];
+  centres.forEach((x, i) =>
+    addHardware(ctx, {
+      key: i === 0 ? `handle-${frontKey}` : `handle-${frontKey}-${i + 1}`,
+      type: "handle",
+      name: `Handle, ${label.toLowerCase()}`,
+      at: [x - size[0] / 2, cy - size[1] / 2, z],
+      size,
+      slot: "handle",
+      section: f.section,
+      notes: ["Drilling positions not defined."],
+    }),
+  );
 }
 
 function buildDrawerBoxes(ctx: Ctx, L: Layout, fronts: FrontRect[]) {

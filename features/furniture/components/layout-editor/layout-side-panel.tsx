@@ -10,6 +10,7 @@ import { drawerCount, TERMS } from "@/lib/i18n/terms";
 import { cn } from "@/lib/utils";
 
 import { rememberRecentColor } from "../../editor/color-memory";
+import { picksOfGroup } from "../../editor/design-changes";
 import { itemKind, useLayoutEditor } from "../../editor/layout-store";
 import { presetForCabinetName, sizeInCm, widthOptions } from "../../editor/library-filter";
 import { issuesOf, validateLayout } from "../../layout/collision";
@@ -18,22 +19,18 @@ import type { LayoutDocument, LayoutIssue, PlacedCabinet } from "../../layout/ty
 import { findMaterial } from "../../materials/catalog";
 import { KitchenMaterials } from "./kitchen-materials";
 import { CabinetProperties, CountertopProperties, ObjectProperties } from "./layout-properties";
+import { MaterialGroups } from "./material-groups";
 
 /** Front colours offered as swatches (the full picker is in the professional panel). */
 const FRONT_SWATCHES: { label: string; hex: string | null }[] = [
   { label: "Ngjyra e materialit", hex: null },
   { label: "E bardhë", hex: "#f6f6f2" },
-  { label: "Krem", hex: "#efe8d8" },
-  { label: "Gri e çelët", hex: "#cfd1d0" },
-  { label: "Gri guri", hex: "#8d918f" },
+  { label: "Gri", hex: "#8d918f" },
+  { label: "Lis", hex: "#c49a6c" },
   { label: "Antracit", hex: "#3b3f44" },
-  { label: "E zezë", hex: "#1c1c1c" },
-  { label: "Jeshile sherebele", hex: "#a3b39c" },
-  { label: "Blu e errët", hex: "#22304a" },
-  { label: "Kafe arre", hex: "#5b4030" },
 ];
 
-const MAX_DRAWERS = 5;
+const DRAWER_COUNTS = [2, 3, 4];
 const cm = (mm: number) => (Math.round(mm) / 10).toLocaleString("sq-AL");
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -129,6 +126,7 @@ function NothingSelected({ doc, issues, disabled, openPro }: { doc: LayoutDocume
       <p className="flex items-center gap-2 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
         <MousePointerClick className="size-4 shrink-0" aria-hidden /> Kliko një kabinet për ta ndryshuar · Ctrl + klik për disa
       </p>
+      <MaterialGroups doc={doc} disabled={disabled} />
       <KitchenMaterials doc={doc} disabled={disabled} />
       <IssueCard issues={issues} doc={doc} disabled={disabled} openPro={openPro} />
       <Section title="Banakët">
@@ -158,6 +156,27 @@ function NothingSelected({ doc, issues, disabled, openPro }: { doc: LayoutDocume
   );
 }
 
+/** "Banaku · Gjenerohet vetë": the generated countertops, with "Ndrysho" selecting them for a material. */
+function WorktopRow({ doc, disabled }: { doc: LayoutDocument; disabled: boolean }) {
+  const catalog = useLayoutEditor((s) => s.catalog);
+  const setMaterialSelection = useLayoutEditor((s) => s.setMaterialSelection);
+  if (!doc.countertops.length) return null;
+  const materialId = doc.countertops[0].materialId ?? doc.materialDefaults?.countertop ?? null;
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-lg border p-2">
+      <div className="min-w-0 text-sm">
+        <p className="font-semibold">Banaku</p>
+        <p className="truncate text-xs text-muted-foreground">
+          Gjenerohet vetë · {findMaterial(catalog, materialId)?.name ?? "Pa material"} · {doc.countertops.length} copë
+        </p>
+      </div>
+      <Button type="button" variant="outline" className="h-11" disabled={disabled} onClick={() => setMaterialSelection(picksOfGroup(doc, "worktop"))}>
+        Ndrysho
+      </Button>
+    </div>
+  );
+}
+
 function SimpleCabinet({ cabinet, issues, doc, disabled, openPro }: { cabinet: PlacedCabinet; issues: LayoutIssue[]; doc: LayoutDocument; disabled: boolean; openPro: (id: string) => void }) {
   const { editConfig, setCabinetFinish, duplicateSelected, deleteSelected } = useLayoutEditor.getState();
   const preset = presetForCabinetName(cabinet.name);
@@ -180,6 +199,7 @@ function SimpleCabinet({ cabinet, issues, doc, disabled, openPro }: { cabinet: P
       <div className="flex items-center gap-3">
         {preset && <Image src={preset.thumbnail} alt="" width={72} height={72} className="size-[72px] shrink-0 rounded-md border bg-white object-contain" />}
         <div className="min-w-0">
+          <p className="text-xs font-semibold text-muted-foreground">E zgjedhur</p>
           <h2 className="truncate text-base font-semibold">{cabinet.name}</h2>
           <p className="text-xs text-muted-foreground">{preset ? "Komponent i punëtorisë" : CABINET_DEFINITIONS[config.type].label}</p>
           <p className="text-xs text-muted-foreground tabular-nums">{sizeInCm(config)}</p>
@@ -204,7 +224,7 @@ function SimpleCabinet({ cabinet, issues, doc, disabled, openPro }: { cabinet: P
       {sectionIndex >= 0 ? (
         <Section title={TERMS.drawers}>
           <div className="flex flex-wrap gap-1.5">
-            {Array.from({ length: MAX_DRAWERS }, (_, i) => i + 1).map((n) => (
+            {DRAWER_COUNTS.map((n) => (
               <Pill
                 key={n}
                 pressed={config.sections[sectionIndex].drawerCount === n}
@@ -241,7 +261,7 @@ function SimpleCabinet({ cabinet, issues, doc, disabled, openPro }: { cabinet: P
       ) : null}
 
       {hasFronts && (
-        <Section title="Ngjyra e fronteve">
+        <Section title="Ngjyra e kapakëve">
           <div className="flex flex-wrap gap-1">
             {FRONT_SWATCHES.map((c) => (
               <button
@@ -279,6 +299,8 @@ function SimpleCabinet({ cabinet, issues, doc, disabled, openPro }: { cabinet: P
         Profesional
         <ChevronRight className="size-4" aria-hidden />
       </button>
+
+      <WorktopRow doc={doc} disabled={disabled} />
     </div>
   );
 }

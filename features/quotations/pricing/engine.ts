@@ -155,9 +155,10 @@ function bomLine(item: BomItem, prices: readonly CatalogPrice[], currency: strin
     return withCatalogPrice(draft, price, currency);
   }
 
-  const unit = (item.unit === "pair" || item.unit === "set" ? item.unit : "pcs") satisfies PriceUnit;
+  const unit = (item.unit === "pair" || item.unit === "set" || item.unit === "m" ? item.unit : "pcs") satisfies PriceUnit;
   const draft: Draft = { ...base, description: item.name, category: HARDWARE_CATEGORY[item.category] ?? "accessories", quantity: dec(item.quantity), unit, unitCost: null };
   const price = findPrice(prices, "hardware", item.itemId, unit);
+  if (!price && item.itemId?.startsWith("list:")) return { ...draft, missingReason: "Pa çmim në listën aktive të furnitorit" };
   if (!price) return { ...draft, missingReason: item.itemId ? `No price per ${unit} for ${item.itemId}` : "Hardware product not assigned" };
   return withCatalogPrice(draft, price, currency);
 }

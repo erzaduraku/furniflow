@@ -104,6 +104,8 @@ export type LayoutState = {
   /** Click: only this pick (and its cabinet/countertop selected). Additive (Ctrl/Cmd): toggles it in the selection. */
   pickForMaterial: (pick: MaterialPick | null, additive: boolean) => void;
   clearMaterialSelection: () => void;
+  /** Replaces the selection with a whole group ("Të gjitha frontet" …). */
+  setMaterialSelection: (picks: MaterialPick[]) => void;
   /** One undoable step: the material on every pick it suits. Returns how many picks changed / were skipped. */
   applyMaterialToSelection: (materialId: string) => { applied: number; skipped: number };
   /** One undoable step: a room-wide default (null clears it). */
@@ -311,6 +313,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       set({ materialSelection: picks, ...(same ? {} : { selection, inspect: NO_INSPECT }) });
     },
     clearMaterialSelection: () => set({ materialSelection: [], selection: null, inspect: NO_INSPECT }),
+    setMaterialSelection: (picks) => set({ materialSelection: picks, selection: null, inspect: NO_INSPECT }),
     applyMaterialToSelection: (materialId) => {
       const { catalog, materialSelection } = get();
       const material = findMaterial(catalog, materialId);

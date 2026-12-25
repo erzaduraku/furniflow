@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { untyped } from "@/features/hardware/queries";
 import { parseDesignSnapshot, type PublishedDesign } from "@/features/portal/snapshot";
 import { PRODUCTION_STATUS_LABELS, type ProductionStatus } from "@/features/production/status";
 import { formatMoney } from "@/lib/money/decimal";
@@ -28,7 +29,22 @@ export type ProjectHubData = {
   appointments: HubAppointment[];
   timeline: { occurredAt: string; title: string; detail: string | null }[];
   hasManufacturingSnapshot: boolean;
+  /** Saved 3D photos, with links that expire in an hour. */
+  renders: { label: string; url: string }[];
 };
+
+/** Empty while the migration is not applied: the documents card then simply has no photos. */
+async function loadRenders(supabase: Client, projectId: string): Promise<ProjectHubData["renders"]> {
+  const db = untyped(supabase);
+  const { data } = await db.from("project_renders").select("path, label").eq("project_id", projectId).order("created_at", { ascending: false }).limit(6);
+  const rows = (data ?? []) as { path: string; label: string }[];
+  if (!rows.length) return [];
+  const signed = await db.storage.from("project-renders").createSignedUrls(rows.map((r) => r.path), 3600);
+  return rows.flatMap((r, i) => {
+    const url = signed.data?.[i]?.signedUrl;
+    return url ? [{ label: r.label, url }] : [];
+  });
+}
 
 export async function loadProjectHub(supabase: Client, projectId: string, status: string, isAdmin: boolean): Promise<ProjectHubData> {
   const [project, rooms, furniture, quotations, reviews, orders, appointments, timeline, designState, snapshot] = await Promise.all([
@@ -157,5 +173,6 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
       .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
       .slice(0, 8),
     hasManufacturingSnapshot: (snapshot.count ?? 0) > 0,
+    renders: await loadRenders(supabase, projectId),
   };
 }

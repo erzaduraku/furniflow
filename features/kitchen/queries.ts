@@ -3,6 +3,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 
 import { loadMaterialCatalog } from "@/features/furniture/materials/load-catalog";
+import { loadActivePriceList, loadHardwareRules } from "@/features/hardware/queries";
 import { getRoomFurnitureLayout } from "@/features/furniture/queries/furniture-queries";
 import { loadManufacturingCatalog } from "@/features/manufacturing/queries/manufacturing-queries";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
@@ -51,9 +52,11 @@ export async function loadKitchen(projectId: string, roomId: string) {
 export type KitchenData = Awaited<ReturnType<typeof loadKitchen>>;
 
 /** Everything the estimate needs, computed with in the browser. Prices and the quotation are admin data. */
-async function loadPricing(supabase: Awaited<ReturnType<typeof createClient>>, project: WizardProject): Promise<KitchenPricing> {
-  const { catalog } = await loadManufacturingCatalog(supabase);
-  if (!project.isAdmin) return { catalog, offer: null };
+export async function loadPricing(supabase: Awaited<ReturnType<typeof createClient>>, project: { id: string; isAdmin: boolean }): Promise<KitchenPricing> {
+  const [{ catalog }, list] = await Promise.all([loadManufacturingCatalog(supabase), loadActivePriceList(supabase)]);
+  const rules = list ? await loadHardwareRules(supabase) : null;
+  const base = { catalog, ...(list && rules ? { priceList: project.isAdmin ? list.items : list.items.map((i) => ({ ...i, price: null })), listLabel: `${list.supplier} · ${new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Belgrade" }).format(new Date(list.importedAt))}`, choice: rules.choice, ...(rules.hinges ? { hinges: rules.hinges } : {}) } : {}) };
+  if (!project.isAdmin) return { ...base, offer: null };
   const [settings, prices, quotation] = await Promise.all([
     getWorkshopSettings(supabase),
     listCatalogPrices(supabase),
@@ -68,9 +71,9 @@ async function loadPricing(supabase: Awaited<ReturnType<typeof createClient>>, p
       .limit(1)
       .maybeSingle(),
   ]);
-  if (!settings) return { catalog, offer: null };
+  if (!settings) return { ...base, offer: null };
   return {
-    catalog,
+    ...base,
     offer: {
       prices,
       config: defaultPricingConfig(settings),

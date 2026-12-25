@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { HANDLE_FINISH_IDS, HANDLE_STYLES, HINGE_TYPES, LEG_TYPES, PLINTH_FINISHES, RUNNER_LOADS, RUNNER_TYPES } from "@/lib/hardware/options";
+
 import { MATERIALS_VERSION, stripLegacyPresetMaterials } from "./materials";
 
 /*
@@ -82,7 +84,19 @@ export const cabinetConfigSchema = z.object({
     type: z.enum(["none", "bar", "knob", "edge-profile"]),
     /** Bar handles: length along the front. */
     length: length(10, 1500),
+    /** Length and number of handles follow each front's width (`length` is then ignored). */
+    auto: z.boolean().optional(),
   }),
+  /** Choices made on the Hekurishtet screen; missing = what the geometry implies, with workshop defaults. */
+  hardwareStyle: z
+    .object({
+      handle: z.object({ style: z.enum(HANDLE_STYLES), finish: z.enum(HANDLE_FINISH_IDS) }),
+      runner: z.object({ type: z.enum(RUNNER_TYPES), softClose: z.boolean(), fullExtension: z.boolean(), loadKg: z.literal(RUNNER_LOADS) }),
+      hinge: z.object({ type: z.enum(HINGE_TYPES), softClose: z.boolean() }),
+      legs: z.object({ type: z.enum(LEG_TYPES), plinth: z.enum(PLINTH_FINISHES) }),
+    })
+    .partial()
+    .optional(),
   blindCorner: z.object({ side: z.enum(["left", "right"]), width: length(1, 2000) }).nullable(),
   materials: z.object({
     body: materialRef,

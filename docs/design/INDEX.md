@@ -77,11 +77,11 @@ How to read a `.dc.html` file:
 | Pershtate | /projects/[id]/kitchen/[roomId]/pershtate | partly | 3D is a toggle, not beside the plan; not checked in the browser |
 | Rregullo | /projects/[id]/kitchen/[roomId]/rregullo | done | Fillers are gaps under the worktop (no filler part in cutting list); not checked in the browser |
 | Perfundo | /projects/[id]/kitchen/[roomId]/perfundo | done | Price only for admins; not checked in the browser |
-| Editori | /projects/[id]/furniture/[itemId] | partly | Full editor only; no simplified mode |
-| Dizajni3D | /projects/[id]/furniture/[itemId] | done | Verify against design in prompt 3 |
-| Materialet | /projects/[id]/furniture/[itemId] | partly | Material picker exists; Ctrl+click multi-select not verified |
-| Hekurishtet | — | partly | Hardware engine exists; no picker for doreza/shina/mentesha/këmbë |
-| Cmimet | /admin/pricing | done | Verify against design in prompt 3 |
+| Editori | /projects/[id]/rooms/[roomId]/furniture | partly | No "Shto mbushës" warning (no filler part); generic cabinets listed under Punëtoria as "Të tjera"; not checked in the browser |
+| Dizajni3D | /projects/[id]/rooms/[roomId]/furniture | partly | No floor swatches or "Ruaj si variant"; "Ruaj foto" needs the prompt 3 migration; portal does not show renders yet; not checked in the browser |
+| Materialet | /projects/[id]/rooms/[roomId]/furniture | partly | "Anësoret e dukshme" sets the side board of every cabinet, not only exposed ones; drawer/upper groups pick all fronts of those cabinets; not checked in the browser |
+| Hekurishtet | /projects/[id]/rooms/[roomId]/furniture | partly | Option cards without pictures; 3D shows bar/knob handles only (no gola or edge profile); prices need the prompt 3 migration and an active list; not checked in the browser |
+| Cmimet | /admin/pricing | done | Upload, column mapping and diff have no artboard; needs the prompt 3 migration; not checked in the browser |
 | Oferta | /quotations/[id] | done | Redesigned in 529f819 |
 | Porosia | /production/new, /production/[id] | done | Verify against design in prompt 4 |
 | Ndryshimi | /projects/[id]/versions/[version] | partly | Version pages exist; no v2 → v3 diff view |

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
+import { designButton } from "@/components/layout/design";
 import { SegmentedNav } from "@/components/layout/segmented-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 import { findMaterial } from "@/features/furniture/materials/catalog";
 import { loadMaterialCatalog } from "@/features/furniture/materials/load-catalog";
+import { PRICE_LIST_LABELS } from "@/features/hardware/labels";
 import { PriceList, WorkshopSettingsForm } from "@/features/quotations/components/pricing-settings";
 import { getWorkshopSettings, listPriceList } from "@/features/quotations/queries/quotation-queries";
 import { SettingsCard, SpaceCard, StaffList, StandardCard } from "@/features/settings/components/settings-cards";
@@ -73,6 +76,7 @@ async function TabContent({ tab }: { tab: SettingsTab }) {
     return (
       <div className="grid items-start gap-5.5 xl:grid-cols-[1fr_300px]">
         <SettingsCard title={L.materialsTitle} hint={L.materialsHint}>
+          <Link href="/admin/pricing" className={designButton("secondary")}>{PRICE_LIST_LABELS.title}</Link>
           <PriceList rows={await listPriceList(supabase)} currency={settings.currency} />
         </SettingsCard>
         <StandardCard settings={settings} />
