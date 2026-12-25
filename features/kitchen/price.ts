@@ -1,0 +1,42 @@
+import { generateCabinet } from "@/engines/cabinet";
+import { DEFAULT_MANUFACTURING_SETTINGS, generateManufacturing, type ManufacturingCatalog, type ManufacturingResult } from "@/engines/manufacturing";
+import type { LayoutDocument } from "@/features/furniture/layout/types";
+import { calculateTotals, generateQuotationLines, type CatalogPrice, type PricingConfig } from "@/features/quotations/pricing/engine";
+import { formatMoney } from "@/lib/money/decimal";
+
+/*
+ * Estimate of a kitchen that need not be saved, by the same engines and price list as a quotation. `offer` is null for
+ * employees, who do not see prices.
+ */
+
+export type KitchenPricing = {
+  catalog: ManufacturingCatalog;
+  offer: { prices: CatalogPrice[]; config: PricingConfig; taxRate: string | null; validityDays: number; quotationId: string | null; quotedAt: string | null } | null;
+};
+
+export type KitchenEstimate = {
+  /** Formatted customer total of the lines that have a price; null when none has or prices are not shown. */
+  total: string | null;
+  missing: number;
+  workshop: ManufacturingResult["status"];
+};
+
+export function estimateKitchen(layout: LayoutDocument, pricing: KitchenPricing): KitchenEstimate {
+  const roomMaterials = layout.materialDefaults ?? {};
+  const made = generateManufacturing({
+    project: { id: layout.projectId, name: layout.projectId, code: null, version: null },
+    cabinets: layout.cabinets.flatMap((c) => {
+      const cabinet = generateCabinet(c.config);
+      return cabinet.ok ? [{ instanceId: c.id, name: c.name, config: cabinet.cabinet.config, engineVersion: cabinet.cabinet.engineVersion, roomMaterials }] : [];
+    }),
+    countertops: layout.countertops.map((t) => ({ id: t.id, name: t.name, lengthMm: t.lengthMm, depthMm: t.depthMm, thicknessMm: t.thicknessMm, overhang: t.overhang, materialId: t.materialId, roomMaterials })),
+    catalog: pricing.catalog,
+    settings: DEFAULT_MANUFACTURING_SETTINGS,
+  });
+  const offer = pricing.offer;
+  if (!offer) return { total: null, missing: 0, workshop: made.status };
+  const { lines } = generateQuotationLines(made, offer.prices, offer.config);
+  const totals = calculateTotals({ items: lines, discountType: "none", discountValue: "0", taxRate: offer.taxRate });
+  const priced = lines.length - totals.missingPrices;
+  return { total: priced > 0 ? formatMoney(totals.total, offer.config.currency) : null, missing: totals.missingPrices, workshop: made.status };
+}

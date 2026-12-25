@@ -32,7 +32,7 @@ export type ProjectHubData = {
 
 export async function loadProjectHub(supabase: Client, projectId: string, status: string, isAdmin: boolean): Promise<ProjectHubData> {
   const [project, rooms, furniture, quotations, reviews, orders, appointments, timeline, designState, snapshot] = await Promise.all([
-    supabase.from("projects").select("site_address").eq("id", projectId).maybeSingle(),
+    supabase.from("projects").select("site_address, project_type").eq("id", projectId).maybeSingle(),
     supabase
       .from("rooms")
       .select("id, name, ceiling_height_mm, sort_order, walls(start_x_mm, start_y_mm, end_x_mm, end_y_mm)")
@@ -132,6 +132,7 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
     facts: {
       projectId,
       isAdmin,
+      isKitchen: project.data?.project_type === "kitchen",
       rooms: roomList,
       furnitureCount: furniture.count ?? 0,
       measurementAt: measurement?.startsAt ?? null,

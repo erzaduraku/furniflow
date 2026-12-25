@@ -62,7 +62,8 @@ export const PROJECT_LIST_LABELS = {
 
 export const NEW_PROJECT_LABELS = {
   title: "Projekt i ri",
-  subtitle: "Tre hapa të shkurtër, pastaj fillon matja.",
+  back: "← Ballina",
+  subtitle: "Tre pyetje dhe fillon matjen. Gjithçka tjetër shtohet më vonë.",
   step1: "Për kë?",
   customerSearch: "Kërko klientin (emri ose telefoni)",
   customerResults: "Klientët e gjetur",
@@ -90,6 +91,7 @@ export const NEW_PROJECT_LABELS = {
   address: "Adresa",
   addressPlaceholder: "Rruga, numri, qyteti",
   measurement: "Matja (opsionale)",
+  kitchenHint: "Butoni të çon te hapi 1 i rrjedhës së kuzhinës: dhoma dhe masat.",
   measurementDate: "Data e matjes",
   measurementTime: "Ora",
   cancel: "Anulo",
@@ -197,6 +199,7 @@ export const HUB_LABELS = {
   timelineEmpty: "Asgjë ende.",
   documents: "Dokumentet",
   documentQuotation: (number: string) => `Oferta ${number} (PDF)`,
+  documentOrder: "Porosia e prodhimit",
   documentCutting: "Lista e prerjes (CSV)",
   documentLayouts: "Plani i pllakave (CSV)",
   documentPrint: "Printo për punëtorinë",

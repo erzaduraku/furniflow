@@ -4,7 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatDateSq, formatDateTimeSq } from "@/lib/format/date-sq";
 import { cn } from "@/lib/utils";
 
-import { designHref } from "../../hub";
+import { designHref, measureHref } from "../../hub";
 import { HUB_LABELS } from "../../labels";
 import type { ProjectHubData } from "../../queries/hub-queries";
 import { SendToWorkshopForm } from "./send-to-workshop-form";
@@ -42,7 +42,7 @@ export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff }: Props)
       return (
         <Shell title={N.measure.title} body={facts.measurementAt ? N.measure.bodyAt(formatDateTimeSq(facts.measurementAt)) : N.measure.body}>
           <div className="flex flex-wrap gap-3">
-            <Link href={`/projects/${projectId}/rooms`} className={PRIMARY}>{N.measure.primary}</Link>
+            <Link href={measureHref(facts)} className={PRIMARY}>{N.measure.primary}</Link>
             {canEdit && <Link href={`/calendar?add=${projectId}&kind=measurement`} className={SECONDARY}>{N.measure.secondary}</Link>}
           </div>
         </Shell>

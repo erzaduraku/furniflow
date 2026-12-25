@@ -68,15 +68,15 @@ How to read a `.dc.html` file:
 | Klientet | /customers, /customers/[id] | done | Aligned to a render of the design; signed-in view not checked in the browser |
 | Kalendari | /calendar | done | Aligned to a render of the design; signed-in view not checked in the browser |
 | Cilesimet | /admin | partly | Default materials read-only; signed-in view not checked in the browser; Excel import and "+ Shto material" missing |
-| ProjektIRi | /projects/new | partly | Single form; no multi-step wizard |
-| Projekti | /projects/[id] | done | Verify against design in prompt 2 |
-| Main | /projects/[id]/rooms/[roomId] | done | Verify against design in prompt 2 |
-| Dyer | /projects/[id]/rooms/[roomId] | done | Openings edited in room editor; verify parity |
-| Kuzhina | /projects/[id]/rooms/[roomId]/furniture | done | Verify against design in prompt 2 |
-| Gatshme | — | missing | No ready-made kitchen try-in flow |
-| Pershtate | — | partly | Snapping exists; no fit-to-room or quick-change flow |
-| Rregullo | — | partly | Validation engines exist; no advisor/warnings UI |
-| Perfundo | — | partly | Finish visualisation exists; no finish step |
+| ProjektIRi | /projects/new | done | Kitchen opens the wizard, other types the hub; not checked in the browser |
+| Projekti | /projects/[id] | partly | No project photos in the app, so no photo documents; not checked in the browser |
+| Main | /projects/[id]/kitchen/[roomId]/dhoma | partly | No prefill from phone measurement (prompt 6); not checked in the browser |
+| Dyer | /projects/[id]/kitchen/[roomId]/dyer | done | Not checked in the browser |
+| Kuzhina | /projects/[id]/kitchen/[roomId]/kuzhina | done | Not checked in the browser |
+| Gatshme | /projects/[id]/kitchen/[roomId]/gatshme | done | Templates are data in lib/templates (not in the database); not checked in the browser |
+| Pershtate | /projects/[id]/kitchen/[roomId]/pershtate | partly | 3D is a toggle, not beside the plan; not checked in the browser |
+| Rregullo | /projects/[id]/kitchen/[roomId]/rregullo | done | Fillers are gaps under the worktop (no filler part in cutting list); not checked in the browser |
+| Perfundo | /projects/[id]/kitchen/[roomId]/perfundo | done | Price only for admins; not checked in the browser |
 | Editori | /projects/[id]/furniture/[itemId] | partly | Full editor only; no simplified mode |
 | Dizajni3D | /projects/[id]/furniture/[itemId] | done | Verify against design in prompt 3 |
 | Materialet | /projects/[id]/furniture/[itemId] | partly | Material picker exists; Ctrl+click multi-select not verified |

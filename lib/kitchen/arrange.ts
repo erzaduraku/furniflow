@@ -1,0 +1,143 @@
+import { WIDTH_STEP_MM } from "@/lib/templates/types";
+
+import { TOUCH_MM, unitEnd, type Reach, type Unit, type UnitKind } from "./units";
+import { FILLER_MIN_MM, GAP_TOLERANCE_MM } from "./widths";
+
+/** Moves the units of one row so they fit next to each other after one of them changed. */
+
+const LIMITS: Partial<Record<UnitKind, readonly [min: number, max: number]>> = {
+  corner: [950, 1200],
+  sink: [500, 1000],
+  dishwasher: [600, 600],
+  hob: [600, 600],
+  cooktop: [800, 1000],
+  fridge: [600, 600],
+  oven: [600, 600],
+  tall: [400, 600],
+};
+const ORDINARY = [300, 900] as const;
+/** Widths given to a neighbour that makes room. */
+const NEIGHBOUR_MIN_MM = 300;
+const NEIGHBOUR_MAX_MM = 900;
+
+export const widthLimits = (kind: UnitKind) => LIMITS[kind] ?? ORDINARY;
+const isFlexible = (u: Unit) => u.kind === "door" || u.kind === "drawer" || u.kind === "open" || u.kind === "upper";
+const touch = (a: Unit | undefined, b: Unit | undefined) => Boolean(a && b && Math.abs(unitEnd(a) - b.s) <= TOUCH_MM);
+
+/** Neighbours the change may move: from the corner cabinet (which stays) on one side to the one on the other. */
+function movable(units: Unit[], index: number, reach: Reach) {
+  let first = 0;
+  let last = units.length - 1;
+  let { from, to, joinStart, joinEnd } = reach;
+  for (let i = 0; i < units.length; i++) {
+    if (i === index) continue;
+    const outside = i < index ? unitEnd(units[i]) <= from + 1 : units[i].s >= to - 1;
+    if (!outside && units[i].kind !== "corner") continue;
+    if (i < index) {
+      first = i + 1;
+      if (!outside) [from, joinStart] = [unitEnd(units[i]), true];
+    } else {
+      last = i - 1;
+      if (!outside) [to, joinEnd] = [units[i].s, true];
+      break;
+    }
+  }
+  return { first, last, from, to, joinStart, joinEnd };
+}
+
+/**
+ * The row after `units[index]` got its new width (its `s` still is the old one). Neighbours slide into free space
+ * first, then the nearest door, drawer or open cabinets get narrower. Null when there is no way to make it fit.
+ */
+export function arrange(units: readonly Unit[], index: number, oldWidthMm: number, reach: Reach): Unit[] | null {
+  const list = units.map((u) => ({ ...u }));
+  const unit = list[index];
+  const m = movable(list, index, reach);
+  const delta = unit.widthMm - oldWidthMm;
+  const oldEnd = unit.s + oldWidthMm;
+  const right = list[index + 1];
+  const left = list[index - 1];
+  const touchesRight = (right && Math.abs(right.s - oldEnd) <= TOUCH_MM) || Math.abs(m.to - oldEnd) <= TOUCH_MM;
+  const touchesLeft = touch(left, unit) || Math.abs(m.from - unit.s) <= TOUCH_MM;
+
+  if (unit.kind === "corner") {
+    // A corner cabinet keeps the side that stands in the corner.
+    if (index === list.length - 1 && list.length > 1) unit.s = oldEnd - unit.widthMm;
+  } else if (delta < 0 && touchesRight) {
+    closeUp(list, index, -delta, m, touchesLeft);
+  } else if (delta > 0 && touchesRight && !touchesLeft) {
+    unit.s = Math.max(oldEnd - unit.widthMm, m.from);
+  }
+  return settle(list, index, m);
+}
+
+/** A narrower unit must not leave a hole in the row: the free side slides over, or a neighbour takes the space. */
+function closeUp(list: Unit[], index: number, freed: number, m: ReturnType<typeof movable>, touchesLeft: boolean) {
+  const unit = list[index];
+  if (!touchesLeft) {
+    unit.s += freed;
+    return;
+  }
+  if (!m.joinEnd) {
+    for (let i = index + 1; i <= m.last; i++) {
+      if (list[i].s - freed > unitEnd(list[i - 1]) + TOUCH_MM) break;
+      list[i].s -= freed;
+    }
+    return;
+  }
+  if (!m.joinStart) {
+    unit.s += freed;
+    for (let i = index - 1; i >= m.first; i--) {
+      if (unitEnd(list[i]) + freed < list[i + 1].s - TOUCH_MM) break;
+      list[i].s += freed;
+    }
+    return;
+  }
+  const next = list[index + 1];
+  if (index + 1 <= m.last && isFlexible(next) && next.widthMm + freed <= NEIGHBOUR_MAX_MM) {
+    next.s -= freed;
+    next.widthMm += freed;
+    return;
+  }
+  const previous = list[index - 1];
+  if (index - 1 >= m.first && isFlexible(previous) && previous.widthMm + freed <= NEIGHBOUR_MAX_MM) {
+    previous.widthMm += freed;
+    unit.s += freed;
+  }
+}
+
+function push(list: Unit[], index: number, m: { first: number; last: number; from: number; to: number }): number {
+  const [lo, hi] = [Math.min(m.first, index), Math.max(m.last, index)];
+  for (let i = index + 1; i <= hi; i++) list[i].s = Math.max(list[i].s, unitEnd(list[i - 1]));
+  let limit = list[index].kind === "corner" ? Math.max(m.to, unitEnd(list[index])) : m.to;
+  for (let i = hi; i >= lo; i--) {
+    list[i].s = Math.min(list[i].s, limit - list[i].widthMm);
+    limit = list[i].s;
+  }
+  limit = m.from;
+  for (let i = lo; i <= hi; i++) {
+    list[i].s = Math.max(list[i].s, limit);
+    limit = unitEnd(list[i]);
+  }
+  return limit - m.to;
+}
+
+function settle(list: Unit[], index: number, m: { first: number; last: number; from: number; to: number }): Unit[] | null {
+  const overflow = push(list, index, m);
+  if (overflow <= TOUCH_MM) return list;
+  let need = Math.ceil(overflow / WIDTH_STEP_MM) * WIDTH_STEP_MM;
+  const rest = need - overflow;
+  if (rest > GAP_TOLERANCE_MM && rest < FILLER_MIN_MM) need += WIDTH_STEP_MM;
+  const neighbours = list
+    .map((u, i) => ({ u, i }))
+    .filter(({ u, i }) => i !== index && i >= m.first && i <= m.last && isFlexible(u))
+    .sort((a, b) => Math.abs(a.i - index) - Math.abs(b.i - index));
+  for (const { u } of neighbours) {
+    const take = Math.min(need, Math.floor((u.widthMm - NEIGHBOUR_MIN_MM) / WIDTH_STEP_MM) * WIDTH_STEP_MM);
+    if (take <= 0) continue;
+    u.widthMm -= take;
+    need -= take;
+    if (need <= 0) break;
+  }
+  return push(list, index, m) <= TOUCH_MM ? list : null;
+}

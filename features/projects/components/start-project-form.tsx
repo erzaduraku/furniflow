@@ -234,11 +234,12 @@ export function StartProjectForm({ initialCustomer }: { initialCustomer: Custome
         <Link href="/projects" className={cn(buttonVariants({ variant: "outline" }), "h-12 rounded-xl bg-card px-5 text-base")}>
           {L.cancel}
         </Link>
-        <button type="submit" disabled={pending} className={cn(buttonVariants(), "h-12 rounded-xl px-6 text-base")}>
+        <button type="submit" disabled={pending} className={cn(buttonVariants(), "h-13 rounded-xl px-6 text-base")}>
           {pending && <Loader2 className="animate-spin" aria-hidden />}
           {pending ? L.submitting : L.submit}
         </button>
       </div>
+      {projectType === "kitchen" && <p className="text-right text-sm text-muted-foreground">{L.kitchenHint}</p>}
     </form>
   );
 }

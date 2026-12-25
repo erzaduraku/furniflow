@@ -82,13 +82,14 @@ export function TimelineCard({ hub }: { hub: ProjectHubData }) {
 
 export function DocumentsCard({ projectId, hub }: { projectId: string; hub: ProjectHubData }) {
   const quotation = hub.facts.quotation;
-  const hasAny = quotation || hub.hasManufacturingSnapshot;
+  const hasAny = quotation || hub.order || hub.hasManufacturingSnapshot;
   return (
     <Card id="hub-documents" title={L.documents}>
       {!hasAny && <p className="text-sm text-muted-foreground">{L.documentsEmpty}</p>}
       {quotation && (
         <a href={`/quotations/${quotation.id}/pdf`} className={LINK}>{L.documentQuotation(quotation.number)}</a>
       )}
+      {hub.order && <Link href={`/production/${hub.order.id}`} className={LINK}>{L.documentOrder}</Link>}
       {hub.hasManufacturingSnapshot && (
         <>
           <a href={`/projects/${projectId}/manufacturing/export/cutting-list`} className={LINK}>{L.documentCutting}</a>

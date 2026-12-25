@@ -1,0 +1,83 @@
+import "server-only";
+
+import { notFound } from "next/navigation";
+
+import { loadMaterialCatalog } from "@/features/furniture/materials/load-catalog";
+import { getRoomFurnitureLayout } from "@/features/furniture/queries/furniture-queries";
+import { loadManufacturingCatalog } from "@/features/manufacturing/queries/manufacturing-queries";
+import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
+import { defaultPricingConfig, getWorkshopSettings, listCatalogPrices } from "@/features/quotations/queries/quotation-queries";
+import { getRoomDocument, listRooms } from "@/features/rooms/queries/room-queries";
+import { STAFF_ROLES } from "@/lib/auth/roles";
+import { requireUser } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
+
+import type { KitchenPricing } from "./price";
+
+export type WizardProject = { id: string; code: string | null; name: string; canEdit: boolean; isAdmin: boolean };
+
+async function loadProject(projectId: string) {
+  const user = await requireUser(STAFF_ROLES);
+  const supabase = await createClient();
+  const project = await getProject(supabase, projectId);
+  if (!project) notFound();
+  const permissions = await getProjectPermissions(supabase, user, project.id);
+  const wizard: WizardProject = {
+    id: project.id,
+    code: project.code,
+    name: project.name,
+    canEdit: permissions.canEdit && !project.deleted_at,
+    isAdmin: permissions.isAdmin,
+  };
+  return { supabase, project: wizard };
+}
+
+/** The project and the kitchen it already has, if any. */
+export async function loadKitchenStart(projectId: string) {
+  const { supabase, project } = await loadProject(projectId);
+  const rooms = await listRooms(supabase, project.id);
+  return { project, kitchenId: rooms.find((r) => r.roomType === "kitchen")?.id ?? null };
+}
+
+/** Everything the wizard needs, read once: the steps share it in the browser. */
+export async function loadKitchen(projectId: string, roomId: string) {
+  const { supabase, project } = await loadProject(projectId);
+  const [room, catalog] = await Promise.all([getRoomDocument(supabase, project.id, roomId), loadMaterialCatalog(supabase)]);
+  if (!room) notFound();
+  const { unreadable, ...layout } = await getRoomFurnitureLayout(supabase, project.id, room.doc.id);
+  return { project, room, catalog, layout, unreadable, pricing: await loadPricing(supabase, project) };
+}
+
+export type KitchenData = Awaited<ReturnType<typeof loadKitchen>>;
+
+/** Everything the estimate needs, computed with in the browser. Prices and the quotation are admin data. */
+async function loadPricing(supabase: Awaited<ReturnType<typeof createClient>>, project: WizardProject): Promise<KitchenPricing> {
+  const { catalog } = await loadManufacturingCatalog(supabase);
+  if (!project.isAdmin) return { catalog, offer: null };
+  const [settings, prices, quotation] = await Promise.all([
+    getWorkshopSettings(supabase),
+    listCatalogPrices(supabase),
+    supabase
+      .from("quotations")
+      .select("id, pricing_complete, created_at")
+      .eq("project_id", project.id)
+      .is("superseded_at", null)
+      .is("archived_at", null)
+      .not("status", "in", "(cancelled,rejected)")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  if (!settings) return { catalog, offer: null };
+  return {
+    catalog,
+    offer: {
+      prices,
+      config: defaultPricingConfig(settings),
+      taxRate: settings.defaultTaxRate,
+      validityDays: settings.quotationValidityDays,
+      quotationId: quotation.data?.pricing_complete ? quotation.data.id : null,
+      quotedAt: quotation.data?.created_at ?? null,
+    },
+  };
+}

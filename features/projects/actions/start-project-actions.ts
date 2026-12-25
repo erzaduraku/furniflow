@@ -85,6 +85,6 @@ export async function startProject(_prev: StartProjectState, formData: FormData)
   revalidatePath("/projects");
   revalidatePath("/customers");
   revalidatePath("/");
-  // The kitchen flow replaces the room builder as the first step in a later phase.
-  redirect(`/projects/${projectId}/rooms`);
+  // A kitchen opens its wizard at step 1; other projects open the hub.
+  redirect(input.projectType === "kitchen" ? `/projects/${projectId}/kitchen` : `/projects/${projectId}`);
 }
