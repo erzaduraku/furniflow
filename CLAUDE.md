@@ -24,7 +24,7 @@
 ## Commands
 - I work on Windows PowerShell; write commands for it unless the project says otherwise.
 - Verify with typecheck (`tsc --noEmit` or the project's script), lint on changed files only, and tests if they exist.
-- Don't run build or the dev server unless asked.
+- Don't run the dev server unless asked. Run build only at phase end or when asked.
 - Keep output short (`| Select-Object -Last 30`, or `| tail -n 30` in bash). Never dump full logs.
 - If a command fails twice the same way, stop and report instead of looping.
 - Never run commands that change remote things (deploy, `db push`, `git push`, migrations on a cloud DB) without asking.
@@ -47,7 +47,7 @@
 
 ## Token budget
 - Never read types/database.ts in full; grep for the table name and read only that range.
-- Design screens: use furniflow-design-reader, never read .dc.html files directly.
+- Design screens: in the main conversation, use furniflow-design-reader instead of reading .dc.html files directly. The furniflow-design-reader agent itself does read them.
 - Tests: furniflow-tester with check:quiet; full check only at phase end.
 - End of every phase: `npm run build` must pass (slow — phase end only, after the checks).
 - Run only one test/check process at a time.
