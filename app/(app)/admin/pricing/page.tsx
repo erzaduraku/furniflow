@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { PriceListScreen } from "@/features/hardware/components/price-list-screen";
 import { PRICE_LIST_LABELS as L } from "@/features/hardware/labels";
 import { loadPriceListView } from "@/features/hardware/queries";
+import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,5 +26,7 @@ export default function PricingPage() {
 
 async function PriceListContent() {
   await requireUser(["admin"]);
-  return <PriceListScreen list={await loadPriceListView(await createClient())} />;
+  const supabase = await createClient();
+  if (!(await isAutoPricing(supabase))) notFound();
+  return <PriceListScreen list={await loadPriceListView(supabase)} />;
 }

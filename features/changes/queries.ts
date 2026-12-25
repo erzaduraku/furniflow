@@ -7,6 +7,7 @@ import { readRoomMaterialDefaults } from "@/features/furniture/materials/validit
 import { getSnapshot, loadManufacturingInput } from "@/features/manufacturing/queries/manufacturing-queries";
 import { isMissingSchema, preproductionDb } from "@/features/production/queries/preproduction-db";
 import { getApprovalInfo } from "@/features/production/queries/preproduction-queries";
+import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { calculateTotals, generateQuotationLines } from "@/features/quotations/pricing/engine";
 import { defaultPricingConfig, getQuotation, getWorkshopSettings, listCatalogPrices } from "@/features/quotations/queries/quotation-queries";
 import { add, dec, toFixed } from "@/lib/money/decimal";
@@ -67,6 +68,8 @@ export type DesignChangeView =
       approvedAt: string;
       /** Published and waiting for the client's signature. */
       awaiting: boolean;
+      /** Automatic pricing is off: no price differences; the admin types the new total in a new quotation version. */
+      manual: boolean;
       diff: DesignDiff;
       /** Approved total and new total (admins with prices). */
       totalBefore: string | null;
@@ -102,7 +105,8 @@ export async function loadDesignChange(supabase: Client, project: Project, isAdm
 
   const settings = (await getSnapshot(supabase, project.id)).snapshot?.result.settings ?? DEFAULT_MANUFACTURING_SETTINGS;
   const { input } = await loadManufacturingInput(supabase, project, settings);
-  const pricing = isAdmin ? await pricer(supabase, input, approval.approvedQuotationId) : null;
+  const manual = !(await isAutoPricing(supabase));
+  const pricing = isAdmin && !manual ? await pricer(supabase, input, approval.approvedQuotationId) : null;
   const names = new Map(input.catalog.materials.map((m) => [m.id, m.name]));
   const diff = diffDesignVersions(approved.data!.design_snapshot as unknown as DesignSnapshot, current.data as unknown as DesignSnapshot, {
     price: pricing?.price,
@@ -111,26 +115,36 @@ export async function loadDesignChange(supabase: Client, project: Project, isAdm
 
   const latest = reviews.data!;
   const published = latest.review_number > approvedNumber && latest.design_hash === state.data?.[0]?.current_hash && latest.status !== "superseded";
-  const totalBefore = pricing?.quoted ?? diff.totalBefore;
   const renderPath = (renders.data as { path: string }[] | null)?.[0]?.path;
   const signed = renderPath ? await supabase.storage.from("project-renders").createSignedUrl(renderPath, 3600) : null;
   const { data: quotation } = isAdmin
-    ? await supabase.from("quotations").select("id").eq("project_id", project.id).eq("shared_with_client", true).is("superseded_at", null).is("archived_at", null).gt("created_at", approval.decidedAt!).in("status", ["sent", "viewed", "accepted"]).order("created_at", { ascending: false }).limit(1).maybeSingle()
+    ? await supabase.from("quotations").select("id, total_amount").eq("project_id", project.id).eq("shared_with_client", true).is("superseded_at", null).is("archived_at", null).gt("created_at", approval.decidedAt!).in("status", ["sent", "viewed", "accepted"]).order("created_at", { ascending: false }).limit(1).maybeSingle()
     : { data: null };
+
+  const newQuotation = quotation && quotation.id !== approval.approvedQuotationId ? quotation : null;
+  // Typed prices: the approved total is that of the signed quotation, the new one of the newly shared version.
+  const approvedQuotation = manual && isAdmin && approval.approvedQuotationId ? await getQuotation(supabase, approval.approvedQuotationId) : null;
+  const totalBefore = manual ? (approvedQuotation?.total ?? null) : (pricing?.quoted ?? diff.totalBefore);
+  const totalAfter = manual
+    ? newQuotation && String(newQuotation.total_amount)
+    : totalBefore === null || diff.delta === null
+      ? null
+      : toFixed(add(dec(totalBefore), dec(diff.delta)), 2);
 
   return {
     state: "changed",
+    manual,
     approvedNumber,
     nextNumber: published ? latest.review_number : latest.review_number + 1,
     approvedAt: approval.decidedAt!,
     awaiting: published && latest.status === "awaiting_approval",
     diff,
     totalBefore,
-    totalAfter: totalBefore === null || diff.delta === null ? null : toFixed(add(dec(totalBefore), dec(diff.delta)), 2),
+    totalAfter,
     incomplete: pricing?.isIncomplete() ?? false,
     request: request.data,
     renderUrl: signed?.data?.signedUrl ?? null,
     quoted: approval.approvedQuotationId !== null,
-    newQuotationId: quotation && quotation.id !== approval.approvedQuotationId ? quotation.id : null,
+    newQuotationId: newQuotation?.id ?? null,
   };
 }

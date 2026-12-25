@@ -36,12 +36,17 @@ function Rows({ rows }: { rows: readonly { key: string; label: string; value: st
 }
 
 /** Rates every quotation starts from; `rows` adds the default materials (Punëtoria tab). */
-export function StandardCard({ rows, settings }: { rows?: StandardRow[]; settings: WorkshopSettings }) {
+/** `rates`: margin, labour and installation prices, which only automatic pricing uses. */
+export function StandardCard({ rows, settings, rates = true }: { rows?: StandardRow[]; settings: WorkshopSettings; rates?: boolean }) {
   return (
     <SettingsCard title={L.standardTitle} hint={L.standardHint}>
       {rows && <Rows rows={rows} />}
-      <StandardRatesForm settings={settings} />
-      <Hint>{L.noPriceHint}</Hint>
+      {rates && (
+        <>
+          <StandardRatesForm settings={settings} />
+          <Hint>{L.noPriceHint}</Hint>
+        </>
+      )}
     </SettingsCard>
   );
 }

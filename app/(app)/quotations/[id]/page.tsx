@@ -6,11 +6,15 @@ import { AlertTriangle, ChevronRight } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness";
 import { personName } from "@/features/projects/format";
+import { isAutoPricing } from "@/features/quotations/auto-pricing";
+import { ManualQuotationEditor } from "@/features/quotations/components/manual-quotation-editor";
+import { ManualQuotationSummary } from "@/features/quotations/components/manual-quotation-summary";
 import { QuotationActionsBar } from "@/features/quotations/components/quotation-actions-bar";
 import { QuotationEditor } from "@/features/quotations/components/quotation-editor";
 import { QuotationEvents, QuotationItemsTable, QuotationVersions } from "@/features/quotations/components/quotation-history";
 import { QuotationLineGroups } from "@/features/quotations/components/quotation-lines";
-import { moneySq, OFFER_LABELS as L } from "@/features/quotations/labels";
+import { MANUAL_LABELS, moneySq, OFFER_LABELS as L } from "@/features/quotations/labels";
+import { hasManualTotal, isManualQuotation } from "@/features/quotations/manual";
 import { diffVersions } from "@/features/quotations/payload";
 import {
   defaultPricingConfig,
@@ -18,6 +22,7 @@ import {
   getWorkshopSettings,
   listQuotationEvents,
   listQuotationVersions,
+  type QuotationDetails,
 } from "@/features/quotations/queries/quotation-queries";
 import { QUOTATION_STATUS_LABELS, type QuotationStatus } from "@/features/quotations/status";
 import { formatDateSq, formatDateTimeSq } from "@/lib/format/date-sq";
@@ -35,6 +40,9 @@ const STATUS_CHIP: Partial<Record<QuotationStatus, string>> = {
   pending_approval: "bg-attention-soft text-attention-foreground",
 };
 
+const toInputs = (items: QuotationDetails["items"]) =>
+  items.map((i) => ({ id: i.id, description: i.description, category: i.category, quantity: i.quantity, unit: i.unit, unitPrice: i.unitPrice, unitCost: i.unitCost, sourceReference: i.sourceReference, costSource: i.costSource }));
+
 export default async function QuotationPage({ params }: PageProps<"/quotations/[id]">) {
   await requireUser(["admin"]);
   const { id } = await params;
@@ -42,7 +50,8 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
   const q = await getQuotation(supabase, id);
   if (!q) notFound();
 
-  const [versions, events, settings, previous, freshness] = await Promise.all([
+  const [auto, versions, events, settings, previous, freshness] = await Promise.all([
+    isAutoPricing(supabase),
     listQuotationVersions(supabase, q.quotationNumber),
     listQuotationEvents(supabase, q.quotationNumber),
     getWorkshopSettings(supabase),
@@ -55,6 +64,8 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
   const diff = previous ? diffVersions(previous.items, q.items) : null;
   const pricing = q.internal.pricing ?? (settings ? defaultPricingConfig(settings) : null);
   const money = (v: string | null) => moneySq(v, q.currency);
+  // Drafts follow the switch; a released quotation keeps the form it was written in.
+  const manual = editable ? !auto : isManualQuotation(q.items);
 
   return (
     <div className="space-y-[22px]">
@@ -65,7 +76,7 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
           </Link>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{L.title(q.quotationNumber, q.versionNumber)}</h1>
           <p className="text-[15px] text-muted-foreground">
-            {L.hint}
+            {manual ? MANUAL_LABELS.hint : L.hint}
             {q.archivedAt && ` · ${L.archived}`}
           </p>
         </div>
@@ -86,7 +97,13 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
       {!q.pricingComplete && (
         <Alert>
           <AlertTriangle aria-hidden />
-          <AlertDescription>{L.pricesMissing}</AlertDescription>
+          <AlertDescription>{manual ? MANUAL_LABELS.totalRequired : L.pricesMissing}</AlertDescription>
+        </Alert>
+      )}
+      {!auto && q.status === "pending_approval" && !isManualQuotation(q.items) && (
+        <Alert>
+          <AlertTriangle aria-hidden />
+          <AlertDescription>{MANUAL_LABELS.backToDraft}</AlertDescription>
         </Alert>
       )}
       {freshness && !freshness.usable && (
@@ -104,14 +121,24 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
         </p>
       )}
 
-      {editable && pricing ? (
+      {editable && pricing && manual ? (
+        <ManualQuotationEditor
+          quotationId={q.id}
+          updatedAt={q.updatedAt}
+          currency={q.currency}
+          snapshotId={q.manufacturingSnapshotId}
+          initial={{ items: toInputs(q.items), discountType: q.discountType, discountValue: q.discountValue, validUntil: q.validUntil, notes: q.notes, terms: q.terms, internalNotes: q.internal.internalNotes, pricing }}
+        />
+      ) : manual ? (
+        <ManualQuotationSummary quotation={q} downloadable={q.pricingComplete && hasManualTotal(q.items)} />
+      ) : editable && pricing ? (
         <QuotationEditor
           quotationId={q.id}
           updatedAt={q.updatedAt}
           currency={q.currency}
           snapshotId={q.manufacturingSnapshotId}
           initial={{
-            items: q.items.map((i) => ({ id: i.id, description: i.description, category: i.category, quantity: i.quantity, unit: i.unit, unitPrice: i.unitPrice, unitCost: i.unitCost, sourceReference: i.sourceReference, costSource: i.costSource })),
+            items: toInputs(q.items),
             discountType: q.discountType,
             discountValue: q.discountValue,
             taxRate: q.taxRate,

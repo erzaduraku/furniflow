@@ -51,7 +51,10 @@ export type Preproduction = {
   /** False until the pre-production migration is applied. */
   available: boolean;
   checks: CheckState[];
+  /** Amounts and dates; admins only, so empty for other staff. */
   payments: PaymentRow[];
+  /** Known to all staff, without the amount. */
+  depositPaidOn: string | null;
   approval: ApprovalInfo;
   /** Total the client pays (admins only: quotations are not visible to others). */
   total: string | null;
@@ -59,9 +62,10 @@ export type Preproduction = {
 
 export async function loadPreproduction(supabase: Client, projectId: string): Promise<Preproduction> {
   const db = preproductionDb(supabase);
-  const [checks, payments, approval, quotations] = await Promise.all([
+  const [checks, payments, deposit, approval, quotations] = await Promise.all([
     db.from("preproduction_checks").select("item, done_at, done_by, note, requested_at").eq("project_id", projectId),
     db.from("project_payments").select("kind, percent, amount, due_date, paid_date, method").eq("project_id", projectId),
+    db.rpc("project_deposit_paid_on", { p_project_id: projectId }),
     getApprovalInfo(supabase, projectId),
     supabase.from("quotations").select("id, total_amount, status").eq("project_id", projectId).is("superseded_at", null).is("archived_at", null).in("status", ["accepted", "sent", "viewed"]).order("created_at", { ascending: false }),
   ]);
@@ -77,6 +81,7 @@ export async function loadPreproduction(supabase: Client, projectId: string): Pr
     available: !missing,
     checks: (checks.data ?? []).map((c) => ({ item: c.item as ManualCheckItem | "override", doneAt: c.done_at, doneBy: c.done_by ? (names.get(c.done_by) ?? null) : null, note: c.note, requestedAt: c.requested_at })),
     payments: (payments.data ?? []).map((p) => ({ kind: p.kind, percent: String(p.percent), amount: text(p.amount), dueDate: p.due_date, paidDate: p.paid_date, method: p.method })),
+    depositPaidOn: deposit.data ?? null,
     approval,
     total: quotation ? String(quotation.total_amount) : null,
   };

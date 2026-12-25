@@ -42,9 +42,9 @@ begin
   perform public.decide_design_review(review1, 'approved', null, cli_id);
 
   insert into public.manufacturing_snapshots (project_id, project_version, input_hash, calculation_version, engine_version, status, settings, result, created_by)
-    values (proj_id, 1, 'h', 1, 1, 'ready', '{}', '{}', admin_id) returning id into snap_id;
+    values (proj_id, 1, 'hash-prep-1', 1, 1, 'ready', '{}', '{}', admin_id) returning id into snap_id;
   insert into public.production_orders (project_id, manufacturing_snapshot_id, source_input_hash, created_by)
-    values (proj_id, snap_id, 'h', admin_id) returning id into order_id;
+    values (proj_id, snap_id, 'hash-prep-1', admin_id) returning id into order_id;
 
   -- ---------------------------------------------------------------- employee (designer)
   perform set_config('request.jwt.claims', json_build_object('sub', emp_id, 'role', 'authenticated')::text, true);
@@ -72,8 +72,26 @@ begin
     update public.production_orders set status = 'materials_preparation' where id = order_id;
     failures := failures || 'production started without the deposit'::text;
   exception when check_violation then null; end;
+  checks := checks + 1;
+  begin
+    insert into public.project_payments (project_id, kind, percent, amount, paid_date, method)
+      values (proj_id, 'deposit', 30, 100, current_date, 'cash');
+    failures := failures || 'employee could record a payment'::text;
+  exception when insufficient_privilege then null; end;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', admin_id, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
   insert into public.project_payments (project_id, kind, percent, amount, paid_date, method)
     values (proj_id, 'deposit', 30, 100, current_date, 'cash');
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', emp_id, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  checks := checks + 1;
+  if (select count(*) from public.project_payments) <> 0 then failures := failures || 'employee reads payments'::text; end if;
+  checks := checks + 1;
+  if public.project_deposit_paid_on(proj_id) is distinct from current_date then
+    failures := failures || 'employee does not learn the deposit is paid'::text;
+  end if;
   perform public.request_from_client(proj_id, 'appliances', 'Na dergoni modelin e furres.');
 
   -- ---------------------------------------------------------------- client

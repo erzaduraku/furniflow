@@ -94,6 +94,7 @@ export const PREPRODUCTION_LABELS = {
   depositPaid: "Paradhënia u pagua",
   depositOpen: "Paradhënia nuk është paguar",
   depositLine: (amount: string, percent: string) => `${amount} · ${percent}% e totalit`,
+  depositAdmin: "Pagesat i sheh vetëm administratori.",
   markDone: "Shëno si të kryer",
   undo: "Anulo shënimin",
   askClient: "Kërko nga klienti",

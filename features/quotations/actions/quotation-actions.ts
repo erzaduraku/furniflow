@@ -10,6 +10,11 @@ import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 import type { Json } from "@/types/database";
 
+import { loadManufacturingInput, type ManufacturingSnapshot } from "@/features/manufacturing/queries/manufacturing-queries";
+
+import { isAutoPricing } from "../auto-pricing";
+import { MANUAL_LABELS } from "../labels";
+import { hasManualTotal, includedItems, includedLines, totalItem } from "../manual";
 import { buildQuotationPayload, lineToItem } from "../payload";
 import { generateQuotationLines, type PricingIssue } from "../pricing/engine";
 import {
@@ -90,6 +95,12 @@ const copyItems = (q: QuotationDetails): QuotationItemInput[] =>
     costSource: i.costSource,
   }));
 
+/** "Çka përfshihet" from a manufacturing snapshot and the cabinets it was made from, without prices. */
+async function includedFrom(supabase: Awaited<ReturnType<typeof createClient>>, project: Parameters<typeof loadManufacturingInput>[1], snapshot: ManufacturingSnapshot) {
+  const { input } = await loadManufacturingInput(supabase, project, snapshot.result.settings);
+  return includedItems(includedLines(snapshot.result, input), () => crypto.randomUUID());
+}
+
 // ------------------------------------------------------------------------------------------------------ create
 
 /**
@@ -107,6 +118,7 @@ export async function createQuotation(projectId: string, fromManufacturing: bool
   const settings = await getWorkshopSettings(supabase);
   if (!settings) return { ok: false, error: "Workshop pricing settings are missing." };
   const pricing = defaultPricingConfig(settings);
+  const auto = await isAutoPricing(supabase);
 
   let items: QuotationItemInput[] = [];
   let issues: PricingIssue[] = [];
@@ -115,18 +127,23 @@ export async function createQuotation(projectId: string, fromManufacturing: bool
   if (fromManufacturing) {
     const freshness = await getSnapshotFreshness(supabase, project);
     if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? "Manufacturing data is not available." };
-    const generated = generateQuotationLines(freshness.snapshot.result, await listCatalogPrices(supabase), pricing);
-    items = generated.lines.map((line) => lineToItem(line, crypto.randomUUID()));
-    issues = generated.issues;
+    if (auto) {
+      const generated = generateQuotationLines(freshness.snapshot.result, await listCatalogPrices(supabase), pricing);
+      items = generated.lines.map((line) => lineToItem(line, crypto.randomUUID()));
+      issues = generated.issues;
+    } else items = await includedFrom(supabase, project, freshness.snapshot);
     snapshotId = freshness.snapshot.id;
     projectVersion = freshness.snapshot.projectVersion;
   }
+
+  // The typed total is empty until the admin enters it; it is final, so no tax is added on top.
+  if (!auto) items = [totalItem(null, crypto.randomUUID()), ...items];
 
   const draft = quotationDraftSchema.parse({
     items,
     discountType: "none",
     discountValue: "0",
-    taxRate: settings.defaultTaxRate,
+    taxRate: auto ? settings.defaultTaxRate : null,
     validUntil: addDays(today(), settings.quotationValidityDays),
     notes: null,
     terms: settings.quotationTerms,
@@ -197,6 +214,17 @@ export async function previewGeneratedLines(id: string, pricingInput: unknown): 
   return { ok: true, items: generated.lines.map((line) => lineToItem(line, crypto.randomUUID())), issues: generated.issues, snapshotId: freshness.snapshot.id };
 }
 
+/** Manual pricing: the included lines of the project's current manufacturing data (nothing is saved). */
+export async function previewIncludedLines(id: string): Promise<QuotationActionResult<{ items: QuotationItemInput[]; snapshotId: string }>> {
+  if (!(await requireAdmin())) return { ok: false, error: NOT_ALLOWED };
+  const supabase = await createClient();
+  const q = await getQuotation(supabase, id);
+  if (!q) return { ok: false, error: NOT_FOUND };
+  const freshness = await getSnapshotFreshness(supabase, q.project);
+  if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? "Manufacturing data is not available." };
+  return { ok: true, items: await includedFrom(supabase, q.project, freshness.snapshot), snapshotId: freshness.snapshot.id };
+}
+
 // ------------------------------------------------------------------------------------------------------ status
 
 export async function changeQuotationStatus(id: string, expectedUpdatedAt: string, to: string): Promise<QuotationActionResult> {
@@ -209,7 +237,9 @@ export async function changeQuotationStatus(id: string, expectedUpdatedAt: strin
   if (!canTransitionQuotation(q.status, status)) return { ok: false, error: "This status change is not allowed." };
 
   if (RELEASE_STATUSES.includes(status) && q.status !== status) {
-    if (!q.pricingComplete || q.items.length === 0) return { ok: false, error: "Every item needs a price before the quotation can be released." };
+    if (!(await isAutoPricing(supabase))) {
+      if (!q.pricingComplete || !hasManualTotal(q.items)) return { ok: false, error: MANUAL_LABELS.totalRequired };
+    } else if (!q.pricingComplete || q.items.length === 0) return { ok: false, error: "Every item needs a price before the quotation can be released." };
     if (!q.validUntil || q.validUntil < today()) return { ok: false, error: "Set a validity date in the future first." };
     if (q.manufacturingSnapshotId) {
       const freshness = await getSnapshotFreshness(supabase, q.project, q.manufacturingSnapshotId);

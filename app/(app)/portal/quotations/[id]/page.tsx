@@ -69,6 +69,22 @@ export default async function ClientQuotationPage({ params }: PageProps<"/portal
               <AlertDescription>This quotation has expired. Ask the workshop for a new version.</AlertDescription>
             </Alert>
           )}
+          {q.manual ? (
+            <div className="space-y-3">
+              <h2 className="font-semibold">What is included</h2>
+              <ul className="divide-y rounded-lg border text-sm">
+                {q.items.map((item) => (
+                  <li key={item.id} className="p-3 break-words">
+                    {item.description}
+                  </li>
+                ))}
+              </ul>
+              <p className="flex items-baseline justify-between gap-3 text-lg font-semibold">
+                <span>Total</span>
+                <span className="tabular-nums">{money(q.total)}</span>
+              </p>
+            </div>
+          ) : (
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -125,6 +141,7 @@ export default async function ClientQuotationPage({ params }: PageProps<"/portal
               </TableFooter>
             </Table>
           </div>
+          )}
           {q.notes && <p className="text-sm whitespace-pre-wrap break-words">{q.notes}</p>}
           {q.terms && (
             <details className="text-sm">

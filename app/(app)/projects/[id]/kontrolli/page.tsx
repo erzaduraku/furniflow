@@ -28,7 +28,8 @@ export default async function PreproductionPage({ params }: PageProps<"/projects
 
   const { approval } = data;
   const plan = paymentPlan(data.total, data.payments);
-  const start = canStartProduction(data.checks, plan.rows, approval);
+  const depositPaid = data.depositPaidOn !== null;
+  const start = canStartProduction(data.checks, [{ kind: "deposit", paidDate: data.depositPaidOn }], approval);
   const deposit = plan.rows[0];
   const order = orders.find((o) => o.status === "design_approved") ?? orders.find((o) => o.status !== "cancelled") ?? null;
   const { data: orderStamp } = order ? await supabase.from("production_orders").select("updated_at").eq("id", order.id).maybeSingle() : { data: null };
@@ -46,10 +47,10 @@ export default async function PreproductionPage({ params }: PageProps<"/projects
     approvalRow,
     {
       key: "deposit",
-      done: deposit.paidDate !== null,
+      done: depositPaid,
       warning: false,
-      title: deposit.paidDate ? L.depositPaid : L.depositOpen,
-      sub: L.depositLine(moneySq(deposit.amount, "EUR"), deposit.percent),
+      title: depositPaid ? L.depositPaid : L.depositOpen,
+      sub: permissions.isAdmin ? L.depositLine(moneySq(deposit.amount, "EUR"), deposit.percent) : L.depositAdmin,
     },
     ...MANUAL_CHECK_ITEMS.map((item): ChecklistRow => {
       const check = data.checks.find((c) => c.item === item);
@@ -80,7 +81,7 @@ export default async function PreproductionPage({ params }: PageProps<"/projects
           <PreproductionChecklist projectId={project.id} rows={rows} canEdit={canEdit} />
         </section>
         <aside className="flex flex-[1_1_320px] flex-col gap-4 lg:max-w-[420px]">
-          <PaymentsCard projectId={project.id} plan={plan} version={approval.approvedNumber} canEdit={canEdit} stored={data.payments} />
+          {permissions.isAdmin && <PaymentsCard projectId={project.id} plan={plan} version={approval.approvedNumber} canEdit={canEdit} stored={data.payments} />}
           <SendToWorkshop
             projectId={project.id}
             order={order && orderStamp ? { id: order.id, status: order.status, updatedAt: orderStamp.updated_at } : null}

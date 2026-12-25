@@ -17,7 +17,7 @@ import { PriorityBadge, ProductionStatusBadge } from "@/features/production/comp
 import { ProductionHistory } from "@/features/production/components/production-history";
 import { TaskPanel } from "@/features/production/components/task-panel";
 import { ORDER_LABELS as L } from "@/features/production/labels";
-import { canStartProduction, paymentPlan } from "@/features/production/preproduction";
+import { canStartProduction } from "@/features/production/preproduction";
 import { loadPreproduction } from "@/features/production/queries/preproduction-queries";
 import { getLatestProjectVersion, getProductionOrder, listProjectAssignees, todayIso } from "@/features/production/queries/production-queries";
 import { INSTALLATION_STATUS_LABELS, isFinished, PRODUCTION_STAGES, type ProductionStage } from "@/features/production/status";
@@ -63,7 +63,7 @@ export default async function ProductionOrderPage({ params, searchParams }: Page
   const waitingStart = order.status === "design_approved";
   const changePending = waitingStart && approval.state === "pending";
   // The database enforces the same gate once the migration is applied.
-  const startBlocked = waitingStart && preproduction.available && !canStartProduction(preproduction.checks, paymentPlan(null, preproduction.payments).rows, approval).ok;
+  const startBlocked = waitingStart && preproduction.available && !canStartProduction(preproduction.checks, [{ kind: "deposit", paidDate: preproduction.depositPaidOn }], approval).ok;
   const next = finished ? undefined : (PRODUCTION_STAGES[PRODUCTION_STAGES.indexOf(order.status as ProductionStage) + 1] as ProductionStage | undefined);
   const team = order.installation?.team.map((t) => personName(t.profile)).join(", ");
   const range = (from: string | null, to: string | null) => `${from ? formatDate(from) : "—"} → ${to ? formatDate(to) : "—"}`;

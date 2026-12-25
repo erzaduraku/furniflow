@@ -87,7 +87,7 @@ export function HardwareHeader({ onlyPicked, setOnlyPicked, onClose }: { onlyPic
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Hekurishtet</h1>
-          <Hint>Zgjidhni një herë për gjithë kuzhinën. Sasitë dhe çmimi dalin vetë; me Ctrl + klik ndryshoni vetëm disa kuti.</Hint>
+          <Hint>Zgjidhni një herë për gjithë kuzhinën. Sasitë dalin vetë; me Ctrl + klik ndryshoni vetëm disa kuti.</Hint>
         </div>
         <button type="button" className={designButton("secondary")} onClick={onClose}>Mbaro</button>
       </div>
@@ -247,13 +247,15 @@ export function HardwareAside({ pricing, onlyPicked, offerHref }: { pricing: Kit
           </Hint>
         )}
       </div>
-      <div className="border-t p-3">
-        {pricing.offer ? (
-          <Link href={offerHref} className={designButton("primary", "w-full")}>Shto në ofertë</Link>
-        ) : (
-          <Hint>Çmimet dhe ofertën i sheh vetëm administratori.</Hint>
-        )}
-      </div>
+      {(!pricing.manual || pricing.manual.canQuote) && (
+        <div className="border-t p-3">
+          {pricing.offer || pricing.manual ? (
+            <Link href={offerHref} className={designButton("primary", "w-full")}>{pricing.manual ? "Hap ofertën" : "Shto në ofertë"}</Link>
+          ) : (
+            <Hint>Çmimet dhe ofertën i sheh vetëm administratori.</Hint>
+          )}
+        </div>
+      )}
     </aside>
   );
 }

@@ -67,9 +67,10 @@ export async function requestFromClient(projectId: string, item: string, message
   return done(projectId, error);
 }
 
+/** Admins only: payments are money, like quotations. */
 export async function savePayment(projectId: string, input: unknown): Promise<PreproductionResult> {
   const a = await access(projectId);
-  if (!a) return { ok: false, error: L.errors.notAllowed };
+  if (!a?.permissions.isAdmin) return { ok: false, error: L.errors.notAllowed };
   const parsed = paymentSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? L.errors.failed };
   const p = parsed.data;

@@ -42,7 +42,8 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
       configuratorHref={`/projects/${project.id}/furniture`}
       title={`${project.name} / ${room.doc.name} / Furniture`}
       pricing={pricing}
-      offerHref={pricing.offer?.quotationId ? `/quotations/${pricing.offer.quotationId}` : `/quotations/new?project=${project.id}`}
+      // With typed prices the estimate knows no quotation: go to the project's list, which also creates one.
+      offerHref={pricing.manual ? `/quotations?project=${project.id}&view=all` : pricing.offer?.quotationId ? `/quotations/${pricing.offer.quotationId}` : `/quotations/new?project=${project.id}`}
     />
   );
 }

@@ -36,6 +36,7 @@ type Extended = Omit<Database, "public"> & {
     Tables: Public["Tables"] & { project_payments: Table<PaymentDbRow>; preproduction_checks: Table<CheckDbRow> };
     Functions: Public["Functions"] & {
       project_design_current: { Args: { p_project_id: string }; Returns: Json };
+      project_deposit_paid_on: { Args: { p_project_id: string }; Returns: string | null };
       restore_approved_design: { Args: { p_review_id: string }; Returns: undefined };
       request_from_client: { Args: { p_project_id: string; p_item: string; p_message: string }; Returns: undefined };
     };

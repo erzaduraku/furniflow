@@ -15,9 +15,10 @@ type Props = {
   projectId: string;
   /** Null = manufacturing data usable for generated items; otherwise why not. */
   manufacturingProblem: string | null;
+  auto: boolean;
 };
 
-export function CreateQuotationForm({ projects, projectId, manufacturingProblem }: Props) {
+export function CreateQuotationForm({ projects, projectId, manufacturingProblem, auto }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
@@ -56,7 +57,7 @@ export function CreateQuotationForm({ projects, projectId, manufacturingProblem 
               onChange={(e) => setFromManufacturing(e.target.checked)}
             />
             <span>
-              Generate items from the manufacturing BOM (boards, edge banding, hardware, labor, installation, transport)
+              {auto ? "Generate items from the manufacturing BOM (boards, edge banding, hardware, labor, installation, transport)" : "List what is included from the manufacturing data (no prices)"}
               {manufacturingProblem && <span className="block text-amber-700">{manufacturingProblem} You can still start with manual items.</span>}
             </span>
           </label>

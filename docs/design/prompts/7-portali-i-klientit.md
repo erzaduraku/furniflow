@@ -6,6 +6,11 @@ KlientiPorosia, KlientiVersionet, Prezantimi, EcBrenda.
 The client NEVER sees the editor, prices of single parts or internal notes. Only pictures, views,
 the offer total and simple actions. Access through the existing portal token link.
 
+> **Decision (2026-12-25): no automatic pricing for now.** The admin types the price of each quotation
+> by hand (`workshop_settings.auto_pricing = false`). Pricing code stays behind that switch. Where the
+> design files show estimates, price differences or prices per part, leave them out.
+> The client sees only the typed total (and the list of what is included, without amounts).
+
 ## Client screens (phone, 390 px)
 1. **Portali (F) / KlientiBallina (P1 · Kuzhina juaj)** – hero picture, short description
    ("Kuzhinë në formë L · frontet e bardha mat pa doreza · Banaku Evora Marvel …"), "Ku jemi"
@@ -19,13 +24,14 @@ the offer total and simple actions. Access through the existing portal token lin
 4. **KlientiShenim (P4)** – tap on the picture to drop a pin → "Shënimi N · Çfarë të ndryshojmë?"
    with categories Ngjyra / Dorezat / Masa / Tjetër + text. Creates a change request visible on
    the project timeline and in Ndryshimi (prompt 4).
-5. **KlientiVersionet (P7)** – choose version A or B: picture, 3 key differences, total price each.
+5. **KlientiVersionet (P7)** – choose version A or B: picture, 3 key differences, and the total the
+   admin typed for each version.
 6. **KlientiMiratimi (P5 · Mirato kuzhinën)** – "Çfarë përfshihet" list, total, terms, full name,
    signature pad with "Pastro", approve. Store approval with version id + snapshot hash, time,
    name, signature path. After approval the design is locked (changes → Ndryshimi).
 7. **KlientiPorosia (P6 · Kuzhina juaj po bëhet)** – timeline of the order stages (from
    Punëtoria), installation date, "Para montimit" checklist for the client (empty the room, water
-   and power ready …), payments due (client-visible part only), handover photos when done.
+   and power ready …), payments due (client-visible part only, computed from the typed total), handover photos when done.
 
 ## Staff screens
 8. **Prezantimi (7)** – presentation mode on desktop/tablet: toggle "A · E bardhë /

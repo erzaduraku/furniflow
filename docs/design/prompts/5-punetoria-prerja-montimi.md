@@ -2,6 +2,10 @@
 
 Read `docs/design/prompts/00-rules.md` first.
 Design files: Punetoria, SiTaBesh, Prerja, Montimi.
+
+> **Decision (2026-12-25): no automatic pricing for now.** The admin types the price of each quotation
+> by hand (`workshop_settings.auto_pricing = false`). Pricing code stays behind that switch. Where the
+> design files show estimates, price differences or prices per part, leave them out.
 All three "Si ta bësh" screens share the left list "Komponentët e porosisë" (K1, K2 …) and a header
 "K1 · Kutia poshtë me derë 60"; selecting a component updates the page.
 
@@ -41,5 +45,5 @@ Workshop stage per order may exist already; else add `production_stage` + stage 
 
 ## Done when
 From an approved order the workshop sees parts, labels, sheet plans with cut order and assembly
-steps for every cabinet without any manual calculation; numbers equal the quotation/BOM; tests for
+steps for every cabinet without any manual calculation; numbers equal the BOM (no prices anywhere); tests for
 buildParts, nestSheets and cutSequence; checks + build green; commit; report.

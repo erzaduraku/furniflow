@@ -219,6 +219,7 @@ export const ADJUST_LABELS = {
 export const DONE_LABELS = {
   title: "Kuzhina është gati",
   hint: "Gjithçka u llogarit në sfond: pjesët, prerja, kantimi, hekurishtet dhe çmimi.",
+  hintNoPrice: "Gjithçka u llogarit në sfond: pjesët, prerja, kantimi dhe hekurishtet.",
   kitchen: "Kuzhina",
   shapes: { row: "Në rresht", l: "Forma L", u: "Forma U", island: "Me ishull" },
   size: (shape: string, w: number, d: number) => `${shape} · ${w} × ${d}`,

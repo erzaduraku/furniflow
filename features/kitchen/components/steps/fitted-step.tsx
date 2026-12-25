@@ -111,7 +111,7 @@ export function FittedStep() {
             <FieldLabel>{L.handles}</FieldLabel>
             <Choices label={L.handles} value={finishes.handle} disabled={disabled} onChange={(handle) => set({ handle })} options={HANDLE_FINISHES.map((f) => ({ value: f.id, label: <><Swatch color={f.color} />{f.label}</> }))} />
           </div>
-          {estimate && project.isAdmin && (
+          {estimate && project.isAdmin && !pricing?.manual && (
             <p role="status" className="rounded-[10px] bg-surface-2/60 px-3 py-2.5 text-sm">
               <span className="block text-[13px] text-muted-foreground">{PRICE_LABELS.title}</span>
               <strong>{priceText(estimate)}</strong>

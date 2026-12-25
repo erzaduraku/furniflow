@@ -31,6 +31,7 @@ import { buildQuotationPayload, diffVersions } from "@/features/quotations/paylo
 import { IncompletePricingError, renderQuotationPdf, toCustomerDocument } from "@/features/quotations/pdf/quotation-pdf";
 import { calculateTotals, customerUnitPrice, generateQuotationLines, type CatalogPrice, type PricingConfig } from "@/features/quotations/pricing/engine";
 import type { QuotationDetails, WorkshopSettings } from "@/features/quotations/queries/quotation-queries";
+import { TOTAL_SOURCE } from "@/features/quotations/manual";
 import { quotationDraftSchema } from "@/features/quotations/schemas";
 import { canTransitionQuotation, QUOTATION_STATUSES, QUOTATION_TRANSITIONS } from "@/features/quotations/status";
 
@@ -349,6 +350,18 @@ describe("quotation PDF", () => {
     for (const secret of ["12.3456", "37.04", "45.59", "SECRET", "bom:board", "0.3511"]) expect(text).not.toContain(secret);
   });
 
+  it("with a typed price, lists what is included and only the total", () => {
+    const line = (id: string, description: string, sourceReference: string, amount: string) =>
+      ({ ...quotation().items[0], id, description, sourceReference, category: "other" as const, quantity: "1", unit: "lump" as const, unitPrice: amount, totalPrice: amount });
+    const items = [line("t", "Kuzhina sipas dizajnit", TOTAL_SOURCE, "4000.00"), line("x", "Montim special", "manual:extra", "200.00"), line("n", "Kabinete: 8", "included:0", "0.00")];
+    const q = quotation({ items, subtotal: "4200.00", discountType: "amount", discountValue: "100", discount: "100.00", taxRate: null, taxAmount: "0.00", total: "4100.00" });
+    const text = pdfText(renderQuotationPdf(toCustomerDocument(q, settings)));
+    expect(text).toContain("Kabinete: 8");
+    expect(text).toContain("\x804,100.00");
+    for (const amount of ["Kuzhina sipas dizajnit", "4,000.00", "200.00", "4,200.00", "Subtotal", "Unit price"]) expect(text).not.toContain(amount);
+    expect(() => toCustomerDocument(quotation({ items: [line("t", "Kuzhina", TOTAL_SOURCE, "0.00")] }), settings)).toThrow(IncompletePricingError);
+  });
+
   it("refuses incomplete pricing and marks drafts as not valid offers", () => {
     expect(() => toCustomerDocument(quotation({ pricingComplete: false }), settings)).toThrow(IncompletePricingError);
     const draft = pdfText(renderQuotationPdf(toCustomerDocument(quotation({ status: "draft", approvedAt: null, approvedBy: null }), settings)));
@@ -377,7 +390,7 @@ describe("quotation PDF", () => {
 
 // ------------------------------------------------------------------------------------------------ actions
 
-function mockSupabase(rpcResult: { data?: unknown; error?: { code: string; message: string } | null } = { data: Q_ID }) {
+function mockSupabase(rpcResult: { data?: unknown; error?: { code: string; message: string } | null } = { data: Q_ID }, autoPricing = true) {
   const rpc = vi.fn(async () => ({ data: rpcResult.data ?? null, error: rpcResult.error ?? null }));
   const updates: unknown[] = [];
   const chain: Record<string, unknown> = {};
@@ -386,7 +399,8 @@ function mockSupabase(rpcResult: { data?: unknown; error?: { code: string; messa
     updates.push(row);
     return chain;
   });
-  chain.maybeSingle = vi.fn(async () => ({ data: { id: Q_ID }, error: null }));
+  // The same row answers the settings read (`auto_pricing`) and the status update.
+  chain.maybeSingle = vi.fn(async () => ({ data: { id: Q_ID, auto_pricing: autoPricing }, error: null }));
   const supabase = { rpc, from: vi.fn(() => chain) };
   supabaseServer.createClient.mockResolvedValue(supabase);
   return { rpc, updates };
@@ -475,6 +489,19 @@ describe("quotation actions", () => {
     expect(updates).toEqual([{ status: "sent" }]);
     queries.getQuotation.mockResolvedValue(quotation({ status: "accepted" }));
     expect(await changeQuotationStatus(Q_ID, "t", "draft")).toMatchObject({ ok: false, error: expect.stringMatching(/not allowed/) });
+  });
+
+  it("with a typed price, releases only when the total is filled in", async () => {
+    const items = (amount: string | null) => quotation().items.map((i, n) => (n === 0 ? { ...i, sourceReference: TOTAL_SOURCE, unitPrice: amount, totalPrice: amount } : i));
+    const { updates } = mockSupabase(undefined, false);
+    // No typed total at all, an empty one, and zero.
+    for (const q of [{ items: quotation().items }, { items: items(null) }, { items: items("0") }]) {
+      queries.getQuotation.mockResolvedValue(quotation({ status: "draft", validUntil: "2099-01-01", ...q }));
+      expect(await changeQuotationStatus(Q_ID, "t", "sent")).toMatchObject({ ok: false, error: expect.stringMatching(/çmimin total/) });
+    }
+    queries.getQuotation.mockResolvedValue(quotation({ status: "draft", validUntil: "2099-01-01", items: items("4000") }));
+    expect(await changeQuotationStatus(Q_ID, "t", "sent")).toEqual({ ok: true });
+    expect(updates).toEqual([{ status: "sent" }]);
   });
 
   it("creates a new version instead of overwriting a sent quotation", async () => {

@@ -77,7 +77,7 @@ export function TemplatesStep() {
                 {fit.ok ? <Check aria-hidden className="size-3.5" /> : <X aria-hidden className="size-3.5" />}
                 {fit.ok ? fit.badge : fit.reason}
               </Chip>
-              {estimate && project.isAdmin && <p className="text-[13px] font-semibold">{priceText(estimate)}</p>}
+              {estimate && project.isAdmin && !pricing?.manual && <p className="text-[13px] font-semibold">{priceText(estimate)}</p>}
               <button
                 type="button"
                 disabled={!fit.ok || !project.canEdit}

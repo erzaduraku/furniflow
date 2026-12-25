@@ -19,6 +19,8 @@ export type KitchenPricing = {
   listLabel?: string;
   choice?: ChoiceRules;
   hinges?: ManufacturingSettings["hardware"]["hinges"];
+  /** Set when automatic pricing is off: no estimate is shown anywhere; admins still get the way to the offer. */
+  manual?: { canQuote: boolean };
   offer: { prices: CatalogPrice[]; config: PricingConfig; taxRate: string | null; validityDays: number; quotationId: string | null; quotedAt: string | null } | null;
 };
 

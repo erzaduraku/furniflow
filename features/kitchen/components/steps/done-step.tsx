@@ -77,6 +77,7 @@ export function DoneStep() {
           )}
           {link(`/projects/${project.id}/client`, L.send, "primary")}
           {link(`/projects/${project.id}/rooms/${roomId}/furniture`, L.open3d)}
+          {pricing?.manual?.canQuote && link(`/quotations?project=${project.id}&view=all`, L.openOffer)}
           {offer && !offer.quotationId && link(`/quotations/new?project=${project.id}`, L.makeOffer)}
           {offer?.quotationId && !stale && link(`/quotations/${offer.quotationId}/pdf`, L.downloadOffer)}
           {offer?.quotationId && stale && (
@@ -99,7 +100,7 @@ export function DoneStep() {
       <Card className="space-y-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{L.title}</h1>
-          <p className="text-[13px] text-muted-foreground">{L.hint}</p>
+          <p className="text-[13px] text-muted-foreground">{pricing?.manual ? L.hintNoPrice : L.hint}</p>
         </div>
         <div className="grid gap-3.5 md:grid-cols-2">
           <Tile title={L.kitchen}>
@@ -129,16 +130,18 @@ export function DoneStep() {
               </p>
             ))}
           </Tile>
-          <Tile title={L.offer}>
-            {offer && estimate ? (
-              <>
-                <p className="text-xl font-semibold">{priceText(estimate)}</p>
-                <p className="text-sm text-muted-foreground">{L.validity(offer.validityDays)}</p>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">{project.isAdmin ? PRICE_LABELS.none : L.adminPrice}</p>
-            )}
-          </Tile>
+          {!pricing?.manual && (
+            <Tile title={L.offer}>
+              {offer && estimate ? (
+                <>
+                  <p className="text-xl font-semibold">{priceText(estimate)}</p>
+                  <p className="text-sm text-muted-foreground">{L.validity(offer.validityDays)}</p>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">{project.isAdmin ? PRICE_LABELS.none : L.adminPrice}</p>
+              )}
+            </Tile>
+          )}
         </div>
         <p className="rounded-[12px] bg-surface-2/60 p-4 text-sm">{L.after}</p>
       </Card>

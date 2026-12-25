@@ -25,11 +25,13 @@ type Header = {
  * (`getClientQuotation` + `quotation_document_header`). Only customer-facing fields are copied.
  */
 export function clientQuotationDocument(q: ClientQuotation, headerJson: Json): CustomerQuotationDocument {
-  if (q.items.length === 0 || q.items.some((i) => i.unitPrice === null || i.totalPrice === null)) throw new IncompletePricingError();
+  // A typed price may have no listed lines: the total alone is the offer.
+  if ((!q.manual && q.items.length === 0) || q.items.some((i) => i.unitPrice === null || i.totalPrice === null)) throw new IncompletePricingError();
   const h = (headerJson ?? {}) as Header;
   const c = h.customer ?? {};
   const cityLine = [c.postal_code, c.city].filter(Boolean).join(" ");
   return {
+    manual: q.manual,
     company: {
       name: h.company?.name ?? null,
       address: h.company?.address ?? null,

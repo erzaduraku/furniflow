@@ -104,6 +104,25 @@ export const OFFER_LABELS = {
   history: "Historia",
 } as const;
 
+/** The offer with a typed price (automatic pricing off). */
+export const MANUAL_LABELS = {
+  hint: "Çka përfshihet vjen nga dizajni. Çmimin e shkruan ti.",
+  included: "Çka përfshihet",
+  noIncluded: "Ende bosh. Merri nga dizajni.",
+  refresh: "Rifresko nga dizajni",
+  refreshed: "Lista u mor nga dizajni. Ruaje që të mbetet.",
+  total: "Çmimi total (€)",
+  extras: "Rreshta shtesë (i shtohen çmimit)",
+  extraText: "Përshkrimi",
+  extraAmount: "Shuma",
+  addExtra: "+ Shto rresht",
+  removeExtra: "Hiq rreshtin",
+  totalRequired: "Shkruaj çmimin total para se ta dërgosh ose ta shkarkosh ofertën.",
+  backToDraft: "Kjo ofertë është llogaritur automatikisht. Ktheje në draft dhe shkruaj çmimin total.",
+  extraIncomplete: "Çdo rresht shtesë ka nevojë për përshkrim dhe shumë.",
+  breakdown: (price: string, extras: string) => `Çmimi ${price} · shtesë ${extras}`,
+} as const;
+
 export const ACTION_LABELS = {
   requestApproval: "Kërko miratim",
   backToDraft: "Kthe në draft",
