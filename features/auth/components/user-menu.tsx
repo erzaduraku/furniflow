@@ -39,7 +39,7 @@ export function UserMenu({ email, fullName, roles }: UserMenuProps) {
       <DropdownMenuTrigger
         render={<Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label={`${HEADER_LABELS.userMenu}: ${fullName ?? email}`} />}
       >
-        <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>
+        <span className="flex size-10 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>
           {initialsOf(fullName, email)}
         </span>
       </DropdownMenuTrigger>

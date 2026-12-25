@@ -1,21 +1,20 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Hint } from "@/components/layout/design";
 import type { WorkshopSettings } from "@/features/quotations/queries/quotation-queries";
-import { formatMoney } from "@/lib/money/decimal";
 import { cn } from "@/lib/utils";
 
 import { SETTINGS_LABELS as L } from "../labels";
 import type { SpaceUsage, StaffUser } from "../queries";
 import { formatBytes, FREE_PLAN_LIMITS, spaceMeter } from "../space";
 import type { StandardRow } from "../standard";
+import { StandardRatesForm } from "./standard-rates-form";
 
 export function SettingsCard({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="min-w-0 space-y-4 rounded-card border bg-card p-5">
+    <section className="min-w-0 space-y-4 rounded-card border bg-card p-4.5">
       <div className="space-y-1">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="font-bold">{title}</h2>
         {hint && <Hint>{hint}</Hint>}
       </div>
       {children}
@@ -36,19 +35,12 @@ function Rows({ rows }: { rows: readonly { key: string; label: string; value: st
   );
 }
 
-export function StandardCard({ rows, settings }: { rows: StandardRow[]; settings: WorkshopSettings }) {
-  const money = (value: string | null) => (value === null ? L.notSet : formatMoney(value, settings.currency));
-  const rates = [
-    { key: "margin", label: L.margin, value: settings.defaultMarginPct === null ? L.notSet : `${settings.defaultMarginPct} %` },
-    { key: "labor", label: L.labor, value: money(settings.laborHourlyRate) },
-    { key: "installation", label: L.installation, value: money(settings.installationPerCabinet) },
-  ];
+/** Rates every quotation starts from; `rows` adds the default materials (Punëtoria tab). */
+export function StandardCard({ rows, settings }: { rows?: StandardRow[]; settings: WorkshopSettings }) {
   return (
     <SettingsCard title={L.standardTitle} hint={L.standardHint}>
-      <Rows rows={[...rows, ...rates]} />
-      <Link href="/admin?tab=quotation" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
-        {L.editRates}
-      </Link>
+      {rows && <Rows rows={rows} />}
+      <StandardRatesForm settings={settings} />
       <Hint>{L.noPriceHint}</Hint>
     </SettingsCard>
   );

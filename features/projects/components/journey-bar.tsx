@@ -18,9 +18,9 @@ export function JourneyBar({ journey, className }: { journey: Journey; className
         return `${label}: ${state === "done" ? JOURNEY_LABELS.stepDone : state === "current" ? JOURNEY_LABELS.stepCurrent : JOURNEY_LABELS.stepLater}`;
       }).join(", ");
   return (
-    <div role="img" aria-label={summary} className={cn("flex w-full max-w-40 gap-1", className)}>
+    <div role="img" aria-label={summary} className={cn("flex w-full max-w-35 gap-[3px]", className)}>
       {JOURNEY_STEP_LABELS.map((label, index) => (
-        <span key={label} className={cn("h-1.5 flex-1 rounded-full", BAR[stepState(journey, index)])} />
+        <span key={label} title={label} className={cn("h-1.5 flex-1 rounded-full", BAR[stepState(journey, index)])} />
       ))}
     </div>
   );

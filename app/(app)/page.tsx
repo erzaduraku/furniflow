@@ -6,7 +6,7 @@ import { Plus } from "lucide-react";
 
 import { designButton } from "@/components/layout/design";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ActiveProjectCards, AwaitingList, Panel, TodoList, UpcomingList, WorkshopSummary } from "@/features/dashboard/components/dashboard-sections";
+import { ActiveProjectCards, AwaitingList, OpenSection, Panel, TodoList, UpcomingList, WorkshopSummary } from "@/features/dashboard/components/dashboard-sections";
 import { DASHBOARD_LABELS as L } from "@/features/dashboard/labels";
 import { loadTodoInput, loadUpcomingEvents, loadWorkshopWeek } from "@/features/dashboard/queries";
 import { buildTodoItems } from "@/features/dashboard/todo";
@@ -32,7 +32,7 @@ function DashboardSkeleton() {
   return (
     <div className="space-y-6">
       <Skeleton className="h-16 w-72" />
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-5.5 lg:grid-cols-[1fr_300px]">
         <Skeleton className="h-96 rounded-[14px]" />
         <Skeleton className="h-96 rounded-[14px]" />
       </div>
@@ -58,15 +58,15 @@ async function Dashboard() {
   const firstName = user.fullName?.trim().split(/\s+/)[0];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5.5">
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-[28px] leading-tight font-bold tracking-tight">
             {L.greeting(hour)}
             {firstName ? `, ${firstName}` : ""}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            <span className="capitalize">{formatLongDay(now)}</span> · <span className="font-medium text-foreground">{L.waiting(todo.length)}</span>
+          <p className="text-[15px] text-muted-foreground">
+            <span className="inline-block first-letter:uppercase">{formatLongDay(now)}</span> · {L.waiting(todo.length)}
           </p>
         </div>
         {isAdmin && (
@@ -77,24 +77,24 @@ async function Dashboard() {
         )}
       </section>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="min-w-0 space-y-6">
-          <Panel id="todo" title={L.todoTitle}>
+      <div className="grid items-start gap-5.5 lg:grid-cols-[1fr_300px]">
+        <div className="min-w-0 space-y-5.5">
+          <OpenSection id="todo" title={L.todoTitle}>
             <TodoList items={todo} />
-          </Panel>
-          <Panel
+          </OpenSection>
+          <OpenSection
             id="active"
             title={L.activeTitle}
             action={
-              <Link href="/projects" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+              <Link href="/projects" className="text-sm text-primary underline underline-offset-2">
                 {L.activeAll(active.total)}
               </Link>
             }
           >
             <ActiveProjectCards projects={active.projects} />
-          </Panel>
+          </OpenSection>
         </div>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-4">
           <Panel
             id="workshop"
             title={L.workshopTitle}

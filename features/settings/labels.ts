@@ -25,8 +25,6 @@ export const SETTINGS_LABELS = {
   margin: "Fitimi i paracaktuar",
   labor: "Puna (për orë)",
   installation: "Montimi (për kabinet)",
-  notSet: "Pa vendosur",
-  editRates: "Ndrysho te Oferta ›",
   noPriceHint: 'Materialet "pa çmim" nuk llogariten në ofertë derisa t\'u vendosësh çmimin.',
 
   spaceTitle: "Hapësira",

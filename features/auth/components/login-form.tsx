@@ -28,10 +28,10 @@ export function LoginForm({ next }: { next: string }) {
         </Alert>
       )}
 
-      <div className="grid gap-2">
-        <Label htmlFor="email">{LOGIN_LABELS.email}</Label>
+      <div className="grid gap-1.5">
+        <Label className="text-[13px] font-semibold text-ink-2" htmlFor="email">{LOGIN_LABELS.email}</Label>
         <Input
-          className="h-11.5 rounded-lg text-[15px]"
+          className="h-11.5 rounded-lg bg-card px-3 text-[15px] md:text-[15px]"
           id="email"
           placeholder={LOGIN_LABELS.emailPlaceholder}
           name="email"
@@ -49,10 +49,10 @@ export function LoginForm({ next }: { next: string }) {
         )}
       </div>
 
-      <div className="grid gap-2">
-        <Label htmlFor="password">{LOGIN_LABELS.password}</Label>
+      <div className="grid gap-1.5">
+        <Label className="text-[13px] font-semibold text-ink-2" htmlFor="password">{LOGIN_LABELS.password}</Label>
         <Input
-          className="h-11.5 rounded-lg text-[15px]"
+          className="h-11.5 rounded-lg bg-card px-3 text-[15px] md:text-[15px]"
           id="password"
           name="password"
           type="password"
@@ -79,7 +79,7 @@ export function LoginForm({ next }: { next: string }) {
           aria-expanded={showForgot}
           aria-controls="forgot-help"
           onClick={() => setShowForgot((value) => !value)}
-          className="min-h-11 text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="min-h-11 text-sm text-primary underline underline-offset-2 hover:text-primary-hover"
         >
           {LOGIN_LABELS.forgot}
         </button>

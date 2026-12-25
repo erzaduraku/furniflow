@@ -71,9 +71,12 @@ async function TabContent({ tab }: { tab: SettingsTab }) {
   }
   if (tab === "materials") {
     return (
-      <SettingsCard title={L.materialsTitle} hint={L.materialsHint}>
-        <PriceList rows={await listPriceList(supabase)} currency={settings.currency} />
-      </SettingsCard>
+      <div className="grid items-start gap-5.5 xl:grid-cols-[1fr_300px]">
+        <SettingsCard title={L.materialsTitle} hint={L.materialsHint}>
+          <PriceList rows={await listPriceList(supabase)} currency={settings.currency} />
+        </SettingsCard>
+        <StandardCard settings={settings} />
+      </div>
     );
   }
 

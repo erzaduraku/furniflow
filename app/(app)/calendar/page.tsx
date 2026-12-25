@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import { SegmentedNav } from "@/components/layout/segmented-nav";
 import { buttonVariants } from "@/components/ui/button";
 import type { SheetState } from "@/features/calendar/components/appointment-sheet";
 import { CalendarBoard, type DayView, type EventView } from "@/features/calendar/components/calendar-board";
@@ -103,18 +104,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
           <h1 className="text-[28px] leading-tight font-bold tracking-tight">{L.title}</h1>
           <p className="text-[15px] text-muted-foreground">{L.subtitle}</p>
         </div>
-        <nav aria-label={L.viewsLabel} className="flex gap-1 rounded-xl bg-muted p-1">
-          {VIEWS.map((value) => (
-            <Link
-              key={value}
-              href={href(value, date)}
-              aria-current={value === view ? "page" : undefined}
-              className={cn("flex min-h-11 items-center rounded-lg px-4 text-sm font-medium", value === view ? "bg-card shadow-sm" : "text-muted-foreground hover:bg-card/60")}
-            >
-              {L.views[value]}
-            </Link>
-          ))}
-        </nav>
+        <SegmentedNav items={VIEWS.map((value) => ({ key: value, href: href(value, date), label: L.views[value] }))} current={view} label={L.viewsLabel} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -132,7 +122,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
 
       <CalendarBoard key={`${view}-${date}`} view={view} days={days} events={views} editable={editable} staff={staff} initialSheet={initialSheet} />
 
-      <p className="text-sm text-muted-foreground">{L.hint}</p>
+      <p className="text-[13px] text-muted-foreground">{L.hint}</p>
     </div>
   );
 }

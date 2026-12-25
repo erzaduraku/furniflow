@@ -198,7 +198,7 @@ export const PRICING_LABELS = {
   save: "Ruaj",
   saved: "U ruajt.",
   empty: "Nuk ka ende materiale ose hekurishte aktive në katalog.",
-  columns: { item: "Emri", category: "Lloji", unit: "Njësia", cost: (currency: string) => `Çmimi (${currency})`, supplier: "Furnitori", state: "Gjendja" },
+  columns: { item: "Emri", category: "Lloji", size: "Madhësia", unit: "Njësia", cost: (currency: string) => `Çmimi (${currency})`, supplier: "Furnitori", state: "Gjendja" },
   ready: "gati",
   noPrice: "pa çmim",
   costOf: (name: string, unit: string) => `Çmimi për ${unit}: ${name}`,

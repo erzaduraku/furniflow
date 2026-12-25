@@ -24,9 +24,7 @@ export const CUSTOMER_LABELS = {
   portalAccess: "Ka qasje në portal",
   noPortalAccess: "Pa qasje në portal",
   clientView: "Shiko si e sheh klienti ›",
-  customerSince: (date: string) => `Klient që nga ${date}`,
   notFound: "Ky klient nuk u gjet ose nuk ke qasje.",
   phone: "Telefoni",
   email: "Email",
-  address: "Adresa",
 } as const;

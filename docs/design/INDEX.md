@@ -62,12 +62,12 @@ How to read a `.dc.html` file:
 
 | File | Route | Status (done / partly / missing) | Gap |
 |---|---|---|---|
-| Hyrja | /login | done | Not yet compared side by side in the browser |
-| Ballina | / | done | Extra card "Presin miratimin e klientit"; not yet compared in the browser |
-| Projektet | /projects | done | "Të përfunduara këtë muaj" uses updated_at (no completion date stored) |
-| Klientet | /customers, /customers/[id] | done | Not yet compared side by side in the browser |
-| Kalendari | /calendar | done | Not yet compared side by side in the browser |
-| Cilesimet | /admin | partly | Default materials read-only; Hapësira needs migration 20261225090000; Excel import and "+ Shto material" missing |
+| Hyrja | /login | done | Compared in the browser at 1440 px |
+| Ballina | / | done | Extra card "Presin miratimin e klientit"; signed-in view not checked in the browser |
+| Projektet | /projects | done | "Të përfunduara këtë muaj" uses updated_at (no completion date stored); signed-in view not checked in the browser |
+| Klientet | /customers, /customers/[id] | done | Aligned to a render of the design; signed-in view not checked in the browser |
+| Kalendari | /calendar | done | Aligned to a render of the design; signed-in view not checked in the browser |
+| Cilesimet | /admin | partly | Default materials read-only; signed-in view not checked in the browser; Hapësira needs migration 20261225090000; Excel import and "+ Shto material" missing |
 | ProjektIRi | /projects/new | partly | Single form; no multi-step wizard |
 | Projekti | /projects/[id] | done | Verify against design in prompt 2 |
 | Main | /projects/[id]/rooms/[roomId] | done | Verify against design in prompt 2 |

@@ -92,10 +92,11 @@ export function PriceList({ rows, currency }: { rows: CatalogPriceRow[]; currenc
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] text-sm">
-        <thead className="text-left text-xs text-muted-foreground">
+        <thead className="text-left text-xs font-semibold text-muted-foreground uppercase">
           <tr>
             <th className="py-2 pr-2">{L.columns.item}</th>
             <th className="pr-2">{L.columns.category}</th>
+            <th className="pr-2">{L.columns.size}</th>
             <th className="pr-2">{L.columns.unit}</th>
             <th className="pr-2 text-right">{L.columns.cost(currency)}</th>
             <th className="pr-2">{L.columns.supplier}</th>
@@ -144,15 +145,16 @@ function PriceRow({ row, unit, price, currency }: { row: CatalogPriceRow; unit: 
   return (
     <tr className="border-t">
       <td className="py-1.5 pr-2">
-        {row.name} <span className="text-xs text-muted-foreground">{row.itemId}</span>
+        <span className="font-semibold" title={row.itemId}>{row.name}</span>
       </td>
       <td className="pr-2">{labelIn(CATEGORY_LABELS, row.category)}</td>
+      <td className="pr-2 whitespace-nowrap text-muted-foreground">{row.size ?? "—"}</td>
       <td className="pr-2">{labelIn(UNIT_LABELS, unit)}</td>
       <td className="w-32 pr-2">
         <Input className="text-right" inputMode="decimal" aria-label={L.costOf(row.name, labelIn(UNIT_LABELS, unit))} placeholder="…" value={cost} onChange={(e) => setCost(e.target.value)} />
         {price && price.currency !== currency && <p className="text-xs text-attention-foreground">{price.currency}</p>}
       </td>
-      <td className="w-48 pr-2">
+      <td className="w-36 pr-2">
         <Input aria-label={L.supplierOf(row.name)} value={supplier} onChange={(e) => setSupplier(e.target.value)} />
       </td>
       <td className="pr-2">

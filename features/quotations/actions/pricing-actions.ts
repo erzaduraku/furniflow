@@ -7,25 +7,46 @@ import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 
 import { PRICING_LABELS } from "../labels";
-import { catalogPriceSchema, workshopSettingsSchema } from "../schemas";
+import { catalogPriceSchema, workshopRatesSchema, workshopSettingsSchema } from "../schemas";
 
 export type PricingActionResult = { ok: true } | { ok: false; error: string };
 
 const NOT_ALLOWED = { ok: false, error: PRICING_LABELS.errors.notAllowed } as const;
+
+function invalidField(path: PropertyKey | undefined): PricingActionResult {
+  const field = String(path ?? "");
+  const labels: Record<string, string> = PRICING_LABELS.fields;
+  return { ok: false, error: PRICING_LABELS.errors.invalidField(labels[field] ?? field) };
+}
 
 async function isAdmin() {
   const user = await getCurrentUser();
   return !!user?.isActive && user.roles.includes("admin");
 }
 
+/** Saves only the three rates of "Standardi i punëtorisë", so edits made elsewhere to the other settings survive. */
+export async function saveWorkshopRates(input: unknown): Promise<PricingActionResult> {
+  if (!(await isAdmin())) return NOT_ALLOWED;
+  const parsed = workshopRatesSchema.safeParse(input);
+  if (!parsed.success) return invalidField(parsed.error.issues[0]?.path[0]);
+  const rates = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("workshop_settings")
+    .update({
+      default_margin_pct: num(rates.defaultMarginPct),
+      labor_hourly_rate: num(rates.laborHourlyRate),
+      installation_per_cabinet: num(rates.installationPerCabinet),
+    })
+    .eq("singleton", true);
+  if (error) return { ok: false, error: error.code === "42501" ? NOT_ALLOWED.error : PRICING_LABELS.errors.settingsFailed };
+  revalidatePath("/admin");
+  return { ok: true };
+}
 export async function saveWorkshopSettings(input: unknown): Promise<PricingActionResult> {
   if (!(await isAdmin())) return NOT_ALLOWED;
   const parsed = workshopSettingsSchema.safeParse(input);
-  if (!parsed.success) {
-    const field = String(parsed.error.issues[0]?.path[0] ?? "");
-    const labels: Record<string, string> = PRICING_LABELS.fields;
-    return { ok: false, error: PRICING_LABELS.errors.invalidField(labels[field] ?? field) };
-  }
+  if (!parsed.success) return invalidField(parsed.error.issues[0]?.path[0]);
   const s = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase

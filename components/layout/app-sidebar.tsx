@@ -50,11 +50,11 @@ export function AppSidebar({ roles }: { roles: readonly Role[] }) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" tooltip="FurniFlow" render={<Link href="/" />}>
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-sidebar-primary text-sidebar-primary-foreground">
+            <SidebarMenuButton size="lg" tooltip="FurniFlow" render={<Link href="/" aria-label="FurniFlow" />}>
+              <span className="hidden size-8 shrink-0 group-data-[collapsible=icon]:flex items-center justify-center rounded-[10px] bg-sidebar-primary text-sidebar-primary-foreground">
                 <Armchair className="size-4" aria-hidden />
               </span>
-              <span className="truncate text-xl font-bold tracking-tight text-primary">FurniFlow</span>
+              <span className="truncate text-xl font-bold text-primary group-data-[collapsible=icon]:hidden">FurniFlow</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

@@ -15,8 +15,8 @@ export function SegmentedNav({ items, current, label }: { items: readonly Segmen
               href={item.href}
               aria-current={item.key === current ? "page" : undefined}
               className={cn(
-                "flex min-h-11 items-center rounded-lg px-4 text-[15px] font-medium whitespace-nowrap text-ink-2 hover:text-foreground",
-                item.key === current && "border border-line-strong bg-card text-foreground",
+                "flex min-h-11 items-center rounded-lg px-4 text-[15px] font-medium whitespace-nowrap text-foreground hover:bg-card/60",
+                item.key === current && "bg-card hover:bg-card",
               )}
             >
               {item.label}

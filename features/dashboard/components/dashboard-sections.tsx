@@ -21,17 +21,24 @@ const TAG: Record<TodoKind, string> = {
   expiring: "bg-attention-soft text-attention-foreground",
 };
 
-const EVENT_TAG: Record<UpcomingEvent["kind"], string> = {
-  measurement: "bg-measure-soft text-measure",
-  meeting: "bg-info-soft text-info",
-  installation: "bg-success-soft text-success",
-};
-
 export function Panel({ title, action, children, id }: { title: string; action?: React.ReactNode; children: React.ReactNode; id: string }) {
   return (
-    <section aria-labelledby={id} className="rounded-[14px] border bg-card p-5">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id={id} className="font-semibold">{title}</h2>
+    <section aria-labelledby={id} className="rounded-card border bg-card p-4.5">
+      <div className="mb-1.5 flex items-center justify-between gap-3">
+        <h2 id={id} className="font-bold">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Section without a card of its own: its items are the cards. */
+export function OpenSection({ title, action, children, id }: { title: string; action?: React.ReactNode; children: React.ReactNode; id: string }) {
+  return (
+    <section aria-labelledby={id}>
+      <div className="mb-2.5 flex min-h-7 items-center justify-between gap-3">
+        <h2 id={id} className="text-lg leading-tight font-bold">{title}</h2>
         {action}
       </div>
       {children}
@@ -42,13 +49,13 @@ export function Panel({ title, action, children, id }: { title: string; action?:
 export function TodoList({ items }: { items: TodoItem[] }) {
   if (items.length === 0) return <p className="text-sm text-muted-foreground">{L.todoEmpty}</p>;
   return (
-    <ul className="divide-y">
+    <ul className="space-y-2.5">
       {items.map((item) => (
-        <li key={item.key} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
-          <span className={cn("w-fit shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold", TAG[item.kind])}>{L.tags[item.kind]}</span>
-          <p className="min-w-0 flex-1 text-sm">{item.sentence}</p>
-          <Link href={item.href} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary hover:underline">
-            {item.action} →
+        <li key={item.key} >
+          <Link href={item.href} className="flex min-h-13 flex-col gap-2 rounded-card border bg-card px-4 py-3.5 hover:border-primary sm:flex-row sm:items-center sm:gap-3.5">
+            <span className={cn("min-w-21 shrink-0 self-start rounded-full px-2.5 py-1 text-center text-xs font-semibold sm:self-auto", TAG[item.kind])}>{L.tags[item.kind]}</span>
+            <span className="min-w-0 flex-1 text-[15px]">{item.sentence}</span>
+            <span className="shrink-0 text-sm font-semibold text-primary">{item.action} →</span>
           </Link>
         </li>
       ))}
@@ -91,7 +98,7 @@ export function WorkshopSummary({ week }: { week: WorkshopWeek }) {
       {total === 0 ? (
         <p className="text-sm text-muted-foreground">{L.workshopEmpty}</p>
       ) : (
-        <dl className="divide-y text-sm">
+        <dl className="divide-y divide-line-soft border-b border-line-soft text-sm">
           {week.groups.map((group) => (
             <div key={group.key} className="flex items-center justify-between py-2">
               <dt>{group.label}</dt>
@@ -100,16 +107,15 @@ export function WorkshopSummary({ week }: { week: WorkshopWeek }) {
           ))}
         </dl>
       )}
-      <div className="rounded-xl bg-muted p-3 text-sm">
-        <p className="text-xs text-muted-foreground">{L.nextInstallation}</p>
+      <p className="text-[13px] text-muted-foreground">
         {week.nextInstallation ? (
-          <Link href={`/projects/${week.nextInstallation.projectId}`} className="font-medium hover:underline">
-            {week.nextInstallation.projectName} · {week.nextInstallation.when}
+          <Link href={`/projects/${week.nextInstallation.projectId}`} className="inline-flex min-h-11 items-center hover:underline">
+            {L.nextInstallation}: {week.nextInstallation.projectName} · {week.nextInstallation.when}
           </Link>
         ) : (
-          <p>{L.noInstallation}</p>
+          L.noInstallation
         )}
-      </div>
+      </p>
     </div>
   );
 }
@@ -117,13 +123,11 @@ export function WorkshopSummary({ week }: { week: WorkshopWeek }) {
 export function UpcomingList({ events }: { events: UpcomingEvent[] }) {
   if (events.length === 0) return <p className="text-sm text-muted-foreground">{L.calendarEmpty}</p>;
   return (
-    <ul className="space-y-2">
+    <ul>
       {events.map((event) => (
         <li key={event.key}>
-          <Link href={`/projects/${event.projectId}`} className="flex min-h-11 flex-col gap-1 rounded-xl border p-3 hover:border-primary">
-            <span className={cn("w-fit rounded-full px-2 py-0.5 text-xs font-semibold", EVENT_TAG[event.kind])}>{L.eventKinds[event.kind]}</span>
-            <span className="text-sm font-medium">{event.projectName}</span>
-            <span className="text-xs text-muted-foreground">{event.when}</span>
+          <Link href={`/projects/${event.projectId}`} className="block min-h-11 content-center py-1 text-sm hover:underline">
+            <span className="font-bold">{event.when}</span> · {L.eventKinds[event.kind]} · {event.projectName}
           </Link>
         </li>
       ))}
