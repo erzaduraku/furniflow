@@ -54,5 +54,15 @@
 - Migrations: furniflow-db-reviewer before showing me SQL. Before commit: furniflow-reviewer.
 - Short replies, no recaps. One phase per session.
 
+## Branches and pull requests
+- One branch per prompt or feature: feat/<n>-<short-name> (fixes: fix/<short-name>).
+  Start from an up-to-date main: git switch main && git pull && git switch -c <branch>.
+- At the end (check:quiet + build + review green) ask me exactly: "Push and open PR?"
+  Only after I say yes: git push -u origin <branch>, then gh pr create --base main with:
+  what was built (bullets), migrations (file names + whether pushed to the remote DB),
+  how to test (3-5 steps), what differs from the design.
+- Never merge, never push to main, never force-push. I merge on GitHub after the Vercel preview is green.
+- One prompt per PR; split if a PR would touch more than ~60 files.
+
 # Compact instructions
 When compacting, keep: current phase, files changed, open questions, test status. Drop file contents and logs.
