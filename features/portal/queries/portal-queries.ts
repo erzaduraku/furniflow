@@ -322,7 +322,8 @@ export async function getClientQuotation(supabase: Client, id: string): Promise<
   const [items, responses, versions] = await Promise.all([
     supabase.from("quotation_items").select("id, position, description, quantity, unit, unit_price, total_price, source_reference").eq("quotation_id", id).order("position"),
     db.from("quotation_client_responses").select("id, response, comment, created_at").eq("quotation_id", id).order("created_at"),
-    supabase.from("quotations").select(QUOTATION_COLUMNS).eq("quotation_number", q.quotation_number).order("version_number", { ascending: false }),
+    // Another firm of this client may use the same number.
+    supabase.from("quotations").select(QUOTATION_COLUMNS).eq("project_id", q.project_id).eq("quotation_number", q.quotation_number).order("version_number", { ascending: false }),
   ]);
   const failed = items.error ?? responses.error ?? versions.error;
   if (failed) throw new Error("Failed to load the quotation", { cause: failed });

@@ -121,6 +121,56 @@ begin
     failures := failures || 'projects are not in the firm of their customer'::text;
   end if;
 
+  -- ---------------------------------------------------------------- numbers and starting materials per firm
+  txt := to_char(now(), 'YY');
+  checks := checks + 1;
+  if (select array_agg(code) from public.projects where id in (proj_a, proj_b)) <> array['P' || txt || '-0001', 'P' || txt || '-0001']
+     or (select array_agg(quotation_number order by quotation_number) from public.quotations where project_id = proj_a) <> array['Q' || txt || '-0001', 'Q' || txt || '-0002']
+     or (select array_agg(quotation_number order by quotation_number) from public.quotations where project_id = proj_b) <> array['Q' || txt || '-0001', 'Q' || txt || '-0002']
+     or (select array_agg(order_number) from public.production_orders where project_id in (proj_a, proj_b)) <> array['PO' || txt || '-0001', 'PO' || txt || '-0001'] then
+    failures := failures || 'the numbers of a new firm do not start at 0001'::text;
+  end if;
+  checks := checks + 1;
+  if (select count(*) from private.starter_materials) = 0
+     or exists (select 1 from (values (org_a), (org_b)) o(id) cross join private.starter_materials s
+                left join public.materials m on m.organization_id = o.id and m.id = s.id
+                where m.id is null or not m.is_active or (m.name, m.category, m.thickness_mm, m.texture_url) is distinct from (s.name, s.category, s.thickness_mm, s.texture_url))
+     or exists (select 1 from public.catalog_prices where organization_id in (org_a, org_b) and material_id <> 'mt:board') then
+    failures := failures || 'a new firm does not get exactly the starting materials'::text;
+  end if;
+  checks := checks + 1;
+  if has_function_privilege('authenticated', 'private.next_number(uuid, text)', 'execute')
+     or has_table_privilege('authenticated', 'private.number_counters', 'select, insert, update, delete')
+     or has_table_privilege('authenticated', 'private.starter_materials', 'select, insert, update, delete') then
+    failures := failures || 'users can reach the counters or the starting materials'::text;
+  end if;
+  begin
+    data := '{}';
+    -- As owner (no RLS): firm A has two versions of Q-0001, the next version of firm B is still number 2.
+    insert into public.quotations (project_id, customer_id, currency, previous_version_id) values (proj_a, cust_a, 'EUR', quote_a);
+    insert into public.quotations (project_id, customer_id, currency, previous_version_id) values (proj_b, cust_b, 'EUR', quote_b)
+      returning jsonb_build_object('revised', quotation_number || ' v' || version_number) into data;
+    -- Typed-in quotation numbers are ignored; a typed-in project code is kept and skipped by the counter.
+    insert into public.quotations (project_id, customer_id, currency, quotation_number) values (proj_b, cust_b, 'EUR', 'Q00-9999')
+      returning data || jsonb_build_object('typed', quotation_number) into data;
+    insert into public.projects (customer_id, name, code) values (cust_b, 'Typed', 'P' || txt || '-0002');
+    insert into public.projects (customer_id, name) values (cust_b, 'Next') returning data || jsonb_build_object('skipped', code) into data;
+    begin
+      insert into public.projects (customer_id, name, code) values (cust_b, 'Twice', 'P' || txt || '-0001');
+      data := data || '{"twice": true}';
+    exception when unique_violation then null; end;
+    -- Longer than four digits: nothing is cut off.
+    update private.number_counters set last_value = 9999 where organization_id = org_b and prefix = 'P';
+    insert into public.projects (customer_id, name) values (cust_b, 'Many') returning data || jsonb_build_object('many', code) into data;
+    raise exception using errcode = 'MT001', message = data::text;
+  exception when sqlstate 'MT001' then
+    checks := checks + 1;
+    if sqlerrm::jsonb <> jsonb_build_object('revised', 'Q' || txt || '-0001 v2', 'typed', 'Q' || txt || '-0003', 'skipped', 'P' || txt || '-0003',
+                                            'many', 'P' || txt || '-10000') then
+      failures := failures || format('wrong numbers: %s', sqlerrm);
+    end if;
+  end;
+
   -- ---------------------------------------------------------------- every table: what A sees, B must not see or touch
   for t in select c.oid, c.relname from pg_catalog.pg_class c
            where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname <> 'roles' order by c.relname loop
