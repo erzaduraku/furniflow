@@ -21,8 +21,10 @@ export default async function ProjectFurniturePage({ params }: PageProps<"/proje
   const project = await getProject(supabase, id);
   if (!project) notFound();
 
-  const [permissions, items] = await Promise.all([getProjectPermissions(supabase, user, project.id), listFurniture(supabase, project.id)]);
+  const [permissions, all] = await Promise.all([getProjectPermissions(supabase, user, project.id), listFurniture(supabase, project.id)]);
   const canEdit = permissions.canEdit && !project.deleted_at;
+  // Fillers follow the cabinet next to them: they are changed in the kitchen, not here.
+  const items = all.filter((item) => !item.cabinetType.endsWith("_filler"));
 
   return (
     <>

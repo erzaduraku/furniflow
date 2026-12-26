@@ -52,7 +52,8 @@ export function boxInterval(f: RunFrame, box: PlanBox, depthMm: number, bottomMm
   const along = corners.map((c) => alongOf(f, c));
   const from = Math.max(0, Math.min(...along));
   const to = Math.min(f.lengthMm, Math.max(...along));
-  return to - from > 1 ? [Math.floor(from), Math.ceil(to)] : null;
+  // Turned walls give 1871.9999 for 1872: that must not cost a millimetre.
+  return to - from > 1 ? [Math.floor(from + 0.01), Math.ceil(to - 0.01)] : null;
 }
 
 /** Doors, windows and fixed obstacles in the way of furniture of this depth and height. */

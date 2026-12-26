@@ -2,24 +2,20 @@
 
 import { useMemo } from "react";
 
-import { roomContext } from "@/features/furniture/layout/collision";
 import { objectBox } from "@/features/furniture/layout/objects";
 import { boxCenter, boxCorners, cabinetBox, categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlanBox } from "@/features/furniture/layout/types";
 import { add, inwardNormal, orientation, pointAlongWall, roomBounds, scale, sub, wallAngleDeg, wallOutline, wallLength } from "@/features/rooms/calculations/geometry";
 import type { Point, RoomDocument } from "@/features/rooms/types";
-import { BASE_DEPTH_MM, kindOf } from "@/lib/kitchen/cabinets";
+import { kindOf } from "@/lib/kitchen/cabinets";
 import { DISHWASHER_ID, EXTRACTOR_HOB, hostedAppliances } from "@/lib/kitchen/fittings";
 import { KITCHEN_WORDS } from "@/lib/kitchen/labels";
 import { wallLetter } from "@/lib/kitchen/room-shapes";
-import { pointAt } from "@/lib/kitchen/run-frame";
-import { gapsOf, kitchenRuns } from "@/lib/kitchen/units";
 import { cn } from "@/lib/utils";
 
 import { FITTED_LABELS, ROOM_LABELS } from "../../labels";
 
 const path = (points: Point[]) => `M${points.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join("L")}Z`;
-const FILLER_MAX_MM = 300;
 
 export type PlanProps = {
   room: RoomDocument;
@@ -36,15 +32,7 @@ export type PlanProps = {
 
 /** Top plan of a kitchen, drawn from the same documents as everything else (plan mm, y down). */
 export function KitchenPlan({ room, layout, compact = false, wallLabels = false, highlight, selectedId, onSelect, note, className }: PlanProps) {
-  const view = useMemo(() => {
-    const ctx = roomContext(room);
-    const fillers = kitchenRuns(ctx, layout)
-      .filter((r) => r.level === "base")
-      .flatMap((r) => gapsOf(ctx, layout, r))
-      .filter((g) => !g.open && g.to - g.from >= 30 && g.to - g.from <= FILLER_MAX_MM)
-      .map((g) => ({ key: `${g.run.key}:${g.from}`, corners: [pointAt(g.run.frame, g.from), pointAt(g.run.frame, g.to), pointAt(g.run.frame, g.to, BASE_DEPTH_MM), pointAt(g.run.frame, g.from, BASE_DEPTH_MM)] }));
-    return { fillers, hosted: hostedAppliances(layout), orient: orientation(room.walls) || 1 };
-  }, [room, layout]);
+  const view = useMemo(() => ({ hosted: hostedAppliances(layout), orient: orientation(room.walls) || 1 }), [room, layout]);
   const bounds = roomBounds(room.walls);
   if (!bounds || room.walls.length < 3) return null;
   const margin = compact ? 100 : wallLabels ? 450 : 200;
@@ -93,10 +81,6 @@ export function KitchenPlan({ room, layout, compact = false, wallLabels = false,
         );
       })}
 
-      {view.fillers.map((f) => (
-        <path key={f.key} d={path(f.corners)} className="fill-surface-2 stroke-muted-2" strokeWidth={8} />
-      ))}
-
       {items.map((item) => (
         <PlanItem key={item.id} item={item} font={font} compact={compact} changed={highlight?.has(item.id) ?? false} selected={item.id === selectedId} onSelect={onSelect} />
       ))}
@@ -130,7 +114,8 @@ function PlanItem({ item, font, compact, changed, selected, onSelect }: { item: 
   const { widthMm: w, depthMm: d, rotationDeg } = item.box;
   const sink = item.kind === "sink";
   const hob = item.kind === "hob" || item.appliances.includes(EXTRACTOR_HOB);
-  const fill = changed ? "fill-attention-soft stroke-attention" : item.kind === "fridge" || item.kind === "oven" || item.kind === "tall" ? "fill-muted stroke-ink-2" : "fill-wood/20 stroke-wood";
+  const filler = item.kind === "filler";
+  const fill = changed ? "fill-attention-soft stroke-attention" : filler ? "fill-surface-2 stroke-muted-2" : item.kind === "fridge" || item.kind === "oven" || item.kind === "tall" ? "fill-muted stroke-ink-2" : "fill-wood/20 stroke-wood";
   const [word, size] = item.name.split(/ (?=\d+$)/);
   const small = Math.min(w, d) < 420;
   return (
@@ -144,13 +129,15 @@ function PlanItem({ item, font, compact, changed, selected, onSelect }: { item: 
       className={onSelect ? "cursor-pointer outline-none focus-visible:opacity-70" : undefined}
     >
       <path d={path(boxCorners(item.box))} className={cn(fill, selected && "fill-accent stroke-primary")} strokeWidth={selected ? 34 : changed ? 18 : 10} />
+      {/* A strip is too narrow to hit. */}
+      {filler && onSelect && <path d={path(boxCorners(item.box))} fill="none" pointerEvents="all" className="stroke-transparent" strokeWidth={120} />}
       {(sink || hob) && (
         <g transform={`translate(${c.x} ${c.y}) rotate(${rotationDeg})`} className="pointer-events-none fill-card stroke-ink-2" strokeWidth={10}>
           {sink && <rect x={-w * 0.3} y={-d * 0.32} width={w * 0.6} height={d * 0.42} rx={50} />}
           {hob && [-1, 1].flatMap((x) => [-1, 1].map((y) => <circle key={`${x}${y}`} cx={x * 100} cy={y * 80 - d * 0.12} r={55} fill="none" />))}
         </g>
       )}
-      {!compact && (
+      {!compact && !filler && (
         <text x={c.x} y={sink || hob ? c.y + d * 0.36 : c.y} fontSize={font * 0.85} textAnchor="middle" dominantBaseline="middle" className="pointer-events-none fill-foreground">
           {small || sink || hob || !size ? (
             small ? (size ?? word) : item.name

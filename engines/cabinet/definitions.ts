@@ -1,3 +1,5 @@
+import { DEFAULT_FILLER_RULES } from "@/lib/kitchen/filler-rules";
+
 import { DEFAULT_PROFILE_ID } from "./profiles";
 import type { CabinetTypeId } from "./schema";
 import type { CabinetCategory, CabinetConfig, CabinetSection } from "./types";
@@ -20,6 +22,8 @@ export type CabinetDefinition = {
   top: "panel" | "rails";
   /** Corner cabinets are built as blind-corner units and need `blindCorner`. */
   blindCorner: boolean;
+  /** Filler strips have no carcass and need `filler`; they are made from a gap, never picked from a list. */
+  filler: boolean;
   /** Short note added to the generated cabinet (assumptions, what is not modelled). */
   note: string | null;
   defaults: { width: number; height: number; depth: number; sections: CabinetSection[]; blindCornerWidth?: number; handle?: CabinetConfig["handle"]["type"] };
@@ -31,6 +35,9 @@ export const CATEGORY_LIMITS: Record<CabinetCategory, { width: Range; height: Ra
   wall: { width: [150, 1600], height: [250, 1200], depth: [200, 600], label: "Wall cabinets" },
   tall: { width: [300, 1200], height: [1200, 2600], depth: [300, 700], label: "Tall cabinets" },
 };
+
+/** Widths of a filler strip (the gap); height and depth follow its category. */
+export const FILLER_WIDTH_RANGE: Range = [20, 300];
 
 const CATEGORY_DEFAULTS: Record<CabinetCategory, { base: CabinetConfig["base"]; height: number; depth: number }> = {
   base: { base: { type: "plinth", height: 150 }, height: 870, depth: 560 },
@@ -62,7 +69,7 @@ function def(
   label: string,
   description: string,
   defaults: Partial<CabinetDefinition["defaults"]> & { width: number; sections: CabinetSection[] },
-  options: Partial<Pick<CabinetDefinition, "allowedFronts" | "top" | "blindCorner" | "note">> = {},
+  options: Partial<Pick<CabinetDefinition, "allowedFronts" | "top" | "blindCorner" | "filler" | "note">> = {},
 ): CabinetDefinition {
   const c = CATEGORY_DEFAULTS[category];
   return {
@@ -73,10 +80,14 @@ function def(
     allowedFronts: options.allowedFronts ?? DOOR_FRONTS,
     top: options.top ?? "panel",
     blindCorner: options.blindCorner ?? false,
+    filler: options.filler ?? false,
     note: options.note ?? null,
     defaults: { height: c.height, depth: c.depth, ...defaults },
   };
 }
+
+const fillerDef = (id: CabinetTypeId, category: CabinetCategory) =>
+  def(id, category, "Mbushës", "Front strip that closes a gap, on a batten.", { width: 50, sections: [doors(1, 0)], handle: "none" }, { allowedFronts: ["doors"], filler: true });
 
 export const CABINET_DEFINITIONS: Record<CabinetTypeId, CabinetDefinition> = {
   base_single_door: def("base_single_door", "base", "Base, single door", "One door with an adjustable shelf.", { width: 450, sections: [doors(1, 1)] }),
@@ -168,9 +179,15 @@ export const CABINET_DEFINITIONS: Record<CabinetTypeId, CabinetDefinition> = {
     { allowedFronts: ["doors", "drawers", "niche", "open"], note: "Oven ventilation openings are not defined." },
   ),
   tall_storage: def("tall_storage", "tall", "Tall, storage", "Two full-height doors with shelves.", { width: 800, sections: [doors(2, 4)] }, { allowedFronts: ["doors", "drawers", "open"] }),
+  base_filler: fillerDef("base_filler", "base"),
+  wall_filler: fillerDef("wall_filler", "wall"),
+  tall_filler: fillerDef("tall_filler", "tall"),
 };
 
-export const CABINET_TYPES = Object.values(CABINET_DEFINITIONS);
+/** Types offered in lists; fillers are created from a gap instead. */
+export const CABINET_TYPES = Object.values(CABINET_DEFINITIONS).filter((d) => !d.filler);
+
+export const isFiller = (config: Pick<CabinetConfig, "type">) => CABINET_DEFINITIONS[config.type].filler;
 
 export const CONFIG_DEFAULTS = {
   boardThickness: 18,
@@ -178,6 +195,8 @@ export const CONFIG_DEFAULTS = {
   frontThickness: 18,
   handleLength: 160,
   edgeBandingThickness: 1,
+  fillerScribe: DEFAULT_FILLER_RULES.scribeMm,
+  fillerBattenWidth: DEFAULT_FILLER_RULES.battenMm,
 } as const;
 
 /** A complete, valid configuration for a cabinet type, using only the centralized defaults. */
@@ -198,6 +217,8 @@ export function createDefaultConfig(type: CabinetTypeId, id: string): CabinetCon
     sections: d.defaults.sections.map((s) => ({ ...s, drawerWeights: s.drawerWeights ? [...s.drawerWeights] : null })),
     handle: { type: d.defaults.handle ?? "bar", length: CONFIG_DEFAULTS.handleLength },
     blindCorner: d.blindCorner ? { side: "left", width: d.defaults.blindCornerWidth ?? 400 } : null,
+    ...(d.filler ? { filler: { kind: "wall", side: "left", scribe: CONFIG_DEFAULTS.fillerScribe, battenWidth: CONFIG_DEFAULTS.fillerBattenWidth } as const } : {}),
+    fillersVersion: 1,
     materials: { body: null, side: null, front: null, door: null, drawerFront: null, back: null, shelf: null, drawerBox: null, drawerBottom: null, handle: null, edgeBanding: null },
     cabinetMaterial: null,
     materialsVersion: 2,

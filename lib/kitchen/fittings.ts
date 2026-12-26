@@ -1,8 +1,9 @@
+import { isFiller } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { validateItem } from "@/features/furniture/layout/collision";
-import { cabinetRuns, generateCountertops } from "@/features/furniture/layout/countertops";
+import { cabinetRuns, COUNTERTOP_DEFAULTS, generateCountertops } from "@/features/furniture/layout/countertops";
 import { newRoomObject, objectBox, objectsOf, placementForBox, snapObject } from "@/features/furniture/layout/objects";
-import { boxCenter, cabinetBox, frame, localToPlan } from "@/features/furniture/layout/placement";
+import { boxCenter, boxCorners, cabinetBox, frame, localToPlan } from "@/features/furniture/layout/placement";
 import { DEFAULT_SNAP } from "@/features/furniture/layout/snapping";
 import type { LayoutDocument, PlacedCabinet, PlanBox, RoomObject } from "@/features/furniture/layout/types";
 import { getCatalogObject, objectSize } from "@/features/furniture/objects/catalog";
@@ -48,7 +49,7 @@ function hostOf(layout: LayoutDocument, object: RoomObject): PlacedCabinet | nul
   if (!HOSTED.has(object.catalogId)) return null;
   const box = objectBox(object);
   if (!box) return null;
-  return layout.cabinets.find((c) => c.config.type.startsWith("base_") && contains(cabinetBox(c), boxCenter(box))) ?? null;
+  return layout.cabinets.find((c) => c.config.type.startsWith("base_") && !isFiller(c.config) && contains(cabinetBox(c), boxCenter(box))) ?? null;
 }
 
 export function hostedAppliances(layout: LayoutDocument): Map<string, string[]> {
@@ -66,10 +67,11 @@ export function withWorktops(ctx: RoomContext, layout: LayoutDocument, makeId: M
   const countertops = generateCountertops(layout, makeId).map((top, i) => {
     const first = runs[i][0];
     const box = { ...cabinetBox(first), origin: { x: top.placement.xMm, y: top.placement.yMm }, widthMm: top.lengthMm };
+    const overhangAt = (side: "left" | "right") => Math.max(fillerAt(ctx, layout, box, side, maxFillerMm), cornerAt(layout, box, side, maxFillerMm));
     return {
       ...top,
       name: KITCHEN_WORDS.worktop(i + 1),
-      overhang: { ...top.overhang, left: fillerAt(ctx, layout, box, "left", maxFillerMm), right: fillerAt(ctx, layout, box, "right", maxFillerMm) },
+      overhang: { ...top.overhang, left: overhangAt("left"), right: overhangAt("right") },
     };
   });
   return { ...layout, countertops };
@@ -96,6 +98,25 @@ function fillerAt(ctx: RoomContext, layout: LayoutDocument, box: PlanBox, side: 
   const strip: PlanBox = { ...box, origin: side === "left" ? add(box.origin, scale(u, -best)) : add(box.origin, scale(u, box.widthMm)), widthMm: best };
   const center = boxCenter(strip);
   return layout.cabinets.some((c) => !c.config.type.startsWith("wall_") && contains(cabinetBox(c), center)) ? 0 : Math.max(0, Math.round(best));
+}
+
+/** Free distance from a box's side to the worktop (or tall unit) of the run around the corner. */
+function cornerAt(layout: LayoutDocument, box: PlanBox, side: "left" | "right", maxMm: number): number {
+  const { u, v } = frame(box.rotationDeg);
+  const dir = side === "left" ? scale(u, -1) : u;
+  const from = side === "left" ? box.origin : add(box.origin, scale(u, box.widthMm));
+  const distances = layout.cabinets.flatMap((c) => {
+    if (c.config.type.startsWith("wall_") || isFiller(c.config)) return [];
+    const other = cabinetBox(c);
+    if (Math.abs(dot(frame(other.rotationDeg).u, u)) > 0.01) return [];
+    const corners = boxCorners(other).map((p) => sub(p, from));
+    const inward = corners.map((p) => dot(p, v));
+    if (Math.max(...inward) <= 1 || Math.min(...inward) >= box.depthMm - 1) return [];
+    const distance = Math.min(...corners.map((p) => dot(p, dir)));
+    return distance < -1 ? [] : [distance - (c.config.type.startsWith("base_") ? COUNTERTOP_DEFAULTS.overhang.front : 0)];
+  });
+  const nearest = Math.min(...distances);
+  return nearest <= maxMm ? Math.max(0, Math.round(nearest)) : 0;
 }
 
 /**

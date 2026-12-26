@@ -54,13 +54,15 @@ const unique = (values: (string | null | undefined)[]) => [...new Set(values.fil
 /** "Çka përfshihet": what the kitchen is made of, without any price. */
 export function includedLines(result: ManufacturingResult, input: Pick<ManufacturingInput, "cabinets">): string[] {
   const materialName = new Map(result.bom.filter((b) => b.kind === "board" && b.itemId).map((b) => [b.itemId!, b.name]));
-  const materialsOf = (slot: string) => unique(result.parts.filter((p) => p.materialSlot === slot).map((p) => (p.materialId ? materialName.get(p.materialId) : null)));
+  // The plinth is cut like a body part but has a material of its own.
+  const materialsOf = (...slots: string[]) => unique(result.parts.filter((p) => p.type !== "plinth" && slots.includes(p.materialSlot)).map((p) => (p.materialId ? materialName.get(p.materialId) : null)));
   const lines: string[] = [];
   const push = (label: string, values: string[]) => values.length && lines.push(`${label}: ${values.join(", ")}`);
 
   if (result.summary.cabinets) lines.push(`Kabinete: ${result.summary.cabinets}`);
-  push(TERMS.fronts, materialsOf("front"));
-  push(TERMS.carcass, materialsOf("carcass"));
+  if (result.summary.fillers) lines.push(`${result.summary.fillers} mbushës`);
+  push(TERMS.fronts, materialsOf("front", "door", "drawerFront"));
+  push(TERMS.carcass, materialsOf("body", "side"));
   push(TERMS.countertop, unique(result.parts.filter((p) => p.source === "countertop").map((p) => (p.materialId ? materialName.get(p.materialId) : null))));
 
   const hardware = new Map<string, string[]>();

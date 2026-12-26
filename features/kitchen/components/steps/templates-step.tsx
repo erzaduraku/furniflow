@@ -26,16 +26,17 @@ export function TemplatesStep() {
   const room = useRoomEditor((s) => s.doc);
   const layout = useLayoutEditor((s) => s.doc);
   const [filter, setFilter] = useState<KitchenShape | "all">("all");
+  const fillers = useLayoutEditor((s) => s.fillers);
   const hasLayout = layout !== null;
   // Fitted to the room as it is; what already stands there does not change which templates fit.
   const cards = useMemo(() => {
     if (!room || !hasLayout) return [];
     const current = useLayoutEditor.getState().doc ?? undefined;
     return KITCHEN_TEMPLATES.map((template) => {
-      const fit = fitTemplateToRoom(template, room, { current });
+      const fit = fitTemplateToRoom(template, room, { current, fillers });
       return { template, fit, estimate: fit.ok && pricing ? estimateKitchen(fit.layout, pricing) : null };
     });
-  }, [room, hasLayout, pricing]);
+  }, [room, hasLayout, pricing, fillers]);
   if (!room || !layout) return null;
 
   const bounds = roomBounds(room.walls);

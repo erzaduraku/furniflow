@@ -5,7 +5,7 @@ import { useState } from "react";
 import { designButton } from "@/components/layout/design";
 import { useLayoutEditor } from "@/features/furniture/editor/layout-store";
 import type { RoomContext } from "@/features/furniture/layout/collision";
-import type { LayoutDocument } from "@/features/furniture/layout/types";
+import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 import { widthLimits } from "@/lib/kitchen/arrange";
 import { canChangeKind, canDuplicate, editKitchen, type EditKind, type KitchenEdit } from "@/lib/kitchen/edit";
 import { applyFinishes, FRONT_FINISHES } from "@/lib/kitchen/finishes";
@@ -14,30 +14,44 @@ import type { KitchenRun, Unit } from "@/lib/kitchen/units";
 
 import { applyLayout } from "../../apply";
 import { ADJUST_LABELS as L, WIZARD_LABELS } from "../../labels";
+import { FillerPanel } from "../filler-panel";
 import { useWizard } from "../kitchen-wizard";
 import { Choices, FieldLabel, MmField, Swatch } from "../wizard-ui";
 
 const WIDTHS_MM = [300, 400, 450, 500, 600, 800, 900];
 const COLORS = ["white", "grey", "oak", "sage"];
 
-type Props = { ctx: RoomContext; layout: LayoutDocument; unit: Unit | null; run: KitchenRun | null; onSelect: (id: string | null) => void };
+type Props = { ctx: RoomContext; layout: LayoutDocument; unit: Unit | null; run: KitchenRun | null; filler: PlacedCabinet | null; onSelect: (id: string | null) => void };
 
-/** The selected cabinet: width, kind, drawers, colour. */
-export function AdjustPanel({ ctx, layout, unit, run, onSelect }: Props) {
+/** The selected cabinet (width, kind, drawers, colour) or filler. */
+export function AdjustPanel({ ctx, layout, unit, run, filler, onSelect }: Props) {
   const { project } = useWizard();
+  const rules = useLayoutEditor((s) => s.fillers);
   const [custom, setCustom] = useState(false);
   const [refused, setRefused] = useState(false);
   const [wholeKitchen, setWholeKitchen] = useState(false);
-  if (!unit || !run) return <p className="text-sm text-muted-foreground">{L.none}</p>;
-
-  const cabinet = layout.cabinets.find((c) => c.id === unit.id);
   const disabled = !project.canEdit;
   const edit = (change: KitchenEdit) => {
-    const result = editKitchen(ctx, layout, change);
+    const result = editKitchen(ctx, layout, change, undefined, rules);
     const ok = result !== null && applyLayout(result.layout);
     setRefused(!ok);
     if (ok) onSelect(result.selectId);
   };
+  const refusal = refused && (
+    <p role="alert" className="rounded-lg bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">
+      {L.noRoom}
+    </p>
+  );
+  if (filler)
+    return (
+      <>
+        <FillerPanel filler={filler} disabled={disabled} onEdit={edit} />
+        {refusal}
+      </>
+    );
+  if (!unit || !run) return <p className="text-sm text-muted-foreground">{L.none}</p>;
+
+  const cabinet = layout.cabinets.find((c) => c.id === unit.id);
   const [min, max] = widthLimits(unit.kind);
   const kind = unit.kind === "hob" || unit.kind === "dishwasher" ? "appliance" : unit.kind === "door" || unit.kind === "drawer" || unit.kind === "open" ? unit.kind : null;
   const changeKind = (next: EditKind) => edit({ type: "kind", id: unit.id, kind: next });
@@ -145,11 +159,7 @@ export function AdjustPanel({ ctx, layout, unit, run, onSelect }: Props) {
           </button>
         </div>
       )}
-      {refused && (
-        <p role="alert" className="rounded-lg bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">
-          {L.noRoom}
-        </p>
-      )}
+      {refusal}
     </>
   );
 }

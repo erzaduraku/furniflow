@@ -23,7 +23,7 @@ import { flushKitchen, useDraftAutosave, useRoomVersionSync, useSaveLabel } from
 import { kitchenPath, STEP_HOME, stepOf, stepPath, type StepSlug } from "../steps";
 import { useKitchenWizard } from "../store";
 
-export type SavedKitchen = { room: { doc: RoomDocument; updatedAt: string }; layout: StoredLayout; catalog: MaterialCatalog; unreadable: number; pricing: KitchenPricing };
+export type SavedKitchen = { room: { doc: RoomDocument; updatedAt: string }; layout: StoredLayout; catalog: MaterialCatalog; unreadable: number; pricing: KitchenPricing; upgradeFillers: boolean };
 
 type WizardContext = { project: WizardProject; pricing: KitchenPricing | null; go: (slug: StepSlug) => void; leaving: boolean };
 
@@ -44,7 +44,7 @@ function loadStores(project: WizardProject, saved: SavedKitchen | null) {
   const doc = saved?.room.doc ?? newKitchen(project.id);
   useKitchenWizard.getState().reset(saved ? doc.id : null);
   useRoomEditor.getState().load(doc, saved?.room.updatedAt ?? "", project.canEdit);
-  if (saved) useLayoutEditor.getState().load(doc, saved.layout, project.canEdit, project.id, saved.catalog);
+  if (saved) useLayoutEditor.getState().load(doc, saved.layout, project.canEdit, project.id, saved.catalog, { fillers: saved.pricing.fillers, upgradeFillers: saved.upgradeFillers });
   // The wizard only looks at the 3D scene; editing there belongs to the professional editor.
   useViewer.getState().load(doc.id);
   useViewer.getState().setMode("presentation");
@@ -56,7 +56,7 @@ function useRoomInLayout() {
   const busy = useRoomEditor((s) => s.interaction !== null);
   useEffect(() => {
     const { room } = useLayoutEditor.getState();
-    if (doc && !busy && room && room.doc !== doc) useLayoutEditor.setState({ room: roomContext(doc) });
+    if (doc && !busy && room && room.doc !== doc) useLayoutEditor.getState().setRoom(roomContext(doc));
   }, [doc, busy]);
 }
 

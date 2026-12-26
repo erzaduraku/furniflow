@@ -2,20 +2,24 @@
 
 import { useLayoutEditor } from "@/features/furniture/editor/layout-store";
 import { objectBox } from "@/features/furniture/layout/objects";
+import type { RoomContext } from "@/features/furniture/layout/collision";
+import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
-import type { RoomDocument } from "@/features/rooms/types";
 import { kindOf } from "@/lib/kitchen/cabinets";
 import { alongOf, sameDirection, type RunFrame } from "@/lib/kitchen/run-frame";
-import type { KitchenRun, Unit } from "@/lib/kitchen/units";
+import { gapsOf, type KitchenRun, type Unit } from "@/lib/kitchen/units";
 import { cn } from "@/lib/utils";
 
 import { ADJUST_LABELS as L } from "../../labels";
 
 const PAD = 150;
 const DIMENSION_ROOM = 320;
+/** Fillers get their own line of dimensions: the number is wider than the strip. */
+const FILLER_LINE = 110;
+const MIN_HIT_MM = 200;
 
 type Props = {
-  room: RoomDocument;
+  ctx: RoomContext;
   layout: LayoutDocument;
   runs: KitchenRun[];
   frame: RunFrame;
@@ -25,8 +29,9 @@ type Props = {
 };
 
 /** One wall seen from the front; heights and widths in millimetres. */
-export function WallElevation({ room, layout, runs, frame, selectedId, onSelect, allSizes }: Props) {
+export function WallElevation({ ctx, layout, runs, frame, selectedId, onSelect, allSizes }: Props) {
   const canEdit = useLayoutEditor((s) => s.canEdit);
+  const room = ctx.doc;
   const wall = room.walls.find((w) => w.id === frame.wallId);
   const ceiling = room.ceilingHeightMm;
   const length = frame.lengthMm;
@@ -41,11 +46,15 @@ export function WallElevation({ room, layout, runs, frame, selectedId, onSelect,
     const s = alongOf(frame, box.origin);
     return s > -1 && s < length ? [{ id: o.id, s, box }] : [];
   });
-  const units = runs.flatMap((run) => run.units.map((unit) => ({ run, unit, cabinet: layout.cabinets.find((c) => c.id === unit.id) })));
+  const fillers = runs.flatMap((run) =>
+    gapsOf(ctx, layout, run).flatMap(({ filler, from }) => (filler ? [{ run, unit: { id: filler.id, kind: "filler" as const, s: from, widthMm: filler.config.width }, cabinet: filler }] : [])),
+  );
+  const units = [...runs.flatMap((run) => run.units.map((unit) => ({ run, unit, cabinet: layout.cabinets.find((c) => c.id === unit.id) }))), ...fillers];
   const base = units.filter((u) => u.run.level === "base");
+  const extra = allSizes && fillers.some((f) => f.run.level === "base") ? FILLER_LINE : 0;
 
   return (
-    <svg viewBox={`${-PAD} ${-PAD} ${length + PAD * 2} ${ceiling + PAD + DIMENSION_ROOM}`} className="max-h-[52vh] w-full" role="group" aria-label={wall?.name ?? L.island}>
+    <svg viewBox={`${-PAD} ${-PAD} ${length + PAD * 2} ${ceiling + PAD + DIMENSION_ROOM + extra}`} className="max-h-[52vh] w-full" role="group" aria-label={wall?.name ?? L.island}>
       <line x1={-PAD / 2} x2={length + PAD / 2} y1={y(ceiling)} y2={y(ceiling)} strokeDasharray="60 45" strokeWidth={8} className="stroke-muted-2" />
       <text x={length + PAD / 2} y={y(ceiling) - 30} textAnchor="end" fontSize={90} className="fill-muted-2">
         {L.ceiling}
@@ -60,7 +69,7 @@ export function WallElevation({ room, layout, runs, frame, selectedId, onSelect,
         <ElevationUnit key={unit.id} unit={unit} cabinet={cabinet} y={y} selected={unit.id === selectedId} onSelect={canEdit ? onSelect : undefined} />
       ))}
       {base.map(({ unit, cabinet }) =>
-        unit.kind === "fridge" || unit.kind === "oven" || unit.kind === "tall" ? null : (
+        (cabinet && categoryOf(cabinet.config) === "tall") ? null : (
           <rect key={`top-${unit.id}`} x={unit.s} y={y((cabinet?.config.height ?? baseHeight(layout)) + 38)} width={unit.widthMm} height={38} className="pointer-events-none fill-wood" />
         ),
       )}
@@ -71,12 +80,12 @@ export function WallElevation({ room, layout, runs, frame, selectedId, onSelect,
         </g>
       ))}
 
-      <Dimension from={0} to={length} at={y(0) + (allSizes ? 230 : 130)} />
-      {allSizes && base.map(({ unit }) => <Dimension key={`d-${unit.id}`} from={unit.s} to={unit.s + unit.widthMm} at={y(0) + 90} />)}
+      <Dimension from={0} to={length} at={y(0) + (allSizes ? 230 : 130) + extra} />
+      {allSizes && base.map(({ unit }) => <Dimension key={`d-${unit.id}`} from={unit.s} to={unit.s + unit.widthMm} at={y(0) + 90 + (unit.kind === "filler" ? FILLER_LINE : 0)} />)}
       {allSizes &&
         units
           .filter((u) => u.run.level === "upper")
-          .map(({ unit, cabinet }) => <Dimension key={`u-${unit.id}`} from={unit.s} to={unit.s + unit.widthMm} at={y((cabinet?.placement.elevationMm ?? 0) + (cabinet?.config.height ?? 0)) - 70} />)}
+          .map(({ unit, cabinet }) => <Dimension key={`u-${unit.id}`} from={unit.s} to={unit.s + unit.widthMm} at={y((cabinet?.placement.elevationMm ?? 0) + (cabinet?.config.height ?? 0)) - 70 - (unit.kind === "filler" ? FILLER_LINE : 0)} />)}
     </svg>
   );
 }
@@ -97,7 +106,9 @@ function Dimension({ from, to, at }: { from: number; to: number; at: number }) {
   );
 }
 
-function ElevationUnit({ unit, cabinet, y, selected, onSelect }: { unit: Unit; cabinet: PlacedCabinet | undefined; y: (mm: number) => number; selected: boolean; onSelect?: (id: string) => void }) {
+type Shown = Omit<Unit, "kind"> & { kind: Unit["kind"] | "filler" };
+
+function ElevationUnit({ unit, cabinet, y, selected, onSelect }: { unit: Shown; cabinet: PlacedCabinet | undefined; y: (mm: number) => number; selected: boolean; onSelect?: (id: string) => void }) {
   const height = cabinet?.config.height ?? 880;
   const bottom = cabinet?.placement.elevationMm ?? 0;
   const plinth = cabinet?.config.base?.height ?? (unit.kind === "dishwasher" ? 100 : 0);
@@ -110,6 +121,8 @@ function ElevationUnit({ unit, cabinet, y, selected, onSelect }: { unit: Unit; c
   const drawers = kind === "drawer" ? (section?.drawerCount ?? 3) : 0;
   const doors = section?.front === "doors" ? section.doorCount : 0;
   const name = cabinet?.name ?? "";
+  const label = name || L.kinds.appliance;
+  const labelWidth = Math.max(460, label.length * 40 + 80);
   return (
     <g
       onClick={onSelect && (() => onSelect(unit.id))}
@@ -140,11 +153,12 @@ function ElevationUnit({ unit, cabinet, y, selected, onSelect }: { unit: Unit; c
         {kind === "fridge" && <line x1={x} x2={x + w} y1={top + frontHeight * 0.3} y2={top + frontHeight * 0.3} strokeWidth={8} />}
         {kind === "open" && <line x1={x} x2={x + w} y1={top + frontHeight / 2} y2={top + frontHeight / 2} strokeWidth={8} />}
       </g>
+      {kind === "filler" && onSelect && <rect x={x + w / 2 - Math.max(w, MIN_HIT_MM) / 2} y={top} width={Math.max(w, MIN_HIT_MM)} height={height} fill="none" pointerEvents="all" />}
       {selected && (
         <g className="pointer-events-none">
-          <rect x={x + w / 2 - 230} y={top - 150} width={460} height={110} rx={55} className="fill-primary" />
+          <rect x={x + w / 2 - labelWidth / 2} y={top - 150} width={labelWidth} height={110} rx={55} className="fill-primary" />
           <text x={x + w / 2} y={top - 95} textAnchor="middle" dominantBaseline="central" fontSize={70} className="fill-primary-foreground font-semibold">
-            {name || L.kinds.appliance}
+            {label}
           </text>
         </g>
       )}

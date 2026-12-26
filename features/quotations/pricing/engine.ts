@@ -1,4 +1,4 @@
-import type { BomItem, ManufacturingResult } from "@/engines/manufacturing";
+import { FILLER_SCREWS_ID, type BomItem, type ManufacturingResult } from "@/engines/manufacturing";
 import {
   add,
   compare,
@@ -204,7 +204,8 @@ export function generateQuotationLines(
   config: PricingConfig,
 ): GeneratedPricing {
   const issues: PricingIssue[] = [];
-  const drafts: Draft[] = result.bom.map((item) => bomLine(item, prices, config.currency));
+  // Without an article in the supplier list the filler screws have no price; four screws do not hold up an offer.
+  const drafts: Draft[] = result.bom.filter((item) => item.itemId !== FILLER_SCREWS_ID).map((item) => bomLine(item, prices, config.currency));
 
   const { parts, cabinets, countertops } = result.summary;
   if (parts + cabinets > 0) {

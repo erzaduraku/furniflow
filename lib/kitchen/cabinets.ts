@@ -1,7 +1,8 @@
-import { createDefaultConfig, createPresetConfig, section, WORKSHOP_PROFILE_ID, type CabinetConfig, type CabinetTypeId } from "@/engines/cabinet";
+import { createDefaultConfig, createPresetConfig, isFiller, section, WORKSHOP_PROFILE_ID, type CabinetConfig, type CabinetTypeId } from "@/engines/cabinet";
 import type { PlacedCabinet, Placement } from "@/features/furniture/layout/types";
 import type { ModuleRole } from "@/lib/templates/types";
 
+import { DEFAULT_FILLER_RULES } from "./filler-rules";
 import { KITCHEN_WORDS as W } from "./labels";
 
 /** Turns kitchen modules into the workshop's cabinet configurations. */
@@ -10,20 +11,23 @@ export const BASE_HEIGHT_MM = 880;
 export const WORKTOP_THICKNESS_MM = 38;
 /** Carcass depth 560 mm plus the 18 mm front. */
 export const BASE_DEPTH_MM = 578;
-/** The covered part of a blind corner cabinet: the neighbouring run starts here. */
-export const CORNER_OFFSET_MM = 600;
+/** The covered part of a blind corner cabinet: the neighbouring run starts here, a corner filler away from its fronts. */
+export const cornerOffset = (cornerMm: number) => BASE_DEPTH_MM + cornerMm;
+export const CORNER_OFFSET_MM = cornerOffset(DEFAULT_FILLER_RULES.cornerMm);
 export const TALL_HEIGHT_MM = 2400;
 export const UPPER_ELEVATION_MM = 1400;
 export const UPPER_HEIGHT_MM = 720;
 export const UPPER_DEPTH_MM = 338;
-export const UPPER_CORNER_OFFSET_MM = 350;
+/** The same for upper cabinets. */
+export const upperCornerOffset = (cornerMm: number) => UPPER_DEPTH_MM + cornerMm;
+export const UPPER_CORNER_OFFSET_MM = upperCornerOffset(DEFAULT_FILLER_RULES.cornerMm);
 /** Widest single door; wider cabinets get two. */
 const SINGLE_DOOR_MAX_MM = 600;
 const FRIDGE_NICHE_MM = 1780;
 
 export type CabinetKind = Exclude<ModuleRole, "dishwasher"> | "open";
 
-export type BuildOptions = { baseHeightMm: number; ceilingMm: number; cornerSide?: "left" | "right" };
+export type BuildOptions = { baseHeightMm: number; ceilingMm: number; cornerSide?: "left" | "right"; cornerOffsetMm?: number };
 
 export const doorsFor = (width: number) => (width > SINGLE_DOOR_MAX_MM ? 2 : 1);
 
@@ -44,7 +48,7 @@ function baseConfig(kind: CabinetKind, id: string, width: number, o: BuildOption
   switch (kind) {
     case "corner": {
       const c = sized(preset("kendi-120"));
-      return { ...c, blindCorner: { side: o.cornerSide ?? "left", width: CORNER_OFFSET_MM } };
+      return { ...c, blindCorner: { side: o.cornerSide ?? "left", width: o.cornerOffsetMm ?? CORNER_OFFSET_MM } };
     }
     case "sink":
       return sized({ ...preset("kutia-llavamanit"), sections: [section({ front: "doors", doorCount: doorsFor(width), appliance: "sink" })] });
@@ -77,17 +81,18 @@ export function kitchenConfig(kind: CabinetKind, id: string, width: number, o: B
   return kind === "fridge" || kind === "oven" || kind === "tall" ? tallConfig(kind, id, width, o.ceilingMm) : baseConfig(kind, id, width, o);
 }
 
-export function upperConfig(id: string, width: number, heightMm: number, cornerSide: "left" | "right" | null): CabinetConfig {
+export function upperConfig(id: string, width: number, heightMm: number, cornerSide: "left" | "right" | null, cornerOffsetMm = UPPER_CORNER_OFFSET_MM): CabinetConfig {
   const shelfCount = heightMm > 500 ? 2 : 1;
   if (cornerSide) {
-    return { ...workshopConfig("wall_corner", id), width, height: heightMm, blindCorner: { side: cornerSide, width: UPPER_CORNER_OFFSET_MM }, sections: [section({ front: "doors", doorCount: 1, shelfCount })] };
+    return { ...workshopConfig("wall_corner", id), width, height: heightMm, blindCorner: { side: cornerSide, width: cornerOffsetMm }, sections: [section({ front: "doors", doorCount: 1, shelfCount })] };
   }
   const doorCount = doorsFor(width);
   return { ...workshopConfig(doorCount === 2 ? "wall_double_door" : "wall_single_door", id), width, height: heightMm, sections: [section({ front: "doors", doorCount, shelfCount })] };
 }
 
 /** What a stored cabinet is in the kitchen, from its type. */
-export function kindOf(config: CabinetConfig): CabinetKind | "upper" {
+export function kindOf(config: CabinetConfig): CabinetKind | "upper" | "filler" {
+  if (isFiller(config)) return "filler";
   switch (config.type) {
     case "base_corner":
       return "corner";

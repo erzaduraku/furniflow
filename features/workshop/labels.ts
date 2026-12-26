@@ -66,6 +66,8 @@ export const PART_NAMES: Record<Exclude<CuttingListRow["partType"], "leg" | "han
   drawer_box_back: "Prapa e kutisë së sirtarit",
   drawer_bottom: "Fundi i sirtarit",
   plinth: TERMS.plinth,
+  filler: "Mbushësi",
+  filler_batten: "Listelë mbajtëse",
   countertop: TERMS.countertop,
 };
 
@@ -104,6 +106,7 @@ export const HOWTO_LABELS = {
 
 export const PARTS_LABELS = {
   drawing: "Pjesët e kutisë",
+  fillerDrawing: "Pjesët e mbushësit",
   drawingHint: "numrat = rreshtat në tabelë",
   drawingAlt: (code: string, n: number) => `Kutia ${code} e shpërbërë në ${n} pjesë, me numra`,
   hardware: TERMS.hardware,

@@ -11,11 +11,13 @@ import type { KitchenEdit } from "./edit";
 import { WALKWAY_MM } from "./fit-island";
 import { HOB_SIDE_MM, waterPoints } from "./fit-run";
 import { EXTRACTOR_HOB, hostedAppliances } from "./fittings";
-import { ADVICE_LABELS as L } from "./labels";
+import { classifyGap, DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
+import { canFill, isCorner } from "./fillers";
+import { ADVICE_LABELS as L, FILLER_LABELS as F } from "./labels";
 import { wallLetter } from "./room-shapes";
 import { pointAt } from "./run-frame";
-import { gapsOf, isTallKind, kitchenRuns, reachAt, TOUCH_MM, unitEnd, type Gap, type KitchenRun, type Unit } from "./units";
-import { FILLER_MIN_MM, GAP_TOLERANCE_MM } from "./widths";
+import { gapsOf, gapWidth, isClosed, isTallKind, kitchenRuns, reachAt, TOUCH_MM, unitEnd, type Gap, type KitchenRun, type Unit } from "./units";
+import { gapIsMakeable } from "./widths";
 
 /** The kitchen rules. Each one says what is good or wrong, and which changes could put it right. */
 
@@ -29,17 +31,20 @@ export type Finding = {
   itemIds: string[];
   /** Changes to try, best first; each one is a list of steps. */
   tries: KitchenEdit[][];
+  /** Ways out the user picks from, instead of the one fix. */
+  choices?: { label: string; edits: KitchenEdit[] }[];
 };
 
 /** Water pipes longer than this need work in the wall. */
 const WATER_MAX_MM = 1500;
 const DOOR_CLEAR_MM = 900;
-/** Filler strips wider than this are wasted space. */
-const FILLER_MAX_MM = 150;
+/** From this width an ordinary cabinet fits in the gap. */
+const CABINET_GAP_MM = 300;
+const NARROW_WIDTHS_MM = [300, 250, 200, 150];
 /** A longer empty stretch at the end of a row is free wall, not a gap. */
 const END_GAP_MAX_MM = 900;
 
-type View = { ctx: RoomContext; layout: LayoutDocument; runs: KitchenRun[] };
+type View = { ctx: RoomContext; layout: LayoutDocument; runs: KitchenRun[]; rules: FillerRules };
 
 const finding = (id: string, severity: AdviceSeverity, message: string, itemIds: string[], tries: KitchenEdit[][] = []): Finding => ({ id, severity, message, itemIds, tries });
 const touching = (a: Unit, b: Unit) => Math.abs(unitEnd(a) - b.s) <= TOUCH_MM || Math.abs(unitEnd(b) - a.s) <= TOUCH_MM;
@@ -169,30 +174,45 @@ function walkways(v: View): Finding[] {
 const steps = (mm: number) => Math.floor(mm / WIDTH_STEP_MM) * WIDTH_STEP_MM;
 
 function gapTries(v: View, gap: Gap): KitchenEdit[][] {
-  const mm = gap.to - gap.from;
+  const mm = gapWidth(gap);
   const neighbours = [gap.left, gap.right].filter((u): u is Unit => u !== null);
   const resize = (u: Unit, by: number): KitchenEdit[][] => {
     const [min, max] = widthLimits(u.kind);
     const widthMm = Math.min(max, steps(u.widthMm + by));
     return widthMm >= min && widthMm !== u.widthMm ? [[{ type: "resize", id: u.id, widthMm }]] : [];
   };
-  if (mm < FILLER_MIN_MM) return neighbours.flatMap((u) => resize(u, -WIDTH_STEP_MM));
-  const fill: KitchenEdit[][] = mm >= 300 ? [[{ type: "insert", runKey: gap.run.key, s: gap.from, widthMm: Math.min(900, steps(mm)), kind: "door" }]] : [];
+  if (!gapIsMakeable(mm, v.rules)) return neighbours.flatMap((u) => [...resize(u, -WIDTH_STEP_MM), ...resize(u, -2 * WIDTH_STEP_MM)]);
+  const fill: KitchenEdit[][] = mm >= CABINET_GAP_MM ? [[{ type: "insert", runKey: gap.run.key, s: gap.from, widthMm: Math.min(900, steps(mm)), kind: "door" }]] : [];
   return [...fill, ...neighbours.flatMap((u) => resize(u, mm))];
 }
 
-function gaps(v: View): Finding[] {
+/** "Shto mbushës", and in a gap too wide for one also a narrow shelf cabinet. */
+function gapChoices(v: View, gap: Gap): NonNullable<Finding["choices"]> {
+  const mm = gapWidth(gap);
+  const at = { runKey: gap.run.key, s: gap.from };
+  const fill = canFill(gap) ? [{ label: F.addFiller, edits: [{ type: "filler" as const, ...at }] }] : [];
+  if (classifyGap(mm, v.rules) !== "wide" || gap.run.level === "upper") return fill;
+  const widthMm = NARROW_WIDTHS_MM.find((w) => w <= mm && gapIsMakeable(mm - w, v.rules)) ?? mm;
+  return [...fill, { label: F.addCabinet, edits: [{ type: "insert", ...at, widthMm, kind: "open" }] }];
+}
+
+/** Gaps without a filler, with the same limits everywhere: the wizard's advice and the card in the furniture editor. */
+function gaps(v: View, maxMm = Infinity): Finding[] {
   return v.runs.flatMap((run) => {
-    if (run.level !== "base" || !run.frame.wallId) return [];
+    if (!run.frame.wallId) return [];
     const wall = wallLetter(v.ctx.doc.walls, run.frame.wallId);
     return gapsOf(v.ctx, v.layout, run).flatMap((gap) => {
-      const mm = Math.round(gap.to - gap.from);
+      const mm = gapWidth(gap);
+      const size = classifyGap(mm, v.rules);
       const inside = gap.left !== null && gap.right !== null;
-      if (mm <= GAP_TOLERANCE_MM || (gap.open && !inside)) return [];
-      if (!inside && ((mm >= FILLER_MIN_MM && mm < FILLER_MAX_MM) || mm > END_GAP_MAX_MM)) return [];
+      if (isClosed(gap) || size === "none" || mm > maxMm || (!inside && (gap.open || mm > END_GAP_MAX_MM))) return [];
+      // Upper cabinets keep free space around windows and hoods on purpose: only a gap for a filler is worth a word.
+      if (run.level === "upper" && size !== "filler") return [];
       const ids = [gap.left?.id, gap.right?.id].filter((id): id is string => Boolean(id));
-      const small = mm < FILLER_MIN_MM;
-      return [finding(`gap:${run.key}:${inside ? ids[0] : gap.left ? "end" : "start"}`, inside || small ? "warning" : "idea", small ? L.gapSmall(mm, wall) : L.gap(mm, wall), ids, gapTries(v, gap))];
+      const id = `gap:${run.key}:${inside ? ids[0] : gap.left ? "end" : "start"}`;
+      if (mm > CABINET_GAP_MM) return [finding(id, inside ? "warning" : "idea", L.gap(mm, wall), ids, gapTries(v, gap))];
+      const message = [F.gap(mm, wall, isCorner(gap)), size === "small" ? F.small : size === "wide" ? F.wide : ""].filter(Boolean).join(" ");
+      return [size === "small" ? finding(id, "warning", message, ids, gapTries(v, gap)) : { ...finding(id, "warning", message, ids), choices: gapChoices(v, gap) }];
     });
   });
 }
@@ -202,9 +222,12 @@ function placement(v: View): Finding[] {
   return issue ? [finding("placement", "warning", L.problem, [issue.itemId], [[{ type: "remove", id: issue.itemId }]])] : [];
 }
 
-const RULES = [placement, dishwasher, hob, fridge, water, doors, walkways, gaps];
+const RULES: ((v: View) => Finding[])[] = [placement, dishwasher, hob, fridge, water, doors, walkways, gaps];
 
-export function findings(ctx: RoomContext, layout: LayoutDocument): Finding[] {
-  const view: View = { ctx, layout, runs: kitchenRuns(ctx, layout) };
+export function findings(ctx: RoomContext, layout: LayoutDocument, rules: FillerRules = DEFAULT_FILLER_RULES): Finding[] {
+  const view: View = { ctx, layout, runs: kitchenRuns(ctx, layout), rules };
   return RULES.flatMap((rule) => rule(view));
 }
+
+/** The gaps too narrow for an ordinary cabinet. */
+export const gapFindings = (ctx: RoomContext, layout: LayoutDocument, rules: FillerRules = DEFAULT_FILLER_RULES): Finding[] => gaps({ ctx, layout, runs: kitchenRuns(ctx, layout), rules }, CABINET_GAP_MM);

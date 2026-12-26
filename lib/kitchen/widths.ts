@@ -1,14 +1,12 @@
 import { WIDTH_STEP_MM, type TemplateModule } from "@/lib/templates/types";
 
+import { classifyGap, DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
+
 /** Widths the workshop makes most often; others are possible but cost a little in the choice below. */
 export const STANDARD_WIDTHS_MM: ReadonlySet<number> = new Set([300, 400, 450, 500, 600, 800, 900, 1000, 1200]);
 
-/** Smallest filler strip that can be made; a smaller gap must not be left at a wall. */
-export const FILLER_MIN_MM = 30;
-/** Gaps up to this size are ordinary installation tolerance. */
-export const GAP_TOLERANCE_MM = 5;
-
-export const gapIsMakeable = (gap: number) => gap <= GAP_TOLERANCE_MM || gap >= FILLER_MIN_MM;
+/** True for no gap and for one a filler or a cabinet can close; anything between must not be left at a wall. */
+export const gapIsMakeable = (gap: number, rules: FillerRules = DEFAULT_FILLER_RULES) => classifyGap(gap, rules) !== "small";
 
 type Choice = { cost: number; widths: number[] };
 
@@ -22,9 +20,9 @@ function options(m: TemplateModule): number[] {
 
 /**
  * Widths for modules in a free length: as close as possible to the preferred ones, standard sizes first, filling the
- * length completely or leaving a filler of at least 30 mm. Null when even the smallest widths are too wide.
+ * length completely or leaving a gap a filler can close. Null when even the smallest widths are too wide.
  */
-export function chooseWidths(modules: readonly TemplateModule[], availableMm: number): { widths: number[]; leftoverMm: number; cost: number } | null {
+export function chooseWidths(modules: readonly TemplateModule[], availableMm: number, rules: FillerRules = DEFAULT_FILLER_RULES): { widths: number[]; leftoverMm: number; cost: number } | null {
   let states = new Map<number, Choice>([[0, { cost: 0, widths: [] }]]);
   for (const m of modules) {
     const next = new Map<number, Choice>();
@@ -42,7 +40,7 @@ export function chooseWidths(modules: readonly TemplateModule[], availableMm: nu
   let best: { widths: number[]; leftoverMm: number; cost: number } | null = null;
   for (const [total, s] of [...states].sort((x, y) => y[0] - x[0])) {
     const leftoverMm = availableMm - total;
-    const cost = s.cost + (leftoverMm > GAP_TOLERANCE_MM ? 60 + leftoverMm * 0.6 : 0) + (gapIsMakeable(leftoverMm) ? 0 : 1000);
+    const cost = s.cost + (classifyGap(leftoverMm, rules) === "none" ? 0 : 60 + leftoverMm * 0.6) + (gapIsMakeable(leftoverMm, rules) ? 0 : 1000);
     if (!best || cost < best.cost) best = { widths: s.widths, leftoverMm, cost };
   }
   return best;

@@ -18,7 +18,33 @@ export const KITCHEN_WORDS = {
     upper: "Lart",
   },
   worktop: (n: number) => `Banaku ${n}`,
-  filler: "Mbushës",
+} as const;
+
+type FillerName = { wall: string; upper: boolean; place: "wall" | "corner" | "between"; widthMm: number };
+
+const FILLER_PLACES = { wall: "", corner: "në qoshe ", between: "mes kutive " } as const;
+
+export const FILLER_LABELS = {
+  /** "Mbushës te muri A · 55 mm" (width on the saw list). */
+  name: ({ wall, upper, place, widthMm }: FillerName) => `Mbushës ${upper ? "lart " : ""}${FILLER_PLACES[place]}te muri ${wall} · ${widthMm} mm`,
+  gap: (mm: number, wall: string, corner: boolean) => `Mbeten ${mm} mm bosh ${corner ? "në qoshe te muri" : "pranë murit"} ${wall}.`,
+  small: "Fugë e vogël: zhvendos kutitë ose mbuloje me profil.",
+  wide: "Më mirë një kuti 15/20 cm ose raft.",
+  addFiller: "Shto mbushës",
+  addCabinet: "Shto kuti",
+  warning: "KUJDES",
+  heading: "Mbushësi i zgjedhur",
+  width: "Gjerësia (mm)",
+  scribe: (cutMm: number, scribeMm: number) => `Në prerje ${cutMm} mm: ${scribeMm} mm më shumë, priten sipas murit.`,
+  side: "Ana",
+  sides: { left: "Majtas", right: "Djathtas", between: "Mes kutive" },
+  kind: "Lloji",
+  kinds: { wall: "Mbushës te muri", corner: "Mbushës në qoshe", between: "Mbushës mes kutive" },
+  follows: "Lartësia dhe materiali merren nga fronti i kutisë ngjitur.",
+  remove: "Fshi",
+  refit: "Përshtate mbushësin",
+  noRoom: "Nuk ka vend për këtë ndryshim.",
+  upgraded: (n: number) => (n === 1 ? "Hapësira bosh u bë mbushës. Kthehet me Zhbëj." : `${n} hapësira bosh u bënë mbushës. Kthehen me Zhbëj.`),
 } as const;
 
 export const FIT_LABELS = {
@@ -28,8 +54,9 @@ export const FIT_LABELS = {
   addedReason: (wall: string) => `muri ${wall} është më i gjatë se shablloni.`,
   droppedTitle: (name: string) => `U hoq: ${name}`,
   droppedReason: (wall: string) => `muri ${wall} nuk ka vend për të.`,
-  fillerTitle: (mm: number, wall: string) => `Mbushës ${mm} mm në fund të murit ${wall}`,
+  fillerTitle: (mm: number, wall: string, corner: boolean, upper: boolean) => `U shtua mbushës ${mm} mm ${upper ? "lart " : ""}${corner ? "në qoshe " : ""}te muri ${wall}`,
   fillerReason: "që dyert të hapen lirshëm pranë murit.",
+  cornerReason: "që dyert dhe sirtarët të mos preken në qoshe.",
   sinkWindow: "Lavamani nën dritare",
   sinkMoved: (wall: string) => `Lavamani te uji · muri ${wall}`,
   sinkReason: "aty është uji; pjatalarësja ngjitur me të.",
@@ -67,7 +94,6 @@ export const ADVICE_LABELS = {
   doorClear: "Para derës ka më pak se 900 mm hapësirë të lirë.",
   walkway: (mm: number) => `Mes kabineteve ka vetëm ${mm} mm kalim. Duhen të paktën 900 mm.`,
   gap: (mm: number, wall: string) => `Mbetën ${mm} mm bosh te muri ${wall}.`,
-  gapSmall: (mm: number, wall: string) => `Te muri ${wall} mbetën ${mm} mm: tepër pak për mbushës (të paktën 30 mm).`,
   ceiling: "Kabinetet e sipërme mund të shkojnë deri në tavan: më shumë vend për ruajtje.",
   problem: "Një kabinet zë derën, dritaren ose një kabinet tjetër. Zhvendose ose fshije.",
 } as const;

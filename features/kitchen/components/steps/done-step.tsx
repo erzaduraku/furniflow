@@ -31,6 +31,7 @@ export function DoneStep() {
   const room = useRoomEditor((s) => s.doc);
   const layout = useLayoutEditor((s) => s.doc);
   const roomId = useKitchenWizard((s) => s.roomId);
+  const fillers = useLayoutEditor((s) => s.fillers);
   const layoutDirty = useLayoutEditor(layoutIsDirty);
   const roomDirty = useRoomEditor(roomIsDirty);
   const edited = useLayoutEditor((s) => s.revision > 0);
@@ -40,14 +41,14 @@ export function DoneStep() {
   const data = useMemo(() => {
     if (!room || !layout) return null;
     const ctx = roomContext(room);
-    const open = validateLayout(ctx, layout).length + adviseKitchen(ctx, layout).filter((a) => a.severity === "warning").length;
+    const open = validateLayout(ctx, layout).length + adviseKitchen(ctx, layout, undefined, fillers).filter((a) => a.severity === "warning").length;
     return {
-      summary: kitchenSummary(ctx, layout),
+      summary: kitchenSummary(layout),
       shape: kitchenShape(ctx, layout),
       open,
       estimate: pricing ? estimateKitchen(layout, pricing) : null,
     };
-  }, [room, layout, pricing]);
+  }, [room, layout, pricing, fillers]);
   if (!room || !layout || !data) return null;
 
   const { summary, estimate } = data;

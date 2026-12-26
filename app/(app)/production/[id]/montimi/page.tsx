@@ -24,7 +24,7 @@ async function Assembly({ order, result, component, drawing }: HowToContext) {
 
   const { cabinet, groovedBack } = drawing;
   const hardware = componentHardware(result.hardware, component.id);
-  const steps = assemblySteps({ category: cabinet.category, types: new Set(cabinet.parts.map((p) => p.type)), groovedBack: !!groovedBack }).map((step) => {
+  const steps = assemblySteps({ category: cabinet.category, types: new Set(cabinet.parts.map((p) => p.type)), groovedBack: !!groovedBack, scribed: component.parts.some((p) => !!p.note) }).map((step) => {
     const needs = stepNeeds(step, component.parts, hardware);
     const list = [
       ...needs.parts.map((p) => `${p.name.toLowerCase()} ${p.nr}${p.quantity > 1 ? ` (${p.quantity} copë)` : ""}`),
@@ -33,7 +33,7 @@ async function Assembly({ order, result, component, drawing }: HowToContext) {
     ];
     return { ...step, needs: list.join(" · ") };
   });
-  const paths = stepPicturePaths(order.project.id, cabinet);
+  const paths = stepPicturePaths(order.project.id, cabinet).slice(0, steps.length);
   const urls = await signStepPictures(await createClient(), paths);
   const next = order.components[order.components.indexOf(component) + 1];
   return (

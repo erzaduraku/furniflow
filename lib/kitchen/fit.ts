@@ -1,11 +1,14 @@
+import { isFiller } from "@/engines/cabinet";
 import { roomContext, validateLayout, type RoomContext } from "@/features/furniture/layout/collision";
 import { objectsOf } from "@/features/furniture/layout/objects";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 import type { RoomDocument } from "@/features/rooms/types";
 import type { KitchenTemplate } from "@/lib/templates/types";
 
-import { BASE_HEIGHT_MM, kitchenConfig, moduleName, placedCabinet, UPPER_CORNER_OFFSET_MM, WORKTOP_THICKNESS_MM } from "./cabinets";
+import { BASE_HEIGHT_MM, cornerOffset, kindOf, kitchenConfig, moduleName, placedCabinet, upperCornerOffset, UPPER_CORNER_OFFSET_MM, WORKTOP_THICKNESS_MM } from "./cabinets";
 import { applyFinishes, withHandle } from "./finishes";
+import { DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
+import { fillerPlaces, fillGaps } from "./fillers";
 import { fitBadge, fitChanges, type FitChange } from "./fit-changes";
 import { planIsland, RUN_DEPTH_MM, WALKWAY_MM, type IslandPlan } from "./fit-island";
 import { isFailure, planRun, waterPoints, type PlanContext, type RunFailure, type RunPlan } from "./fit-run";
@@ -26,6 +29,8 @@ export type FitOptions = {
   ignoreWater?: boolean;
   /** Layout being replaced: its tables, lamps and other objects stay. */
   current?: LayoutDocument;
+  /** Workshop rules for fillers. */
+  fillers?: FillerRules;
 };
 
 export type KitchenFit = { ok: true; layout: LayoutDocument; changes: FitChange[]; badge: string; exact: boolean };
@@ -80,8 +85,9 @@ function choosePlan(p: PlanContext, template: KitchenTemplate, options: FitOptio
       let cost = variant.moves * MOVED_WALL_COST;
       let ok = true;
       for (const side of sidesOf(set)) {
-        const request = runRequest(set, side, variant.modules[side] ?? []);
-        const key = `${request.frame.wallId}|${side}|${request.modules.map((m) => m.templateIndex).join(",")}`;
+        const request = runRequest(set, side, variant.modules[side] ?? [], cornerOffset(p.fillers?.cornerMm ?? DEFAULT_FILLER_RULES.cornerMm));
+        // A mirrored L has the same numbers on the same wall, but its corner at the other end.
+        const key = `${request.frame.wallId}|${side}|${request.mustTouch.start}|${request.mustTouch.end}|${request.modules.map((m) => `${m.templateIndex}${m.role}`).join(",")}`;
         const plan = cache.get(key) ?? planRun(p, request);
         cache.set(key, plan);
         if (isFailure(plan)) {
@@ -98,12 +104,12 @@ function choosePlan(p: PlanContext, template: KitchenTemplate, options: FitOptio
   return best?.plan ?? closest ?? { reason: FIT_LABELS.noWall, missingMm: 0 };
 }
 
-function buildBase(ctx: RoomContext, plan: FitPlan, template: KitchenTemplate, baseHeightMm: number, makeId: MakeId, layout: LayoutDocument) {
+function buildBase(ctx: RoomContext, plan: FitPlan, template: KitchenTemplate, baseHeightMm: number, cornerOffsetMm: number, makeId: MakeId, layout: LayoutDocument) {
   const cabinets: PlacedCabinet[] = [];
   const objects = [...objectsOf(layout)];
   const hosted = new Map<string, readonly string[]>();
   const byItem = new Map<object, string>();
-  const common = { baseHeightMm, ceilingMm: ctx.doc.ceilingHeightMm };
+  const common = { baseHeightMm, cornerOffsetMm, ceilingMm: ctx.doc.ceilingHeightMm };
   const add = (role: RunPlan["items"][number]["role"], widthMm: number, placement: PlacedCabinet["placement"], item: object, cornerSide?: "left" | "right") => {
     const id = makeId();
     byItem.set(item, id);
@@ -124,13 +130,13 @@ function buildBase(ctx: RoomContext, plan: FitPlan, template: KitchenTemplate, b
 }
 
 /** Upper cabinet options of a side: the main wall takes the corner, the neighbours start after it. */
-export function upperOptions(set: WallSet, uppers: ReadonlySet<WallSide>, side: WallSide): UpperOptions {
+export function upperOptions(set: WallSet, uppers: ReadonlySet<WallSide>, side: WallSide, cornerOffsetMm = UPPER_CORNER_OFFSET_MM): UpperOptions {
   const main = uppers.has("main");
-  if (side === "left") return { insetEndMm: main ? UPPER_CORNER_OFFSET_MM : 0 };
-  if (side === "right") return { insetStartMm: main ? UPPER_CORNER_OFFSET_MM : 0 };
+  if (side === "left") return { insetEndMm: main ? cornerOffsetMm : 0 };
+  if (side === "right") return { insetStartMm: main ? cornerOffsetMm : 0 };
   const left = Boolean(set.left) && uppers.has("left");
   const right = Boolean(set.right) && uppers.has("right");
-  return { cornerAt: left && right ? "both" : left ? "start" : right ? "end" : null };
+  return { cornerAt: left && right ? "both" : left ? "start" : right ? "end" : null, cornerOffsetMm };
 }
 
 /**
@@ -142,18 +148,19 @@ export function fitTemplateToRoom(template: KitchenTemplate, room: RoomDocument,
   const makeId = options.makeId ?? (() => crypto.randomUUID());
   const ctx = roomContext(room);
   const baseHeightMm = baseHeightFor(room);
-  const plan = choosePlan({ ctx, baseHeightMm, water: waterPoints(ctx), ignoreWater: options.ignoreWater ?? false }, template, options);
+  const rules = options.fillers ?? DEFAULT_FILLER_RULES;
+  const plan = choosePlan({ ctx, baseHeightMm, water: waterPoints(ctx), ignoreWater: options.ignoreWater ?? false, fillers: rules }, template, options);
   if ("reason" in plan) return { ok: false, reason: plan.reason };
 
   const empty: LayoutDocument = { projectId: room.projectId, roomId: room.id, cabinets: [], countertops: [], objects: keptObjects(options.current), materialDefaults: { ...options.current?.materialDefaults } };
-  const built = buildBase(ctx, plan, template, baseHeightMm, makeId, empty);
-  let layout = withWorktops(ctx, built.layout, makeId);
+  const built = buildBase(ctx, plan, template, baseHeightMm, cornerOffset(rules.cornerMm), makeId, empty);
+  let layout = withWorktops(ctx, fillGaps(ctx, built.layout, { rules, makeId }), makeId);
   layout = withAppliances(ctx, layout, layout, makeId, built.hosted);
 
   const count = (ignoreOpenings: boolean) =>
     sidesOf(plan.set)
       .filter((side) => plan.uppers.has(side))
-      .reduce((acc, side) => ({ ...acc, cabinets: [...acc.cabinets, ...planUppers(ctx, acc, plan.set[side]!, makeId, { ...upperOptions(plan.set, plan.uppers, side), ignoreOpenings })] }), layout);
+      .reduce((acc, side) => ({ ...acc, cabinets: [...acc.cabinets, ...planUppers(ctx, acc, plan.set[side]!, makeId, { ...upperOptions(plan.set, plan.uppers, side, upperCornerOffset(rules.cornerMm)), ignoreOpenings })] }), layout);
   const withUppers = count(false);
   const nominalUppers = count(true).cabinets.length - layout.cabinets.length;
   layout = applyFinishes(
@@ -161,11 +168,13 @@ export function fitTemplateToRoom(template: KitchenTemplate, room: RoomDocument,
     { fronts: template.fronts, worktop: template.worktop },
   );
 
-  const checked = withoutProblems(ctx, layout);
-  if (!checked) return { ok: false, reason: FIT_LABELS.noPlace };
-  const uppers = checked.cabinets.filter((c) => c.config.type.startsWith("wall_")).length;
+  const valid = withoutProblems(ctx, layout);
+  if (!valid) return { ok: false, reason: FIT_LABELS.noPlace };
+  // The upper row is only known now.
+  const checked = fillGaps(ctx, valid, { rules, makeId });
+  const uppers = checked.cabinets.filter((c) => kindOf(c.config) === "upper").length;
   const info = { doc: room, plan, template, idOf: (item: object) => built.byItem.get(item)!, removedUppers: Math.max(0, nominalUppers - uppers), uppers, loweredMm: BASE_HEIGHT_MM - baseHeightMm };
-  const changes = fitChanges(info);
+  const changes = fitChanges(info, fillerPlaces(ctx, checked));
   return { ok: true, layout: checked, changes, ...fitBadge(info, changes) };
 }
 
@@ -176,9 +185,9 @@ function keptObjects(current: LayoutDocument | undefined) {
   return objectsOf(current).filter((o) => o.catalogId !== DISHWASHER_ID && !hosted.has(o.catalogId));
 }
 
-/** Leaves out upper cabinets and loose objects that are in the way; null when the kitchen itself does not fit. */
+/** Leaves out upper cabinets, fillers and loose objects that are in the way; null when the kitchen itself does not fit. */
 function withoutProblems(ctx: RoomContext, layout: LayoutDocument): LayoutDocument | null {
-  const uppers = new Set(layout.cabinets.filter((c) => c.config.type.startsWith("wall_")).map((c) => c.id));
+  const uppers = new Set(layout.cabinets.filter((c) => c.config.type.startsWith("wall_") || isFiller(c.config)).map((c) => c.id));
   let next = layout;
   for (let round = 0; round < 10; round++) {
     const issues = validateLayout(ctx, next);

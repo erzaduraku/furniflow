@@ -1,3 +1,4 @@
+import { isFiller } from "@/engines/cabinet";
 import { dot, normalizeDegrees } from "@/features/rooms/calculations/geometry";
 
 import { objectBox, objectsOf } from "./objects";
@@ -7,7 +8,8 @@ import type { Countertop, CountertopOverhang, LayoutDocument, PlacedCabinet, Pla
 /*
  * Countertops are generated from the base cabinet arrangement: base cabinets with the same orientation, back line and
  * top height that touch (within the cabinet spacing) form a run; each run gets one slab on top of it. Cut-outs (sink,
- * hob), joints and fabrication are not part of this phase. A dishwasher in the line is covered like a cabinet.
+ * hob), joints and fabrication are not part of this phase. A dishwasher in the line is covered like a cabinet, and so
+ * are fillers, except in a corner, where the worktop of the other run is in the way.
  */
 
 export const COUNTERTOP_DEFAULTS = { thicknessMm: 38, overhang: { front: 20, back: 0, left: 0, right: 0 } satisfies CountertopOverhang } as const;
@@ -32,7 +34,7 @@ function worktopRuns(layout: LayoutDocument, spacingMm: number): Member[][] {
   };
   const groups = new Map<string, Member[]>();
   for (const cabinet of layout.cabinets) {
-    if (categoryOf(cabinet.config) !== "base") continue;
+    if (categoryOf(cabinet.config) !== "base" || cabinet.config.filler?.kind === "corner") continue;
     const m = member(cabinet, cabinetBox(cabinet));
     const key = `${rotationKey(m.box.rotationDeg)}:${Math.round(m.b)}:${m.box.topMm}`;
     groups.set(key, [...(groups.get(key) ?? []), m]);
@@ -61,7 +63,7 @@ function worktopRuns(layout: LayoutDocument, spacingMm: number): Member[][] {
     }
     runs.push(run);
   }
-  return runs.filter((run) => run.some((m) => m.cabinet));
+  return runs.filter((run) => run.some((m) => m.cabinet && !isFiller(m.cabinet.config)));
 }
 
 const cabinetsOf = (run: Member[]) => run.flatMap((m) => (m.cabinet ? [m.cabinet] : []));

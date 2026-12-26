@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import { CABINET_DEFINITIONS, CATEGORY_LIMITS, type CabinetDefinition } from "./definitions";
+import { CABINET_DEFINITIONS, CATEGORY_LIMITS, FILLER_WIDTH_RANGE, type CabinetDefinition } from "./definitions";
 import { getProfile, type ConstructionProfile } from "./profiles";
 import { cabinetConfigSchema } from "./schema";
 import type { CabinetCategory, CabinetConfig, CabinetIssue, CabinetPart } from "./types";
@@ -57,6 +57,10 @@ export function validateFrontSize(kind: string, width: number, height: number, p
 
 /** Type- and profile-dependent rules that do not need the derived layout. */
 export function validateRules(config: CabinetConfig, def: CabinetDefinition, profile: ConstructionProfile): CabinetIssue[] {
+  if (Boolean(config.filler) !== def.filler) return [issue("filler", "filler_mismatch", def.filler ? "A filler needs its kind and side." : "Only fillers have a filler kind.")];
+  if (def.filler) {
+    return [...inRange("width", "Width", config.width, FILLER_WIDTH_RANGE), ...validateHeight(def.category, config.height), ...validateDepth(def.category, config.depth)];
+  }
   const out: CabinetIssue[] = [
     ...validateWidth(def.category, config.width),
     ...validateHeight(def.category, config.height),
