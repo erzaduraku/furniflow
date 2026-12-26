@@ -40,9 +40,11 @@ Sign-in uses Supabase Auth (email and password). Each user has a `profiles` row,
 
 | Role | Access |
 | --- | --- |
-| `admin` | Everything, including costs (`project_financials`), customers, users and audit logs |
+| `admin` | Everything in their own firm, including costs (`project_financials`), customers, users and audit logs |
 | `employee` | Projects they are a member of (`project_members`), and those projects' customers |
 | `client` | Client portal (`/portal`): only projects explicitly shared with them (`client_shares`), only **published** design versions, quotations shared after sending; never costs, internal notes or manufacturing data |
+
+Staff belong to one firm (`profiles.organization_id` → `organizations`) and never see another firm's data; clients belong to no firm.
 
 Row Level Security enforces these rules in the database. The UI checks (`requireUser`, `<RoleGate>`) only decide what to show. A new account has **no role** until an admin assigns one, and nobody can change their own roles.
 
@@ -56,9 +58,12 @@ Row Level Security enforces these rules in the database. The UI checks (`require
 ### First admin
 
 1. Supabase Dashboard → Authentication → Users → **Add user**. Use an email and a strong password, and tick *Auto confirm*.
-2. In the SQL editor, assign the role:
+2. In the SQL editor, put the user in a firm and assign the role (`employee` for workers):
 
    ```sql
+   update public.profiles set organization_id = (select id from public.organizations where name = 'Firm name')
+   where email = 'you@example.com';
+
    insert into public.user_roles (user_id, role_id)
    select u.id, r.id from auth.users u, public.roles r
    where u.email = 'you@example.com' and r.key = 'admin';

@@ -6,6 +6,7 @@
 
 do $$
 declare
+  org_id uuid;
   admin_id uuid := gen_random_uuid();
   emp1_id  uuid := gen_random_uuid();
   emp2_id  uuid := gen_random_uuid();
@@ -38,14 +39,16 @@ begin
     failures := failures || 'profile full_name not copied from metadata'::text;
   end if;
 
+  insert into public.organizations (name) values ('Test firm') returning id into org_id;
+  update public.profiles set organization_id = org_id where id in (admin_id, emp1_id, emp2_id);
   insert into public.user_roles (user_id, role_id)
   select u, r.id from (values (admin_id, 'admin'), (emp1_id, 'employee'), (emp2_id, 'employee'),
                               (cli1_id, 'client'), (cli2_id, 'client')) v(u, k)
   join public.roles r on r.key = v.k;
 
-  insert into public.customers (first_name, last_name, name, email, city, internal_notes)
-    values ('Customer', 'One', 'ignored', 'one@test.invalid', 'Prishtina', 'secret') returning id into cust1;
-  insert into public.customers (first_name, last_name, name) values ('Customer', 'Two', 'ignored') returning id into cust2;
+  insert into public.customers (organization_id, first_name, last_name, name, email, city, internal_notes)
+    values (org_id, 'Customer', 'One', 'ignored', 'one@test.invalid', 'Prishtina', 'secret') returning id into cust1;
+  insert into public.customers (organization_id, first_name, last_name, name) values (org_id, 'Customer', 'Two', 'ignored') returning id into cust2;
 
   checks := checks + 1;
   if (select name from public.customers where id = cust1) is distinct from 'Customer One' then
@@ -54,7 +57,7 @@ begin
 
   checks := checks + 1;
   begin
-    insert into public.customers (first_name, last_name, name, email) values ('Dup', 'Email', 'x', 'ONE@test.invalid');
+    insert into public.customers (organization_id, first_name, last_name, name, email) values (org_id, 'Dup', 'Email', 'x', 'ONE@test.invalid');
     failures := failures || 'duplicate active customer email accepted'::text;
   exception when unique_violation then null; end;
   insert into public.projects (customer_id, code, name) values (cust1, 'RLS-P1', 'Project One') returning id into proj1;
