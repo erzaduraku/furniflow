@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { Chip, designButton, Hint } from "@/components/layout/design";
@@ -19,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { useLayoutEditor } from "../../editor/layout-store";
 import type { LayoutDocument } from "../../layout/types";
 import { HandlePreview } from "./handle-preview";
+import { OfferLink } from "./offer-link";
 
 type Slot = "handle" | "runner" | "hinge" | "legs";
 
@@ -213,7 +213,7 @@ export function HardwareAside({ onlyPicked, offerHref }: { onlyPicked: boolean; 
       </div>
       {offerHref && (
         <div className="border-t p-3">
-          <Link href={offerHref} className={designButton("primary", "w-full")}>Apliko në kuzhinë</Link>
+          <OfferLink href={offerHref} className={designButton("primary", "w-full")}>Apliko në kuzhinë</OfferLink>
         </div>
       )}
     </aside>

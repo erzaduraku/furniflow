@@ -2,7 +2,6 @@
 
 import { AlertTriangle, Info, Minus, Plus, Scan, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -37,6 +36,7 @@ import { LayoutSettingsPanel } from "./layout-settings-panel";
 import { MaterialSelectionBar } from "./kitchen-materials";
 import { LayoutSidePanel } from "./layout-side-panel";
 import type { FloorProjector } from "./layout-viewer-3d";
+import { OfferLink } from "./offer-link";
 
 // Three.js and the editor scene are downloaded only when the editor opens.
 const LayoutViewer3D = dynamic(() => import("./layout-viewer-3d"), { ssr: false, loading: () => <Skeleton className="h-full rounded-none" /> });
@@ -269,7 +269,7 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
                 <Button type="button" variant={hardware ? "default" : "outline"} className="h-11" aria-pressed={hardware} onClick={() => setHardware((v) => !v)}>
                   Hekurishtet
                 </Button>
-                {canQuote && <Link href={offerHref} className={cn(buttonVariants({ variant: "outline" }), "h-11")}>Hap ofertën</Link>}
+                {canQuote && <OfferLink href={offerHref} className={cn(buttonVariants({ variant: "outline" }), "h-11")}>Hap ofertën</OfferLink>}
               </>
             )}
           </>
