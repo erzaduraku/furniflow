@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 import { validateLayout } from "@/features/furniture/layout/collision";
 import { selectIsDirty as layoutIsDirty, useLayoutEditor } from "@/features/furniture/editor/layout-store";
-import { saveLayoutNow } from "@/features/furniture/editor/use-layout-persistence";
+import { flushLayout, settle } from "@/features/furniture/editor/use-layout-persistence";
 import { validateRoom } from "@/features/rooms/calculations/validation";
 import { saveRoomNow } from "@/features/rooms/hooks/use-room-persistence";
 import { selectIsDirty as roomIsDirty, useRoomEditor } from "@/features/rooms/store/editor-store";
@@ -15,8 +15,6 @@ import { stepPath } from "./steps";
 import { useKitchenWizard } from "./store";
 
 const DRAFT_DELAY_MS = 1200;
-const WAIT_MS = 80;
-const MAX_ROUNDS = 100;
 
 let creating: Promise<boolean> | null = null;
 
@@ -68,27 +66,13 @@ export function useRoomVersionSync() {
   );
 }
 
-const pause = () => new Promise((resolve) => window.setTimeout(resolve, WAIT_MS));
-
-async function settle(isDirty: () => boolean, status: () => string, save: () => Promise<void>): Promise<boolean> {
-  for (let round = 0; round < MAX_ROUNDS; round++) {
-    if (!isDirty()) return true;
-    const wasSaving = status() === "saving";
-    await save();
-    if (!isDirty()) return true;
-    if (!wasSaving && status() !== "saving") return false;
-    await pause();
-  }
-  return false;
-}
-
 /** Saves the room, then the furniture (which the server checks against the saved room). */
 export async function flushKitchen(): Promise<boolean> {
   if (!(await ensureRoom())) return false;
   await versionSync;
   const room = await settle(() => roomIsDirty(useRoomEditor.getState()), () => useRoomEditor.getState().save.status, saveRoomNow);
   if (!room || !useLayoutEditor.getState().doc) return room;
-  const saved = await settle(() => layoutIsDirty(useLayoutEditor.getState()), () => useLayoutEditor.getState().save.status, saveLayoutNow);
+  const saved = await flushLayout();
   await versionSync;
   return saved;
 }

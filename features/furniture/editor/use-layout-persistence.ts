@@ -7,6 +7,8 @@ import { validateLayout } from "../layout/collision";
 import { buildSavePayload, selectIsDirty, useLayoutEditor } from "./layout-store";
 
 export const AUTOSAVE_DELAY_MS = 1500;
+const WAIT_MS = 80;
+const MAX_ROUNDS = 100;
 
 let inFlight = false;
 
@@ -39,6 +41,24 @@ export async function saveLayoutNow(): Promise<void> {
     inFlight = false;
   }
 }
+
+const pause = () => new Promise((resolve) => window.setTimeout(resolve, WAIT_MS));
+
+/** Saves until nothing is left unsaved, waiting for a request that is already running. False when something could not be saved. */
+export async function settle(isDirty: () => boolean, status: () => string, save: () => Promise<void>): Promise<boolean> {
+  for (let round = 0; round < MAX_ROUNDS; round++) {
+    if (!isDirty()) return true;
+    const wasSaving = status() === "saving";
+    await save();
+    if (!isDirty()) return true;
+    if (!wasSaving && status() !== "saving") return false;
+    await pause();
+  }
+  return false;
+}
+
+/** Saves the last edits of the layout before leaving the editor. */
+export const flushLayout = () => settle(() => selectIsDirty(useLayoutEditor.getState()), () => useLayoutEditor.getState().save.status, saveLayoutNow);
 
 /** Debounced autosave: after edits settle, never while dragging or placing, never with problems in the layout. */
 export function useLayoutAutosave() {
