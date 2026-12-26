@@ -386,10 +386,12 @@ export type QuotationVersionRow = {
   creator: { id: string; full_name: string | null; email: string } | null;
 };
 
-export async function listQuotationVersions(supabase: Client, quotationNumber: string): Promise<QuotationVersionRow[]> {
+/** By project too: staff who are a client of another firm may see a shared quotation there with the same number. */
+export async function listQuotationVersions(supabase: Client, projectId: string, quotationNumber: string): Promise<QuotationVersionRow[]> {
   const { data, error } = await supabase
     .from("quotations")
     .select(`id, version_number, status, total_amount, currency, created_at, superseded_at, change_summary, creator:profiles!quotations_created_by_fkey(${PERSON})`)
+    .eq("project_id", projectId)
     .eq("quotation_number", quotationNumber)
     .order("version_number", { ascending: false });
   if (error) throw new Error("Failed to load quotation versions", { cause: error });
@@ -407,10 +409,11 @@ export type QuotationEventRow = {
   actor: { id: string; full_name: string | null; email: string } | null;
 };
 
-export async function listQuotationEvents(supabase: Client, quotationNumber: string): Promise<QuotationEventRow[]> {
+export async function listQuotationEvents(supabase: Client, projectId: string, quotationNumber: string): Promise<QuotationEventRow[]> {
   const { data, error } = await supabase
     .from("quotation_events")
-    .select(`id, event_type, version_number, from_status, to_status, details, created_at, actor:profiles!quotation_events_actor_id_fkey(${PERSON})`)
+    .select(`id, event_type, version_number, from_status, to_status, details, created_at, actor:profiles!quotation_events_actor_id_fkey(${PERSON}), quotations!inner(project_id)`)
+    .eq("quotations.project_id", projectId)
     .eq("quotation_number", quotationNumber)
     .order("created_at", { ascending: false })
     .limit(100);

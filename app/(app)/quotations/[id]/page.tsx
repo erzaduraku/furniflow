@@ -52,8 +52,8 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
 
   const [auto, versions, events, settings, previous, freshness] = await Promise.all([
     isAutoPricing(supabase),
-    listQuotationVersions(supabase, q.quotationNumber),
-    listQuotationEvents(supabase, q.quotationNumber),
+    listQuotationVersions(supabase, q.project.id, q.quotationNumber),
+    listQuotationEvents(supabase, q.project.id, q.quotationNumber),
     getWorkshopSettings(supabase),
     q.previousVersionId ? getQuotation(supabase, q.previousVersionId) : Promise.resolve(null),
     q.manufacturingSnapshotId && (q.status === "draft" || q.status === "pending_approval") ? getSnapshotFreshness(supabase, q.project, q.manufacturingSnapshotId) : Promise.resolve(null),
