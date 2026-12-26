@@ -2667,6 +2667,65 @@ export type Database = {
           },
         ]
       }
+      walkin_films: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          design_version_id: string
+          film_path: string
+          id: string
+          is_stale: boolean
+          poster_path: string
+          project_id: string
+          stops: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          design_version_id: string
+          film_path: string
+          id?: string
+          is_stale?: boolean
+          poster_path: string
+          project_id: string
+          stops: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          design_version_id?: string
+          film_path?: string
+          id?: string
+          is_stale?: boolean
+          poster_path?: string
+          project_id?: string
+          stops?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "walkin_films_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "walkin_films_design_version_id_fkey"
+            columns: ["design_version_id"]
+            isOneToOne: true
+            referencedRelation: "design_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "walkin_films_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       walls: {
         Row: {
           created_at: string
@@ -2894,6 +2953,7 @@ export type Database = {
           percent: number
         }[]
       }
+      portal_walkin_film: { Args: { p_project_id: string }; Returns: Json }
       project_deposit_paid_on: {
         Args: { p_project_id: string }
         Returns: string

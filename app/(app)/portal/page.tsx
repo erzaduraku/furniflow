@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell, ClipboardCheck, FolderOpen, Receipt } from "lucide-react";
+import { Bell, ClipboardCheck, Footprints, FolderOpen, Receipt } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +11,8 @@ import { ProjectStatusBadge } from "@/features/projects/components/project-statu
 import { formatDate, formatDateTime } from "@/features/projects/format";
 import { typeLabel } from "@/features/projects/status";
 import { QUOTATION_STATUS_LABELS } from "@/features/quotations/status";
+import { WALKIN_TEXT } from "@/features/walkin/labels";
+import { hasPortalWalkin } from "@/features/walkin/queries";
 import { formatMoney } from "@/lib/money/decimal";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -22,6 +24,8 @@ export default async function PortalDashboardPage() {
   const supabase = await createClient();
   const dashboard = await getClientDashboard(supabase);
   const firstName = user.fullName?.split(" ")[0];
+  const films = await Promise.all(dashboard.projects.map(async (p) => ((await hasPortalWalkin(supabase, p.id)) ? p : null)));
+  const walkins = films.filter((p) => p !== null);
 
   return (
     <>
@@ -85,6 +89,22 @@ export default async function PortalDashboardPage() {
             </ul>
           </CardContent>
         </Card>
+      )}
+
+      {walkins.length > 0 && (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {walkins.map((p) => (
+            <li key={p.id}>
+              <Link href={`/portal/projects/${p.id}/ec-brenda`} className="flex min-h-11 items-center gap-3 rounded-xl border bg-card p-4 font-medium hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                <Footprints className="size-5 shrink-0" aria-hidden />
+                <span className="break-words">
+                  {WALKIN_TEXT.portalTitle}
+                  <span className="block text-xs font-normal text-muted-foreground">{p.name}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
 
       <section className="space-y-3">

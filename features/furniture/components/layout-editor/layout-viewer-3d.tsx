@@ -227,7 +227,7 @@ function catalogSurface(material: CatalogMaterial, tileMm: number): MeshStandard
 }
 
 /** Floor and wall materials: the room defaults ("Dyshemeja", "Muri") win over the viewer's floor finish. */
-function useSurfaceOverrides(finish: FloorFinish, defaults: RoomMaterialDefaults | undefined, catalog: MaterialCatalog) {
+export function useSurfaceOverrides(finish: FloorFinish, defaults: RoomMaterialDefaults | undefined, catalog: MaterialCatalog) {
   const floorMaterial = findMaterial(catalog, defaults?.floor ?? null);
   const wallMaterial = findMaterial(catalog, defaults?.wall ?? null);
   const floor = useMemo(() => {

@@ -7,6 +7,8 @@ import { getRoomFurnitureLayout } from "@/features/furniture/queries/furniture-q
 import { loadPricing } from "@/features/kitchen/queries";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { getRoomDocument } from "@/features/rooms/queries/room-queries";
+import { CreateFilmButton } from "@/features/walkin/components/create-film-button";
+import { getWalkinStatus } from "@/features/walkin/queries";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -26,9 +28,11 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
     loadMaterialCatalog(supabase),
   ]);
   if (!room) notFound();
-  const [{ unreadable, ...layout }, pricing] = await Promise.all([
+  const canEdit = permissions.canEdit && !project.deleted_at;
+  const [{ unreadable, ...layout }, pricing, walkin] = await Promise.all([
     getRoomFurnitureLayout(supabase, project.id, room.doc.id),
     loadPricing(supabase, { id: project.id, isAdmin: permissions.isAdmin }),
+    canEdit ? getWalkinStatus(supabase, project.id) : null,
   ]);
 
   return (
@@ -37,7 +41,8 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
       layout={layout}
       unreadable={unreadable}
       catalog={catalog}
-      canEdit={permissions.canEdit && !project.deleted_at}
+      canEdit={canEdit}
+      filmAction={walkin && <CreateFilmButton projectId={project.id} status={walkin} />}
       backHref={`/projects/${project.id}/rooms/${room.doc.id}?view=3d`}
       configuratorHref={`/projects/${project.id}/furniture`}
       title={`${project.name} / ${room.doc.name} / Furniture`}

@@ -103,3 +103,4 @@ How to read a `.dc.html` file:
 | Prezantimi | /portal/projects/[id]/viewer | partly | Presentation mode in viewer; no own route |
 | EcBrenda | /portal/projects/[id]/viewer | partly | Walkthrough in cabinet viewer; first-person room view not verified |
 | Harta | — | n/a | Flow map, docs only |
+| (no design file) Hyr në kuzhinën tënde | /portal/projects/[id]/ec-brenda; button in the room's furniture editor | done | Scroll-driven film of the published version; upload and portal page not yet tried with real accounts |
