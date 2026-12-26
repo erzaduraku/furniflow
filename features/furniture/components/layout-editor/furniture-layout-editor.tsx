@@ -55,6 +55,8 @@ type Props = {
   /** Staff only: the price chip and the Hekurishtet screen. */
   pricing?: KitchenPricing;
   offerHref?: string;
+  /** Staff only: extra top bar action (the walk-in film button). */
+  filmAction?: React.ReactNode;
 };
 
 /** Short floating hint while a cabinet is placed or dragged ("Ngjitet te muri C · 0 mm"). */
@@ -133,7 +135,7 @@ function ZoomControls({ onZoomOut, onZoomIn, onFit }: { onZoomOut: () => void; o
 }
 
 /** Furniture placement editor: library on the left, the room in 3D in the middle, properties on the right. */
-export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEdit, backHref, configuratorHref, title, pricing, offerHref }: Props) {
+export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEdit, backHref, configuratorHref, title, pricing, offerHref, filmAction }: Props) {
   const loaded = useLayoutEditor((s) => s.doc?.roomId === room.id);
   const camera = useRef<CameraCommands>(null);
   const projector = useRef<FloorProjector>(null);
@@ -259,14 +261,17 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
         walls={wallList}
         fullscreen={fullscreen}
         actions={
-          pricing && offerHref && (
-            <>
-              <Button type="button" variant={hardware ? "default" : "outline"} className="h-11" aria-pressed={hardware} onClick={() => setHardware((v) => !v)}>
-                Hekurishtet
-              </Button>
-              {loaded && <PriceChip pricing={pricing} href={offerHref} />}
-            </>
-          )
+          <>
+            {filmAction}
+            {pricing && offerHref && (
+              <>
+                <Button type="button" variant={hardware ? "default" : "outline"} className="h-11" aria-pressed={hardware} onClick={() => setHardware((v) => !v)}>
+                  Hekurishtet
+                </Button>
+                {loaded && <PriceChip pricing={pricing} href={offerHref} />}
+              </>
+            )}
+          </>
         }
       />
       <div className="flex min-h-0 flex-1">
