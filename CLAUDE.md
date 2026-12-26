@@ -55,7 +55,8 @@
 - Short replies, no recaps. One phase per session.
 
 ## Branches and pull requests
-- One branch per prompt or feature: feat/<n>-<short-name> (fixes: fix/<short-name>).
+- One branch per prompt or feature: feat/<n>-<short-english-name> (fixes: fix/<short-english-name>).
+  Branch names must be English, lowercase kebab-case.
   Start from an up-to-date main: git switch main && git pull && git switch -c <branch>.
 - At the end (check:quiet + build + review green) ask me exactly: "Push and open PR?"
   Only after I say yes: git push -u origin <branch>, then gh pr create --base main with:
