@@ -8,41 +8,52 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#F4F3EF}
-a{color:#0F5F59}a:hover{color:#0A4440}
-.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#4A4843;text-decoration:none;font-size:15px;font-weight:500}
-.nav.on{background:#E3F0EE;color:#0F5F59;font-weight:600}
-.card{background:#fff;border:1px solid #E2E0DA;border-radius:14px;box-sizing:border-box}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;background:#0F5F59;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Inter,sans-serif;cursor:pointer}
-.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #D6D3CC;color:#1C1B19 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Inter,sans-serif;cursor:pointer}
+body{margin:0;background:#ECEDEA}
+a{color:#1E5B47}a:hover{color:#15443A}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius: 8px;color:#3D4542;text-decoration:none;font-size:15px;font-weight:500}
+.nav.on{background:#E1EDE6;color:#1E5B47;font-weight:600}
+.card{background:#fff;border:1px solid #D9DCD7;border-radius: 8px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius: 8px;background:#1E5B47;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Archivo,sans-serif;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius: 8px;border:1px solid #C3C8C2;color:#1F2523 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Archivo,sans-serif;cursor:pointer}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
-.hint{font-size:13px;color:#5F5C56;margin:0;line-height:1.45}
-.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 6px;display:block}
-.inp{height:46px;border:1px solid #D6D3CC;border-radius:10px;padding:0 12px;font:400 15px Inter,sans-serif;width:100%;box-sizing:border-box;color:#1C1B19}
-.tile{min-height:96px;border:1px solid #D6D3CC;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer}
-.tile.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59;font-weight:600}
+.hint{font-size:13px;color:#5B6460;margin:0;line-height:1.45}
+.lbl{font-size:13px;font-weight:600;color:#3D4542;margin:0 0 6px;display:block}
+.inp{height:46px;border:1px solid #C3C8C2;border-radius: 8px;padding:0 12px;font:400 15px Archivo,sans-serif;width:100%;box-sizing:border-box;color:#1F2523}
+.tile{min-height:96px;border:1px solid #C3C8C2;border-radius: 8px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Archivo,sans-serif;color:#1F2523;cursor:pointer}
+.tile.on{border:2px solid #1E5B47;background:#E1EDE6;color:#1E5B47;font-weight:600}
+
+/* Iverica & laps: radius hierarchy, Archivo widths, measurement numerals */
+body{font-family:Archivo,sans-serif}
+.card{border-radius:10px}.tile{border-radius:10px}
+.btn,.btn2,.inp,.nav{border-radius:8px}
+.chip{border-radius:6px}
+h1,h2,h3{font-stretch:88%;letter-spacing:-0.01em}
+h1{font-weight:750}
+[style*="tabular-nums"]{font-stretch:75%;letter-spacing:0}
+:focus-visible{outline:2px solid #1E5B47;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; color: #1C1B19; background: #F4F3EF; display: flex; flex-direction: column; overflow: hidden">
-  <header style="background: #fff; padding: 18px 20px 14px; border-bottom: 1px solid #E2E0DA">
-    <div style="font-size: 13px; color: #0F5F59; font-weight: 700">FurniFlow</div>
+<div style="width: 390px; height: 844px; box-sizing: border-box; font-family: Archivo, system-ui, sans-serif; color: #1F2523; background: #ECEDEA; display: flex; flex-direction: column; overflow: hidden">
+  <header style="background: #fff; padding: 18px 20px 14px; border-bottom: 1px solid #D9DCD7">
+    <div style="font-size: 13px; color: #1E5B47; font-weight: 700">FurniFlow</div>
     <h1 style="margin: 4px 0 2px; font-size: 22px">Kuzhina juaj</h1>
     <p class="hint">Versioni 2 · dërguar më 15 dhjetor</p>
   </header>
   <div style="flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px">
     <section class="card" style="padding: 12px; display: flex; flex-direction: column; gap: 10px">
-      <svg viewBox="0 0 340 200" style="width: 100%; height: auto; border-radius: 10px; background: #FBFAF7" role="img" aria-label="Pamje e kuzhinës">
+      <svg viewBox="0 0 340 200" style="width: 100%; height: auto; border-radius: 8px; background: #FBFAF7" role="img" aria-label="Pamje e kuzhinës">
         <rect x="0" y="150" width="340" height="50" fill="#E9E4DB"></rect>
         <rect x="150" y="24" width="70" height="70" fill="#E6F0F5" stroke="#9FB4BF" stroke-width="2"></rect>
         <line x1="185" y1="24" x2="185" y2="94" stroke="#9FB4BF" stroke-width="2"></line>
-        <rect x="20" y="30" width="60" height="56" fill="#F4F2EC" stroke="#B5AE9F"></rect><rect x="80" y="30" width="60" height="56" fill="#F4F2EC" stroke="#B5AE9F"></rect>
+        <rect x="20" y="30" width="60" height="56" fill="#F4F2EC" stroke="#A9B0AA"></rect><rect x="80" y="30" width="60" height="56" fill="#F4F2EC" stroke="#A9B0AA"></rect>
         <rect x="250" y="12" width="22" height="56" fill="#D3D5D6"></rect><path d="M236 68h50l4 12h-58z" fill="#C6C9CA"></path>
         <rect x="16" y="100" width="300" height="6" fill="#E3E1DB"></rect>
-        <rect x="20" y="106" width="292" height="44" fill="#F4F2EC" stroke="#B5AE9F"></rect>
-        <line x1="78" y1="106" x2="78" y2="150" stroke="#B5AE9F"></line><line x1="136" y1="106" x2="136" y2="150" stroke="#B5AE9F"></line><line x1="194" y1="106" x2="194" y2="150" stroke="#B5AE9F"></line><line x1="252" y1="106" x2="252" y2="150" stroke="#B5AE9F"></line>
-        <line x1="78" y1="121" x2="136" y2="121" stroke="#B5AE9F"></line><line x1="78" y1="135" x2="136" y2="135" stroke="#B5AE9F"></line>
+        <rect x="20" y="106" width="292" height="44" fill="#F4F2EC" stroke="#A9B0AA"></rect>
+        <line x1="78" y1="106" x2="78" y2="150" stroke="#A9B0AA"></line><line x1="136" y1="106" x2="136" y2="150" stroke="#A9B0AA"></line><line x1="194" y1="106" x2="194" y2="150" stroke="#A9B0AA"></line><line x1="252" y1="106" x2="252" y2="150" stroke="#A9B0AA"></line>
+        <line x1="78" y1="121" x2="136" y2="121" stroke="#A9B0AA"></line><line x1="78" y1="135" x2="136" y2="135" stroke="#A9B0AA"></line>
         <rect x="202" y="112" width="42" height="30" fill="#2B2C2E"></rect>
       </svg>
       <a class="btn2" href="Editori.dc.html" style="min-height: 44px">Shiko në 3D</a>
@@ -58,7 +69,7 @@ a{color:#0F5F59}a:hover{color:#0A4440}
     </section>
     <a href="#" style="font-size: 14px; text-align: center; min-height: 32px">Keni pyetje? Telefononi punëtorinë</a>
   </div>
-  <footer style="background: #fff; border-top: 1px solid #E2E0DA; padding: 12px 16px 22px; display: flex; flex-direction: column; gap: 8px">
+  <footer style="background: #fff; border-top: 1px solid #D9DCD7; padding: 12px 16px 22px; display: flex; flex-direction: column; gap: 8px">
     <a class="btn" href="Projekti.dc.html" style="min-height: 52px; font-size: 16px">Mirato kuzhinën</a>
     <a class="btn2" href="#" style="min-height: 46px">Kërko një ndryshim</a>
   </footer>

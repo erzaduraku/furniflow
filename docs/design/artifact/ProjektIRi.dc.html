@@ -8,26 +8,37 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#F4F3EF}
-a{color:#0F5F59}a:hover{color:#0A4440}
-.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#4A4843;text-decoration:none;font-size:15px;font-weight:500}
-.nav.on{background:#E3F0EE;color:#0F5F59;font-weight:600}
-.card{background:#fff;border:1px solid #E2E0DA;border-radius:14px;box-sizing:border-box}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;background:#0F5F59;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Inter,sans-serif;cursor:pointer}
-.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #D6D3CC;color:#1C1B19 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Inter,sans-serif;cursor:pointer}
+body{margin:0;background:#ECEDEA}
+a{color:#1E5B47}a:hover{color:#15443A}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius: 8px;color:#3D4542;text-decoration:none;font-size:15px;font-weight:500}
+.nav.on{background:#E1EDE6;color:#1E5B47;font-weight:600}
+.card{background:#fff;border:1px solid #D9DCD7;border-radius: 8px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius: 8px;background:#1E5B47;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Archivo,sans-serif;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius: 8px;border:1px solid #C3C8C2;color:#1F2523 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Archivo,sans-serif;cursor:pointer}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
-.hint{font-size:13px;color:#5F5C56;margin:0;line-height:1.45}
-.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 6px;display:block}
-.inp{height:46px;border:1px solid #D6D3CC;border-radius:10px;padding:0 12px;font:400 15px Inter,sans-serif;width:100%;box-sizing:border-box;color:#1C1B19}
-.tile{min-height:96px;border:1px solid #D6D3CC;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer}
-.tile.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59;font-weight:600}
+.hint{font-size:13px;color:#5B6460;margin:0;line-height:1.45}
+.lbl{font-size:13px;font-weight:600;color:#3D4542;margin:0 0 6px;display:block}
+.inp{height:46px;border:1px solid #C3C8C2;border-radius: 8px;padding:0 12px;font:400 15px Archivo,sans-serif;width:100%;box-sizing:border-box;color:#1F2523}
+.tile{min-height:96px;border:1px solid #C3C8C2;border-radius: 8px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Archivo,sans-serif;color:#1F2523;cursor:pointer}
+.tile.on{border:2px solid #1E5B47;background:#E1EDE6;color:#1E5B47;font-weight:600}
+
+/* Iverica & laps: radius hierarchy, Archivo widths, measurement numerals */
+body{font-family:Archivo,sans-serif}
+.card{border-radius:10px}.tile{border-radius:10px}
+.btn,.btn2,.inp,.nav{border-radius:8px}
+.chip{border-radius:6px}
+h1,h2,h3{font-stretch:88%;letter-spacing:-0.01em}
+h1{font-weight:750}
+[style*="tabular-nums"]{font-stretch:75%;letter-spacing:0}
+:focus-visible{outline:2px solid #1E5B47;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </helmet>
-<div style="font-family: Inter, system-ui, sans-serif; color: #1C1B19; background: #F4F3EF; min-height: 1140px; display: flex; flex-wrap: wrap">
-  <aside style="flex: 0 0 232px; background: #fff; border-right: 1px solid #E2E0DA; padding: 18px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
-    <div style="font-weight: 700; font-size: 20px; color: #0F5F59; padding: 4px 12px 18px">FurniFlow</div>
+<div style="font-family: Archivo, system-ui, sans-serif; color: #1F2523; background: #ECEDEA; min-height: 1140px; display: flex; flex-wrap: wrap">
+  <aside style="flex: 0 0 232px; background: #fff; border-right: 1px solid #D9DCD7; padding: 18px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="font-weight: 700; font-size: 20px; color: #1E5B47; padding: 4px 12px 18px">FurniFlow</div>
     <nav aria-label="Menyja" style="display: flex; flex-direction: column; gap: 4px">
 <a class="nav" href="Ballina.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>Ballina</a>
 <a class="nav" href="Projektet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18"></path></svg>Projektet</a>
@@ -39,15 +50,15 @@ a{color:#0F5F59}a:hover{color:#0A4440}
     <a class="btn" href="ProjektIRi.dc.html" style="margin-top: 18px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Projekt i ri</a>
   </aside>
   <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
-    <header style="display: flex; align-items: center; gap: 12px; padding: 12px 28px; background: #fff; border-bottom: 1px solid #E2E0DA">
+    <header style="display: flex; align-items: center; gap: 12px; padding: 12px 28px; background: #fff; border-bottom: 1px solid #D9DCD7">
       <div style="flex: 1; max-width: 460px; position: relative; display: flex; align-items: center">
-        <span style="position: absolute; left: 12px; color: #8A8780; display: flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span>
+        <span style="position: absolute; left: 12px; color: #858D88; display: flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span>
         <label for="s" style="position: absolute; left: -9999px">Kërko</label>
         <input id="s" class="inp" placeholder="Kërko projekt, klient, ofertë…" style="padding-left: 40px">
       </div>
       <div style="margin-left: auto; display: flex; align-items: center; gap: 10px">
-        <button class="btn2" aria-label="Njoftimet" style="position: relative; padding: 0 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg><span style="position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #D97706"></span></button>
-        <span style="width: 40px; height: 40px; border-radius: 50%; background: #0F5F59; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">EA</span>
+        <button class="btn2" aria-label="Njoftimet" style="position: relative; padding: 0 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg><span style="position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #C98A0A"></span></button>
+        <span style="width: 40px; height: 40px; border-radius: 50%; background: #1E5B47; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">EA</span>
       </div>
     </header>
     <main style="padding: 26px 28px; display: flex; flex-direction: column; gap: 22px">
@@ -55,20 +66,20 @@ a{color:#0F5F59}a:hover{color:#0A4440}
   <div><a href="Ballina.dc.html" style="font-size: 14px">← Ballina</a><h1 style="margin: 8px 0 4px; font-size: 28px">Projekt i ri</h1><p class="hint" style="font-size: 15px">Tre pyetje dhe fillon matjen. Gjithçka tjetër shtohet më vonë.</p></div>
 
   <section class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 14px">
-    <h2 style="margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 50%; background: #0F5F59; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex: 0 0 28px">1</span>Për kë?</h2>
+    <h2 style="margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 50%; background: #1E5B47; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex: 0 0 28px">1</span>Për kë?</h2>
     <div>
       <label class="lbl" for="k">Kërko klientin</label>
       <input id="k" class="inp" defaultValue="Krasn">
     </div>
-    <div style="display: flex; flex-direction: column; border: 1px solid #E2E0DA; border-radius: 12px">
-      <button style="display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 14px; border: 0; border-bottom: 1px solid #E2E0DA; background: #F3F9F8; font: 500 15px Inter,sans-serif; text-align: left; border-radius: 12px 12px 0 0; color: #1C1B19"><span><strong>Arben Krasniqi</strong> · Prishtinë</span><span class="hint">2 projekte</span></button>
-      <button style="display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 14px; border: 0; background: #fff; font: 500 15px Inter,sans-serif; text-align: left; border-radius: 0 0 12px 12px; color: #1C1B19"><span>Vlora Krasniqi · Fushë Kosovë</span><span class="hint">klient i ri</span></button>
+    <div style="display: flex; flex-direction: column; border: 1px solid #D9DCD7; border-radius: 8px">
+      <button style="display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 14px; border: 0; border-bottom: 1px solid #D9DCD7; background: #F3F9F8; font: 500 15px Archivo,sans-serif; text-align: left; border-radius: 8px 12px 0 0; color: #1F2523"><span><strong>Arben Krasniqi</strong> · Prishtinë</span><span class="hint">2 projekte</span></button>
+      <button style="display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 14px; border: 0; background: #fff; font: 500 15px Archivo,sans-serif; text-align: left; border-radius: 0 0 12px 12px; color: #1F2523"><span>Vlora Krasniqi · Fushë Kosovë</span><span class="hint">klient i ri</span></button>
     </div>
-    <details style="font-size: 14px"><summary style="cursor: pointer; color: #0F5F59; font-weight: 600; min-height: 32px">+ Klient i ri (emri dhe telefoni mjaftojnë)</summary></details>
+    <details style="font-size: 14px"><summary style="cursor: pointer; color: #1E5B47; font-weight: 600; min-height: 32px">+ Klient i ri (emri dhe telefoni mjaftojnë)</summary></details>
   </section>
 
   <section class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 14px">
-    <h2 style="margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 50%; background: #0F5F59; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex: 0 0 28px">2</span>Çfarë po bëni?</h2>
+    <h2 style="margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 50%; background: #1E5B47; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex: 0 0 28px">2</span>Çfarë po bëni?</h2>
     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
       <button class="tile on"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="18" height="10" rx="1"></rect><path d="M3 14h18M9 10v10M15 10v10"></path><rect x="5" y="3" width="14" height="4" rx="1"></rect></svg>Kuzhinë</button>
 <button class="tile"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"></rect><path d="M12 3v18M10 12h0M14 12h0"></path></svg>Dollap</button>
@@ -80,7 +91,7 @@ a{color:#0F5F59}a:hover{color:#0A4440}
   </section>
 
   <section class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 14px">
-    <h2 style="margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 50%; background: #0F5F59; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex: 0 0 28px">3</span>Ku montohet?</h2>
+    <h2 style="margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 50%; background: #1E5B47; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex: 0 0 28px">3</span>Ku montohet?</h2>
     <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
       <div><label class="lbl" for="a">Adresa</label><input id="a" class="inp" defaultValue="Rr. Agim Ramadani 15"></div>
       <div><label class="lbl" for="d">Data e matjes (opsionale)</label><input id="d" class="inp" defaultValue="18.12.2026 · 10:00"></div>

@@ -1,8 +1,10 @@
 # FurniFlow design – index
 
 Source of truth: `docs/design/artifact/*.dc.html` (copied from the design canvas
-https://claude.ai/artifact/JCjSKXDrMutJZyQnNwTbpF on 2026-12-25).
+https://claude.ai/artifact/JCjSKXDrMutJZyQnNwTbpF on 2026-12-26, version 1798244271-da71).
 Older design copies elsewhere in `docs/design/` are superseded by this folder.
+The current style (forest green, Archivo with width axis, radius 6 / 8 / 10, condensed measurement numerals) lives in
+`app/globals.css`; it replaces the colours, radii and font listed in `prompts/1-baza-dhe-listat.md`.
 
 How to read a `.dc.html` file:
 - It is plain HTML + inline CSS. Ignore `support.js`, `<x-dc>`, `<helmet>`, `<sc-if>` and `{{ ... }}`
@@ -56,6 +58,9 @@ How to read a `.dc.html` file:
 | 7 | KlientiVersionet | P7 · Zgjidhni versionin A ose B (me çmim) |
 | 7 | Prezantimi | 7 · Prezantimi për klientin |
 | 7 | EcBrenda | 8 · Ec brenda |
+| 7 | KlientiFilmi | P8 · Hyr në kuzhinën tënde (lëviz gishtin) |
+| staff-users | Perdoruesit | K3 · Përdoruesit: admini shton punëtor |
+| staff-users | FtesaPunetorit | K4 · Punëtori hap ftesën (telefon) |
 | all | Harta | Flow map: staff, client, workshop |
 
 ## Status (fill in during prompt 1, keep updated after every prompt)
@@ -76,11 +81,11 @@ How to read a `.dc.html` file:
 | Gatshme | /projects/[id]/kitchen/[roomId]/gatshme | done | Templates are data in lib/templates (not in the database); not checked in the browser |
 | Pershtate | /projects/[id]/kitchen/[roomId]/pershtate | partly | 3D is a toggle, not beside the plan; not checked in the browser |
 | Rregullo | /projects/[id]/kitchen/[roomId]/rregullo | done | Fillers are gaps under the worktop (no filler part in cutting list); not checked in the browser |
-| Perfundo | /projects/[id]/kitchen/[roomId]/perfundo | done | Price only for admins; not checked in the browser |
-| Editori | /projects/[id]/rooms/[roomId]/furniture | partly | No "Shto mbushës" warning (no filler part); generic cabinets listed under Punëtoria as "Të tjera"; not checked in the browser |
+| Perfundo | /projects/[id]/kitchen/[roomId]/perfundo | done | "Shkruaj çmimin" only for admins; not checked in the browser |
+| Editori | /projects/[id]/rooms/[roomId]/furniture | partly | "Hap ofertën" instead of the running total; No "Shto mbushës" warning (no filler part); generic cabinets listed under Punëtoria as "Të tjera"; not checked in the browser |
 | Dizajni3D | /projects/[id]/rooms/[roomId]/furniture | partly | No floor swatches or "Ruaj si variant"; "Ruaj foto" needs the prompt 3 migration; portal does not show renders yet; not checked in the browser |
 | Materialet | /projects/[id]/rooms/[roomId]/furniture | partly | "Anësoret e dukshme" sets the side board of every cabinet, not only exposed ones; drawer/upper groups pick all fronts of those cabinets; not checked in the browser |
-| Hekurishtet | /projects/[id]/rooms/[roomId]/furniture | partly | Option cards without pictures; 3D shows bar/knob handles only (no gola or edge profile); prices need the prompt 3 migration and an active list; not checked in the browser |
+| Hekurishtet | /projects/[id]/rooms/[roomId]/furniture | partly | Option cards without pictures; 3D shows bar/knob handles only (no gola or edge profile); no prices in the panel; not checked in the browser |
 | Cmimet | /admin/pricing | done | Upload, column mapping and diff have no artboard; needs the prompt 3 migration; not checked in the browser |
 | Oferta | /quotations/[id] | done | Editor split into smaller components; signed-in view not checked in the browser |
 | Porosia | /production/[id] | done | ticks follow the stage; not checked in the browser |
@@ -102,5 +107,7 @@ How to read a `.dc.html` file:
 | KlientiVersionet | /portal/quotations/[id] | partly | No A/B side-by-side with prices |
 | Prezantimi | /portal/projects/[id]/viewer | partly | Presentation mode in viewer; no own route |
 | EcBrenda | /portal/projects/[id]/viewer | partly | Walkthrough in cabinet viewer; first-person room view not verified |
+| KlientiFilmi | /portal/projects/[id]/ec-brenda; button in the room's furniture editor | partly | Scroll-driven film of the published version; built before the artboard and not compared with it yet; upload and portal page not yet tried with real accounts |
+| Perdoruesit | /admin (tab Përdoruesit) | partly | Read-only list; adding, inviting and roles come with feat/staff-users |
+| FtesaPunetorit | — | missing | Comes with feat/staff-users |
 | Harta | — | n/a | Flow map, docs only |
-| (no design file) Hyr në kuzhinën tënde | /portal/projects/[id]/ec-brenda; button in the room's furniture editor | done | Scroll-driven film of the published version; upload and portal page not yet tried with real accounts |

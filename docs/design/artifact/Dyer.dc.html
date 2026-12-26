@@ -8,29 +8,40 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#F4F3EF}
-a{color:#0F5F59}a:hover{color:#0A4440}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px 24px;background:#fff;border-bottom:1px solid #E2E0DA}
+body{margin:0;background:#ECEDEA}
+a{color:#1E5B47}a:hover{color:#15443A}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px 24px;background:#fff;border-bottom:1px solid #D9DCD7}
 .steps{display:flex;flex-wrap:wrap;gap:6px;flex:1;justify-content:center}
-.st{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:999px;font-size:14px;color:#5F5C56;text-decoration:none}
-.st b{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#E8E6E0;color:#4A4843;font-size:12px}
-.st.on{background:#E3F0EE;color:#0F5F59;font-weight:600}.st.on b{background:#0F5F59;color:#fff}.st.ok b{background:#CFE5E1;color:#0F5F59}
-.side{flex:1 1 340px;max-width:420px;display:flex;flex-direction:column;gap:20px;background:#fff;border:1px solid #E2E0DA;border-radius:14px;padding:22px;box-sizing:border-box}
-.main{flex:999 1 560px;min-width:0;background:#fff;border:1px solid #E2E0DA;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
-.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 8px;display:block}
-.pill{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #D6D3CC;background:#fff;font:500 15px Inter,sans-serif;color:#1C1B19;cursor:pointer}
-.pill.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59}
-.inp{height:44px;border:1px solid #D6D3CC;border-radius:10px;padding:0 12px;font:500 16px Inter,sans-serif;width:100%;box-sizing:border-box;color:#1C1B19}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;background:#0F5F59;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none}
-.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid #D6D3CC;color:#1C1B19 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff}
-.hint{font-size:13px;color:#5F5C56;margin:0;line-height:1.45}
+.st{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:999px;font-size:14px;color:#5B6460;text-decoration:none}
+.st b{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#E8E6E0;color:#3D4542;font-size:12px}
+.st.on{background:#E1EDE6;color:#1E5B47;font-weight:600}.st.on b{background:#1E5B47;color:#fff}.st.ok b{background:#CFE5E1;color:#1E5B47}
+.side{flex:1 1 340px;max-width:420px;display:flex;flex-direction:column;gap:20px;background:#fff;border:1px solid #D9DCD7;border-radius: 8px;padding:22px;box-sizing:border-box}
+.main{flex:999 1 560px;min-width:0;background:#fff;border:1px solid #D9DCD7;border-radius: 8px;padding:20px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
+.lbl{font-size:13px;font-weight:600;color:#3D4542;margin:0 0 8px;display:block}
+.pill{min-height:44px;padding:0 14px;border-radius: 8px;border:1px solid #C3C8C2;background:#fff;font:500 15px Archivo,sans-serif;color:#1F2523;cursor:pointer}
+.pill.on{border:2px solid #1E5B47;background:#E1EDE6;color:#1E5B47}
+.inp{height:44px;border:1px solid #C3C8C2;border-radius: 8px;padding:0 12px;font:500 16px Archivo,sans-serif;width:100%;box-sizing:border-box;color:#1F2523}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius: 8px;background:#1E5B47;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius: 8px;border:1px solid #C3C8C2;color:#1F2523 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff}
+.hint{font-size:13px;color:#5B6460;margin:0;line-height:1.45}
+
+/* Iverica & laps: radius hierarchy, Archivo widths, measurement numerals */
+body{font-family:Archivo,sans-serif}
+.card{border-radius:10px}.tile{border-radius:10px}
+.btn,.btn2,.inp,.nav{border-radius:8px}
+.chip{border-radius:6px}
+h1,h2,h3{font-stretch:88%;letter-spacing:-0.01em}
+h1{font-weight:750}
+[style*="tabular-nums"]{font-stretch:75%;letter-spacing:0}
+:focus-visible{outline:2px solid #1E5B47;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </helmet>
-<div style="font-family: Inter, system-ui, sans-serif; color: #1C1B19; background: #F4F3EF; min-height: 800px; display: flex; flex-direction: column">
+<div style="font-family: Archivo, system-ui, sans-serif; color: #1F2523; background: #ECEDEA; min-height: 800px; display: flex; flex-direction: column">
   <header class="top">
-    <div style="font-weight: 700; font-size: 18px; color: #0F5F59">FurniFlow</div>
+    <div style="font-weight: 700; font-size: 18px; color: #1E5B47">FurniFlow</div>
     <nav class="steps" aria-label="Hapat">
       <a class="st ok" href="Main.dc.html"><b>✓</b>Dhoma</a>
       <a class="st on" href="Dyer.dc.html"><b>2</b>Dyer &amp; dritare</a>
@@ -38,7 +49,7 @@ a{color:#0F5F59}a:hover{color:#0A4440}
       <a class="st" href="Rregullo.dc.html"><b>4</b>Rregullo</a>
       <a class="st" href="Perfundo.dc.html"><b>5</b>Përfundo</a>
     </nav>
-    <div style="font-size: 13px; color: #5F5C56">P26-0012 · Kuzhina · Ruajtur</div>
+    <div style="font-size: 13px; color: #5B6460">P26-0012 · Kuzhina · Ruajtur</div>
   </header>
 
   <main style="display: flex; flex-wrap: wrap; gap: 20px; padding: 20px 24px; flex: 1">
@@ -56,7 +67,7 @@ a{color:#0F5F59}a:hover{color:#0A4440}
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 10px">
-        <div style="border: 2px solid #0F5F59; background: #F3F9F8; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <div style="border: 2px solid #1E5B47; background: #F3F9F8; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
           <div style="display: flex; justify-content: space-between; align-items: center"><strong style="font-size: 15px">Dritarja · Muri A</strong><span class="hint">e zgjedhur</span></div>
           <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
             <div><label class="lbl" for="d1">Gjerësia</label><input class="inp" id="d1" defaultValue="1200"></div>
@@ -64,10 +75,10 @@ a{color:#0F5F59}a:hover{color:#0A4440}
             <div><label class="lbl" for="d3">Parapeti</label><input class="inp" id="d3" defaultValue="1000"></div>
           </div>
         </div>
-        <div style="border: 1px solid #E2E0DA; border-radius: 12px; padding: 14px; display: flex; justify-content: space-between; gap: 8px">
+        <div style="border: 1px solid #D9DCD7; border-radius: 8px; padding: 14px; display: flex; justify-content: space-between; gap: 8px">
           <div><strong style="font-size: 15px">Dera · Muri D</strong><p class="hint">900 mm · 400 mm nga këndi djathtas · hapet brenda</p></div>
         </div>
-        <div style="border: 1px solid #E2E0DA; border-radius: 12px; padding: 14px">
+        <div style="border: 1px solid #D9DCD7; border-radius: 8px; padding: 14px">
           <strong style="font-size: 15px">Lidhja e ujit · Muri A</strong>
           <p class="hint">1600 mm nga këndi · lavamani vendoset këtu</p>
         </div>
@@ -85,21 +96,21 @@ a{color:#0F5F59}a:hover{color:#0A4440}
         <span class="hint">Tërhiq dritaren ose derën përgjatë murit</span>
       </div>
       <svg viewBox="0 0 700 500" style="width: 100%; height: auto; max-height: 620px" role="img" aria-label="Plani me dritare në murin A, derë në murin D dhe lidhje uji">
-        <defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#EEEDE8" stroke-width="1"></path></pattern></defs>
+        <defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#E6E8E4" stroke-width="1"></path></pattern></defs>
         <rect width="700" height="500" fill="url(#g)"></rect>
-        <rect x="110" y="70" width="480" height="367" fill="#FBFAF7" stroke="#2B2A27" stroke-width="14"></rect>
-        <rect x="260" y="62" width="180" height="16" fill="#E3F0EE" stroke="#0F5F59" stroke-width="2"></rect>
-        <line x1="260" y1="70" x2="440" y2="70" stroke="#0F5F59" stroke-width="2"></line>
-        <line x1="110" y1="44" x2="260" y2="44" stroke="#0F5F59" stroke-width="1.5" stroke-dasharray="4 3"></line>
-        <text x="185" y="36" text-anchor="middle" font-size="13" fill="#0F5F59">1000</text>
-        <text x="350" y="36" text-anchor="middle" font-size="14" font-weight="600" fill="#0F5F59">Dritarja 1200</text>
+        <rect x="110" y="70" width="480" height="367" fill="#FBFAF7" stroke="#2C3330" stroke-width="14"></rect>
+        <rect x="260" y="62" width="180" height="16" fill="#E1EDE6" stroke="#1E5B47" stroke-width="2"></rect>
+        <line x1="260" y1="70" x2="440" y2="70" stroke="#1E5B47" stroke-width="2"></line>
+        <line x1="110" y1="44" x2="260" y2="44" stroke="#1E5B47" stroke-width="1.5" stroke-dasharray="4 3"></line>
+        <text x="185" y="36" text-anchor="middle" font-size="13" fill="#1E5B47">1000</text>
+        <text x="350" y="36" text-anchor="middle" font-size="14" font-weight="600" fill="#1E5B47">Dritarja 1200</text>
         <rect x="395" y="429" width="135" height="16" fill="#FBFAF7"></rect>
-        <line x1="530" y1="437" x2="530" y2="302" stroke="#2B2A27" stroke-width="3"></line>
-        <path d="M395 437A135 135 0 0 1 530 302" fill="none" stroke="#8A8780" stroke-width="1.5" stroke-dasharray="5 4"></path>
-        <text x="462" y="470" text-anchor="middle" font-size="14" font-weight="600" fill="#4A4843">Dera 900</text>
+        <line x1="530" y1="437" x2="530" y2="302" stroke="#2C3330" stroke-width="3"></line>
+        <path d="M395 437A135 135 0 0 1 530 302" fill="none" stroke="#858D88" stroke-width="1.5" stroke-dasharray="5 4"></path>
+        <text x="462" y="470" text-anchor="middle" font-size="14" font-weight="600" fill="#3D4542">Dera 900</text>
         <circle cx="350" cy="88" r="7" fill="#2563EB"></circle>
         <text x="362" y="108" font-size="13" fill="#2563EB">ujë</text>
-        <text x="350" y="258" text-anchor="middle" font-size="16" fill="#8A8780">Muri A lart · Muri B majtas · Muri D poshtë</text>
+        <text x="350" y="258" text-anchor="middle" font-size="16" fill="#858D88">Muri A lart · Muri B majtas · Muri D poshtë</text>
       </svg>
     </section>
   </main>

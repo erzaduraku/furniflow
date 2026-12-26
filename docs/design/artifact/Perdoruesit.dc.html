@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<title>Përdoruesit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEDEA}
+a{color:#1E5B47}a:hover{color:#15443A}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius: 8px;color:#3D4542;text-decoration:none;font-size:15px;font-weight:500}
+.nav.on{background:#E1EDE6;color:#1E5B47;font-weight:600}
+.card{background:#fff;border:1px solid #D9DCD7;border-radius: 8px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius: 8px;background:#1E5B47;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Archivo,sans-serif;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius: 8px;border:1px solid #C3C8C2;color:#1F2523 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Archivo,sans-serif;cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
+.hint{font-size:13px;color:#5B6460;margin:0;line-height:1.45}
+.lbl{font-size:13px;font-weight:600;color:#3D4542;margin:0 0 6px;display:block}
+.inp{height:46px;border:1px solid #C3C8C2;border-radius: 8px;padding:0 12px;font:400 15px Archivo,sans-serif;width:100%;box-sizing:border-box;color:#1F2523}
+.tile{min-height:96px;border:1px solid #C3C8C2;border-radius: 8px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Archivo,sans-serif;color:#1F2523;cursor:pointer}
+.tile.on{border:2px solid #1E5B47;background:#E1EDE6;color:#1E5B47;font-weight:600}
+
+/* Iverica & laps: radius hierarchy, Archivo widths, measurement numerals */
+body{font-family:Archivo,sans-serif}
+.card{border-radius:10px}.tile{border-radius:10px}
+.btn,.btn2,.inp,.nav{border-radius:8px}
+.chip{border-radius:6px}
+h1,h2,h3{font-stretch:88%;letter-spacing:-0.01em}
+h1{font-weight:750}
+[style*="tabular-nums"]{font-stretch:75%;letter-spacing:0}
+:focus-visible{outline:2px solid #1E5B47;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</helmet>
+<div style="font-family: Archivo, system-ui, sans-serif; color: #1F2523; background: #ECEDEA; min-height: 900px; display: flex; flex-wrap: wrap">
+  <aside style="flex: 0 0 232px; background: #fff; border-right: 1px solid #D9DCD7; padding: 18px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="font-weight: 700; font-size: 20px; color: #1E5B47; padding: 4px 12px 18px">FurniFlow</div>
+    <nav aria-label="Menyja" style="display: flex; flex-direction: column; gap: 4px">
+<a class="nav" href="Ballina.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>Ballina</a>
+<a class="nav" href="Projektet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18"></path></svg>Projektet</a>
+<a class="nav" href="Klientet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><path d="M16 5a3 3 0 010 6"></path><path d="M18 14.5c1.8.6 3 2.4 3.5 5.5"></path></svg>Klientët</a>
+<a class="nav" href="Kalendari.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Kalendari</a>
+<a class="nav" href="Punetoria.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V10l5 3V10l5 3V6h8v14z"></path><path d="M7 17h2M12 17h2M17 17h2"></path></svg>Punëtoria</a>
+<a class="nav on" href="Cilesimet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Cilësimet</a>
+    </nav>
+    <a class="btn" href="ProjektIRi.dc.html" style="margin-top: 18px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Projekt i ri</a>
+  </aside>
+  <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; align-items: center; gap: 12px; padding: 12px 28px; background: #fff; border-bottom: 1px solid #D9DCD7">
+      <div style="flex: 1; max-width: 460px; position: relative; display: flex; align-items: center">
+        <span style="position: absolute; left: 12px; color: #858D88; display: flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span>
+        <label for="s" style="position: absolute; left: -9999px">Kërko</label>
+        <input id="s" class="inp" placeholder="Kërko projekt, klient, ofertë…" style="padding-left: 40px">
+      </div>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 10px">
+        <button class="btn2" aria-label="Njoftimet" style="position: relative; padding: 0 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg><span style="position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #C98A0A"></span></button>
+        <span style="width: 40px; height: 40px; border-radius: 50%; background: #1E5B47; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">EA</span>
+      </div>
+    </header>
+    <main style="padding: 26px 28px; display: flex; flex-direction: column; gap: 22px">
+<div><h1 style="margin: 0 0 4px; font-size: 28px">Cilësimet</h1><p class="hint" style="font-size: 15px">Vendosen një herë; çdo projekt i përdor vetë</p></div>
+<div role="group" style="display: flex; gap: 4px; background: #E4E6E2; border-radius: 8px; padding: 3px; flex-wrap: wrap"><a class="btn2" href="Cilesimet.dc.html" style="min-height: 40px; border: 0; background: transparent;">Punëtoria</a><a class="btn2" href="Cilesimet.dc.html" style="min-height: 40px; border: 0; background: transparent;">Materialet</a><span class="btn2" aria-current="page" style="min-height: 40px; border: 0;">Përdoruesit</span><a class="btn2" href="Cilesimet.dc.html" style="min-height: 40px; border: 0; background: transparent;">Oferta</a></div>
+<div style="display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap">
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+  <section class="card" style="overflow-x: auto">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 14px 18px; gap: 10px"><h2 style="margin: 0; font-size: 16px">Ekipi · 5 veta</h2><span class="hint">Klientët nuk shtohen këtu: ata hyjnë me linkun e projektit.</span></div>
+    <div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) 130px 120px; gap: 12px; padding: 8px 18px; font-size: 13px; font-weight: 600; color: #5B6460"><span>Emri</span><span>Roli</span><span>Hyrja e fundit</span><span>Gjendja</span><span></span></div>
+    <div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) 130px 120px; gap: 12px; align-items: center; padding: 12px 18px; border-top: 1px solid #E6E8E4; font-size: 14px">
+  <span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="flex: 0 0 34px; height: 34px; border-radius: 50%; background: #E4E6E2; color: #3D4542; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">EA</span><span style="display: flex; flex-direction: column; min-width: 0"><strong>Erza Avdiu</strong><span class="hint">erza@punetoria-avdiu.com</span></span></span>
+  <span>Admin</span><span class="hint" style="font-size: 14px">sot, 08:12</span>
+  <span><span class="chip" style="background: #E1EDE6; color: #1E5B47">Aktiv</span></span>
+  <span style="text-align: right"><span class="hint">ti</span></span>
+</div><div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) 130px 120px; gap: 12px; align-items: center; padding: 12px 18px; border-top: 1px solid #E6E8E4; font-size: 14px">
+  <span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="flex: 0 0 34px; height: 34px; border-radius: 50%; background: #E4E6E2; color: #3D4542; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">BK</span><span style="display: flex; flex-direction: column; min-width: 0"><strong>Besnik Krasniqi</strong><span class="hint">+383 44 123 456</span></span></span>
+  <span>Montues</span><span class="hint" style="font-size: 14px">dje, 17:40</span>
+  <span><span class="chip" style="background: #E1EDE6; color: #1E5B47">Aktiv</span></span>
+  <span style="text-align: right"><a href="#" style="font-size: 14px">Ndrysho</a></span>
+</div><div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) 130px 120px; gap: 12px; align-items: center; padding: 12px 18px; border-top: 1px solid #E6E8E4; font-size: 14px">
+  <span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="flex: 0 0 34px; height: 34px; border-radius: 50%; background: #E4E6E2; color: #3D4542; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">AG</span><span style="display: flex; flex-direction: column; min-width: 0"><strong>Arben Gashi</strong><span class="hint">+383 49 222 310</span></span></span>
+  <span>Punëtor në punëtori</span><span class="hint" style="font-size: 14px">3 ditë më parë</span>
+  <span><span class="chip" style="background: #E1EDE6; color: #1E5B47">Aktiv</span></span>
+  <span style="text-align: right"><a href="#" style="font-size: 14px">Ndrysho</a></span>
+</div><div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) 130px 120px; gap: 12px; align-items: center; padding: 12px 18px; border-top: 1px solid #E6E8E4; font-size: 14px">
+  <span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="flex: 0 0 34px; height: 34px; border-radius: 50%; background: #E4E6E2; color: #3D4542; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">DM</span><span style="display: flex; flex-direction: column; min-width: 0"><strong>Drita Morina</strong><span class="hint">drita.morina@gmail.com</span></span></span>
+  <span>Dizajner</span><span class="hint" style="font-size: 14px">nuk ka hyrë ende</span>
+  <span><span class="chip" style="background: #FCEFC9; color: #7A4A00">Ftesa pret</span></span>
+  <span style="text-align: right"><a href="#" style="font-size: 14px">Dërgo prapë</a></span>
+</div><div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) 130px 120px; gap: 12px; align-items: center; padding: 12px 18px; border-top: 1px solid #E6E8E4; font-size: 14px">
+  <span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="flex: 0 0 34px; height: 34px; border-radius: 50%; background: #E4E6E2; color: #3D4542; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">IH</span><span style="display: flex; flex-direction: column; min-width: 0"><strong>Ilir Hoxha</strong><span class="hint">+383 45 900 118</span></span></span>
+  <span>Punëtor në punëtori</span><span class="hint" style="font-size: 14px">12 nëntor</span>
+  <span><span class="chip" style="background: #E4E6E2; color: #5B6460">Çaktivizuar</span></span>
+  <span style="text-align: right"><a href="#" style="font-size: 14px">Aktivizo</a></span>
+</div>
+  </section>
+  <section class="card" style="padding: 16px 18px">
+    <h2 style="margin: 0 0 6px; font-size: 16px">Çka sheh secili rol</h2>
+    <table style="width: 100%; border-collapse: collapse; font-size: 14px">
+      <thead><tr style="color: #5B6460; font-size: 13px"><th></th><th style="font-weight: 600; padding: 6px">Admin</th><th style="font-weight: 600; padding: 6px">Dizajner</th><th style="font-weight: 600; padding: 6px">Punëtor</th><th style="font-weight: 600; padding: 6px">Montues</th></tr></thead>
+      <tbody><tr><th scope="row" style="text-align: left; font-weight: 500; padding: 8px 0">Projektet dhe dizajni</th><td style="text-align: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E5B47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="po"><path d="M5 12l5 5L20 7"></path></svg></td><td style="text-align: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E5B47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="po"><path d="M5 12l5 5L20 7"></path></svg></td><td style="text-align: center"><span style="color: #A9B0AA" aria-label="jo">—</span></td><td style="text-align: center"><span style="color: #A9B0AA" aria-label="jo">—</span></td></tr><tr><th scope="row" style="text-align: left; font-weight: 500; padding: 8px 0">Matja dhe dorëzimi</th><td style="text-align: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E5B47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="po"><path d="M5 12l5 5L20 7"></path></svg></td><td style="text-align: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E5B47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="po"><path d="M5 12l5 5L20 7"></path></svg></td><td style="text-align: center"><span style="color: #A9B0AA" aria-label="jo">—</span></td><td style="text-align: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E5B47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="po"><path d="M5 12l5 5L20 7"></path></svg></td></tr><tr><th scope="row" style="text-align: left; font-weight: 500; padding: 8px 0">Tabela e punëtorisë, prerja, montimi</th><td style="text-align: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E5B47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="po"><path d="M5 12l5 5L20 7"></path></svg></td><td style="text-align: center"><span style="color: #A9B0AA" aria-label="jo">—</span></td><td style="text-align: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E5B47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="po"><path d="M5 12l5 5L20 7"></path></svg></td><td style="text-align: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E5B47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="po"><path d="M5 12l5 5L20 7"></path></svg></td></tr><tr><th scope="row" style="text-align: left; font-weight: 500; padding: 8px 0">Ofertat dhe pagesat</th><td style="text-align: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E5B47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="po"><path d="M5 12l5 5L20 7"></path></svg></td><td style="text-align: center"><span style="color: #A9B0AA" aria-label="jo">—</span></td><td style="text-align: center"><span style="color: #A9B0AA" aria-label="jo">—</span></td><td style="text-align: center"><span style="color: #A9B0AA" aria-label="jo">—</span></td></tr><tr><th scope="row" style="text-align: left; font-weight: 500; padding: 8px 0">Cilësimet dhe përdoruesit</th><td style="text-align: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E5B47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="po"><path d="M5 12l5 5L20 7"></path></svg></td><td style="text-align: center"><span style="color: #A9B0AA" aria-label="jo">—</span></td><td style="text-align: center"><span style="color: #A9B0AA" aria-label="jo">—</span></td><td style="text-align: center"><span style="color: #A9B0AA" aria-label="jo">—</span></td></tr></tbody>
+    </table>
+  </section>
+</div>
+<aside class="card" style="flex: 1 1 360px; max-width: 420px; padding: 20px; display: flex; flex-direction: column; gap: 14px; border: 2px solid #1E5B47">
+<sc-if value="{{ form }}" hint-placeholder-val="{{ true }}">
+  <h2 style="margin: 0; font-size: 18px">Shto punëtor</h2>
+  <div><label class="lbl" for="un">Emri dhe mbiemri</label><input id="un" class="inp" value="Drita Morina"></div>
+  <div><label class="lbl" for="up">Telefoni</label><input id="up" class="inp" inputmode="tel" value="+383 44 555 210"><p class="hint" style="margin-top: 4px">Për t'ia dërguar ftesën me WhatsApp ose Viber.</p></div>
+  <sc-if value="{{ hasEmail }}" hint-placeholder-val="{{ true }}"><div><label class="lbl" for="ue">Email</label><input id="ue" class="inp" inputmode="email" value="drita.morina@gmail.com"></div></sc-if>
+  <label style="display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 32px"><input type="checkbox" onClick="{{ toggleEmail }}"> Nuk ka email</label>
+  <sc-if value="{{ noEmail }}" hint-placeholder-val="{{ false }}"><p class="hint" style="background: #FCEFC9; color: #7A4A00; padding: 10px 12px; border-radius: 8px">Hyn me numrin e telefonit si emër përdoruesi. Fjalëkalimin e parë e zgjedh vetë nga linku; nëse e harron, e rivendos ti këtu.</p></sc-if>
+  <div role="radiogroup" aria-label="Roli" style="display: flex; flex-direction: column; gap: 6px"><span class="lbl" style="margin: 0">Roli</span>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px"><button type="button" class="{{ on_montues }}" role="radio" aria-checked="{{ ck_montues }}" onClick="{{ pick_montues }}" style="min-height: 52px; flex-direction: row; justify-content: flex-start; padding: 0 14px; font-size: 14px">Montues</button><button type="button" class="{{ on_punetor }}" role="radio" aria-checked="{{ ck_punetor }}" onClick="{{ pick_punetor }}" style="min-height: 52px; flex-direction: row; justify-content: flex-start; padding: 0 14px; font-size: 14px">Punëtor në punëtori</button><button type="button" class="{{ on_dizajner }}" role="radio" aria-checked="{{ ck_dizajner }}" onClick="{{ pick_dizajner }}" style="min-height: 52px; flex-direction: row; justify-content: flex-start; padding: 0 14px; font-size: 14px">Dizajner</button><button type="button" class="{{ on_admin }}" role="radio" aria-checked="{{ ck_admin }}" onClick="{{ pick_admin }}" style="min-height: 52px; flex-direction: row; justify-content: flex-start; padding: 0 14px; font-size: 14px">Admin</button></div>
+    <p class="hint">{{ roleText }}</p>
+  </div>
+  <button type="button" class="btn" onClick="{{ create }}" style="min-height: 50px">Krijo ftesën</button>
+</sc-if>
+<sc-if value="{{ link }}" hint-placeholder-val="{{ false }}">
+  <span style="width: 44px; height: 44px; border-radius: 50%; background: #E1EDE6; display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E5B47" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span>
+  <h2 style="margin: 0; font-size: 18px">Ftesa për Dritën është gati</h2>
+  <p class="hint" style="font-size: 14px">Roli: {{ roleName }}. Linku vlen 24 orë dhe hapet vetëm një herë; Drita zgjedh vetë fjalëkalimin.</p>
+  <div style="display: flex; gap: 8px; align-items: center; border: 1px solid #C3C8C2; border-radius: 8px; padding: 6px 6px 6px 12px; background: #F6F7F5"><code style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px">furniflow.app/ftesa/7Qk2…xR</code><button type="button" class="btn2" style="min-height: 38px">Kopjo</button></div>
+  <a class="btn" href="FtesaPunetorit.dc.html" style="min-height: 50px; background: #1F7A4D">Dërgoje me WhatsApp</a>
+  <div style="display: flex; gap: 8px"><a class="btn2" href="FtesaPunetorit.dc.html" style="flex: 1">Viber</a><a class="btn2" href="FtesaPunetorit.dc.html" style="flex: 1">SMS</a></div>
+  <button type="button" class="btn2" onClick="{{ again }}">Shto edhe një punëtor</button>
+</sc-if>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 'form', role: 'montues', noEmail: false }; }
+  renderVals() {
+    const s = this.state;
+    const R = {
+      admin: 'Sheh dhe ndryshon gjithçka, edhe ofertat, pagesat dhe cilësimet.',
+      dizajner: 'Projektet, matjet, dizajni dhe dërgimi te klienti. Nuk sheh pagesat.',
+      punetor: 'Tabela e punëtorisë, pjesët, prerja dhe montimi i porosive.',
+      montues: 'Kalendari, matja në vend dhe dorëzimi te klienti, nga telefoni.'
+    };
+    const N = { admin: 'Admin', dizajner: 'Dizajner', punetor: 'Punëtor në punëtori', montues: 'Montues' };
+    const v = { form: s.step === 'form', link: s.step === 'link', roleText: R[s.role], roleName: N[s.role],
+      noEmail: s.noEmail, hasEmail: !s.noEmail,
+      toggleEmail: () => this.setState({ noEmail: !s.noEmail }),
+      create: () => this.setState({ step: 'link' }),
+      again: () => this.setState({ step: 'form' }) };
+    for (const k of Object.keys(R)) {
+      v['on_' + k] = s.role === k ? 'tile on' : 'tile';
+      v['ck_' + k] = s.role === k ? 'true' : 'false';
+      v['pick_' + k] = () => this.setState({ role: k });
+    }
+    return v;
+  }
+}
+</script>
+</body>
+</html>

@@ -8,42 +8,53 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#F4F3EF}
-a{color:#0F5F59}a:hover{color:#0A4440}
-.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#4A4843;text-decoration:none;font-size:15px;font-weight:500}
-.nav.on{background:#E3F0EE;color:#0F5F59;font-weight:600}
-.card{background:#fff;border:1px solid #E2E0DA;border-radius:14px;box-sizing:border-box}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;background:#0F5F59;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Inter,sans-serif;cursor:pointer}
-.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #D6D3CC;color:#1C1B19 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Inter,sans-serif;cursor:pointer}
+body{margin:0;background:#ECEDEA}
+a{color:#1E5B47}a:hover{color:#15443A}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius: 8px;color:#3D4542;text-decoration:none;font-size:15px;font-weight:500}
+.nav.on{background:#E1EDE6;color:#1E5B47;font-weight:600}
+.card{background:#fff;border:1px solid #D9DCD7;border-radius: 8px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius: 8px;background:#1E5B47;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Archivo,sans-serif;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius: 8px;border:1px solid #C3C8C2;color:#1F2523 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Archivo,sans-serif;cursor:pointer}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
-.hint{font-size:13px;color:#5F5C56;margin:0;line-height:1.45}
-.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 6px;display:block}
-.inp{height:46px;border:1px solid #D6D3CC;border-radius:10px;padding:0 12px;font:400 15px Inter,sans-serif;width:100%;box-sizing:border-box;color:#1C1B19}
-.tile{min-height:96px;border:1px solid #D6D3CC;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer}
-.tile.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59;font-weight:600}
+.hint{font-size:13px;color:#5B6460;margin:0;line-height:1.45}
+.lbl{font-size:13px;font-weight:600;color:#3D4542;margin:0 0 6px;display:block}
+.inp{height:46px;border:1px solid #C3C8C2;border-radius: 8px;padding:0 12px;font:400 15px Archivo,sans-serif;width:100%;box-sizing:border-box;color:#1F2523}
+.tile{min-height:96px;border:1px solid #C3C8C2;border-radius: 8px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Archivo,sans-serif;color:#1F2523;cursor:pointer}
+.tile.on{border:2px solid #1E5B47;background:#E1EDE6;color:#1E5B47;font-weight:600}
+
+/* Iverica & laps: radius hierarchy, Archivo widths, measurement numerals */
+body{font-family:Archivo,sans-serif}
+.card{border-radius:10px}.tile{border-radius:10px}
+.btn,.btn2,.inp,.nav{border-radius:8px}
+.chip{border-radius:6px}
+h1,h2,h3{font-stretch:88%;letter-spacing:-0.01em}
+h1{font-weight:750}
+[style*="tabular-nums"]{font-stretch:75%;letter-spacing:0}
+:focus-visible{outline:2px solid #1E5B47;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <style>
-.ib{min-width:44px;min-height:44px;border-radius:10px;border:1px solid #D6D3CC;background:#fff;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
-.seg{min-height:40px;padding:0 16px;border-radius:8px;border:0;background:transparent;font:500 14px Inter,sans-serif;color:#4A4843;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
-.seg.on{background:#fff;color:#0F5F59;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.ib{min-width:44px;min-height:44px;border-radius: 8px;border:1px solid #C3C8C2;background:#fff;font:500 14px Archivo,sans-serif;color:#1F2523;cursor:pointer;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.seg{min-height:40px;padding:0 16px;border-radius:8px;border:0;background:transparent;font:500 14px Archivo,sans-serif;color:#3D4542;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.seg.on{background:#fff;color:#1E5B47;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .sw{width:40px;height:40px;border-radius:50%;cursor:pointer}
 </style>
 </helmet>
-<div style="font-family: Inter, system-ui, sans-serif; color: #fff; background: #1B1B1A; height: 100vh; min-height: 760px; position: relative; overflow: hidden">
+<div style="font-family: Archivo, system-ui, sans-serif; color: #fff; background: #1B1B1A; height: 100vh; min-height: 760px; position: relative; overflow: hidden">
   <img src="/_blob/aa1a5be1fd5bb64516af6b4d99c64d1e" alt="Pamje në lartësinë e syve brenda kuzhinës" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
-  <div style="position: absolute; top: 20px; left: 20px; background: rgba(20,20,19,.72); border-radius: 12px; padding: 10px 16px"><strong style="font-size: 16px">Ec brenda</strong><div style="font-size: 13px; color: #D6D3CC">Lartësia e syve 160 cm</div></div>
+  <div style="position: absolute; top: 20px; left: 20px; background: rgba(20,20,19,.72); border-radius: 8px; padding: 10px 16px"><strong style="font-size: 16px">Ec brenda</strong><div style="font-size: 13px; color: #C3C8C2">Lartësia e syve 160 cm</div></div>
   <a class="ib" href="Dizajni3D.dc.html" style="position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,.95)">Dil (Esc)</a>
   <div style="position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid rgba(255,255,255,.9); border-radius: 50%"></div>
-  <div style="position: absolute; bottom: 22px; left: 20px; background: rgba(20,20,19,.78); border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.6; color: #E8E6E1">
+  <div style="position: absolute; bottom: 22px; left: 20px; background: rgba(20,20,19,.78); border-radius: 8px; padding: 12px 14px; font-size: 13px; line-height: 1.6; color: #E8E6E1">
     <strong style="color: #fff">W A S D</strong> ose shigjetat për të ecur<br><strong style="color: #fff">Miu</strong> për të parë përreth · <strong style="color: #fff">Shift</strong> më shpejt
   </div>
-  <div aria-label="Harta e vogël" style="position: absolute; bottom: 22px; right: 20px; width: 170px; height: 130px; background: rgba(255,255,255,.95); border-radius: 12px; padding: 8px; box-sizing: border-box">
+  <div aria-label="Harta e vogël" style="position: absolute; bottom: 22px; right: 20px; width: 170px; height: 130px; background: rgba(255,255,255,.95); border-radius: 8px; padding: 8px; box-sizing: border-box">
     <svg viewBox="0 0 170 130" width="154" height="114" aria-hidden="true">
-      <rect x="6" y="6" width="150" height="112" fill="#FBFAF7" stroke="#2B2A27" stroke-width="4"></rect>
+      <rect x="6" y="6" width="150" height="112" fill="#FBFAF7" stroke="#2C3330" stroke-width="4"></rect>
       <rect x="8" y="8" width="146" height="26" fill="#EFE9DF"></rect><rect x="8" y="34" width="26" height="54" fill="#EFE9DF"></rect>
-      <circle cx="140" cy="72" r="6" fill="#0F5F59"></circle><path d="M140 72 L112 46 L104 60 Z" fill="#0F5F59" fill-opacity=".35"></path>
+      <circle cx="140" cy="72" r="6" fill="#1E5B47"></circle><path d="M140 72 L112 46 L104 60 Z" fill="#1E5B47" fill-opacity=".35"></path>
     </svg>
   </div>
 </div>

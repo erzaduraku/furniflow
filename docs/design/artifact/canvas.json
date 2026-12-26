@@ -2,6 +2,34 @@
   "v": 3,
   "attachments": {},
   "boards": {
+    "KlientiFilmi.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "klienti",
+      "title": "P8 · Hyr në kuzhinën tënde (lëviz gishtin)",
+      "w": 390,
+      "x": 3730,
+      "y": 0
+    },
+    "Perdoruesit.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "app",
+      "title": "K3 · Përdoruesit: admini shton punëtor",
+      "w": 1440,
+      "x": 6080,
+      "y": 3300
+    },
+    "FtesaPunetorit.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "app",
+      "title": "K4 · Punëtori hap ftesën (telefon)",
+      "w": 390,
+      "x": 7600,
+      "y": 3300
+    },
     "Ballina.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -523,7 +551,10 @@
     "Ndryshimi.dc.html",
     "KontrolliPara.dc.html",
     "MatjaTelefon.dc.html",
-    "Dorezimi.dc.html"
+    "Dorezimi.dc.html",
+    "Perdoruesit.dc.html",
+    "FtesaPunetorit.dc.html",
+    "KlientiFilmi.dc.html"
   ],
   "pages": [
     {
