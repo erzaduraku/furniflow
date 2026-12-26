@@ -14,7 +14,7 @@ import { savePayment } from "../actions/preproduction-actions";
 import { PREPRODUCTION_LABELS as L } from "../labels";
 import { PAYMENT_METHODS, paymentPlan, type PaymentMethod, type PaymentPlan, type PaymentRow } from "../preproduction";
 
-const FIELD = "h-11 w-full rounded-[10px] border border-input bg-card px-3 text-[15px]";
+const FIELD = "h-11 w-full rounded-lg border border-input bg-card px-3 text-[15px]";
 
 export function PaymentsCard({ projectId, plan, stored, version, canEdit }: { projectId: string; plan: PaymentPlan; stored: PaymentRow[]; version: number | null; canEdit: boolean }) {
   const router = useRouter();
@@ -47,7 +47,7 @@ export function PaymentsCard({ projectId, plan, stored, version, canEdit }: { pr
     });
 
   return (
-    <section aria-labelledby="payments" className="rounded-[14px] border bg-card p-5">
+    <section aria-labelledby="payments" className="rounded-xl border bg-card p-5">
       <h2 id="payments" className="mb-2 text-base font-semibold">
         {L.payments}
       </h2>
@@ -96,7 +96,7 @@ export function PaymentsCard({ projectId, plan, stored, version, canEdit }: { pr
                   </select>
                 </Field>
                 <div className="flex items-end gap-2">
-                  <Button className="h-11 rounded-xl" disabled={pending} onClick={save}>
+                  <Button className="h-11 rounded-lg" disabled={pending} onClick={save}>
                     {pending && <Loader2 className="animate-spin" aria-hidden />}
                     {L.save}
                   </Button>

@@ -21,12 +21,12 @@ const TYPE_ICONS: Record<(typeof START_PROJECT_TYPES)[number], LucideIcon> = {
   custom_furniture: Shapes,
 };
 
-const INPUT = "h-12 w-full rounded-xl border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive sm:text-sm";
+const INPUT = "h-12 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive sm:text-sm";
 
 function StepCard({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
   const id = `step-${number}-title`;
   return (
-    <section aria-labelledby={id} className="rounded-[14px] border bg-card p-5 sm:p-6">
+    <section aria-labelledby={id} className="rounded-xl border bg-card p-5 sm:p-6">
       <h2 id={id} className="mb-4 flex items-center gap-3 text-lg font-semibold">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground" aria-hidden>
           {number}
@@ -115,7 +115,7 @@ export function StartProjectForm({ initialCustomer }: { initialCustomer: Custome
               <p className="truncate font-medium">{customer.name}</p>
               <p className="text-sm text-muted-foreground">{[customer.city, L.customerProjects(customer.projectCount)].filter(Boolean).join(" · ")}</p>
             </div>
-            <button type="button" onClick={() => setCustomer(null)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl bg-card")}>
+            <button type="button" onClick={() => setCustomer(null)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-lg bg-card")}>
               {L.changeCustomer}
             </button>
           </div>
@@ -183,7 +183,7 @@ export function StartProjectForm({ initialCustomer }: { initialCustomer: Custome
             <button
               type="button"
               onClick={() => setCreatingCustomer(true)}
-              className="min-h-11 rounded-xl text-left text-sm font-medium text-primary hover:underline"
+              className="min-h-11 rounded-lg text-left text-sm font-medium text-primary hover:underline"
             >
               {L.newCustomer}
             </button>
@@ -231,10 +231,10 @@ export function StartProjectForm({ initialCustomer }: { initialCustomer: Custome
       </StepCard>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Link href="/projects" className={cn(buttonVariants({ variant: "outline" }), "h-12 rounded-xl bg-card px-5 text-base")}>
+        <Link href="/projects" className={cn(buttonVariants({ variant: "outline" }), "h-12 rounded-lg bg-card px-5 text-base")}>
           {L.cancel}
         </Link>
-        <button type="submit" disabled={pending} className={cn(buttonVariants(), "h-13 rounded-xl px-6 text-base")}>
+        <button type="submit" disabled={pending} className={cn(buttonVariants(), "h-13 rounded-lg px-6 text-base")}>
           {pending && <Loader2 className="animate-spin" aria-hidden />}
           {pending ? L.submitting : L.submit}
         </button>

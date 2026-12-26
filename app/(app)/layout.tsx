@@ -29,7 +29,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           }
           userMenu={
-            <Suspense fallback={<Skeleton className="h-11 w-24 rounded-xl" />}>
+            <Suspense fallback={<Skeleton className="h-11 w-24 rounded-lg" />}>
               <SessionUserMenu />
             </Suspense>
           }

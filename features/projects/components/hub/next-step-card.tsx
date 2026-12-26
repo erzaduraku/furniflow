@@ -10,8 +10,8 @@ import type { ProjectHubData } from "../../queries/hub-queries";
 import { SendToWorkshopForm } from "./send-to-workshop-form";
 
 const N = HUB_LABELS.next;
-const PRIMARY = cn(buttonVariants(), "h-[50px] rounded-xl px-5 text-base");
-const SECONDARY = cn(buttonVariants({ variant: "outline" }), "h-[50px] rounded-xl bg-card px-5 text-base");
+const PRIMARY = cn(buttonVariants(), "h-[50px] rounded-lg px-5 text-base");
+const SECONDARY = cn(buttonVariants({ variant: "outline" }), "h-[50px] rounded-lg bg-card px-5 text-base");
 
 type Props = {
   projectId: string;
@@ -23,7 +23,7 @@ type Props = {
 
 function Shell({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
   return (
-    <section aria-labelledby="next-step-title" className="flex flex-col gap-3 rounded-[14px] border-2 border-primary bg-card p-5 sm:p-6">
+    <section aria-labelledby="next-step-title" className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-card p-5 sm:p-6">
       <span className="text-[13px] font-semibold tracking-wide text-primary">{HUB_LABELS.nextTitle}</span>
       <h2 id="next-step-title" className="text-[22px] font-semibold">{title}</h2>
       <p className="text-[15px] leading-relaxed text-muted-foreground">{body}</p>

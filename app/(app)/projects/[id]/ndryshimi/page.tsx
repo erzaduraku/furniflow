@@ -15,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: L.pageTitle };
 
-const CARD = "rounded-[14px] border bg-card";
+const CARD = "rounded-xl border bg-card";
 const money = (v: string | null) => moneySq(v, "EUR");
 const signed = (v: string | null) => (v === null ? "—" : Number(v) > 0 ? `+ ${money(v)}` : money(v));
 
@@ -66,7 +66,7 @@ export default async function DesignChangePage({ params }: PageProps<"/projects/
           <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{L.title(view.approvedNumber, view.nextNumber)}</h1>
           <p className="text-[15px] text-muted-foreground">{L.subtitle(view.approvedNumber, formatDateSq(view.approvedAt.slice(0, 10)))}</p>
         </div>
-        <span className="rounded-full bg-attention-soft px-3 py-1.5 text-[13px] font-semibold text-attention-foreground">{L.stopped}</span>
+        <span className="rounded-sm bg-attention-soft px-3 py-1.5 text-[13px] font-semibold text-attention-foreground">{L.stopped}</span>
       </div>
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
@@ -133,11 +133,11 @@ export default async function DesignChangePage({ params }: PageProps<"/projects/
         <aside className="flex flex-[1_1_320px] flex-col gap-4 lg:max-w-[420px]">
           <section className={`${CARD} space-y-3 p-4`}>
             {view.renderUrl ? (
-              <Image src={view.renderUrl} alt={L.image(view.nextNumber)} width={640} height={400} unoptimized className="aspect-[16/10] w-full rounded-[10px] object-cover" />
+              <Image src={view.renderUrl} alt={L.image(view.nextNumber)} width={640} height={400} unoptimized className="aspect-[16/10] w-full rounded-lg object-cover" />
             ) : (
-              <div className="flex aspect-[16/10] items-center justify-center rounded-[10px] bg-secondary text-sm text-muted-foreground">{L.noImage}</div>
+              <div className="flex aspect-[16/10] items-center justify-center rounded-lg bg-secondary text-sm text-muted-foreground">{L.noImage}</div>
             )}
-            <Link href={editor} className="inline-flex h-[46px] w-full items-center justify-center rounded-xl border border-input bg-card text-[15px] font-medium hover:bg-muted">
+            <Link href={editor} className="inline-flex h-[46px] w-full items-center justify-center rounded-lg border border-input bg-card text-[15px] font-medium hover:bg-muted">
               {L.compare(view.approvedNumber, view.nextNumber)}
             </Link>
           </section>

@@ -16,7 +16,7 @@ export function Layout3d() {
   const projector = useRef<FloorProjector | null>(null);
   const capture = useRef<CaptureHandle | null>(null);
   return (
-    <div className="h-[clamp(360px,60vh,560px)] overflow-hidden rounded-[10px] border">
+    <div className="h-[clamp(360px,60vh,560px)] overflow-hidden rounded-lg border">
       <Viewer commandsRef={camera} projectorRef={projector} captureRef={capture} onScreenshot={() => undefined} />
     </div>
   );

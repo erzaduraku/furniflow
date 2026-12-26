@@ -62,7 +62,7 @@ export function OpeningsStep() {
             </div>
           )}
           {(full || notice) && (
-            <p role="alert" className="rounded-[10px] bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">
+            <p role="alert" className="rounded-lg bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">
               {L.noSpace}
             </p>
           )}
@@ -109,7 +109,7 @@ function ItemCard({ doc, item, selected, canEdit }: { doc: RoomDocument; item: S
           ? L.summary(obstacle!.widthMm, obstacle!.xMm, corner)
           : L.columnSummary(obstacle!.widthMm, obstacle!.depthMm);
     return (
-      <button type="button" onClick={() => useRoomEditor.getState().setSelection([item])} className="w-full rounded-[12px] border border-line-strong bg-card px-3.5 py-3 text-left hover:border-primary">
+      <button type="button" onClick={() => useRoomEditor.getState().setSelection([item])} className="w-full rounded-lg border border-line-strong bg-card px-3.5 py-3 text-left hover:border-primary">
         <span className="block text-[15px] font-semibold">{title}</span>
         <span className="block text-[13px] text-muted-foreground">{summary}</span>
       </button>
@@ -117,7 +117,7 @@ function ItemCard({ doc, item, selected, canEdit }: { doc: RoomDocument; item: S
   }
 
   return (
-    <div className="space-y-3 rounded-[12px] border-2 border-primary bg-accent/40 p-3.5">
+    <div className="space-y-3 rounded-lg border-2 border-primary bg-accent/40 p-3.5">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-[15px] font-semibold">{title}</h2>
         <span className="text-[13px] text-muted-foreground">{L.selected}</span>

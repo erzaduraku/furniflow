@@ -25,7 +25,7 @@ function Row({ row, past }: { row: PortalAppointment; past: boolean }) {
 export function AppointmentsCard({ appointments, now }: { appointments: PortalAppointment[] | null; now: Date }) {
   const groups = appointments ? groupPortalAppointments(appointments, now) : null;
   return (
-    <section aria-labelledby="portal-appointments" className="h-fit rounded-[14px] border bg-card p-5">
+    <section aria-labelledby="portal-appointments" className="h-fit rounded-xl border bg-card p-5">
       <h2 id="portal-appointments" className="mb-3 font-semibold">{L.title}</h2>
       {!groups ? (
         <p className="text-sm text-destructive">{L.loadError}</p>

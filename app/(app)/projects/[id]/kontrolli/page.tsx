@@ -71,13 +71,13 @@ export default async function PreproductionPage({ params }: PageProps<"/projects
           <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{L.pageTitle}</h1>
           <p className="text-[15px] text-muted-foreground">{L.hint}</p>
         </div>
-        <span className="rounded-full bg-secondary px-3 py-1.5 text-[13px] font-semibold text-secondary-foreground">{L.ready(start.done, CHECK_ITEMS.length)}</span>
+        <span className="rounded-sm bg-secondary px-3 py-1.5 text-[13px] font-semibold text-secondary-foreground">{L.ready(start.done, CHECK_ITEMS.length)}</span>
       </div>
 
-      {!data.available && <p className="rounded-[14px] bg-attention-soft p-4 text-sm text-attention-foreground">{L.notApplied}</p>}
+      {!data.available && <p className="rounded-xl bg-attention-soft p-4 text-sm text-attention-foreground">{L.notApplied}</p>}
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-        <section className="min-w-0 flex-[2_1_560px] rounded-[14px] border bg-card px-5 py-1.5">
+        <section className="min-w-0 flex-[2_1_560px] rounded-xl border bg-card px-5 py-1.5">
           <PreproductionChecklist projectId={project.id} rows={rows} canEdit={canEdit} />
         </section>
         <aside className="flex flex-[1_1_320px] flex-col gap-4 lg:max-w-[420px]">

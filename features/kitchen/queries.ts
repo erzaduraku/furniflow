@@ -56,7 +56,7 @@ export type KitchenData = Awaited<ReturnType<typeof loadKitchen>>;
 export async function loadPricing(supabase: Awaited<ReturnType<typeof createClient>>, project: { id: string; isAdmin: boolean }): Promise<KitchenPricing> {
   const [{ catalog }, list] = await Promise.all([loadManufacturingCatalog(supabase), loadActivePriceList(supabase)]);
   const rules = list ? await loadHardwareRules(supabase) : null;
-  const base = { catalog, ...(list && rules ? { priceList: project.isAdmin ? list.items : list.items.map((i) => ({ ...i, price: null })), listLabel: `${list.supplier} · ${new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Belgrade" }).format(new Date(list.importedAt))}`, choice: rules.choice, ...(rules.hinges ? { hinges: rules.hinges } : {}) } : {}) };
+  const base = { catalog, ...(list && rules ? { priceList: project.isAdmin ? list.items : list.items.map((i) => ({ ...i, price: null })), choice: rules.choice, ...(rules.hinges ? { hinges: rules.hinges } : {}) } : {}) };
   if (!(await isAutoPricing(supabase))) return { ...base, offer: null, manual: { canQuote: project.isAdmin } };
   if (!project.isAdmin) return { ...base, offer: null };
   const [settings, prices, quotation] = await Promise.all([

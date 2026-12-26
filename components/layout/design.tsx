@@ -5,11 +5,11 @@ import { cn } from "@/lib/utils";
 
 // Shared pieces of the FurniFlow design that shadcn has no size or variant for.
 
-/** Design button (46 px, radius 12) for links and buttons: `className={designButton()}`. */
+/** Design button (46 px, radius 8) for links and buttons: `className={designButton()}`. */
 export function designButton(variant: "primary" | "secondary" = "primary", className?: string): string {
   return cn(
     buttonVariants({ variant: variant === "primary" ? "default" : "outline" }),
-    "h-11.5 rounded-[12px] px-5 text-[15px]",
+    "h-11.5 rounded-lg px-5 text-[15px]",
     variant === "primary" ? "font-semibold hover:bg-primary-hover" : "border-line-strong bg-card",
     className,
   );
@@ -26,7 +26,7 @@ const CHIP_TONES = {
 export function Chip({ tone = "neutral", className, ...props }: ComponentProps<"span"> & { tone?: keyof typeof CHIP_TONES }) {
   return (
     <span
-      className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap", CHIP_TONES[tone], className)}
+      className={cn("inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-semibold whitespace-nowrap", CHIP_TONES[tone], className)}
       {...props}
     />
   );
@@ -43,7 +43,7 @@ export function Tile({ on, className, ...props }: ComponentProps<"button"> & { o
       type="button"
       aria-pressed={on}
       className={cn(
-        "min-h-24 rounded-[12px] border border-line-strong bg-card p-3 text-[15px]",
+        "min-h-24 rounded-xl border border-line-strong bg-card p-3 text-[15px]",
         on && "border-2 border-primary bg-accent font-semibold text-primary",
         className,
       )}

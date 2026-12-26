@@ -69,12 +69,12 @@ export function AdjustPanel({ ctx, layout, unit, run, onSelect }: Props) {
                 aria-pressed={unit.widthMm === w}
                 disabled={disabled || w < min || w > max}
                 onClick={() => unit.widthMm !== w && edit({ type: "resize", id: unit.id, widthMm: w })}
-                className="min-h-11 rounded-[10px] border border-line-strong text-[15px] aria-pressed:border-2 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary disabled:opacity-40"
+                className="min-h-11 rounded-lg border border-line-strong text-[15px] aria-pressed:border-2 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary disabled:opacity-40"
               >
                 {w / 10}
               </button>
             ))}
-            <button type="button" aria-expanded={custom} disabled={disabled} onClick={() => setCustom(!custom)} className="min-h-11 rounded-[10px] border border-line-strong text-[15px]">
+            <button type="button" aria-expanded={custom} disabled={disabled} onClick={() => setCustom(!custom)} className="min-h-11 rounded-lg border border-line-strong text-[15px]">
               …
             </button>
           </div>
@@ -96,7 +96,7 @@ export function AdjustPanel({ ctx, layout, unit, run, onSelect }: Props) {
                 aria-pressed={kind === value}
                 disabled={disabled}
                 onClick={() => kind !== value && changeKind(value === "appliance" ? "hob" : value)}
-                className="min-h-11 rounded-[10px] border border-line-strong text-[15px] aria-pressed:border-2 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary"
+                className="min-h-11 rounded-lg border border-line-strong text-[15px] aria-pressed:border-2 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary"
               >
                 {L.kinds[value]}
               </button>
@@ -146,7 +146,7 @@ export function AdjustPanel({ ctx, layout, unit, run, onSelect }: Props) {
         </div>
       )}
       {refused && (
-        <p role="alert" className="rounded-[10px] bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">
+        <p role="alert" className="rounded-lg bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">
           {L.noRoom}
         </p>
       )}

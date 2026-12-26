@@ -53,7 +53,7 @@ export function TodoList({ items }: { items: TodoItem[] }) {
       {items.map((item) => (
         <li key={item.key} >
           <Link href={item.href} className="flex min-h-13 flex-col gap-2 rounded-card border bg-card px-4 py-3.5 hover:border-primary sm:flex-row sm:items-center sm:gap-3.5">
-            <span className={cn("min-w-21 shrink-0 self-start rounded-full px-2.5 py-1 text-center text-xs font-semibold sm:self-auto", TAG[item.kind])}>{L.tags[item.kind]}</span>
+            <span className={cn("min-w-21 shrink-0 self-start rounded-sm px-2.5 py-1 text-center text-xs font-semibold sm:self-auto", TAG[item.kind])}>{L.tags[item.kind]}</span>
             <span className="min-w-0 flex-1 text-[15px]">{item.sentence}</span>
             <span className="shrink-0 text-sm font-semibold text-primary">{item.action} →</span>
           </Link>

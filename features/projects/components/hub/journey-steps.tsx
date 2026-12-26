@@ -15,7 +15,7 @@ const CIRCLE = {
 /** Large journey: numbered circles, ✓ for done, amber for the current step, a one-line summary under each. */
 export function JourneySteps({ steps }: { steps: HubStep[] }) {
   return (
-    <section aria-label={HUB_LABELS.journeyTitle} className="rounded-[14px] border bg-card p-4 sm:p-5">
+    <section aria-label={HUB_LABELS.journeyTitle} className="rounded-xl border bg-card p-4 sm:p-5">
       <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         {steps.map((step, index) => {
           const body = (
@@ -29,7 +29,7 @@ export function JourneySteps({ steps }: { steps: HubStep[] }) {
               <span className="text-xs text-muted-foreground">{step.summary}</span>
             </>
           );
-          const className = "flex h-full min-h-11 flex-col items-start gap-2 rounded-xl p-2";
+          const className = "flex h-full min-h-11 flex-col items-start gap-2 rounded-lg p-2";
           return (
             <li key={step.label} aria-current={step.state === "current" ? "step" : undefined}>
               {step.href ? (

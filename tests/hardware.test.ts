@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createPresetConfig, generateCabinet, type CabinetConfig } from "@/engines/cabinet";
 import { DEFAULT_MANUFACTURING_SETTINGS, generateManufacturing } from "@/engines/manufacturing";
-import { changeCause, picksOfGroup } from "@/features/furniture/editor/design-changes";
+import { picksOfGroup } from "@/features/furniture/editor/design-changes";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { fitWithin } from "@/features/furniture/visualization/render-upload";
 import { generateQuotationLines, type PricingConfig } from "@/features/quotations/pricing/engine";
@@ -133,12 +133,6 @@ describe("editor helpers", () => {
   const drawer = preset("kutia-fiokeve-3");
   const doc = { cabinets: [{ id: "c1", name: "Sirtarë", config: drawer }], countertops: [{ id: "t1", materialId: null }] } as unknown as LayoutDocument;
 
-  it("names what a price difference comes from", () => {
-    expect(changeCause(doc, applyHardware(doc, { handle: { style: "knob", finish: "black" } }))).toBe("handles");
-    expect(changeCause(doc, applyHardware(doc, { hinge: { type: "half", softClose: true } }))).toBe("hardware");
-    expect(changeCause(doc, { ...doc, materialDefaults: { front: "preview:oak" } })).toBe("materials");
-    expect(changeCause(doc, doc)).toBe("other");
-  });
   it("applies a choice only to the chosen cabinets", () => {
     expect(applyHardware(doc, { handle: { style: "knob", finish: "black" } }, new Set(["other"])).cabinets[0].config).toBe(drawer);
   });

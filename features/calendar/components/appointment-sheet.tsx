@@ -13,7 +13,7 @@ import { createAppointment, deleteAppointment, searchCalendarProjects, updateApp
 import { CALENDAR_LABELS } from "../labels";
 
 const F = CALENDAR_LABELS.form;
-const INPUT = "h-12 w-full rounded-xl border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:text-sm";
+const INPUT = "h-12 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:text-sm";
 const KINDS = ["measurement", "meeting", "installation"] as const;
 const STATUSES = ["scheduled", "done", "cancelled"] as const;
 
@@ -51,7 +51,7 @@ function ProjectPicker({ value, onChange }: { value: ProjectOption | null; onCha
           <span className="block truncate font-medium">{value.name}</span>
           <span className="block text-xs text-muted-foreground">{value.code}</span>
         </span>
-        <button type="button" onClick={() => onChange(null)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl bg-card")}>
+        <button type="button" onClick={() => onChange(null)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-lg bg-card")}>
           {F.changeProject}
         </button>
       </div>
@@ -190,7 +190,7 @@ function AppointmentForm({ state, staff, onSaved }: { state: SheetState; staff: 
             <label
               key={value}
               className={cn(
-                "flex min-h-11 cursor-pointer items-center rounded-xl border px-3 text-sm font-medium has-focus-visible:ring-3 has-focus-visible:ring-ring/30",
+                "flex min-h-11 cursor-pointer items-center rounded-lg border px-3 text-sm font-medium has-focus-visible:ring-3 has-focus-visible:ring-ring/30",
                 kind === value && "border-primary bg-accent text-accent-foreground",
               )}
             >
@@ -242,17 +242,17 @@ function AppointmentForm({ state, staff, onSaved }: { state: SheetState; staff: 
           maxLength={2000}
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
-          className="w-full rounded-xl border border-input bg-card p-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:text-sm"
+          className="w-full rounded-lg border border-input bg-card p-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:text-sm"
         />
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={pending} className={cn(buttonVariants(), "h-12 flex-1 rounded-xl text-base")}>
+        <button type="submit" disabled={pending} className={cn(buttonVariants(), "h-12 flex-1 rounded-lg text-base")}>
           {pending && <Loader2 className="animate-spin" aria-hidden />}
           {pending ? F.saving : F.save}
         </button>
         {editing && (
-          <button type="button" onClick={remove} disabled={pending} className={cn(buttonVariants({ variant: "outline" }), "h-12 rounded-xl bg-card text-destructive")}>
+          <button type="button" onClick={remove} disabled={pending} className={cn(buttonVariants({ variant: "outline" }), "h-12 rounded-lg bg-card text-destructive")}>
             {F.delete}
           </button>
         )}

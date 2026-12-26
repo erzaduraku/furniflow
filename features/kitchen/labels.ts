@@ -237,6 +237,8 @@ export const DONE_LABELS = {
   offer: "Oferta",
   validity: (days: number) => `Me materiale, punë, montim dhe transport. Vlen ${days} ditë.`,
   adminPrice: "Çmimin e sheh vetëm administratori.",
+  typePrice: "Shkruaj çmimin",
+  typePriceHint: "Çka përfshihet mbushet vetë nga dizajni; çmimin total e shkruan admini.",
   after: "Pas miratimit të klientit, porosia e prodhimit krijohet me një klik. Nëse dikush e ndryshon kuzhinën më vonë, FurniFlow kërkon miratim të ri.",
   next: "Çfarë bëjmë tani?",
   send: "Dërgoja klientit për miratim",

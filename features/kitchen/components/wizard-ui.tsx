@@ -12,7 +12,7 @@ import { useWizard } from "./kitchen-wizard";
 /** Side panel plus main card, as on every step of the wizard. `side` says on which side the panel stands. */
 export function StepLayout({ panel, children, side = "left" }: { panel: ReactNode; children: ReactNode; side?: "left" | "right" }) {
   const aside = (
-    <div className={cn("flex w-full flex-col gap-4 rounded-[14px] border bg-card p-5.5 lg:shrink-0", side === "left" ? "lg:w-[340px]" : "lg:w-[380px]")}>{panel}</div>
+    <div className={cn("flex w-full flex-col gap-4 rounded-xl border bg-card p-5.5 lg:shrink-0", side === "left" ? "lg:w-[340px]" : "lg:w-[380px]")}>{panel}</div>
   );
   return (
     <main className="flex flex-1 flex-col items-stretch gap-5 px-4 py-5 md:px-6 lg:flex-row lg:items-start">
@@ -24,7 +24,7 @@ export function StepLayout({ panel, children, side = "left" }: { panel: ReactNod
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cn("rounded-[14px] border bg-card p-5", className)}>{children}</section>;
+  return <section className={cn("rounded-xl border bg-card p-5", className)}>{children}</section>;
 }
 
 export function PlanHeader({ title, hint }: { title: string; hint?: string }) {
@@ -107,7 +107,7 @@ export function MmField({
         onChange={(e) => setDraft(e.target.value.trim())}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         onBlur={commit}
-        className="h-11 w-full rounded-[10px] border border-line-strong bg-card px-3 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:bg-surface-2 disabled:text-muted-foreground aria-invalid:border-destructive"
+        className="h-11 w-full rounded-lg border border-line-strong bg-card px-3 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:bg-surface-2 disabled:text-muted-foreground aria-invalid:border-destructive"
       />
       {message && (
         <p id={`${id}-error`} className="mt-1 text-xs text-destructive">
@@ -147,7 +147,7 @@ export function Choices<T extends string | number>({
           disabled={disabled || o.disabled}
           onClick={() => onChange(o.value)}
           className={cn(
-            "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-line-strong bg-card px-3.5 text-sm hover:border-primary disabled:opacity-45",
+            "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line-strong bg-card px-3.5 text-sm hover:border-primary disabled:opacity-45",
             o.value === value && "border-primary bg-accent font-semibold text-primary ring-1 ring-primary",
             itemClassName,
           )}

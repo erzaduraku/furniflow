@@ -77,13 +77,13 @@ export function CalendarBoard({ view, days, events, editable, staff, initialShee
   }
 
   function EventCard({ event, compact = false }: { event: EventView; compact?: boolean }) {
-    const tag = <span className={cn("w-fit rounded-full px-2 py-0.5 text-xs font-semibold", KIND_TAG[event.kind])}>{event.source === "installation" ? L.installationFromOrder : (L.kinds[event.kind] ?? event.kind)}</span>;
+    const tag = <span className={cn("w-fit rounded-sm px-2 py-0.5 text-xs font-semibold", KIND_TAG[event.kind])}>{event.source === "installation" ? L.installationFromOrder : (L.kinds[event.kind] ?? event.kind)}</span>;
     const text = (
       <span className={cn("block font-semibold", compact ? "truncate text-xs" : "text-sm")}>
         {event.time} · {event.projectName}
       </span>
     );
-    const base = cn("flex w-full flex-col gap-1 rounded-xl border bg-card text-left hover:border-primary", compact ? "p-1.5" : "min-h-11 p-3", event.status === "done" && "opacity-60");
+    const base = cn("flex w-full flex-col gap-1 rounded-lg border bg-card text-left hover:border-primary", compact ? "p-1.5" : "min-h-11 p-3", event.status === "done" && "opacity-60");
     if (event.source === "installation") {
       return (
         <Link href={event.orderId ? `/production/${event.orderId}` : `/projects/${event.projectId}`} className={base}>
@@ -163,7 +163,7 @@ export function CalendarBoard({ view, days, events, editable, staff, initialShee
               {...dropProps(day.key)}
               className={cn("flex min-w-[170px] flex-1 flex-col gap-2 rounded-xl p-1", dropTarget === day.key && "bg-accent ring-2 ring-primary")}
             >
-              <h2 className={cn("rounded-[10px] px-2.5 py-2 text-sm font-semibold", day.isToday ? "bg-primary text-primary-foreground" : "bg-muted")}>
+              <h2 className={cn("rounded-lg px-2.5 py-2 text-sm font-semibold", day.isToday ? "bg-primary text-primary-foreground" : "bg-muted")}>
                 {day.label}
                 {day.isToday && L.todaySuffix}
               </h2>
@@ -177,7 +177,7 @@ export function CalendarBoard({ view, days, events, editable, staff, initialShee
       )}
 
       {view === "month" && (
-        <div className="overflow-x-auto rounded-[14px] border bg-card">
+        <div className="overflow-x-auto rounded-xl border bg-card">
           <div className="grid min-w-[720px] grid-cols-7">
             {days.slice(0, 7).map((day) => (
               <div key={`head-${day.key}`} className="border-b px-2 py-2 text-xs font-semibold text-muted-foreground uppercase">
@@ -211,11 +211,11 @@ export function CalendarBoard({ view, days, events, editable, staff, initialShee
 
       {view === "list" &&
         (days.length === 0 ? (
-          <p className="rounded-[14px] border bg-card px-6 py-12 text-center text-sm text-muted-foreground">{L.listEmpty}</p>
+          <p className="rounded-xl border bg-card px-6 py-12 text-center text-sm text-muted-foreground">{L.listEmpty}</p>
         ) : (
           <div className="space-y-4">
             {days.map((day) => (
-              <section key={day.key} aria-label={day.label} className="rounded-[14px] border bg-card p-4">
+              <section key={day.key} aria-label={day.label} className="rounded-xl border bg-card p-4">
                 <h2 className={cn("mb-2 text-sm font-semibold", day.isToday && "text-primary")}>
                   {day.label}
                   {day.isToday && L.todaySuffix}

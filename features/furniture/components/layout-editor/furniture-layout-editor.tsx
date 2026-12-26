@@ -2,9 +2,10 @@
 
 import { AlertTriangle, Info, Minus, Plus, Scan, X } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { CameraCommands } from "@/features/rooms/components/viewer3d/camera-rig";
 import { DEFAULT_VIEW_DIRECTION } from "@/features/rooms/three/camera";
@@ -36,7 +37,6 @@ import { LayoutSettingsPanel } from "./layout-settings-panel";
 import { MaterialSelectionBar } from "./kitchen-materials";
 import { LayoutSidePanel } from "./layout-side-panel";
 import type { FloorProjector } from "./layout-viewer-3d";
-import { PriceChip } from "./price-chip";
 
 // Three.js and the editor scene are downloaded only when the editor opens.
 const LayoutViewer3D = dynamic(() => import("./layout-viewer-3d"), { ssr: false, loading: () => <Skeleton className="h-full rounded-none" /> });
@@ -52,7 +52,7 @@ type Props = {
   backHref: string;
   configuratorHref: string;
   title: string;
-  /** Staff only: the price chip and the Hekurishtet screen. */
+  /** Staff only: the offer link and the Hekurishtet screen. */
   pricing?: KitchenPricing;
   offerHref?: string;
   /** Staff only: extra top bar action (the walk-in film button). */
@@ -144,6 +144,7 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
   const [fullscreen, setFullscreen] = useState(false);
   const [layoutSettings, setLayoutSettings] = useState(false);
   const [hardware, setHardware] = useState(false);
+  const canQuote = pricing?.manual ? pricing.manual.canQuote : !!pricing?.offer;
   const [onlyPicked, setOnlyPicked] = useState(false);
   const [savingPhoto, setSavingPhoto] = useState(false);
   const mode = useViewer((s) => s.mode);
@@ -268,7 +269,7 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
                 <Button type="button" variant={hardware ? "default" : "outline"} className="h-11" aria-pressed={hardware} onClick={() => setHardware((v) => !v)}>
                   Hekurishtet
                 </Button>
-                {loaded && <PriceChip pricing={pricing} href={offerHref} />}
+                {canQuote && <Link href={offerHref} className={cn(buttonVariants({ variant: "outline" }), "h-11")}>Hap ofertën</Link>}
               </>
             )}
           </>
@@ -310,7 +311,7 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
         </div>
         </div>
         {loaded && mode === "design" && !hardware && <LayoutSidePanel />}
-        {loaded && hardware && pricing && offerHref && <HardwareAside pricing={pricing} onlyPicked={onlyPicked} offerHref={offerHref} />}
+        {loaded && hardware && pricing && offerHref && <HardwareAside onlyPicked={onlyPicked} offerHref={canQuote ? offerHref : undefined} />}
       </div>
     </div>
   );

@@ -41,7 +41,7 @@ export function QuotationPartsTable({ items, setItems, updateItem, totals, curre
         <h2 id="offer-parts-title" className="text-base font-semibold">
           {L.partsTitle}
         </h2>
-        <Button variant="outline" className="h-11 rounded-xl bg-card" onClick={addManual} disabled={pending}>
+        <Button variant="outline" className="h-11 rounded-lg bg-card" onClick={addManual} disabled={pending}>
           <Plus aria-hidden /> {L.addLine.replace("+ ", "")}
         </Button>
       </div>

@@ -22,7 +22,7 @@ export function DesignCard({ projectId, hub }: { projectId: string; hub: Project
     : [];
 
   return (
-    <section aria-labelledby="design-card-title" className="space-y-3 rounded-[14px] border bg-card p-4 sm:p-5">
+    <section aria-labelledby="design-card-title" className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
       {changed !== null && (
         <div role="alert" className="flex flex-wrap items-start gap-3 rounded-xl bg-attention-soft p-3 text-attention-foreground">
           <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
@@ -46,7 +46,7 @@ export function DesignCard({ projectId, hub }: { projectId: string; hub: Project
             </h2>
             <p className="text-sm text-muted-foreground">{materials.length ? materials.join(" · ") : HUB_LABELS.noMaterials}</p>
           </div>
-          <Link href={designHref(hub.facts)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl bg-card px-4")}>
+          <Link href={designHref(hub.facts)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-lg bg-card px-4")}>
             {HUB_LABELS.open3d}
           </Link>
         </div>

@@ -96,7 +96,7 @@ export function AssemblyGuide({ orderId, componentId, steps, minutes, cabinet, p
       </section>
 
       <div className="min-w-0 flex-1 space-y-[18px]">
-        <section className="space-y-4 rounded-[14px] border bg-card p-5">
+        <section className="space-y-4 rounded-xl border bg-card p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl font-semibold">{L.step(step.nr, steps.length, step.title)}</h2>
             <span className="text-[13px] text-muted-foreground">{L.colored}</span>
@@ -143,15 +143,15 @@ export function AssemblyGuide({ orderId, componentId, steps, minutes, cabinet, p
         </section>
 
         <div className="flex flex-wrap justify-between gap-3">
-          <button type="button" disabled={step.nr === 1} onClick={() => setPicked(step.nr - 1)} className="min-h-[52px] rounded-xl border border-input bg-card px-5 text-[15px] font-medium hover:bg-muted disabled:invisible">
+          <button type="button" disabled={step.nr === 1} onClick={() => setPicked(step.nr - 1)} className="min-h-[52px] rounded-lg border border-input bg-card px-5 text-[15px] font-medium hover:bg-muted disabled:invisible">
             {L.previous(step.nr - 1)}
           </button>
           {last && checked.has(step.nr) && nextComponent ? (
-            <Link href={nextComponent.href} className="inline-flex min-h-[52px] items-center rounded-xl bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary-hover">
+            <Link href={nextComponent.href} className="inline-flex min-h-[52px] items-center rounded-lg bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary-hover">
               {L.nextComponent(nextComponent.code)}
             </Link>
           ) : (
-            <button type="button" onClick={finish} className="min-h-[52px] rounded-xl bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary-hover">
+            <button type="button" onClick={finish} className="min-h-[52px] rounded-lg bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary-hover">
               {last ? L.finish : L.next(step.nr + 1)}
             </button>
           )}

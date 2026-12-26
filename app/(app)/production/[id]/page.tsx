@@ -130,12 +130,12 @@ export default async function ProductionOrderPage({ params, searchParams }: Page
         </div>
         <aside className="flex flex-[1_1_300px] flex-col gap-4 lg:max-w-[360px]">
           {snapshot ? <WorkerLinks orderId={order.id} projectId={project.id} snapshotId={order.manufacturing_snapshot_id} /> : <p className="text-sm text-muted-foreground">{L.noSnapshot}</p>}
-          <section className="space-y-1.5 rounded-[14px] border bg-card p-5 text-sm">
+          <section className="space-y-1.5 rounded-xl border bg-card p-5 text-sm">
             <h2 className="text-base font-semibold">{L.source(approval.approvedNumber)}</h2>
             {snapshot && <p>{[...new Set(snapshot.result.bom.filter((b) => b.kind === "board").map((b) => (b.thicknessMm ? `${b.name} ${b.thicknessMm}` : b.name)))].join(" · ")}</p>}
             <p className="text-muted-foreground">{L.sourceHint}</p>
           </section>
-          <section className="rounded-[14px] border bg-card p-5 text-sm">
+          <section className="rounded-xl border bg-card p-5 text-sm">
             <h2 className="mb-2 text-base font-semibold">{L.dates}</h2>
             <dl className="space-y-2">
               <Detail label={L.planned} value={range(order.planned_start_date, order.planned_completion_date)} />
@@ -146,7 +146,7 @@ export default async function ProductionOrderPage({ params, searchParams }: Page
         </aside>
       </div>
 
-      <details className="rounded-[14px] border bg-card">
+      <details className="rounded-xl border bg-card">
         <summary className="flex min-h-11 cursor-pointer items-center px-5 text-[15px] font-semibold">{L.more}</summary>
         <div className="space-y-6 p-5 pt-0">
           {canMoveStage && <StageControl orderId={order.id} status={order.status} updatedAt={order.updated_at} />}

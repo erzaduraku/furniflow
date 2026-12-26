@@ -55,7 +55,7 @@ export function CustomerProfile({ customer, projects, portalAccess, isAdmin, act
               <li key={project.id}>
                 <Link
                   href={`/projects/${project.id}`}
-                  className="grid min-h-12 items-center gap-x-4 gap-y-2 rounded-[12px] border px-4 py-3 hover:border-primary sm:grid-cols-[1fr_140px_1fr]"
+                  className="grid min-h-12 items-center gap-x-4 gap-y-2 rounded-lg border px-4 py-3 hover:border-primary sm:grid-cols-[1fr_140px_1fr]"
                 >
                   <span className="font-semibold">{project.name}</span>
                   <JourneyBar journey={project.journey} />

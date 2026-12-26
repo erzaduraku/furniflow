@@ -123,7 +123,7 @@ export function GlobalSearch() {
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className="h-11 w-full rounded-xl border border-input bg-card pr-10 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden"
+        className="h-11 w-full rounded-lg border border-input bg-card pr-10 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden"
       />
       {query && (
         <button
@@ -144,7 +144,7 @@ export function GlobalSearch() {
           id={listId}
           role="listbox"
           aria-label={SEARCH_LABELS.label}
-          className="absolute top-full right-0 left-0 z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-[14px] border bg-popover p-2 shadow-lg"
+          className="absolute top-full right-0 left-0 z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-xl border bg-popover p-2 shadow-lg"
         >
           {status && <p className="px-3 py-2 text-sm text-muted-foreground" role="status">{status}</p>}
           {GROUPS.map((group, groupIndex) => {

@@ -71,13 +71,13 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
               type="search"
               defaultValue={params.q}
               placeholder={L.search}
-              className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+              className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
             />
-            <button type="submit" aria-label={L.searchButton} className={cn(buttonVariants({ variant: "outline" }), "size-11 rounded-xl bg-card")}>
+            <button type="submit" aria-label={L.searchButton} className={cn(buttonVariants({ variant: "outline" }), "size-11 rounded-lg bg-card")}>
               <Search aria-hidden />
             </button>
           </form>
-          <Suspense key={hrefFor({ q: params.q, page: params.page })} fallback={<Skeleton className="h-96 w-full rounded-[14px]" />}>
+          <Suspense key={hrefFor({ q: params.q, page: params.page })} fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
             <CustomerList params={params} />
           </Suspense>
         </div>
@@ -88,12 +88,12 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
               <Link href={hrefFor({ q: params.q, page: params.page })} className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-primary lg:hidden">
                 {L.backToList}
               </Link>
-              <Suspense key={params.selected} fallback={<Skeleton className="h-96 w-full rounded-[14px]" />}>
+              <Suspense key={params.selected} fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
                 <SelectedCustomer id={params.selected} isAdmin={isAdmin} />
               </Suspense>
             </>
           ) : (
-            <div className="rounded-[14px] border border-dashed bg-card/60 px-6 py-16 text-center text-sm text-muted-foreground">{L.pickOne}</div>
+            <div className="rounded-xl border border-dashed bg-card/60 px-6 py-16 text-center text-sm text-muted-foreground">{L.pickOne}</div>
           )}
         </div>
       </div>
@@ -105,7 +105,7 @@ async function CustomerList({ params }: { params: ListParams }) {
   const result = await listCustomerRows(await createClient(), params);
   if (result.customers.length === 0) {
     return (
-      <p className="rounded-[14px] border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
+      <p className="rounded-xl border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
         {params.q ? L.emptyFiltered : L.empty}
       </p>
     );
@@ -138,11 +138,11 @@ async function CustomerList({ params }: { params: ListParams }) {
       {result.pageCount > 1 && (
         <nav className="flex items-center justify-between gap-2 text-sm" aria-label={L.page(params.page, result.pageCount)}>
           {params.page > 1 ? (
-            <Link href={hrefFor({ ...params, page: params.page - 1 })} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl bg-card")}>{L.previous}</Link>
+            <Link href={hrefFor({ ...params, page: params.page - 1 })} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-lg bg-card")}>{L.previous}</Link>
           ) : <span />}
           <span className="text-muted-foreground">{L.page(params.page, result.pageCount)}</span>
           {params.page < result.pageCount ? (
-            <Link href={hrefFor({ ...params, page: params.page + 1 })} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl bg-card")}>{L.next}</Link>
+            <Link href={hrefFor({ ...params, page: params.page + 1 })} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-lg bg-card")}>{L.next}</Link>
           ) : <span />}
         </nav>
       )}
@@ -153,7 +153,7 @@ async function CustomerList({ params }: { params: ListParams }) {
 async function SelectedCustomer({ id, isAdmin }: { id: string; isAdmin: boolean }) {
   const supabase = await createClient();
   const customer = await getCustomer(supabase, id);
-  if (!customer) return <p className="rounded-[14px] border bg-card px-6 py-10 text-center text-sm text-muted-foreground">{L.notFound}</p>;
+  if (!customer) return <p className="rounded-xl border bg-card px-6 py-10 text-center text-sm text-muted-foreground">{L.notFound}</p>;
   const projects = await listCustomerProjectOverviews(supabase, customer.id);
   const portalAccess = await hasPortalAccess(supabase, projects.map((project) => project.id));
   return <CustomerProfile customer={customer} projects={projects} portalAccess={portalAccess} isAdmin={isAdmin} />;

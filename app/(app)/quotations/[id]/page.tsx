@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: L.pageTitle };
 
-const CARD = "rounded-[14px] border bg-card";
+const CARD = "rounded-xl border bg-card";
 const STATUS_CHIP: Partial<Record<QuotationStatus, string>> = {
   sent: "bg-accent text-accent-foreground",
   viewed: "bg-accent text-accent-foreground",
@@ -80,7 +80,7 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
             {q.archivedAt && ` · ${L.archived}`}
           </p>
         </div>
-        <span className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold", STATUS_CHIP[q.status] ?? "bg-secondary text-secondary-foreground")}>{QUOTATION_STATUS_LABELS[q.status]}</span>
+        <span className={cn("rounded-sm px-3 py-1.5 text-[13px] font-semibold", STATUS_CHIP[q.status] ?? "bg-secondary text-secondary-foreground")}>{QUOTATION_STATUS_LABELS[q.status]}</span>
       </div>
 
       {!isLatest && latest && (
@@ -199,16 +199,16 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
               <div className="border-t pt-3.5">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="text-[15px] font-semibold">{L.clientTotal}</span>
-                  <span className="text-[26px] font-bold tabular-nums">{money(q.total)}</span>
+                  <span className="text-[26px] font-bold">{money(q.total)}</span>
                 </div>
                 <p className="mt-1 text-[13px] text-muted-foreground">{q.validUntil ? L.validUntil(formatDateSq(q.validUntil)) : L.noValidity}</p>
               </div>
               {q.pricingComplete ? (
-                <a href={`/quotations/${q.id}/pdf`} className="inline-flex h-[46px] items-center justify-center rounded-xl border border-input bg-card text-[15px] font-medium hover:bg-muted">
+                <a href={`/quotations/${q.id}/pdf`} className="inline-flex h-[46px] items-center justify-center rounded-lg border border-input bg-card text-[15px] font-medium hover:bg-muted">
                   {L.downloadPdf}
                 </a>
               ) : (
-                <button type="button" disabled title={L.pdfNeedsPrices} className="h-[46px] rounded-xl border border-input bg-card text-[15px] font-medium opacity-50">
+                <button type="button" disabled title={L.pdfNeedsPrices} className="h-[46px] rounded-lg border border-input bg-card text-[15px] font-medium opacity-50">
                   {L.downloadPdf}
                 </button>
               )}

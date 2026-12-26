@@ -80,7 +80,7 @@ export function AdjustStep() {
         <div className="flex flex-wrap justify-between gap-2">
           <div role="group" aria-label={L.tabs} className="flex flex-wrap gap-1.5">
             {tabs.map((t) => (
-              <button key={t.key} type="button" aria-pressed={current === t.key} onClick={() => setTab(t.key)} className="min-h-11 rounded-[10px] border border-line-strong px-4 text-[15px] aria-pressed:border-2 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:font-semibold aria-pressed:text-primary">
+              <button key={t.key} type="button" aria-pressed={current === t.key} onClick={() => setTab(t.key)} className="min-h-11 rounded-lg border border-line-strong px-4 text-[15px] aria-pressed:border-2 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:font-semibold aria-pressed:text-primary">
                 {t.label}
               </button>
             ))}

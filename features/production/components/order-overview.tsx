@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { ORDER_CARDS, ORDER_LABELS as L } from "../labels";
 import { PRODUCTION_STAGES, type ProductionStatus } from "../status";
 
-const CARD = "rounded-[14px] border bg-card p-5";
+const CARD = "rounded-xl border bg-card p-5";
 
 /** The five stage cards of the design; the ticks follow the order's stage. */
 export function OrderStages({ status }: { status: ProductionStatus }) {
@@ -46,13 +46,13 @@ export function OrderStages({ status }: { status: ProductionStatus }) {
 
 /** "Për punëtorët": the three "Si ta bësh" screens and the print view of all documents. */
 export function WorkerLinks({ orderId, projectId, snapshotId }: { orderId: string; projectId: string; snapshotId: string }) {
-  const link = "flex min-h-[46px] items-center rounded-xl border border-input bg-card px-4 text-[15px] font-medium hover:bg-muted";
+  const link = "flex min-h-[46px] items-center rounded-lg border border-input bg-card px-4 text-[15px] font-medium hover:bg-muted";
   return (
     <section aria-labelledby="workers" className={cn(CARD, "space-y-2")}>
       <h2 id="workers" className="text-base font-semibold">
         {L.workers}
       </h2>
-      <Link href={`/production/${orderId}/pjeset`} className="flex min-h-[46px] items-center rounded-xl bg-primary px-4 text-[15px] font-medium text-primary-foreground">
+      <Link href={`/production/${orderId}/pjeset`} className="flex min-h-[46px] items-center rounded-lg bg-primary px-4 text-[15px] font-medium text-primary-foreground">
         {L.howTo}
       </Link>
       <Link href={`/production/${orderId}/pjeset`} className={link}>

@@ -56,7 +56,7 @@ export function TemplatesStep() {
         </div>
         <div role="group" aria-label={L.filterNav} className="flex flex-wrap gap-1.5">
           {(["all", "row", "l", "u", "island"] as const).map((value) => (
-            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={cn("min-h-11 rounded-[10px] border border-line-strong bg-card px-4 text-[15px]", filter === value && "border-2 border-primary bg-accent font-semibold text-primary")}>
+            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={cn("min-h-11 rounded-lg border border-line-strong bg-card px-4 text-[15px]", filter === value && "border-2 border-primary bg-accent font-semibold text-primary")}>
               {L.filters[value]}
             </button>
           ))}
@@ -65,7 +65,7 @@ export function TemplatesStep() {
 
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
         {shown.map(({ template, fit, estimate }) => (
-          <li key={template.id} className={cn("flex flex-col overflow-hidden rounded-[14px] border bg-card", !fit.ok && "opacity-70")}>
+          <li key={template.id} className={cn("flex flex-col overflow-hidden rounded-xl border bg-card", !fit.ok && "opacity-70")}>
             <div className="flex aspect-[16/10] items-center justify-center bg-surface-2/60 p-2">
               {fit.ok && <KitchenPlan room={room} layout={fit.layout} compact className="h-full" />}
               {!fit.ok && <KitchenPlan room={room} layout={{ ...layout, cabinets: [], countertops: [], objects: [] }} compact className="h-full" />}
@@ -95,7 +95,7 @@ export function TemplatesStep() {
         ))}
       </ul>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
         <ol className="flex flex-wrap gap-x-5 gap-y-2">
           {L.steps.map((step, i) => (
             <li key={step} className="flex items-center gap-2 text-sm">

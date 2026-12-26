@@ -14,7 +14,7 @@ import { useKitchenWizard } from "../../store";
 import { useWizard } from "../kitchen-wizard";
 import { Card, FieldLabel, MmField, PlanHeader, StepButtons, StepLayout, StepTitle } from "../wizard-ui";
 
-export const RoomPlanCanvas = dynamic(() => import("../plan/room-plan-canvas"), { ssr: false, loading: () => <Skeleton className="h-[clamp(420px,68vh,640px)] rounded-[10px]" /> });
+export const RoomPlanCanvas = dynamic(() => import("../plan/room-plan-canvas"), { ssr: false, loading: () => <Skeleton className="h-[clamp(420px,68vh,640px)] rounded-lg" /> });
 
 const ICONS: Record<RoomShape, string> = {
   rectangle: "M4 5h32v24H4z",
@@ -92,7 +92,7 @@ export function RoomStep() {
                   <p className="flex min-h-11 items-center text-[15px] text-muted-foreground">{L.thicknessValue(doc.walls[0].thicknessMm)}</p>
                 </div>
               </div>
-              <p className="rounded-[10px] bg-surface-2/60 p-3 text-[13px] leading-snug text-muted-foreground">
+              <p className="rounded-lg bg-surface-2/60 p-3 text-[13px] leading-snug text-muted-foreground">
                 {L.proNote}
                 {proLink}
                 {L.proNoteEnd}
@@ -100,7 +100,7 @@ export function RoomStep() {
             </>
           ) : (
             <>
-              <p className="rounded-[10px] bg-surface-2/60 p-3 text-[13px] leading-snug text-muted-foreground">
+              <p className="rounded-lg bg-surface-2/60 p-3 text-[13px] leading-snug text-muted-foreground">
                 {L.freeShape}
                 {proLink}.
               </p>

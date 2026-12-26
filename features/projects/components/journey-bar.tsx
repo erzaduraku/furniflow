@@ -9,7 +9,7 @@ const BAR: Record<ReturnType<typeof stepState>, string> = {
   later: "bg-step-later",
 };
 
-/** Compact journey: six small bars (teal = done, amber = current, grey = later). */
+/** Compact journey: six small bars (green = done, amber = current, grey = later). */
 export function JourneyBar({ journey, className }: { journey: Journey; className?: string }) {
   const summary = journey.cancelled
     ? JOURNEY_LABELS.cancelled

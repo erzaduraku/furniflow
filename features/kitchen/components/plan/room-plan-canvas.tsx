@@ -186,7 +186,7 @@ export default function RoomPlanCanvas({ editable = false, dimensions = true, no
   };
 
   return (
-    <div ref={container} role="img" aria-label={ROOM_LABELS.plan} className="relative h-[clamp(420px,68vh,640px)] w-full overflow-hidden rounded-[10px] touch-none select-none">
+    <div ref={container} role="img" aria-label={ROOM_LABELS.plan} className="relative h-[clamp(420px,68vh,640px)] w-full overflow-hidden rounded-lg touch-none select-none">
       {doc && viewport && colors && center && (
         <Stage ref={stage} width={size.width} height={size.height} onPointerMove={move}>
           <Layer listening={false}>

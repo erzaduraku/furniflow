@@ -118,8 +118,8 @@ export function KitchenWizard({ project, saved, children }: { project: WizardPro
           children
         ) : (
           <div role="status" aria-label={L.loading} className="flex flex-col gap-5 px-6 py-5 lg:flex-row">
-            <Skeleton className="h-[640px] rounded-[14px] lg:w-[340px]" />
-            <Skeleton className="h-[640px] flex-1 rounded-[14px]" />
+            <Skeleton className="h-[640px] rounded-xl lg:w-[340px]" />
+            <Skeleton className="h-[640px] flex-1 rounded-xl" />
           </div>
         )}
       </div>

@@ -33,7 +33,7 @@ export function ComponentList({ orderId, step, selected, components }: { orderId
                   <span
                     className={cn(
                       "mt-0.5 inline-block text-xs",
-                      status === "now" ? "rounded-full bg-attention-soft px-2 py-0.5 font-medium text-attention-foreground" : status === "done" ? "font-medium text-success" : "text-muted-foreground",
+                      status === "now" ? "rounded-sm bg-attention-soft px-2 py-0.5 font-medium text-attention-foreground" : status === "done" ? "font-medium text-success" : "text-muted-foreground",
                     )}
                   >
                     {L.status[status]}

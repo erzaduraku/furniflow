@@ -83,7 +83,7 @@ export function QuotationTotalsCard({ quotationId, currency, totals, marginValue
       <div className="border-t pt-3.5">
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-[15px] font-semibold">{L.clientTotal}</span>
-          <span className="text-[26px] font-bold tabular-nums" aria-live="polite">
+          <span className="text-[26px] font-bold" aria-live="polite">
             {totals ? money(totals.total) : "—"}
           </span>
         </div>
@@ -98,15 +98,15 @@ export function QuotationTotalsCard({ quotationId, currency, totals, marginValue
           {validUntil ? (validDays !== null && validDays >= 0 ? L.validFor(validDays, formatDateSq(validUntil)) : L.validUntil(formatDateSq(validUntil))) : L.noValidity}
         </p>
       </div>
-      <Button className="h-[52px] rounded-xl text-base" disabled={!canSend} onClick={() => setSending(true)}>
+      <Button className="h-[52px] rounded-lg text-base" disabled={!canSend} onClick={() => setSending(true)}>
         {L.send}
       </Button>
       {pdfBlocked ? (
-        <Button variant="outline" className="h-[46px] rounded-xl bg-card text-[15px]" disabled title={pdfBlocked}>
+        <Button variant="outline" className="h-[46px] rounded-lg bg-card text-[15px]" disabled title={pdfBlocked}>
           {L.downloadPdf}
         </Button>
       ) : (
-        <a href={`/quotations/${quotationId}/pdf`} className="inline-flex h-[46px] items-center justify-center rounded-xl border border-input bg-card text-[15px] font-medium hover:bg-muted">
+        <a href={`/quotations/${quotationId}/pdf`} className="inline-flex h-[46px] items-center justify-center rounded-lg border border-input bg-card text-[15px] font-medium hover:bg-muted">
           {L.downloadPdf}
         </a>
       )}

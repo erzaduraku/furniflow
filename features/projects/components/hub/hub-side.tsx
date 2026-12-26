@@ -16,7 +16,7 @@ const KIND_TAG: Record<string, string> = {
 
 function Card({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2 rounded-[14px] border bg-card p-4 sm:p-5">
+    <section aria-labelledby={id} className="flex flex-col gap-2 rounded-xl border bg-card p-4 sm:p-5">
       <h2 id={id} className="mb-1 text-base font-semibold">{title}</h2>
       {children}
     </section>
@@ -48,7 +48,7 @@ export function AppointmentsList({ projectId, hub, canEdit }: { projectId: strin
             <li key={row.id} className="flex items-start gap-3 text-sm">
               <CalendarClock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
               <div className="min-w-0">
-                <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", KIND_TAG[row.kind])}>{KIND[row.kind] ?? row.kind}</span>
+                <span className={cn("rounded-sm px-2 py-0.5 text-xs font-semibold", KIND_TAG[row.kind])}>{KIND[row.kind] ?? row.kind}</span>
                 <p className="mt-1">{formatDateTimeSq(row.startsAt)}</p>
                 {row.notes && <p className="text-xs break-words text-muted-foreground">{row.notes}</p>}
               </div>

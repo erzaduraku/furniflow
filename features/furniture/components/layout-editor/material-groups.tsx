@@ -72,7 +72,7 @@ export function MaterialGroups({ doc, disabled }: { doc: LayoutDocument; disable
           </div>
           <ul className="flex flex-wrap gap-1.5">
             {picks.map((p) => (
-              <li key={`${p.kind}:${p.id}:${p.kind === "part" ? p.part : ""}`} className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">
+              <li key={`${p.kind}:${p.id}:${p.kind === "part" ? p.part : ""}`} className="rounded-sm bg-accent px-3 py-1 text-xs font-semibold text-primary">
                 {pickName(doc, p)}
               </li>
             ))}
@@ -84,12 +84,12 @@ export function MaterialGroups({ doc, disabled }: { doc: LayoutDocument; disable
         <h2 className="text-sm font-semibold">Zgjidh shpejt</h2>
         <div className="grid grid-cols-2 gap-1.5">
           {GROUPS.map((g) => (
-            <Button key={g.id} type="button" variant="outline" className="h-11 rounded-xl" disabled={disabled} onClick={() => setMaterialSelection(picksOfGroup(doc, g.id))}>
+            <Button key={g.id} type="button" variant="outline" className="h-11 rounded-lg" disabled={disabled} onClick={() => setMaterialSelection(picksOfGroup(doc, g.id))}>
               {g.label}
             </Button>
           ))}
           {(Object.keys(BOARD_ROWS) as (keyof typeof BOARD_ROWS)[]).map((key) => (
-            <Button key={key} type="button" variant="outline" className="h-11 rounded-xl" disabled={disabled} onClick={() => setBoard(key)}>
+            <Button key={key} type="button" variant="outline" className="h-11 rounded-lg" disabled={disabled} onClick={() => setBoard(key)}>
               {BOARD_ROWS[key].label}
             </Button>
           ))}

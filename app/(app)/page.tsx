@@ -33,8 +33,8 @@ function DashboardSkeleton() {
     <div className="space-y-6">
       <Skeleton className="h-16 w-72" />
       <div className="grid gap-5.5 lg:grid-cols-[1fr_300px]">
-        <Skeleton className="h-96 rounded-[14px]" />
-        <Skeleton className="h-96 rounded-[14px]" />
+        <Skeleton className="h-96 rounded-xl" />
+        <Skeleton className="h-96 rounded-xl" />
       </div>
     </div>
   );

@@ -12,7 +12,7 @@ import { sheetStrips, stripText } from "./strip-text";
 import { cutsKey, useChecks } from "./use-checks";
 import { useSheets } from "./use-sheets";
 
-const CARD = "rounded-[14px] border bg-card p-5";
+const CARD = "rounded-xl border bg-card p-5";
 
 export type PieceLabel = [pieceId: string, label: string, code: string, edges: SheetPiece["edges"]];
 
@@ -104,12 +104,12 @@ export function CuttingPlan({ orderId, code, groups: input, hasWorktops, labels,
             </dl>
             {hasWorktops && <p className="pt-2 text-[13px] text-muted-foreground">{L.worktops}</p>}
           </section>
-          <p className="rounded-[14px] border border-attention bg-attention-soft p-4 text-sm text-attention-foreground">{L.labelNotice(code)}</p>
+          <p className="rounded-xl border border-attention bg-attention-soft p-4 text-sm text-attention-foreground">{L.labelNotice(code)}</p>
           <div className="flex flex-wrap justify-between gap-3">
-            <Link href={`/production/${orderId}/plani?k=${code}`} className="inline-flex min-h-[46px] items-center rounded-xl border border-input bg-card px-5 text-[15px] font-medium hover:bg-muted">
+            <Link href={`/production/${orderId}/plani?k=${code}`} className="inline-flex min-h-[46px] items-center rounded-lg border border-input bg-card px-5 text-[15px] font-medium hover:bg-muted">
               {L.print}
             </Link>
-            <Link href={`/production/${orderId}/montimi?k=${code}`} className="inline-flex min-h-[46px] items-center rounded-xl bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary-hover">
+            <Link href={`/production/${orderId}/montimi?k=${code}`} className="inline-flex min-h-[46px] items-center rounded-lg bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary-hover">
               {L.next}
             </Link>
           </div>
@@ -135,7 +135,7 @@ function CutOrder({ orderId, sheet, label }: { orderId: string; sheet: OrderShee
               <span className="min-w-0 text-sm">
                 <span className="flex items-center gap-2 text-[15px] font-semibold">
                   {L.strip[s.axis](s.nr, s.size)}
-                  {s.nr === now && <span className="rounded-full bg-attention-soft px-2 py-0.5 text-xs font-medium text-attention-foreground">{L.now}</span>}
+                  {s.nr === now && <span className="rounded-sm bg-attention-soft px-2 py-0.5 text-xs font-medium text-attention-foreground">{L.now}</span>}
                 </span>
                 <span className="text-muted-foreground">{stripText(s, label)}</span>
               </span>

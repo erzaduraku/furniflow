@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-archivo);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-inter);
+  --font-heading: var(--font-archivo);
   --color-attention: var(--attention);
   --color-attention-foreground: var(--attention-foreground);
   --color-attention-soft: var(--attention-soft);
@@ -28,7 +28,7 @@
   --color-primary-hover: var(--primary-hover);
   --color-wood: var(--wood);
   --color-line-soft: var(--line-soft);
-  --radius-card: 14px;
+  --radius-card: 10px;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -58,69 +58,70 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  /* Radius hierarchy: chips 6, controls 8, cards and tiles 10. */
+  --radius-sm: 6px;
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-xl: 10px;
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 :root {
-  /* FurniFlow design system: warm neutral background, white cards, teal primary. */
-  --background: #f4f3ef;
-  --foreground: #1c1b19;
+  /* FurniFlow design system: cool neutral background, white cards, forest green primary. */
+  --background: #ecedea;
+  --foreground: #1f2523;
   --card: #ffffff;
-  --card-foreground: #1c1b19;
+  --card-foreground: #1f2523;
   --popover: #ffffff;
-  --popover-foreground: #1c1b19;
-  --primary: #0f5f59;
+  --popover-foreground: #1f2523;
+  --primary: #1e5b47;
   --primary-foreground: #ffffff;
-  --secondary: #edece7;
-  --secondary-foreground: #1c1b19;
-  --muted: #edece7;
-  --muted-foreground: #5f5c56;
-  --accent: #e3f0ee;
-  --accent-foreground: #0f5f59;
+  --secondary: #e4e6e2;
+  --secondary-foreground: #1f2523;
+  --muted: #e4e6e2;
+  --muted-foreground: #5b6460;
+  --accent: #e1ede6;
+  --accent-foreground: #1e5b47;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #e2e0da;
-  --input: #d6d3cc;
-  --ring: #0f5f59;
-  --chart-1: #0f5f59;
-  --chart-2: #d97706;
+  --border: #d9dcd7;
+  --input: #c3c8c2;
+  --ring: #1e5b47;
+  --chart-1: #1e5b47;
+  --chart-2: #c98a0a;
   --chart-3: #1e40af;
   --chart-4: #6b21a8;
-  --chart-5: #166534;
-  --radius: 0.625rem;
+  --chart-5: #2f6b3a;
+  --radius: 0.5rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #1c1b19;
-  --sidebar-primary: #0f5f59;
+  --sidebar-foreground: #1f2523;
+  --sidebar-primary: #1e5b47;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e3f0ee;
-  --sidebar-accent-foreground: #0f5f59;
-  --sidebar-border: #e2e0da;
-  --sidebar-ring: #0f5f59;
+  --sidebar-accent: #e1ede6;
+  --sidebar-accent-foreground: #1e5b47;
+  --sidebar-border: #d9dcd7;
+  --sidebar-ring: #1e5b47;
   /* Status colours: current step / attention, success, info, measurements. */
-  --attention: #d97706;
-  --attention-foreground: #92400e;
-  --attention-soft: #fef3c7;
-  --success: #166534;
+  --attention: #c98a0a;
+  --attention-foreground: #7a4a00;
+  --attention-soft: #fcefc9;
+  --success: #2f6b3a;
   --success-soft: #dcfce7;
   --info: #1e40af;
   --info-soft: #dbeafe;
   --measure: #6b21a8;
   --measure-soft: #f3e8ff;
-  --teal-soft: #e3f0ee;
-  --step-later: #d6d3cc;
+  --teal-soft: #e1ede6;
+  --step-later: #c3c8c2;
   /* Design tokens without a shadcn equivalent (ff-bg/surface/line/ink/muted/primary map to the vars above). */
-  --surface-2: #edece7;
-  --line-strong: #d6d3cc;
-  --ink-2: #4a4843;
-  --muted-2: #8a8780;
-  --primary-hover: #0a4440;
-  --wood: #6e4a31;
-  --line-soft: #eeede8;
+  --surface-2: #e4e6e2;
+  --line-strong: #c3c8c2;
+  --ink-2: #3d4542;
+  --muted-2: #858d88;
+  --primary-hover: #15443a;
+  --wood: #8a532b;
+  --line-soft: #e6e8e4;
 }
 
 .dark {
@@ -167,9 +168,44 @@
   html {
     @apply font-sans;
   }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 
 /* Cards use the design-system border colour (shadcn cards draw it as a ring). Unlayered so it wins over utilities. */
 [data-slot="card"] {
   --tw-ring-color: var(--border);
+}
+
+/* Chips (shadcn badges are pills by default). */
+[data-slot="badge"] {
+  border-radius: var(--radius-sm);
+}
+
+/* Archivo width axis: slightly narrow headings, condensed measurement numerals. */
+h1,
+h2,
+h3,
+[data-slot="card-title"] {
+  font-stretch: 88%;
+}
+:is(h1, h2, h3, [data-slot="card-title"]):not(.tracking-wide) {
+  letter-spacing: -0.01em;
+}
+h1 {
+  font-weight: 750;
+}
+.tabular-nums {
+  font-stretch: 75%;
+  letter-spacing: 0;
+}
+
+/* Loading spinners keep turning: a still one looks like a hung page. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin) {
+    transition: none !important;
+    animation: none !important;
+  }
 }

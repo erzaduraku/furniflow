@@ -14,9 +14,9 @@ import type { WorkshopComponent } from "../logic/parts";
 import { loadDrawing, loadWorkshopOrder, type ComponentDrawing, type WorkshopOrder } from "../queries";
 import { ComponentList } from "./component-list";
 
-export const CARD = "rounded-[14px] border bg-card p-5";
-export const PRIMARY_LINK = "inline-flex min-h-[46px] items-center justify-center rounded-xl bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary-hover";
-export const SECONDARY_LINK = "inline-flex min-h-[46px] items-center justify-center rounded-xl border border-input bg-card px-5 text-[15px] font-medium hover:bg-muted";
+export const CARD = "rounded-xl border bg-card p-5";
+export const PRIMARY_LINK = "inline-flex min-h-[46px] items-center justify-center rounded-lg bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary-hover";
+export const SECONDARY_LINK = "inline-flex min-h-[46px] items-center justify-center rounded-lg border border-input bg-card px-5 text-[15px] font-medium hover:bg-muted";
 
 const STEPS = ["pjeset", "prerja", "montimi"] as const;
 export type HowToStep = (typeof STEPS)[number];
@@ -80,7 +80,7 @@ export async function HowToPage({
             <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{L.title(component.code, component.name)}</h1>
             <p className="text-[15px] text-muted-foreground">{facts.join(" · ")}</p>
           </div>
-          <span className="rounded-full bg-surface-2 px-3 py-1 text-[13px] font-medium">{L.position(order.components.indexOf(component) + 1, order.components.length)}</span>
+          <span className="rounded-sm bg-surface-2 px-3 py-1 text-[13px] font-medium">{L.position(order.components.indexOf(component) + 1, order.components.length)}</span>
         </div>
       </div>
 
@@ -90,7 +90,7 @@ export async function HowToPage({
             key={s}
             href={`/production/${order.id}/${s}?k=${component.code}`}
             aria-current={s === step ? "step" : undefined}
-            className={cn("flex min-h-[52px] items-center justify-center gap-2 rounded-xl border bg-card px-3 text-center text-[15px] font-medium hover:border-primary", s === step && "border-primary bg-primary text-primary-foreground")}
+            className={cn("flex min-h-[52px] items-center justify-center gap-2 rounded-lg border bg-card px-3 text-center text-[15px] font-medium hover:border-primary", s === step && "border-primary bg-primary text-primary-foreground")}
           >
             {i < current ? <Check className="size-4 text-primary" aria-hidden /> : <span aria-hidden>{i + 1}</span>}
             {L.steps[s]}
@@ -99,7 +99,7 @@ export async function HowToPage({
       </nav>
 
       {changed && (
-        <p role="status" className="rounded-[14px] border border-attention bg-attention-soft p-4 text-sm text-attention-foreground">
+        <p role="status" className="rounded-xl border border-attention bg-attention-soft p-4 text-sm text-attention-foreground">
           {L.designChanged}
         </p>
       )}
