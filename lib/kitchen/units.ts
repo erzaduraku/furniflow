@@ -1,8 +1,9 @@
+import { isFiller } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { underWorktopObjects } from "@/features/furniture/layout/countertops";
 import { objectBox, objectsOf } from "@/features/furniture/layout/objects";
 import { cabinetBox, categoryOf } from "@/features/furniture/layout/placement";
-import type { LayoutDocument, PlanBox } from "@/features/furniture/layout/types";
+import type { LayoutDocument, PlacedCabinet, PlanBox } from "@/features/furniture/layout/types";
 
 import { BASE_DEPTH_MM, CORNER_OFFSET_MM, kindOf, UPPER_CORNER_OFFSET_MM, UPPER_DEPTH_MM, WORKTOP_THICKNESS_MM, type CabinetKind } from "./cabinets";
 import { DISHWASHER_WIDTH_MM } from "./fittings";
@@ -28,6 +29,7 @@ const RUN_DEPTH_MM = BASE_DEPTH_MM + 20;
 export const unitEnd = (u: Unit) => u.s + u.widthMm;
 export const isTallKind = (kind: UnitKind) => kind === "fridge" || kind === "oven" || kind === "tall";
 
+export const isFillerItem = (c: PlacedCabinet) => isFiller(c.config);
 const byPosition = (a: Unit, b: Unit) => a.s - b.s;
 
 function dishwasherUnits(layout: LayoutDocument, f: RunFrame): Unit[] {
@@ -42,7 +44,7 @@ export function kitchenRuns(ctx: RoomContext, layout: LayoutDocument): KitchenRu
   const out: KitchenRun[] = [];
   const onWall = new Set<string>();
   const unitsOf = (cabinets: LayoutDocument["cabinets"], f: RunFrame): Unit[] =>
-    cabinets.map((c) => ({ id: c.id, kind: kindOf(c.config), s: Math.round(alongOf(f, { x: c.placement.xMm, y: c.placement.yMm })), widthMm: c.config.width }));
+    cabinets.map((c) => ({ id: c.id, kind: kindOf(c.config) as UnitKind, s: Math.round(alongOf(f, { x: c.placement.xMm, y: c.placement.yMm })), widthMm: c.config.width }));
 
   for (const wall of ctx.frames) {
     const f = wallRunFrame(wall);
@@ -57,7 +59,7 @@ export function kitchenRuns(ctx: RoomContext, layout: LayoutDocument): KitchenRu
     if (uppers.length) out.push({ key: `${f.wallId}:upper`, level: "upper", frame: f, units: uppers.sort(byPosition) });
   }
 
-  const free = layout.cabinets.filter((c) => !onWall.has(c.id) && categoryOf(c.config) !== "wall");
+  const free = layout.cabinets.filter((c) => !onWall.has(c.id) && !isFillerItem(c) && categoryOf(c.config) !== "wall");
   while (free.length) {
     const first = free[0];
     const probe = freeFrame({ x: first.placement.xMm, y: first.placement.yMm }, first.placement.rotationDeg, 0);
@@ -85,8 +87,10 @@ function widened(i: Interval, f: RunFrame, offsetMm: number): Interval {
   return [i[1] >= f.lengthMm - 1 ? Math.min(i[0], f.lengthMm - offsetMm) : i[0], i[0] <= 1 ? Math.max(i[1], offsetMm) : i[1]];
 }
 
+type Neighbour = { interval: Interval; kind: "corner" | "cabinet" | "stop"; turned: boolean; offsetMm: number };
+
 /** What stands in the way of a run: openings and obstacles, then cabinets and appliances of other runs. */
-function obstacles(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun): { fixed: Interval[]; cabinets: Interval[] } {
+function surroundings(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun): { fixed: Interval[]; others: Neighbour[] } {
   const own = new Set(run.units.map((u) => u.id));
   const f = run.frame;
   const boxes = layout.cabinets.filter((c) => own.has(c.id)).map(cabinetBox);
@@ -95,16 +99,28 @@ function obstacles(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun): {
   const top = run.level === "base" ? Math.max(...(lowest.length ? lowest : [880])) + WORKTOP_THICKNESS_MM : Math.max(...boxes.map((b) => b.topMm));
   const depth = run.level === "base" ? RUN_DEPTH_MM : UPPER_DEPTH_MM;
   const offset = run.level === "base" ? CORNER_OFFSET_MM : UPPER_CORNER_OFFSET_MM;
-  const others: PlanBox[] = layout.cabinets.filter((c) => !own.has(c.id)).map(cabinetBox);
-  if (run.level === "upper") others.push(...objectsOf(layout).flatMap((o) => objectBox(o) ?? []));
+  const at = (box: PlanBox, kind: Neighbour["kind"], offsetMm = offset): Neighbour[] => {
+    const interval = boxInterval(f, box, depth, bottom, top);
+    return interval ? [{ interval, kind, turned: !sameDirection(box.rotationDeg, f.rotationDeg), offsetMm }] : [];
+  };
   return {
     fixed: blockedIntervals(ctx, f, depth, bottom, top),
-    cabinets: others.flatMap((box) => {
-      const i = boxInterval(f, box, depth, bottom, top);
-      if (!i) return [];
-      return [sameDirection(box.rotationDeg, f.rotationDeg) ? i : widened(i, f, offset)];
-    }),
+    others: [
+      ...layout.cabinets
+        .filter((c) => !own.has(c.id) && !isFillerItem(c))
+        // A corner cabinet says itself how far it is covered, so runs of older designs stay where they are.
+        .flatMap((c) => at(cabinetBox(c), sameDirection(c.placement.rotationDeg, f.rotationDeg) ? "cabinet" : "corner", c.config.blindCorner?.width)),
+      ...(run.level === "upper" ? objectsOf(layout) : []).flatMap((o) => {
+        const box = objectBox(o);
+        return box ? at(box, "stop") : [];
+      }),
+    ],
   };
+}
+
+function obstacles(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun): { fixed: Interval[]; cabinets: Interval[] } {
+  const { fixed, others } = surroundings(ctx, layout, run);
+  return { fixed, cabinets: others.map((o) => (o.turned ? widened(o.interval, run.frame, o.offsetMm) : o.interval)) };
 }
 
 export function reachAt(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun, at: number): Reach | null {
@@ -116,17 +132,55 @@ export function reachAt(ctx: RoomContext, layout: LayoutDocument, run: KitchenRu
   return { from, to, joinStart: cabinets.some((c) => Math.abs(c[1] - from) <= 1), joinEnd: cabinets.some((c) => Math.abs(c[0] - to) <= 1) };
 }
 
-/** `open`: the empty stretch runs up to a door or a fixed obstacle, where nothing has to be filled. */
-export type Gap = { run: KitchenRun; from: number; to: number; left: Unit | null; right: Unit | null; open: boolean };
+/** What an empty stretch ends at: a unit of the row, the wall, the fronts of the next row, a tall or other cabinet, or a door, obstacle or appliance. */
+export type GapEnd = "unit" | "wall" | "corner" | "cabinet" | "stop";
 
-/** Empty stretches next to at least one unit, up to where the wall, a door or another cabinet begins. */
+export type Gap = {
+  run: KitchenRun;
+  from: number;
+  to: number;
+  left: Unit | null;
+  right: Unit | null;
+  start: GapEnd;
+  end: GapEnd;
+  /** It runs up to a door, a fixed obstacle or an appliance, where nothing has to be filled. */
+  open: boolean;
+  /** The filler that closes it. */
+  filler: PlacedCabinet | null;
+};
+
+export const gapWidth = (g: Gap) => Math.round(g.to - g.from);
+/** Its filler still has the width of the gap; after a change of the walls it may not. */
+export const isClosed = (g: Gap) => g.filler !== null && Math.abs(g.filler.config.width - gapWidth(g)) < TOUCH_MM;
+
+function fillersOn(layout: LayoutDocument, run: KitchenRun): { at: number; filler: PlacedCabinet }[] {
+  const f = run.frame;
+  return layout.cabinets.flatMap((c) => {
+    const p = { x: c.placement.xMm, y: c.placement.yMm };
+    const here = isFillerItem(c) && (categoryOf(c.config) === "wall") === (run.level === "upper") && sameDirection(c.placement.rotationDeg, f.rotationDeg) && Math.abs(inwardOf(f, p)) < 60;
+    return here ? [{ at: alongOf(f, p) + c.config.width / 2, filler: c }] : [];
+  });
+}
+
+/** Empty stretches next to at least one unit, up to where the wall, a door or another cabinet begins, filled or not. */
 export function gapsOf(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun): Gap[] {
   if (run.frame.wallId === null) return [];
-  const { fixed, cabinets } = obstacles(ctx, layout, run);
-  return freeSegments(0, run.frame.lengthMm, [...fixed, ...cabinets, ...run.units.map((u): Interval => [u.s, unitEnd(u)])]).flatMap(([from, to]) => {
+  const { fixed, others } = surroundings(ctx, layout, run);
+  const things: Pick<Neighbour, "interval" | "kind">[] = [...fixed.map((interval) => ({ interval, kind: "stop" as const })), ...others];
+  const fillers = fillersOn(layout, run);
+  // Behind the covered side of a corner cabinet stands the next row: nobody sees that gap.
+  const covered = (unit: Unit | null, side: "left" | "right") => {
+    const config = unit && layout.cabinets.find((c) => c.id === unit.id)?.config;
+    return Boolean(config && config.type.endsWith("_corner") && config.blindCorner?.side === side);
+  };
+  const endAt = (at: number, side: 0 | 1, unit: Unit | null): GapEnd =>
+    unit ? "unit" : (["stop", "cabinet", "corner"] as const).find((kind) => things.some((t) => t.kind === kind && Math.abs(t.interval[side] - at) <= 1)) ?? "wall";
+  return freeSegments(0, run.frame.lengthMm, [...things.map((t) => t.interval), ...run.units.map((u): Interval => [u.s, unitEnd(u)])]).flatMap(([from, to]) => {
     const left = run.units.find((u) => Math.abs(unitEnd(u) - from) <= TOUCH_MM) ?? null;
     const right = run.units.find((u) => Math.abs(u.s - to) <= TOUCH_MM) ?? null;
-    const open = fixed.some((i) => Math.abs(i[1] - from) <= 1 || Math.abs(i[0] - to) <= 1);
-    return left || right ? [{ run, from, to, left, right, open }] : [];
+    if (!left && !right) return [];
+    const [start, end] = [endAt(from, 1, left), endAt(to, 0, right)];
+    if ((start === "wall" && covered(right, "left")) || (end === "wall" && covered(left, "right"))) return [];
+    return [{ run, from, to, left, right, start, end, open: start === "stop" || end === "stop", filler: fillers.find((x) => x.at > from && x.at < to)?.filler ?? null }];
   });
 }

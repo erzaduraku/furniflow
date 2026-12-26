@@ -28,6 +28,8 @@ export type WorkshopPart = {
   edges: PartEdgeBand[];
   quantity: number;
   partIds: string[];
+  /** What to do on site ("Prite sipas murit"); null when there is nothing special. */
+  note: string | null;
 };
 
 export type WorkshopComponent = { id: string; code: string; name: string; parts: WorkshopPart[]; pieces: number };
@@ -53,6 +55,8 @@ const PART_ORDER: CuttingListRow["partType"][] = [
   "drawer_box_back",
   "drawer_bottom",
   "plinth",
+  "filler",
+  "filler_batten",
   "countertop",
 ];
 
@@ -81,11 +85,14 @@ export function buildParts(code: string, rows: CuttingListRow[]): WorkshopPart[]
       edges: row.edges.map((e) => ({ edge: e.edge, position: e.position, materialId: e.materialId, thicknessMm: e.thicknessMm, lengthMm: e.lengthMm })),
       quantity: row.quantity,
       partIds: row.partIds,
+      // Notes of carcass parts are engine remarks, not instructions for the workshop.
+      note: row.partType === "filler" ? row.notes.join(" · ") || null : null,
     }));
 }
 
-const CODE: Record<CabinetCategory | "countertop", string> = { base: "K", wall: "W", tall: "T", countertop: "B" };
-const RANK = ["K", "W", "T", "B"];
+const CODE: Record<CabinetCategory | "countertop" | "filler", string> = { base: "K", wall: "W", tall: "T", countertop: "B", filler: "M" };
+const RANK = ["K", "W", "T", "B", "M"];
+const isFillerRow = ({ partType }: CuttingListRow) => partType === "filler" || partType === "filler_batten";
 
 /** Cabinet categories of approved designs (`design_reviews.design_snapshot`), newest first; the newest one wins. */
 export function designCategories(designs: unknown[]): Map<string, CabinetCategory> {
@@ -96,7 +103,7 @@ export function designCategories(designs: unknown[]): Map<string, CabinetCategor
 }
 
 /**
- * Components of the order with stable codes (K = base, W = wall, T = tall, B = worktop). Only the snapshot's names and
+ * Components of the order with stable codes (K = base, W = wall, T = tall, B = worktop, M = filler). Only the snapshot's names and
  * ids and the never-changing cabinet category are used, so labels already glued on parts stay valid.
  */
 export function buildComponents(result: Pick<ManufacturingResult, "cuttingList">, categories: ReadonlyMap<string, CabinetCategory>): WorkshopComponent[] {
@@ -108,7 +115,7 @@ export function buildComponents(result: Pick<ManufacturingResult, "cuttingList">
     id,
     rows,
     name: rows[0].cabinetName,
-    letter: CODE[rows[0].partType === "countertop" ? "countertop" : (categories.get(id) ?? "base")],
+    letter: CODE[rows[0].partType === "countertop" ? "countertop" : isFillerRow(rows[0]) ? "filler" : (categories.get(id) ?? "base")],
   }));
   list.sort((a, b) => RANK.indexOf(a.letter) - RANK.indexOf(b.letter) || collator.compare(a.name, b.name) || compareText(a.id, b.id));
 

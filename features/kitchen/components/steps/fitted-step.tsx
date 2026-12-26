@@ -30,6 +30,7 @@ export function FittedStep() {
   const { project, pricing } = useWizard();
   const room = useRoomEditor((s) => s.doc);
   const layout = useLayoutEditor((s) => s.doc);
+  const fillers = useLayoutEditor((s) => s.fillers);
   const fitted = useKitchenWizard((s) => s.fitted);
   const [show3d, setShow3d] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -39,7 +40,7 @@ export function FittedStep() {
 
   const template = fitted && templateById(fitted.templateId);
   const changes = template ? fitted.changes : [];
-  const summary = kitchenSummary(ctx, layout);
+  const summary = kitchenSummary(layout);
   const finishes = currentFinishes(layout);
   const highlight = new Set(changes.flatMap((c) => c.itemIds));
   const disabled = !project.canEdit;
@@ -50,14 +51,14 @@ export function FittedStep() {
     if (!template || !change.revert) return;
     const keep = (changes: FitChange[]) => useKitchenWizard.getState().patch({ fitted: { templateId: template.id, changes } });
     if (change.revert.kind === "sink") {
-      const fit = fitTemplateToRoom({ ...template, ...keptFinishes(layout) }, room, { ignoreWater: true, current: layout });
+      const fit = fitTemplateToRoom({ ...template, ...keptFinishes(layout) }, room, { ignoreWater: true, current: layout, fillers });
       const ok = fit.ok && applyLayout(fit.layout);
       setFailed(!ok);
       if (fit.ok && ok) keep(fit.changes.filter((c) => c.id !== "sink"));
       return;
     }
     const action = change.revert.kind === "width" ? ({ type: "resize", id: change.revert.itemId, widthMm: change.revert.widthMm } as const) : ({ type: "remove", id: change.revert.itemId } as const);
-    const result = editKitchen(ctx, layout, action);
+    const result = editKitchen(ctx, layout, action, undefined, fillers);
     const ok = result !== null && applyLayout(result.layout);
     setFailed(!ok);
     if (ok) keep(changes.filter((c) => c.id !== change.id));

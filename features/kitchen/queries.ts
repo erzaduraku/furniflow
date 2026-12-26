@@ -47,16 +47,22 @@ export async function loadKitchen(projectId: string, roomId: string) {
   const [room, catalog] = await Promise.all([getRoomDocument(supabase, project.id, roomId), loadMaterialCatalog(supabase)]);
   if (!room) notFound();
   const { unreadable, ...layout } = await getRoomFurnitureLayout(supabase, project.id, room.doc.id);
-  return { project, room, catalog, layout, unreadable, pricing: await loadPricing(supabase, project) };
+  const [pricing, upgradeFillers] = await Promise.all([loadPricing(supabase, project), isUnpublished(supabase, project.id)]);
+  return { project, room, catalog, layout, unreadable, pricing, upgradeFillers };
+}
+
+/** No client has seen a version of the design yet. Opening one that was published must not change it. */
+export async function isUnpublished(supabase: Awaited<ReturnType<typeof createClient>>, projectId: string): Promise<boolean> {
+  const { data, error } = await supabase.from("design_reviews").select("id").eq("project_id", projectId).limit(1);
+  return !error && data.length === 0;
 }
 
 export type KitchenData = Awaited<ReturnType<typeof loadKitchen>>;
 
 /** Everything the estimate needs, computed with in the browser. Prices and the quotation are admin data. */
 export async function loadPricing(supabase: Awaited<ReturnType<typeof createClient>>, project: { id: string; isAdmin: boolean }): Promise<KitchenPricing> {
-  const [{ catalog }, list] = await Promise.all([loadManufacturingCatalog(supabase), loadActivePriceList(supabase)]);
-  const rules = list ? await loadHardwareRules(supabase) : null;
-  const base = { catalog, ...(list && rules ? { priceList: project.isAdmin ? list.items : list.items.map((i) => ({ ...i, price: null })), choice: rules.choice, ...(rules.hinges ? { hinges: rules.hinges } : {}) } : {}) };
+  const [{ catalog }, list, rules] = await Promise.all([loadManufacturingCatalog(supabase), loadActivePriceList(supabase), loadHardwareRules(supabase)]);
+  const base = { catalog, ...(rules?.fillers ? { fillers: rules.fillers } : {}), ...(list && rules ? { priceList: project.isAdmin ? list.items : list.items.map((i) => ({ ...i, price: null })), choice: rules.choice, ...(rules.hinges ? { hinges: rules.hinges } : {}) } : {}) };
   if (!(await isAutoPricing(supabase))) return { ...base, offer: null, manual: { canQuote: project.isAdmin } };
   if (!project.isAdmin) return { ...base, offer: null };
   const [settings, prices, quotation] = await Promise.all([

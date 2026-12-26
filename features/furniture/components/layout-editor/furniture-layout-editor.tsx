@@ -55,6 +55,8 @@ type Props = {
   /** Staff only: the offer link and the Hekurishtet screen. */
   pricing?: KitchenPricing;
   offerHref?: string;
+  /** The gaps of an old kitchen may become fillers. */
+  upgradeFillers?: boolean;
   /** Staff only: extra top bar action (the walk-in film button). */
   filmAction?: React.ReactNode;
 };
@@ -135,7 +137,7 @@ function ZoomControls({ onZoomOut, onZoomIn, onFit }: { onZoomOut: () => void; o
 }
 
 /** Furniture placement editor: library on the left, the room in 3D in the middle, properties on the right. */
-export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEdit, backHref, configuratorHref, title, pricing, offerHref, filmAction }: Props) {
+export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEdit, backHref, configuratorHref, title, pricing, offerHref, upgradeFillers, filmAction }: Props) {
   const loaded = useLayoutEditor((s) => s.doc?.roomId === room.id);
   const camera = useRef<CameraCommands>(null);
   const projector = useRef<FloorProjector>(null);
@@ -150,9 +152,9 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
   const mode = useViewer((s) => s.mode);
 
   useEffect(() => {
-    useLayoutEditor.getState().load(room, layout, canEdit, room.projectId, catalog);
+    useLayoutEditor.getState().load(room, layout, canEdit, room.projectId, catalog, { fillers: pricing?.fillers, upgradeFillers });
     useViewer.getState().load(room.id);
-  }, [room, layout, canEdit, catalog]);
+  }, [room, layout, canEdit, catalog, pricing?.fillers, upgradeFillers]);
   // Opening the editor always frames the room again instead of restoring an orbit view from an earlier visit.
   useEffect(() => useViewer.getState().setOrbitView(null), []);
 

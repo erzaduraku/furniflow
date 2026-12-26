@@ -29,6 +29,7 @@ export function KitchenStep() {
   const { project, go } = useWizard();
   const room = useRoomEditor((s) => s.doc);
   const layout = useLayoutEditor((s) => s.doc);
+  const fillers = useLayoutEditor((s) => s.fillers);
   const wizard = useKitchenWizard();
   const [failure, setFailure] = useState<string | null>(null);
   const ctx = useMemo(() => room && roomContext(room), [room]);
@@ -39,14 +40,14 @@ export function KitchenStep() {
   const fronts = wizard.finishes.fronts ?? current.fronts ?? "white";
   const worktop = wizard.finishes.worktop ?? current.worktop ?? "oak";
   const filled = layout.cabinets.length > 0;
-  const summary = filled ? kitchenSummary(ctx, layout) : null;
+  const summary = filled ? kitchenSummary(layout) : null;
   const disabled = !project.canEdit;
 
   const fill = () => {
     const template = KITCHEN_TEMPLATES.find((t) => t.shape === shape)!;
     // A wall that a new room shape removed cannot hold anything.
     const pins: Pins = Object.fromEntries(Object.entries(wizard.pins).filter(([, id]) => room.walls.some((w) => w.id === id)));
-    const fit = fitTemplateToRoom({ ...template, ...keptFinishes(layout), fronts, worktop }, room, { pins, current: layout });
+    const fit = fitTemplateToRoom({ ...template, ...keptFinishes(layout), fronts, worktop }, room, { pins, current: layout, fillers });
     if (!fit.ok) {
       setFailure(fit.reason);
       return;

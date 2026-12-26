@@ -78,6 +78,8 @@ export type HardwareRules = {
   shelfSupports: { hardwareId: string; perShelf: number } | null;
   /** Fixed extra items per cabinet (connectors, screws, …). Empty = not configured: reported, never invented. */
   perCabinet: readonly { hardwareId: string; quantity: number; categories?: readonly string[] }[];
+  /** Screws that hold one filler and its batten (default: 4, no product). */
+  fillerScrews?: { hardwareId?: string; quantity: number };
 };
 
 export type ManufacturingSettings = {
@@ -308,7 +310,9 @@ export type CuttingPlan = {
 export type ManufacturingStatus = "blocked" | "review" | "ready";
 
 export type ManufacturingSummary = {
+  /** Fillers are not cabinets: they are counted apart, and only when there are any. */
   cabinets: number;
+  fillers?: number;
   countertops: number;
   parts: number;
   boardMaterials: number;

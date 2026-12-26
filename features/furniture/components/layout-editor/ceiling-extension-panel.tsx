@@ -62,7 +62,7 @@ export function CeilingExtensionPanel({ cabinet, disabled }: { cabinet: PlacedCa
   const [ids, setIds] = useState<string[]>([cabinet.id]);
   const [clearance, setClearance] = useState(extension?.clearance ?? 0);
 
-  const wallCabinets = useMemo(() => doc?.cabinets.filter((c) => categoryOf(c.config) === "wall") ?? [], [doc]);
+  const wallCabinets = useMemo(() => doc?.cabinets.filter((c) => categoryOf(c.config) === "wall" && !c.config.filler) ?? [], [doc]);
   const plan = useMemo(() => (open && room && doc ? planCeilingExtension(room, doc, ids, clearance) : null), [open, room, doc, ids, clearance]);
 
   useEffect(() => {

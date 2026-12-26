@@ -43,6 +43,8 @@ export type PartType =
   | "drawer_box_back"
   | "drawer_bottom"
   | "plinth"
+  | "filler"
+  | "filler_batten"
   | "leg"
   | "handle";
 

@@ -5,6 +5,7 @@ import {
   createDefaultConfig,
   findCollisions,
   generateCabinet,
+  isFiller,
   materialQuantities,
   partList,
   validateShelfSpacing,
@@ -39,8 +40,10 @@ const part = (c: GeneratedCabinet, key: string): CabinetPart => {
 const dims = (p: CabinetPart) => [p.length, p.width, p.thickness];
 const ofType = (c: GeneratedCabinet, type: CabinetPart["type"]) => c.parts.filter((p) => p.type === type);
 
+const CARCASS_TYPES = CABINET_TYPE_IDS.filter((type) => !isFiller({ type }));
+
 describe("cabinet definitions", () => {
-  it.each(CABINET_TYPE_IDS)("%s generates from its defaults without collisions", (type) => {
+  it.each(CARCASS_TYPES)("%s generates from its defaults without collisions", (type) => {
     const cabinet = build(type);
     expect(cabinet.parts.length).toBeGreaterThan(5);
     expect(findCollisions(cabinet.parts)).toEqual([]);
@@ -388,7 +391,7 @@ describe("materials and manufacturing data", () => {
 });
 
 describe("3D geometry", () => {
-  it.each(CABINET_TYPE_IDS)("%s boxes match the calculated part dimensions", (type) => {
+  it.each(CARCASS_TYPES)("%s boxes match the calculated part dimensions", (type) => {
     for (const p of build(type).parts) {
       const box = partToBox(p);
       const size = box.size.map((v) => Math.round(v * 1e6) / 1e3).sort((a, b) => a - b);

@@ -4,7 +4,7 @@ import type { HardwareLine } from "@/engines/manufacturing";
 import type { ComponentHardware, WorkshopPart } from "./parts";
 
 /*
- * The six standard assembly steps of a cabinet. Titles and texts depend on what the cabinet really has (rails or top,
+ * The six standard assembly steps of a cabinet (two for a filler). Titles and texts depend on what the cabinet really has (rails or top,
  * legs or plinth, shelves, drawers, doors); part numbers and hardware counts come from the order's data.
  */
 
@@ -14,6 +14,8 @@ export type CabinetKind = {
   types: ReadonlySet<PartType>;
   /** Back panel slides into grooves (otherwise it is fixed onto the rear edges). */
   groovedBack: boolean;
+  /** A filler whose wall edge is cut on site. */
+  scribed?: boolean;
 };
 
 export type AssemblyStep = {
@@ -32,7 +34,34 @@ const join = (items: string[]) => (items.length < 2 ? (items[0] ?? "") : `${item
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const sentences = (...items: (string | false)[]) => items.filter(Boolean).join(" ");
 
-export function assemblySteps({ category, types, groovedBack }: CabinetKind): AssemblyStep[] {
+/** Fillers go on site: the batten first, then the strip in front of it. */
+const fillerSteps = (toWall: boolean): AssemblyStep[] => [
+  {
+    nr: 1,
+    title: "Listela mbajtëse",
+    text: "Vidhose listelën te anësorja e kutisë ngjitur, e tërhequr nga para sa trashësia e mbushësit. Një pjesë e vidave mban listelën, të tjerat mbushësin.",
+    types: ["filler_batten"],
+    hardware: ["screw"],
+    tool: "trapan, metër",
+    tip: null,
+    minutes: 3,
+  },
+  {
+    nr: 2,
+    title: "Mbushësi",
+    text: toWall
+      ? "Provoje mbushësin në vend, shëno vijën e murit dhe prite anën pa kantim sipas saj. Vidhose nga prapa, përmes listelës, rrafsh me frontet."
+      : "Vendose mbushësin rrafsh me frontet dhe vidhose nga prapa, përmes listelës.",
+    types: ["filler"],
+    hardware: [],
+    tool: toWall ? "sharrë, trapan" : "trapan",
+    tip: "Hape derën dhe sirtarët pranë: duhet të hapen plotësisht pa e prekur mbushësin.",
+    minutes: 5,
+  },
+];
+
+export function assemblySteps({ category, types, groovedBack, scribed }: CabinetKind): AssemblyStep[] {
+  if (types.has("filler")) return fillerSteps(!!scribed);
   const has = (...list: PartType[]) => list.some((t) => types.has(t));
   const rails = has("rail_front", "rail_back");
   const drawers = has("drawer_front", "drawer_side");

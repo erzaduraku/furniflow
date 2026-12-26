@@ -103,9 +103,33 @@ describe("fitTemplateToRoom", () => {
     }
   });
 
+  it("puts the corner cabinets where the walls with furniture meet, on either side", () => {
+    const sides = new Set<string>();
+    for (const room of [...Object.values(ROOMS), kitchenRoom(4237, 3613), kitchenRoom(4000, 3400, { openings: [] })]) {
+      for (const t of KITCHEN_TEMPLATES.filter((x) => x.shape === "l" || x.shape === "u")) {
+        const f = fit(t.id, room);
+        if (!f.ok) continue;
+        const ctx = roomContext(room);
+        const corners = f.layout.cabinets.filter((c) => c.config.type === "base_corner");
+        const gaps = kitchenRuns(ctx, f.layout).filter((r) => r.level === "base").flatMap((r) => gapsOf(ctx, f.layout, r)).filter((g) => g.start === "corner" || g.end === "corner");
+        // The next row starts behind the covered side of each corner cabinet, a corner filler away from its front.
+        expect(corners).toHaveLength(t.shape === "u" ? 2 : 1);
+        expect(gaps.map((g) => Math.round(g.to - g.from))).toEqual(corners.map(() => 50));
+        for (const c of corners) {
+          const side = c.config.blindCorner!.side;
+          sides.add(side);
+          const wall = f.layout.cabinets.filter((x) => x.placement.rotationDeg === c.placement.rotationDeg && x.config.type.startsWith("base_"));
+          const at = wall.map((x) => x.placement.xMm * Math.cos((c.placement.rotationDeg * Math.PI) / 180) + x.placement.yMm * Math.sin((c.placement.rotationDeg * Math.PI) / 180));
+          expect(at[wall.indexOf(c)]).toBe(side === "left" ? Math.min(...at) : Math.max(...at));
+        }
+      }
+    }
+    expect([...sides].sort()).toEqual(["left", "right"]);
+  });
+
   it("counts what was filled", () => {
-    const s = kitchenSummary(roomContext(ROOMS.small), layoutOf("l-arra-bardhe", ROOMS.small));
-    expect(s).toMatchObject({ base: 6, tall: 1, uppers: 5, dishwashers: 1, hood: true, fillers: 0 });
+    const s = kitchenSummary(layoutOf("l-arra-bardhe", ROOMS.small));
+    expect(s).toMatchObject({ base: 6, tall: 1, uppers: 6, dishwashers: 1, hood: true, fillers: 3 });
     expect(s.worktopM).toBeCloseTo(4.45, 1);
   });
 });

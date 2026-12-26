@@ -104,7 +104,7 @@ export function HardwareSummary({ pricing }: { pricing: KitchenPricing }) {
 
   return (
     <section className="absolute right-3 bottom-3 z-20 max-h-[60%] w-80 overflow-y-auto rounded-card border bg-card/95 p-4 text-sm shadow-lg">
-      <h2 className="font-bold">Për gjithë kuzhinën · {doc.cabinets.length} kuti</h2>
+      <h2 className="font-bold">Për gjithë kuzhinën · {doc.cabinets.filter((c) => !c.config.filler).length} kuti</h2>
       <ul className="divide-y divide-line-soft">
         {estimate.hardware.map((b) => (
           <li key={b.key} className="flex justify-between gap-3 py-1.5">

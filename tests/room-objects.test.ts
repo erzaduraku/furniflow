@@ -367,6 +367,7 @@ describe("objects are never manufactured", () => {
         tables.push(t);
         return chain();
       },
+      rpc: async () => ({ data: null, error: null }),
     };
     const { input } = await loadManufacturingInput(supabase as never, { id: PROJECT, name: "P", code: null }, DEFAULT_MANUFACTURING_SETTINGS);
     expect(tables).not.toContain("room_objects");

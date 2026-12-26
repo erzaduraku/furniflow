@@ -56,7 +56,7 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
       .is("deleted_at", null)
       .order("sort_order")
       .order("created_at"),
-    supabase.from("furniture_items").select("id", { count: "exact", head: true }).eq("project_id", projectId),
+    supabase.from("furniture_items").select("id", { count: "exact", head: true }).eq("project_id", projectId).not("cabinet_type", "like", "%filler"),
     isAdmin
       ? supabase
           .from("quotations")

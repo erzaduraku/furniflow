@@ -1,4 +1,4 @@
-import { ENGINE_VERSION, HINGE_RULES } from "@/engines/cabinet";
+import { ENGINE_VERSION, HINGE_RULES, isFiller } from "@/engines/cabinet";
 
 import { buildBom, buildCuttingList } from "../bom/bom";
 import { buildCuttingPlans } from "../cutting/plans";
@@ -82,6 +82,7 @@ export function generateManufacturing(input: ManufacturingInput): ManufacturingR
 
   const boardArea = cuttingPlans.reduce((s, p) => s + p.boardAreaM2, 0);
   const usedArea = cuttingPlans.reduce((s, p) => s + p.usedAreaM2, 0);
+  const fillers = collected.instances.filter((i) => isFiller(i.cabinet.config)).length;
   const count = (sev: string) => sorted.filter((i) => i.severity === sev).length;
 
   return {
@@ -92,7 +93,8 @@ export function generateManufacturing(input: ManufacturingInput): ManufacturingR
     settings,
     status: statusFor(sorted),
     summary: {
-      cabinets: collected.instances.length,
+      cabinets: collected.instances.length - fillers,
+      ...(fillers ? { fillers } : {}),
       countertops: countertops.length,
       parts: collected.parts.length,
       boardMaterials: bom.filter((b) => b.kind === "board").length,

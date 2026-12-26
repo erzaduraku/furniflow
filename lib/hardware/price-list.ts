@@ -91,7 +91,8 @@ export function categoryOf(value: string, name: string): PriceCategory {
 export function unitOf(value: string, category: PriceCategory): PriceUnit {
   const text = plain(value);
   if (/^(pale|pair|par)/.test(text)) return "pair";
-  if (/^set/.test(text)) return "set";
+  // A box price must not be taken for the price of one piece.
+  if (/^(set|kuti|pako|box|pack)/.test(text)) return "set";
   if (/^(m|ml|meter|metra?)\.?$/.test(text)) return "m";
   if (/^(cope|pcs|buc|kom)/.test(text)) return "pcs";
   return category === "shina" ? "pair" : "pcs";

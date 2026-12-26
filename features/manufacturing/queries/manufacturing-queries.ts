@@ -143,17 +143,18 @@ export async function loadManufacturingInput(
       cabinets,
       countertops,
       catalog: catalog.catalog,
-      // Workshop hardware rules only matter when hardware is chosen from a supplier list.
-      settings: priceList ? withHardwareRules(settings, await loadHardwareRules(supabase)) : settings,
+      settings: withHardwareRules(settings, await loadHardwareRules(supabase), !!priceList),
       ...(priceList ? { priceList: priceList.items } : {}),
     },
     catalogAvailable: catalog.available,
   };
 }
 
-/** Workshop rules over the engine settings; the choosing rules matter only with a supplier list. */
-export function withHardwareRules(settings: ManufacturingSettings, rules: ReturnType<typeof readHardwareRules>): ManufacturingSettings {
-  return { ...settings, hardware: { ...settings.hardware, ...(rules.hinges ? { hinges: rules.hinges } : {}), choice: rules.choice } };
+/** Workshop rules over the engine settings; the choosing rules and hinges matter only with a supplier list. */
+export function withHardwareRules(settings: ManufacturingSettings, rules: ReturnType<typeof readHardwareRules>, listed = true): ManufacturingSettings {
+  const fillers = rules.fillers ? { fillerScrews: { quantity: rules.fillers.screws } } : {};
+  if (!listed) return rules.fillers ? { ...settings, hardware: { ...settings.hardware, ...fillers } } : settings;
+  return { ...settings, hardware: { ...settings.hardware, ...(rules.hinges ? { hinges: rules.hinges } : {}), choice: rules.choice, ...fillers } };
 }
 
 // ---------------------------------------------------------------------------- snapshots

@@ -1,7 +1,7 @@
 import { WIDTH_STEP_MM } from "@/lib/templates/types";
 
 import { TOUCH_MM, unitEnd, type Reach, type Unit, type UnitKind } from "./units";
-import { FILLER_MIN_MM, GAP_TOLERANCE_MM } from "./widths";
+import { gapIsMakeable } from "./widths";
 
 /** Moves the units of one row so they fit next to each other after one of them changed. */
 
@@ -17,11 +17,11 @@ const LIMITS: Partial<Record<UnitKind, readonly [min: number, max: number]>> = {
 };
 const ORDINARY = [300, 900] as const;
 /** Widths given to a neighbour that makes room. */
-const NEIGHBOUR_MIN_MM = 300;
-const NEIGHBOUR_MAX_MM = 900;
+export const NEIGHBOUR_MIN_MM = 300;
+export const NEIGHBOUR_MAX_MM = 900;
 
 export const widthLimits = (kind: UnitKind) => LIMITS[kind] ?? ORDINARY;
-const isFlexible = (u: Unit) => u.kind === "door" || u.kind === "drawer" || u.kind === "open" || u.kind === "upper";
+export const isFlexible = (u: Unit) => u.kind === "door" || u.kind === "drawer" || u.kind === "open" || u.kind === "upper";
 const touch = (a: Unit | undefined, b: Unit | undefined) => Boolean(a && b && Math.abs(unitEnd(a) - b.s) <= TOUCH_MM);
 
 /** Neighbours the change may move: from the corner cabinet (which stays) on one side to the one on the other. */
@@ -126,8 +126,7 @@ function settle(list: Unit[], index: number, m: { first: number; last: number; f
   const overflow = push(list, index, m);
   if (overflow <= TOUCH_MM) return list;
   let need = Math.ceil(overflow / WIDTH_STEP_MM) * WIDTH_STEP_MM;
-  const rest = need - overflow;
-  if (rest > GAP_TOLERANCE_MM && rest < FILLER_MIN_MM) need += WIDTH_STEP_MM;
+  while (!gapIsMakeable(need - overflow)) need += WIDTH_STEP_MM;
   const neighbours = list
     .map((u, i) => ({ u, i }))
     .filter(({ u, i }) => i !== index && i >= m.first && i <= m.last && isFlexible(u))

@@ -10,6 +10,11 @@ import {
   type RoomMaterialKey,
 } from "@/engines/cabinet";
 import type { Point, RoomDocument } from "@/features/rooms/types";
+import { editKitchen, type KitchenEdit } from "@/lib/kitchen/edit";
+import { DEFAULT_FILLER_RULES, type FillerRules } from "@/lib/kitchen/filler-rules";
+import { followFillers, upgradeFillers, withoutFillers } from "@/lib/kitchen/fillers";
+import { FILLER_LABELS } from "@/lib/kitchen/labels";
+import { isFillerItem } from "@/lib/kitchen/units";
 
 import { newLayoutIssues, roomContext, validateItem, validateLayout, type RoomContext } from "../layout/collision";
 import { generateCountertops } from "../layout/countertops";
@@ -58,12 +63,20 @@ type Interaction = { base: LayoutDocument; id: string; kind: "cabinet" | "object
 type Placing = { cabinet: PlacedCabinet; guides: Guide[]; issues: LayoutIssue[]; hasPointer: boolean };
 type PlacingObject = { object: RoomObject; guides: Guide[]; issues: LayoutIssue[]; hasPointer: boolean };
 
+export type LoadOptions = {
+  fillers?: FillerRules;
+  /** Turn the gaps of a kitchen from before fillers were parts into fillers; never for a published design. */
+  upgradeFillers?: boolean;
+};
+
 export type LayoutState = {
   // ---- persisted data
   room: RoomContext | null;
   catalog: MaterialCatalog;
   doc: LayoutDocument | null;
   canEdit: boolean;
+  /** Workshop rules for fillers. */
+  fillers: FillerRules;
   baseline: {
     cabinets: Record<string, Baseline<PlacedCabinet>>;
     countertops: Record<string, Baseline<Countertop>>;
@@ -95,9 +108,13 @@ export type LayoutState = {
   /** Proposed layout shown in 3D instead of `doc` (not part of history or saving). */
   preview: LayoutDocument | null;
 
-  load: (room: RoomDocument, stored: StoredLayout, canEdit: boolean, projectId: string, catalog: MaterialCatalog) => void;
+  load: (room: RoomDocument, stored: StoredLayout, canEdit: boolean, projectId: string, catalog: MaterialCatalog, options?: LoadOptions) => void;
   /** One undoable step. Rejected (with a message) when it adds problems: invalid configuration, collision, wall, opening. */
   apply: (edit: (doc: LayoutDocument) => LayoutDocument) => boolean;
+  /** The walls changed under the furniture: the fillers are cut to the new gaps. */
+  setRoom: (room: RoomContext) => void;
+  /** One kitchen edit as an undoable step: a filler added, resized or removed, or a cabinet put in a gap. */
+  editRow: (edit: KitchenEdit) => boolean;
   undo: () => void;
   redo: () => void;
   select: (selection: LayoutSelection) => void;
@@ -161,6 +178,7 @@ const initialState = {
   catalog: PREVIEW_CATALOG,
   doc: null,
   canEdit: false,
+  fillers: DEFAULT_FILLER_RULES,
   baseline: { cabinets: {}, countertops: {}, objects: {}, materialDefaults: {} },
   unplaced: [],
   past: [],
@@ -192,6 +210,8 @@ export function itemKind(doc: LayoutDocument, id: string): LayoutItemKind | null
   if (objectsOf(doc).some((o) => o.id === id)) return "object";
   return null;
 }
+
+const isFillerId = (doc: LayoutDocument | null, id: string) => Boolean(doc?.cabinets.some((c) => c.id === id && isFillerItem(c)));
 
 function pruneSelection(doc: LayoutDocument, selection: LayoutSelection): LayoutSelection {
   if (!selection) return null;
@@ -237,7 +257,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
   return {
     ...initialState,
 
-    load: (room, stored, canEdit, projectId, catalog) => {
+    load: (room, stored, canEdit, projectId, catalog, { fillers = DEFAULT_FILLER_RULES, upgradeFillers: upgrade = false } = {}) => {
       const doc: LayoutDocument = {
         projectId,
         roomId: room.id,
@@ -253,15 +273,29 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       for (const t of stored.countertops) countertops[t.countertop.id] = { updatedAt: t.updatedAt, snapshot: t.countertop };
       const objects: Record<string, Baseline<RoomObject>> = {};
       for (const o of stored.objects ?? []) objects[o.object.id] = { updatedAt: o.updatedAt, snapshot: o.object };
-      set({ ...initialState, settings: get().settings, room: roomContext(room), catalog, doc, canEdit, baseline: { cabinets, countertops, objects, materialDefaults: doc.materialDefaults }, unplaced: stored.unplaced });
+      const ctx = roomContext(room);
+      set({ ...initialState, settings: get().settings, room: ctx, catalog, doc, canEdit, fillers, baseline: { cabinets, countertops, objects, materialDefaults: doc.materialDefaults }, unplaced: stored.unplaced });
+      const upgraded = upgrade && canEdit && room.roomType === "kitchen" ? upgradeFillers(ctx, doc, { rules: fillers, makeId: newId }) : null;
+      if (!upgraded) return;
+      if (upgraded.filled === upgraded.marked) {
+        // Nothing to fill: the marker is saved with the next edit.
+        set({ doc: upgraded.marked });
+        return;
+      }
+      const withTops = withAutoCountertops(doc, upgraded.filled, newId, get().settings.snap.spacingMm);
+      const filled = introducedIssues(ctx, doc, withTops).length === 0 ? withTops : upgraded.filled;
+      set({ doc: filled, past: [upgraded.marked], revision: 1, notice: FILLER_LABELS.upgraded(filled.cabinets.length - doc.cabinets.length) });
     },
 
     apply: (edit) => {
       const { doc, room, canEdit, interaction, settings } = get();
       if (!doc || !room || !canEdit || interaction) return false;
-      let next = edit(doc);
+      const edited = edit(doc);
+      if (edited === doc) return false;
+      // Fillers and countertops follow the cabinets in the same undo step.
+      let next = followFillers(room, doc, edited, { rules: get().fillers, makeId: newId });
       if (next === doc) return false;
-      // Countertops follow the base cabinets in the same undo step, unless that would add a problem.
+      // Not the countertops when that would add a problem.
       const withTops = withAutoCountertops(doc, next, newId, settings.snap.spacingMm);
       if (withTops !== next && introducedIssues(room, doc, withTops).length === 0) next = withTops;
       const introduced = introducedIssues(room, doc, next);
@@ -271,6 +305,26 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       }
       set((s) => ({ doc: next, past: pushPast(s.past, doc), future: [], revision: s.revision + 1, selection: pruneSelection(next, s.selection), materialSelection: prunePicks(next, s.materialSelection), notice: null, preview: null }));
       return true;
+    },
+
+    setRoom: (room) => {
+      const { doc, canEdit, fillers, settings, room: roomBefore } = get();
+      let next = doc && canEdit ? followFillers(room, doc, doc, { rules: fillers, makeId: newId, roomBefore: roomBefore ?? room }) : doc;
+      // The old edge of a worktop means nothing once the wall has moved.
+      if (next && next !== doc) next = { ...next, countertops: generateCountertops(next, newId, settings.snap.spacingMm) };
+      set((s) => ({ room, doc: next, revision: next === doc ? s.revision : s.revision + 1 }));
+    },
+
+    editRow: (edit) => {
+      const { doc, room, fillers } = get();
+      if (!doc || !room) return false;
+      set({ notice: null });
+      const result = editKitchen(room, doc, edit, newId, fillers);
+      // Only the cabinets and appliances: countertops keep the settings they were given here.
+      const ok = result !== null && get().apply((d) => ({ ...d, cabinets: result.layout.cabinets, objects: result.layout.objects }));
+      if (!ok) set({ notice: get().notice ?? FILLER_LABELS.noRoom });
+      else if (result.selectId) get().select({ kind: "cabinet", id: result.selectId });
+      return ok;
     },
 
     undo: () => {
@@ -315,13 +369,15 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
     clearMaterialSelection: () => set({ materialSelection: [], selection: null, inspect: NO_INSPECT }),
     setMaterialSelection: (picks) => set({ materialSelection: picks, selection: null, inspect: NO_INSPECT }),
     applyMaterialToSelection: (materialId) => {
-      const { catalog, materialSelection } = get();
+      const { catalog, materialSelection, doc } = get();
       const material = findMaterial(catalog, materialId);
-      if (!material || materialSelection.length === 0) return { applied: 0, skipped: materialSelection.length };
+      // A filler takes the material of the front next to it.
+      const picks = materialSelection.filter((p) => !isFillerId(doc, p.id));
+      if (!material || picks.length === 0) return { applied: 0, skipped: materialSelection.length };
       let counts = { applied: 0, skipped: 0 };
       get().apply((d) => {
-        const result = applyMaterialToPicks(d, materialSelection, material);
-        counts = { applied: result.applied, skipped: result.skipped };
+        const result = applyMaterialToPicks(d, picks, material);
+        counts = { applied: result.applied, skipped: result.skipped + materialSelection.length - picks.length };
         return result.doc;
       });
       return counts;
@@ -339,7 +395,8 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       if (!doc || !canEdit || interaction) return;
       const cabinet = doc.cabinets.find((c) => c.id === id);
       const object = cabinet ? undefined : objectsOf(doc).find((o) => o.id === id);
-      const box = cabinet ? cabinetBox(cabinet) : object ? objectBox(object) : null;
+      // A filler stays in its gap: it moves with the cabinets.
+      const box = cabinet ? (isFillerItem(cabinet) ? null : cabinetBox(cabinet)) : object ? objectBox(object) : null;
       if (!box) return;
       const center = boxCenter(box);
       set({ interaction: { base: doc, id, kind: cabinet ? "cabinet" : "object", grab: { x: center.x - pointer.x, y: center.y - pointer.y } }, guides: [], liveIssues: [] });
@@ -360,21 +417,24 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       } else {
         const cabinet = interaction.base.cabinets.find((c) => c.id === interaction.id);
         if (!cabinet) return;
-        const snapped = snapCabinet(room, interaction.base, cabinet, desired, settings.snap);
+        const snapped = snapCabinet(room, withoutFillers(interaction.base), cabinet, desired, settings.snap);
         next = setPlacement(interaction.base, cabinet.id, snapped.placement);
         guides = snapped.guides;
       }
-      set((s) => ({ doc: next, guides, liveIssues: validateItem(room, next, interaction.id), revision: next === s.doc ? s.revision : s.revision + 1 }));
+      // Fillers are fitted again when the drag ends, so they are not in the way of the cabinet.
+      const checked = interaction.kind === "cabinet" ? withoutFillers(next) : next;
+      set((s) => ({ doc: next, guides, liveIssues: validateItem(room, checked, interaction.id), revision: next === s.doc ? s.revision : s.revision + 1 }));
     },
 
     /** Commits the move as one step, or puts the cabinet back when the new position adds problems. */
     endDrag: () => {
-      const { interaction, doc, room, settings } = get();
-      if (!interaction || !doc || !room) return;
-      if (doc === interaction.base) {
+      const { interaction, doc: dragged, room, settings, fillers } = get();
+      if (!interaction || !dragged || !room) return;
+      if (dragged === interaction.base) {
         set({ interaction: null, guides: [], liveIssues: [] });
         return;
       }
+      const doc = followFillers(room, interaction.base, dragged, { rules: fillers, makeId: newId });
       const introduced = introducedIssues(room, interaction.base, doc);
       if (introduced.length > 0) {
         set((s) => ({ doc: interaction.base, interaction: null, guides: [], liveIssues: [], revision: s.revision + 1, notice: `Move cancelled: ${introduced[0].message}` }));
@@ -384,7 +444,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       const final = withTops !== doc && introducedIssues(room, interaction.base, withTops).length === 0 ? withTops : doc;
       set((s) => ({
         doc: final,
-        revision: final === doc ? s.revision : s.revision + 1,
+        revision: final === dragged ? s.revision : s.revision + 1,
         interaction: null,
         guides: [],
         liveIssues: [],
@@ -431,9 +491,11 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
         set({ placing: { ...placing, hasPointer: false, guides: [] } });
         return;
       }
-      const { placement, guides } = snapCabinet(room, doc, placing.cabinet, pointer, settings.snap);
+      // Fillers give way to a new cabinet.
+      const bare = withoutFillers(doc);
+      const { placement, guides } = snapCabinet(room, bare, placing.cabinet, pointer, settings.snap);
       const cabinet = { ...placing.cabinet, placement };
-      set({ placing: { cabinet, guides, issues: validateItem(room, addCabinet(doc, cabinet), cabinet.id), hasPointer: true } });
+      set({ placing: { cabinet, guides, issues: validateItem(room, addCabinet(bare, cabinet), cabinet.id), hasPointer: true } });
     },
 
     commitPlacing: () => {
@@ -484,13 +546,13 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
         apply((d) => updateObject(d, selection.id, (o) => ({ ...o, placement: rotateObject(o, deltaDeg) })));
         return;
       }
-      if (selection?.kind !== "cabinet") return;
+      if (selection?.kind !== "cabinet" || isFillerId(get().doc, selection.id)) return;
       apply((d) => updateCabinet(d, selection.id, (c) => ({ ...c, placement: rotateCabinet(c, deltaDeg) })));
     },
 
     duplicateSelected: () => {
       const { selection, apply, settings } = get();
-      if (selection?.kind !== "cabinet" && selection?.kind !== "object") return;
+      if ((selection?.kind !== "cabinet" && selection?.kind !== "object") || isFillerId(get().doc, selection.id)) return;
       const id = newId();
       const ok =
         selection.kind === "object"
@@ -509,7 +571,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       if (!doc || !selection) return;
       if (selection.kind === "cabinet") {
         const c = doc.cabinets.find((x) => x.id === selection.id);
-        if (c) apply((d) => setPlacement(d, c.id, { ...c.placement, xMm: c.placement.xMm + dx, yMm: c.placement.yMm + dy }));
+        if (c && !isFillerItem(c)) apply((d) => setPlacement(d, c.id, { ...c.placement, xMm: c.placement.xMm + dx, yMm: c.placement.yMm + dy }));
       } else if (selection.kind === "object") {
         const o = objectsOf(doc).find((x) => x.id === selection.id);
         if (o) apply((d) => setObjectPlacement(d, o.id, { ...o.placement, xMm: o.placement.xMm + dx, yMm: o.placement.yMm + dy }));

@@ -6,7 +6,11 @@ import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { CABINET_DEFINITIONS, type MaterialSlot } from "@/engines/cabinet";
+import { FillerPanel } from "@/features/kitchen/components/filler-panel";
 import { drawerCount, TERMS } from "@/lib/i18n/terms";
+import { gapFindings } from "@/lib/kitchen/advice-rules";
+import { FILLER_LABELS } from "@/lib/kitchen/labels";
+import { isFillerItem } from "@/lib/kitchen/units";
 import { cn } from "@/lib/utils";
 
 import { rememberRecentColor } from "../../editor/color-memory";
@@ -64,7 +68,9 @@ type Fix = { label: string; run: () => void };
 
 function fixFor(issue: LayoutIssue, doc: LayoutDocument, openPro: (id: string) => void): Fix | null {
   const s = useLayoutEditor.getState();
-  if (doc.cabinets.some((c) => c.id === issue.itemId)) {
+  const cabinet = doc.cabinets.find((c) => c.id === issue.itemId);
+  if (cabinet) {
+    if (isFillerItem(cabinet)) return { label: FILLER_LABELS.refit, run: () => s.apply((d) => ({ ...d })) || s.editRow({ type: "remove", id: cabinet.id }) };
     if (issue.kind === "config") return { label: "Hap panelin profesional", run: () => openPro(issue.itemId) };
     return { label: "Zhvendose në vend të lirë", run: () => s.moveToFreeSpot(issue.itemId) };
   }
@@ -117,6 +123,34 @@ function IssueCard({ issues, doc, disabled, openPro }: { issues: LayoutIssue[]; 
   );
 }
 
+/** Gaps beside the cabinets that are still open, each with its ways out. */
+function GapCard({ doc, disabled }: { doc: LayoutDocument; disabled: boolean }) {
+  const room = useLayoutEditor((s) => s.room);
+  const rules = useLayoutEditor((s) => s.fillers);
+  const gaps = useMemo(() => (room?.doc.roomType === "kitchen" ? gapFindings(room, doc, rules) : []), [room, doc, rules]);
+  if (gaps.length === 0) return null;
+  return (
+    <ul className="grid gap-2">
+      {gaps.map((gap) => (
+        <li key={gap.id} className="grid gap-2 rounded-lg bg-attention-soft p-3 text-sm text-attention-foreground">
+          <p>
+            <span className="font-semibold">{FILLER_LABELS.warning}</span> · {gap.message}
+          </p>
+          {!disabled && gap.choices && (
+            <div className="flex flex-wrap gap-2">
+              {gap.choices.map((choice) => (
+                <Button key={choice.label} type="button" variant="outline" className="h-11" onClick={() => useLayoutEditor.getState().editRow(choice.edits[0])}>
+                  {choice.label}
+                </Button>
+              ))}
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function NothingSelected({ doc, issues, disabled, openPro }: { doc: LayoutDocument; issues: LayoutIssue[]; disabled: boolean; openPro: (id: string) => void }) {
   const catalog = useLayoutEditor((s) => s.catalog);
   const select = useLayoutEditor((s) => s.select);
@@ -129,6 +163,7 @@ function NothingSelected({ doc, issues, disabled, openPro }: { doc: LayoutDocume
       <MaterialGroups doc={doc} disabled={disabled} />
       <KitchenMaterials doc={doc} disabled={disabled} />
       <IssueCard issues={issues} doc={doc} disabled={disabled} openPro={openPro} />
+      <GapCard doc={doc} disabled={disabled} />
       <Section title="Banakët">
         {doc.countertops.length === 0 ? (
           <p className="text-xs text-muted-foreground">Banakët krijohen automatikisht mbi kabinetet e poshtme.</p>
@@ -301,6 +336,7 @@ function SimpleCabinet({ cabinet, issues, doc, disabled, openPro }: { cabinet: P
       </button>
 
       <WorktopRow doc={doc} disabled={disabled} />
+      <GapCard doc={doc} disabled={disabled} />
     </div>
   );
 }
@@ -325,7 +361,13 @@ export function LayoutSidePanel() {
 
   return (
     <aside aria-label="Vetitë" className="w-80 shrink-0 overflow-y-auto border-l bg-background">
-      {cabinet ? (
+      {cabinet && isFillerItem(cabinet) ? (
+        <div className="grid gap-4 p-3">
+          <FillerPanel filler={cabinet} disabled={!canEdit} onEdit={useLayoutEditor.getState().editRow} />
+          <IssueCard issues={issuesOf(issues, cabinet.id)} doc={doc} disabled={!canEdit} openPro={openPro} />
+          <GapCard doc={doc} disabled={!canEdit} />
+        </div>
+      ) : cabinet ? (
         proFor === cabinet.id ? (
           <>
             <button type="button" onClick={() => setProFor(null)} className="flex min-h-11 w-full items-center gap-1 border-b px-3 text-sm font-medium hover:bg-muted">

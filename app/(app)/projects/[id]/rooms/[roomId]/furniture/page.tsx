@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { FurnitureLayoutEditor } from "@/features/furniture/components/layout-editor/furniture-layout-editor";
 import { loadMaterialCatalog } from "@/features/furniture/materials/load-catalog";
 import { getRoomFurnitureLayout } from "@/features/furniture/queries/furniture-queries";
-import { loadPricing } from "@/features/kitchen/queries";
+import { isUnpublished, loadPricing } from "@/features/kitchen/queries";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { getRoomDocument } from "@/features/rooms/queries/room-queries";
 import { CreateFilmButton } from "@/features/walkin/components/create-film-button";
@@ -29,9 +29,10 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
   ]);
   if (!room) notFound();
   const canEdit = permissions.canEdit && !project.deleted_at;
-  const [{ unreadable, ...layout }, pricing, walkin] = await Promise.all([
+  const [{ unreadable, ...layout }, pricing, upgradeFillers, walkin] = await Promise.all([
     getRoomFurnitureLayout(supabase, project.id, room.doc.id),
     loadPricing(supabase, { id: project.id, isAdmin: permissions.isAdmin }),
+    canEdit ? isUnpublished(supabase, project.id) : false,
     canEdit ? getWalkinStatus(supabase, project.id) : null,
   ]);
 
@@ -47,6 +48,7 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
       configuratorHref={`/projects/${project.id}/furniture`}
       title={`${project.name} / ${room.doc.name} / Furniture`}
       pricing={pricing}
+      upgradeFillers={upgradeFillers}
       // With typed prices the estimate knows no quotation: go to the project's list, which also creates one.
       offerHref={pricing.manual ? `/quotations?project=${project.id}&view=all` : pricing.offer?.quotationId ? `/quotations/${pricing.offer.quotationId}` : `/quotations/new?project=${project.id}`}
     />

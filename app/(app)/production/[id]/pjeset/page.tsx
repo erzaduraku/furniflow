@@ -23,7 +23,7 @@ export default function PartsPage({ params, searchParams }: PageProps<"/producti
             <div className="min-w-0 space-y-[18px] xl:flex-[1_1_380px]">
               <section className={CARD}>
                 <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-base font-semibold">{L.drawing}</h2>
+                  <h2 className="text-base font-semibold">{component.parts[0].type === "filler" ? L.fillerDrawing : L.drawing}</h2>
                   <span className="text-[13px] text-muted-foreground">{L.drawingHint}</span>
                 </div>
                 <ExplodedView key={component.id} cabinet={drawing?.cabinet ?? null} numbers={numbers} label={L.drawingAlt(component.code, component.pieces)} />
@@ -66,7 +66,10 @@ export default function PartsPage({ params, searchParams }: PageProps<"/producti
                       {component.parts.map((p) => (
                         <tr key={p.nr} className="border-b border-line-soft align-top last:border-b-0">
                           <td className="py-2.5 pr-3 font-semibold text-primary">{p.nr}</td>
-                          <td className="py-2.5 pr-3 font-medium">{p.name}</td>
+                          <td className="py-2.5 pr-3 font-medium">
+                            {p.name}
+                            {p.note && <span className="block text-[13px] font-normal text-attention-foreground">{p.note}</span>}
+                          </td>
                           <td className="py-2.5 pr-3 whitespace-nowrap tabular-nums">
                             {p.length} × {p.width} × {p.thickness}
                           </td>

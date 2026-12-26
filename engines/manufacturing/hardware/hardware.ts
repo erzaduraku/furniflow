@@ -1,7 +1,8 @@
-import { HARDWARE_SLOT_LABELS, type HardwareSlot } from "@/engines/cabinet";
-import { chooseHardware } from "@/lib/hardware/choose";
+import { HARDWARE_SLOT_LABELS, isFiller, type HardwareSlot } from "@/engines/cabinet";
+import { chooseHardware, woodScrew } from "@/lib/hardware/choose";
 import type { PriceItem } from "@/lib/hardware/price-item";
 import { DEFAULT_CHOICE_RULES } from "@/lib/hardware/rules";
+import { DEFAULT_FILLER_RULES } from "@/lib/kitchen/filler-rules";
 
 import type { GeneratedInstance } from "../calculations/parts";
 import type { HardwareCategory, HardwareLine, HardwareRules, HardwareUnit, ManufacturingCatalog, ManufacturingIssue } from "../types";
@@ -18,6 +19,8 @@ import type { HardwareCategory, HardwareLine, HardwareRules, HardwareUnit, Manuf
  *   pull-out      one set per cabinet whose type is listed in `pulloutCabinetTypes`
  *   shelf support `shelfSupports.perShelf` per adjustable shelf, only when configured
  *   per cabinet   fixed items (connectors, screws, …), only when configured
+ *   fillers       `fillerScrews.quantity` screws per filler: the configured product, else a wood screw of the supplier list,
+ *                 else a generic item
  */
 
 /** `listed` marks a need filled from the supplier list; its name and code come from there. */
@@ -25,6 +28,10 @@ type Need = { category: HardwareCategory; slot: HardwareSlot | null; hardwareId:
 
 /** Ids of supplier list articles in BOM and price rows; "?" marks a need the list has no article for. */
 export const listHardwareId = (code: string | null, name: string) => (code === null ? `list:?${name}` : `list:${code}`);
+
+/** Screws of a filler when neither the settings nor the supplier list name one. */
+const FILLER_SCREWS = { name: "Vida për mbushës", code: null };
+export const FILLER_SCREWS_ID = listHardwareId(FILLER_SCREWS.code, FILLER_SCREWS.name);
 
 /** Replaces the slots the list covers. A product picked by hand stays unless a choice was made for its slot. */
 function fromList(needs: Need[], { source, cabinet }: GeneratedInstance, rules: HardwareRules, priceList: readonly PriceItem[]): Need[] {
@@ -42,7 +49,11 @@ function fromList(needs: Need[], { source, cabinet }: GeneratedInstance, rules: 
       partIds: c.partKeys.map((k) => `${source.instanceId}:${k}`),
       listed: { name: c.name, code: c.code },
     }));
-  return [...needs.filter((n) => !covered(n.slot)), ...chosen];
+  const screw = needs.some((n) => n.hardwareId === FILLER_SCREWS_ID) ? woodScrew(priceList) : undefined;
+  const rest = needs
+    .filter((n) => !covered(n.slot))
+    .map((n) => (screw && n.hardwareId === FILLER_SCREWS_ID ? { ...n, hardwareId: listHardwareId(screw.code, screw.name), listed: { name: screw.name, code: screw.code } } : n));
+  return [...rest, ...chosen];
 }
 
 export function hingesFor(doorHeight: number, rules: HardwareRules["hinges"]) {
@@ -87,6 +98,21 @@ function needsFor({ source, cabinet }: GeneratedInstance, rules: HardwareRules, 
   if (shelves.length && rules.shelfSupports)
     out.push({ category: "shelf_support", slot: null, hardwareId: rules.shelfSupports.hardwareId, quantity: shelves.length * rules.shelfSupports.perShelf, unit: "pcs", rule: `Shelf supports: ${rules.shelfSupports.perShelf} per adjustable shelf`, partIds: shelves });
 
+  if (isFiller(cfg)) {
+    const { hardwareId, quantity } = rules.fillerScrews ?? { quantity: DEFAULT_FILLER_RULES.screws };
+    out.push({
+      category: "screw",
+      slot: null,
+      hardwareId: hardwareId ?? FILLER_SCREWS_ID,
+      quantity,
+      unit: "pcs",
+      rule: `Fillers: ${quantity} screws per filler`,
+      partIds: cabinet.parts.map((p) => `${source.instanceId}:${p.key}`),
+      ...(hardwareId ? {} : { listed: FILLER_SCREWS }),
+    });
+    return out;
+  }
+
   for (const extra of rules.perCabinet)
     if (!extra.categories || extra.categories.includes(cabinet.category))
       out.push({ category: "other", slot: null, hardwareId: extra.hardwareId, quantity: extra.quantity, unit: "pcs", rule: `${extra.quantity} per cabinet`, partIds: [] });
@@ -118,7 +144,7 @@ export function calculateHardware(instances: GeneratedInstance[], catalog: Manuf
           });
         reported.add(need.category);
       } else if (need.listed) {
-        if (need.listed.code === null && !issues.some((i) => i.code === "hardware_unpriced" && i.materialId === need.hardwareId))
+        if (need.listed.code === null && (priceList || need.hardwareId !== FILLER_SCREWS_ID) && !issues.some((i) => i.code === "hardware_unpriced" && i.materialId === need.hardwareId))
           issues.push({ severity: "warning", code: "hardware_unpriced", materialId: need.hardwareId, message: `"${need.listed.name}" nuk është në listën e furnitorit (pa çmim).` });
       } else if (!item && !issues.some((i) => i.code === "hardware_unknown" && i.materialId === need.hardwareId))
         issues.push({ severity: "error", code: "hardware_unknown", materialId: need.hardwareId, message: `Hardware "${need.hardwareId}" does not exist in the hardware catalog.` });

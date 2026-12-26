@@ -23,6 +23,7 @@ function table(doc: CsvDocument, r: ManufacturingResult): Cell[][] {
         ["Metric", "Value"],
         ["Status", r.status],
         ["Cabinets", r.summary.cabinets],
+        ...(r.summary.fillers ? [["Fillers", r.summary.fillers]] : []),
         ["Countertops", r.summary.countertops],
         ["Parts", r.summary.parts],
         ["Board materials", r.summary.boardMaterials],

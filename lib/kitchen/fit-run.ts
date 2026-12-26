@@ -7,7 +7,8 @@ import type { ModuleRole, TemplateModule } from "@/lib/templates/types";
 
 import { BASE_DEPTH_MM, tallHeight, UPPER_ELEVATION_MM, WORKTOP_THICKNESS_MM } from "./cabinets";
 import { blockedIntervals, freeSegments, intervalsOverlap, pointAt, type Interval, type RunFrame } from "./run-frame";
-import { chooseWidths, GAP_TOLERANCE_MM } from "./widths";
+import type { FillerRules } from "./filler-rules";
+import { chooseWidths } from "./widths";
 
 /** Plans one straight run: which modules, in which order, how wide, and where they start. */
 
@@ -28,8 +29,6 @@ export type RunPlan = {
   frame: RunFrame;
   items: RunItem[];
   dropped: RunModule[];
-  /** Free length left between the last cabinet and the wall (0 when the run ends at a door or fits exactly). */
-  fillerMm: number;
   cost: number;
 };
 
@@ -44,7 +43,7 @@ export type RunRequest = {
   mustTouch: { start: boolean; end: boolean };
 };
 
-export type PlanContext = { ctx: RoomContext; baseHeightMm: number; water: Point[]; ignoreWater: boolean };
+export type PlanContext = { ctx: RoomContext; baseHeightMm: number; water: Point[]; ignoreWater: boolean; fillers?: FillerRules };
 
 export function waterPoints(ctx: RoomContext): Point[] {
   const services = ctx.doc.obstacles.filter((o) => o.type === "water_connection" || o.type === "drainage");
@@ -179,7 +178,7 @@ export function planRun(p: PlanContext, r: RunRequest): RunPlan | RunFailure {
     const wallAtStart = a <= r.fromMm + 1;
     const wallAtEnd = b >= r.toMm - 1;
     for (const v of variants(r.modules, free)) {
-      const choice = chooseWidths(v.modules, free);
+      const choice = chooseWidths(v.modules, free, p.fillers);
       if (!choice) continue;
       const widths = new Map(v.modules.map((m, i) => [m, choice.widths[i]]));
       // The run closes up against the corner or the wall; what is left stays at the other end.
@@ -192,9 +191,7 @@ export function planRun(p: PlanContext, r: RunRequest): RunPlan | RunFailure {
         if (extra === Infinity) tallProblem = true;
         const cost = base + extra;
         if (cost === Infinity || (best && cost >= best.cost)) continue;
-        const openEndAtWall = alignEnd ? wallAtStart : wallAtEnd;
-        const fillerMm = openEndAtWall && choice.leftoverMm > GAP_TOLERANCE_MM ? choice.leftoverMm : 0;
-        best = { frame: r.frame, items, dropped: v.dropped, fillerMm, cost };
+        best = { frame: r.frame, items, dropped: v.dropped, cost };
       }
     }
   }

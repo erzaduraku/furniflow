@@ -103,9 +103,9 @@ function moveGroup(modules: SideModules, group: ReadonlySet<string>, from: WallS
 }
 
 /** Part of the wall a side may use: the corner cabinet on the main wall covers the end of the neighbouring runs. */
-export function runRequest(set: WallSet, side: WallSide, modules: RunModule[]): RunRequest {
+export function runRequest(set: WallSet, side: WallSide, modules: RunModule[], cornerMm = CORNER_OFFSET_MM): RunRequest {
   const frame = set[side]!;
-  if (side === "left") return { frame, modules, fromMm: 0, toMm: frame.lengthMm - CORNER_OFFSET_MM, mustTouch: { start: false, end: true } };
-  if (side === "right") return { frame, modules, fromMm: CORNER_OFFSET_MM, toMm: frame.lengthMm, mustTouch: { start: true, end: false } };
+  if (side === "left") return { frame, modules, fromMm: 0, toMm: frame.lengthMm - cornerMm, mustTouch: { start: false, end: true } };
+  if (side === "right") return { frame, modules, fromMm: cornerMm, toMm: frame.lengthMm, mustTouch: { start: true, end: false } };
   return { frame, modules, fromMm: 0, toMm: frame.lengthMm, mustTouch: { start: Boolean(set.left), end: Boolean(set.right) } };
 }

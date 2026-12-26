@@ -4,6 +4,7 @@ import type { KitchenTemplate } from "@/lib/templates/types";
 import { moduleName } from "./cabinets";
 import type { FitPlan } from "./fit";
 import type { RunItem, RunPlan } from "./fit-run";
+import type { FillerPlace } from "./fillers";
 import { FIT_LABELS as L } from "./labels";
 import { wallLetter } from "./room-shapes";
 import { modulesFor, sidesOf, type WallSide } from "./wall-sets";
@@ -42,7 +43,7 @@ function underWindow(doc: RoomDocument, run: RunPlan, item: RunItem): boolean {
   return doc.openings.some((o) => o.type === "window" && o.wallId === wall.id && along > o.offsetMm && along < o.offsetMm + o.widthMm);
 }
 
-export function fitChanges(info: Info): FitChange[] {
+export function fitChanges(info: Info, fillers: readonly FillerPlace[]): FitChange[] {
   const { doc, plan, idOf } = info;
   const out: FitChange[] = [];
   for (const side of sidesOf(plan.set)) {
@@ -79,8 +80,9 @@ export function fitChanges(info: Info): FitChange[] {
       const name = m.role === "dishwasher" ? moduleName("dishwasher", m.preferredMm) : moduleName(m.role, m.preferredMm);
       out.push({ id: `drop:${m.templateIndex}`, title: L.droppedTitle(name), reason: L.droppedReason(wall), itemIds: [], revert: null });
     }
-    if (run.fillerMm > 0 && run.fillerMm <= 300) out.push({ id: `filler:${wall}`, title: L.fillerTitle(run.fillerMm, wall), reason: L.fillerReason, itemIds: [], revert: null });
   }
+  for (const { filler, wall, corner, upper } of fillers)
+    out.push({ id: `filler:${filler.id}`, title: L.fillerTitle(filler.config.width, wall, corner, upper), reason: corner ? L.cornerReason : L.fillerReason, itemIds: [filler.id], revert: null });
   if (info.removedUppers > 0) out.push({ id: "uppers", title: L.uppersTitle, reason: L.uppersReason(info.removedUppers, info.uppers), itemIds: [], revert: null });
   if (info.loweredMm > 0) out.push({ id: "low", title: L.lowTitle(info.loweredMm), reason: L.lowReason, itemIds: [], revert: null });
   return out;

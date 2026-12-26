@@ -79,10 +79,10 @@ How to read a `.dc.html` file:
 | Dyer | /projects/[id]/kitchen/[roomId]/dyer | done | Not checked in the browser |
 | Kuzhina | /projects/[id]/kitchen/[roomId]/kuzhina | done | Not checked in the browser |
 | Gatshme | /projects/[id]/kitchen/[roomId]/gatshme | done | Templates are data in lib/templates (not in the database); not checked in the browser |
-| Pershtate | /projects/[id]/kitchen/[roomId]/pershtate | partly | 3D is a toggle, not beside the plan; not checked in the browser |
-| Rregullo | /projects/[id]/kitchen/[roomId]/rregullo | done | Fillers are gaps under the worktop (no filler part in cutting list); not checked in the browser |
+| Pershtate | /projects/[id]/kitchen/[roomId]/pershtate | partly | 3D is a toggle, not beside the plan; added fillers are in the list of changes; not checked in the browser |
+| Rregullo | /projects/[id]/kitchen/[roomId]/rregullo | done | Fillers are real parts: selected in the plan or on the wall; gaps offer "Shto mbushës" / "Shto kuti"; not checked in the browser |
 | Perfundo | /projects/[id]/kitchen/[roomId]/perfundo | done | "Shkruaj çmimin" only for admins; not checked in the browser |
-| Editori | /projects/[id]/rooms/[roomId]/furniture | partly | "Hap ofertën" instead of the running total; No "Shto mbushës" warning (no filler part); generic cabinets listed under Punëtoria as "Të tjera"; not checked in the browser |
+| Editori | /projects/[id]/rooms/[roomId]/furniture | partly | "Hap ofertën" instead of the running total; the KUJDES card for gaps ("Shto mbushës" / "Shto kuti") stands under the Banaku row; generic cabinets listed under Punëtoria as "Të tjera"; not checked in the browser |
 | Dizajni3D | /projects/[id]/rooms/[roomId]/furniture | partly | No floor swatches or "Ruaj si variant"; "Ruaj foto" needs the prompt 3 migration; portal does not show renders yet; not checked in the browser |
 | Materialet | /projects/[id]/rooms/[roomId]/furniture | partly | "Anësoret e dukshme" sets the side board of every cabinet, not only exposed ones; drawer/upper groups pick all fronts of those cabinets; not checked in the browser |
 | Hekurishtet | /projects/[id]/rooms/[roomId]/furniture | partly | Option cards without pictures; 3D shows bar/knob handles only (no gola or edge profile); no prices in the panel; not checked in the browser |
@@ -92,7 +92,7 @@ How to read a `.dc.html` file:
 | Ndryshimi | /projects/[id]/ndryshimi | partly | Needs the prompt 4 migration; no 3D side-by-side compare (opens the editor); no new installation date; not checked in the browser |
 | KontrolliPara | /projects/[id]/kontrolli | done | Six checks (design five + materials); needs the prompt 4 migration; portal shows requests as notifications only; not checked in the browser |
 | Punetoria | /production | done | Board is the default view, the old list with filters is `?view=list`; not checked in the browser |
-| SiTaBesh | /production/[id]/pjeset | partly | Screws and connectors are listed only when a hardware rule counts them; labels at /production/[id]/etiketat; not checked in the browser |
+| SiTaBesh | /production/[id]/pjeset | partly | Fillers are their own components (M1, M2, …) with filler, batten and 4 screws; other screws and connectors are listed only when a hardware rule counts them; labels at /production/[id]/etiketat; not checked in the browser |
 | Prerja | /production/[id]/prerja | done | Materials without a sheet size in the catalog use the standard 2800 × 2070 sheet; print at /production/[id]/plani; not checked in the browser |
 | Montimi | /production/[id]/montimi | done | Ticks are kept per browser (not shared); texts of steps 1, 2, 4, 5, 6 are ours (the design has only step 3); not checked in the browser |
 | MatjaTelefon | — | missing | No phone on-site measuring flow |

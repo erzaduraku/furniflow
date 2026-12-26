@@ -4,6 +4,7 @@ import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { calculateTotals, generateQuotationLines, type CatalogPrice, type PricedLine, type PricingConfig } from "@/features/quotations/pricing/engine";
 import type { PriceItem } from "@/lib/hardware/price-item";
 import type { ChoiceRules } from "@/lib/hardware/rules";
+import type { FillerRules } from "@/lib/kitchen/filler-rules";
 import { formatMoney } from "@/lib/money/decimal";
 
 /*
@@ -17,6 +18,8 @@ export type KitchenPricing = {
   priceList?: PriceItem[];
   choice?: ChoiceRules;
   hinges?: ManufacturingSettings["hardware"]["hinges"];
+  /** Workshop rules for fillers; missing when the workshop uses the defaults. */
+  fillers?: FillerRules;
   /** Set when automatic pricing is off: no estimate is shown anywhere; admins still get the way to the offer. */
   manual?: { canQuote: boolean };
   offer: { prices: CatalogPrice[]; config: PricingConfig; taxRate: string | null; validityDays: number; quotationId: string | null; quotedAt: string | null } | null;
@@ -45,7 +48,7 @@ export function estimateKitchen(layout: LayoutDocument, pricing: KitchenPricing)
     catalog: pricing.catalog,
     settings: {
       ...DEFAULT_MANUFACTURING_SETTINGS,
-      hardware: { ...DEFAULT_MANUFACTURING_SETTINGS.hardware, ...(pricing.hinges ? { hinges: pricing.hinges } : {}), ...(pricing.choice ? { choice: pricing.choice } : {}) },
+      hardware: { ...DEFAULT_MANUFACTURING_SETTINGS.hardware, ...(pricing.hinges ? { hinges: pricing.hinges } : {}), ...(pricing.choice ? { choice: pricing.choice } : {}), ...(pricing.fillers ? { fillerScrews: { quantity: pricing.fillers.screws } } : {}) },
     },
     ...(pricing.priceList ? { priceList: pricing.priceList } : {}),
   });

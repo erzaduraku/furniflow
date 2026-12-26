@@ -1,16 +1,18 @@
-import { section, type CabinetConfig } from "@/engines/cabinet";
+import { FILLER_WIDTH_RANGE, section, type CabinetConfig } from "@/engines/cabinet";
 import { newLayoutIssues, validateLayout, type RoomContext } from "@/features/furniture/layout/collision";
 import { objectsOf } from "@/features/furniture/layout/objects";
 import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 
-import { arrange, widthLimits } from "./arrange";
-import { BASE_HEIGHT_MM, doorsFor, kindOf, kitchenConfig, moduleName, placedCabinet, UPPER_CORNER_OFFSET_MM, upperConfig, type CabinetKind } from "./cabinets";
+import { arrange, isFlexible, NEIGHBOUR_MAX_MM, NEIGHBOUR_MIN_MM, widthLimits } from "./arrange";
+import { BASE_DEPTH_MM, BASE_HEIGHT_MM, doorsFor, kindOf, kitchenConfig, moduleName, placedCabinet, upperConfig, type CabinetKind } from "./cabinets";
 import { currentFinishes, withHandle } from "./finishes";
 import { baseHeightFor } from "./fit";
 import { defaultAppliances, DISHWASHER_WIDTH_MM, dishwasherAt, hostedAppliances, withAppliances, withWorktops, type MakeId } from "./fittings";
+import { classifyGap, DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
+import { addFiller, kitchenGaps, refitFillers, withoutFillers } from "./fillers";
 import { inwardOf, placementAt } from "./run-frame";
-import { findUnit, kitchenRuns, reachAt, unitEnd, type KitchenRun, type Unit } from "./units";
+import { findUnit, gapWidth, isFillerItem, kitchenRuns, reachAt, TOUCH_MM, unitEnd, type Gap, type KitchenRun, type Unit } from "./units";
 import { planUppers } from "./uppers";
 
 /** One-step changes of a finished kitchen. Every change moves the neighbours, the worktop and the appliances with it. */
@@ -25,7 +27,9 @@ export type KitchenEdit =
   | { type: "duplicate"; id: string }
   | { type: "remove"; id: string }
   | { type: "move"; id: string; toIndex: number }
-  | { type: "insert"; runKey: string; s: number; widthMm: number; kind: EditKind | "upper" };
+  | { type: "insert"; runKey: string; s: number; widthMm: number; kind: EditKind | "upper" }
+  /** Closes the gap that starts at `s` with a filler. */
+  | { type: "filler"; runKey: string; s: number };
 
 export type EditResult = { layout: LayoutDocument; selectId: string | null };
 
@@ -48,7 +52,8 @@ function resized(config: CabinetConfig, width: number): CabinetConfig {
 
 function renamed(cabinet: PlacedCabinet, before: { kind: Unit["kind"]; widthMm: number }): PlacedCabinet {
   if (cabinet.name !== moduleName(before.kind, before.widthMm)) return cabinet;
-  return { ...cabinet, name: moduleName(kindOf(cabinet.config), cabinet.config.width) };
+  const kind = kindOf(cabinet.config);
+  return kind === "filler" ? cabinet : { ...cabinet, name: moduleName(kind, cabinet.config.width) };
 }
 
 const heightOfBase = (ctx: RoomContext, layout: LayoutDocument) =>
@@ -103,12 +108,19 @@ const withoutItem = (layout: LayoutDocument, id: string): LayoutDocument => ({
 function replanUppers(ctx: RoomContext, layout: LayoutDocument, old: KitchenRun, makeId: MakeId): LayoutDocument {
   const mine = layout.cabinets.filter((c) => old.units.some((u) => u.id === c.id));
   const corner = (side: "left" | "right") => mine.some((c) => c.config.type === "wall_corner" && c.config.blindCorner?.side === side);
-  const reach = reachAt(ctx, layout, old, old.units[0].s + 1);
+  // Each end is looked up from its own end of the row, past a hood that now hangs in between.
+  const open = { ...layout, objects: [] };
+  const first = reachAt(ctx, open, old, old.units[0].s + 1);
+  const last = reachAt(ctx, open, old, unitEnd(old.units[old.units.length - 1]) - 1);
   const rest = { ...layout, cabinets: layout.cabinets.filter((c) => !mine.includes(c)) };
+  // The corner stays as wide as it was built, whatever the rules say today. A tall unit there reaches further out.
+  const covered = mine.flatMap((c) => (c.config.type === "wall_corner" && c.config.blindCorner ? [c.config.blindCorner.width] : []));
+  const inset = (mm: number) => (mm < BASE_DEPTH_MM ? mm : 0);
   const planned = planUppers(ctx, rest, old.frame, makeId, {
     cornerAt: corner("left") && corner("right") ? "both" : corner("left") ? "start" : corner("right") ? "end" : null,
-    insetStartMm: reach?.joinStart && reach.from <= UPPER_CORNER_OFFSET_MM ? UPPER_CORNER_OFFSET_MM : 0,
-    insetEndMm: reach?.joinEnd && reach.to >= old.frame.lengthMm - UPPER_CORNER_OFFSET_MM ? UPPER_CORNER_OFFSET_MM : 0,
+    insetStartMm: first?.joinStart ? inset(first.from) : 0,
+    insetEndMm: last?.joinEnd ? inset(old.frame.lengthMm - last.to) : 0,
+    cornerOffsetMm: covered.length ? Math.max(...covered) : undefined,
   });
   const handle = currentFinishes(layout).handle;
   return { ...rest, cabinets: [...rest.cabinets, ...planned.map((c) => (handle ? { ...c, config: withHandle(c.config, handle) } : c))] };
@@ -146,7 +158,74 @@ export function finishEdit(ctx: RoomContext, before: LayoutDocument, changed: La
   return valid(bare) ? bare : null;
 }
 
-export function editKitchen(ctx: RoomContext, layout: LayoutDocument, edit: KitchenEdit, makeId: MakeId = () => crypto.randomUUID()): EditResult | null {
+/** Fillers and worktop once the cabinets stand where they should; null when that is not a valid kitchen. */
+function withFillers(ctx: RoomContext, before: LayoutDocument, changed: LayoutDocument, makeId: MakeId, rules: FillerRules, keepId?: string): LayoutDocument | null {
+  const filled = refitFillers(ctx, before, changed, { rules, makeId, fill: true, keepId });
+  if (filled === changed) return changed;
+  const topped = withWorktops(ctx, filled, makeId);
+  return newLayoutIssues(validateLayout(ctx, before), validateLayout(ctx, topped)).length === 0 ? topped : null;
+}
+
+/**
+ * The row after the gap beside `units[index]` grew by `delta`: units slide until a door, drawer or open cabinet (or
+ * another gap) can take the difference. `dir` leads away from the gap.
+ */
+function giveWay(run: KitchenRun, gaps: readonly Gap[], index: number, dir: -1 | 1, delta: number, rules: FillerRules): Unit[] | null {
+  const units = run.units.map((u) => ({ ...u }));
+  for (let i = index; i >= 0 && i < units.length; i += dir) {
+    const [unit, was] = [units[i], run.units[i]];
+    if (unit.kind === "corner") return null;
+    const widthMm = unit.widthMm - delta;
+    if (isFlexible(unit) && widthMm >= NEIGHBOUR_MIN_MM && widthMm <= NEIGHBOUR_MAX_MM) {
+      unit.widthMm = widthMm;
+      if (dir > 0) unit.s += delta;
+      return units;
+    }
+    unit.s += dir * delta;
+    const next = run.units[i + dir];
+    if (next && Math.abs((dir > 0 ? next.s : unitEnd(next)) - (dir > 0 ? unitEnd(was) : was.s)) <= TOUCH_MM) continue;
+    const hole = gaps.find((g) => (dir > 0 ? g.left : g.right)?.id === unit.id);
+    return hole && gapWidth(hole) >= delta && classifyGap(gapWidth(hole) - delta, rules) !== "small" ? units : null;
+  }
+  return null;
+}
+
+/** A filler in another width: the cabinets beside it give or take the difference. */
+function resizeFiller(ctx: RoomContext, layout: LayoutDocument, filler: PlacedCabinet, widthMm: number, makeId: MakeId, rules: FillerRules): EditResult | null {
+  const [min, max] = FILLER_WIDTH_RANGE;
+  const gaps = kitchenGaps(ctx, layout);
+  const gap = gaps.find((g) => g.filler?.id === filler.id);
+  if (!gap || !Number.isInteger(widthMm) || widthMm < min || widthMm > max) return null;
+  const delta = widthMm - gapWidth(gap);
+  if (delta === 0) return { layout, selectId: filler.id };
+  const bare = withoutFillers(layout);
+  const run = gap.run;
+  for (const [unit, dir] of [[gap.right, 1], [gap.left, -1]] as const) {
+    const units = unit && giveWay(run, gaps.filter((g) => g.run === run), run.units.indexOf(unit), dir, delta, rules);
+    const moved = units && finishEdit(ctx, bare, writeRun(bare, run, units), makeId);
+    const next = moved && withFillers(ctx, layout, moved, makeId, rules, filler.id);
+    if (next?.cabinets.some((c) => c.id === filler.id && c.config.width === widthMm)) return { layout: next, selectId: filler.id };
+  }
+  return null;
+}
+
+/** One change of the kitchen; fillers follow it, and a gap it opens is filled when a filler fits. */
+export function editKitchen(ctx: RoomContext, layout: LayoutDocument, edit: KitchenEdit, makeId: MakeId = () => crypto.randomUUID(), rules: FillerRules = DEFAULT_FILLER_RULES): EditResult | null {
+  if (edit.type === "filler") {
+    const added = addFiller(ctx, layout, edit, { rules, makeId });
+    return added && { layout: withWorktops(ctx, added.layout, makeId), selectId: added.id };
+  }
+  const filler = edit.type === "insert" ? undefined : layout.cabinets.find((c) => c.id === edit.id && isFillerItem(c));
+  if (filler) {
+    if (edit.type === "resize") return resizeFiller(ctx, layout, filler, edit.widthMm, makeId, rules);
+    return edit.type === "remove" ? { layout: withWorktops(ctx, withoutItem(layout, filler.id), makeId), selectId: null } : null;
+  }
+  const result = editUnits(ctx, withoutFillers(layout), edit, makeId);
+  const next = result && withFillers(ctx, layout, result.layout, makeId, rules);
+  return next ? { layout: next, selectId: result.selectId } : null;
+}
+
+function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<KitchenEdit, { type: "filler" }>, makeId: MakeId): EditResult | null {
   const runs = kitchenRuns(ctx, layout);
   if (edit.type === "insert") return insert(ctx, layout, runs, edit, makeId);
   const found = findUnit(runs, edit.id);

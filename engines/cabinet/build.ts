@@ -1,5 +1,6 @@
 import { handleLengthFor, handlesPerFront } from "@/lib/hardware/rules";
 
+import { fillerFrame, fillerPanels } from "./filler";
 import { computeFronts, computeLayout, layoutDimensions, r, type FrontRect, type Layout } from "./layout";
 import { resolveFinishColor, resolveMaterial, type RoomMaterialDefaults } from "./materials";
 import type { ConstructionProfile } from "./profiles";
@@ -40,7 +41,7 @@ const HANDLE = { barSection: 12, barProjection: 30, knob: 30, knobProjection: 25
 export const MANUFACTURING_DISCLAIMER =
   "Calculated part sizes only. Machining (hinge bores, shelf-pin holes, connectors, groove positions) is described in notes and is not defined as production data.";
 
-type PanelSpec = {
+export type PanelSpec = {
   key: string;
   type: PartType;
   group: PartGroup;
@@ -51,6 +52,8 @@ type PanelSpec = {
   at: [number, number, number];
   length: number;
   width: number;
+  /** Added to the board's width but not to its place in the cabinet: it is cut off on site. */
+  scribe?: number;
   thickness: number;
   slot: MaterialSlot;
   grain?: GrainConstraint;
@@ -78,6 +81,7 @@ function addPanel(ctx: Ctx, s: PanelSpec) {
   const length = r(s.length);
   const width = r(s.width);
   const { size, widthAxis } = axisSizes(s.plane, s.lengthAxis, length, width, s.thickness);
+  const boardWidth = r(width + (s.scribe ?? 0));
   const bandThickness = config.edgeBanding.thickness;
   const band = (pos: EdgePosition) => (bandThickness > 0 && s.banded?.includes(pos) ? { materialId: config.materials.edgeBanding, thickness: bandThickness } : null);
   const edges: PartEdge[] = [
@@ -99,10 +103,10 @@ function addPanel(ctx: Ctx, s: PanelSpec) {
     group: s.group,
     name: s.name,
     length,
-    width,
+    width: boardWidth,
     thickness: s.thickness,
     cutLength: r(length - bandOn(["W1", "W2"])),
-    cutWidth: r(width - bandOn(["L1", "L2"])),
+    cutWidth: r(boardWidth - bandOn(["L1", "L2"])),
     quantity: 1,
     materialSlot: s.slot,
     materialId: resolveMaterial({ part: s.type === "plinth" ? "plinth" : s.slot }, config, ctx.room),
@@ -578,10 +582,19 @@ export function generateCabinet(input: unknown, options: { room?: RoomMaterialDe
   if (ruleIssues.length) return { ok: false, errors: ruleIssues };
 
   const issues: CabinetIssue[] = [];
-  const layout = computeLayout(config, profile, def, issues);
+  const layout = computeLayout(def.filler ? fillerFrame(config) : config, profile, def, issues);
   if (!layout) return { ok: false, errors: issues };
 
   const ctx: Ctx = { config, profile, parts: [], issues, room: options.room ?? null };
+  if (def.filler) {
+    for (const panel of fillerPanels(config, profile, layout)) addPanel(ctx, panel);
+    issues.push(...validatePartDimensions(ctx.parts));
+    if (issues.length) return { ok: false, errors: issues };
+    return {
+      ok: true,
+      cabinet: { id: config.id, engineVersion: ENGINE_VERSION, config, category: def.category, profileId: profile.id, dimensions: layoutDimensions(config, layout), parts: ctx.parts, notes: [MANUFACTURING_DISCLAIMER] },
+    };
+  }
   const fronts = computeFronts(config, profile, layout);
   buildCarcass(ctx, layout);
   buildInterior(ctx, layout);

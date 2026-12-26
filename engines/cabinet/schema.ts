@@ -27,6 +27,10 @@ export const CABINET_TYPE_IDS = [
   "tall_fridge",
   "tall_oven",
   "tall_storage",
+  // Filler strips ("mbushës"): one front board and its batten instead of a carcass, one type per zone.
+  "base_filler",
+  "wall_filler",
+  "tall_filler",
 ] as const;
 
 export type CabinetTypeId = (typeof CABINET_TYPE_IDS)[number];
@@ -98,6 +102,21 @@ export const cabinetConfigSchema = z.object({
     .partial()
     .optional(),
   blindCorner: z.object({ side: z.enum(["left", "right"]), width: length(1, 2000) }).nullable(),
+  /** Filler types only; `width` is the gap the filler closes. */
+  filler: z
+    .object({
+      /** wall: cabinet to wall (or to the next cabinet); corner: where two runs meet. */
+      kind: z.enum(["wall", "corner"]),
+      /** Side of the filler the wall or corner is on; "between" = cabinets on both sides. */
+      side: z.enum(["left", "right", "between"]),
+      /** Extra width on the wall side, cut off on site along the wall. */
+      scribe: length(0, 100),
+      /** Width of the batten that carries the filler. */
+      battenWidth: length(20, 200),
+    })
+    .optional(),
+  /** FILLERS_VERSION: designed since fillers are parts. Missing on older cabinets, whose gaps are converted once. */
+  fillersVersion: z.literal(1).optional(),
   materials: z.object({
     body: materialRef,
     // Added later: optional so stored configurations without them stay valid (null = use the fallback slot).

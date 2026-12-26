@@ -38,7 +38,7 @@ function mockSupabase(tables: TableData) {
     chain.then = (resolve: (v: unknown) => void) => resolve(res());
     return chain;
   });
-  const supabase = { from };
+  const supabase = { from, rpc: async () => ({ data: null, error: null }) };
   supabaseServer.createClient.mockResolvedValue(supabase);
   return { supabase, inserts };
 }

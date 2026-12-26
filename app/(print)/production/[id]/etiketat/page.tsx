@@ -51,7 +51,10 @@ export default async function LabelsPage({ params, searchParams }: PageProps<"/p
                     {part.length} × {part.width} × {part.thickness} mm
                   </p>
                   <p className="truncate">{materialText(part.materialName, part.thickness)}</p>
-                  <p className="line-clamp-2">{L.edges(edgeText(part.edges))}</p>
+                  <p className="line-clamp-2">
+                    {L.edges(edgeText(part.edges))}
+                    {part.note && ` · ${part.note}`}
+                  </p>
                 </div>
                 {qr && (
                   <svg viewBox={`-2 -2 ${qr.length + 4} ${qr.length + 4}`} className="size-[18mm] shrink-0" role="img" aria-label={partId} shapeRendering="crispEdges">

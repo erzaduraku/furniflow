@@ -8,7 +8,7 @@ import { roomContext } from "@/features/furniture/layout/collision";
 import { useRoomEditor } from "@/features/rooms/store/editor-store";
 import { adviseKitchen, countAdvice } from "@/lib/kitchen/advise";
 import { wallLetter } from "@/lib/kitchen/room-shapes";
-import { findUnit, kitchenRuns } from "@/lib/kitchen/units";
+import { findUnit, isFillerItem, kitchenRuns } from "@/lib/kitchen/units";
 
 import { applyLayout } from "../../apply";
 import { ADJUST_LABELS as L, WIZARD_LABELS } from "../../labels";
@@ -27,13 +27,14 @@ export function AdjustStep() {
   const room = useRoomEditor((s) => s.doc);
   const layout = useLayoutEditor((s) => s.doc);
   const canUndo = useLayoutEditor((s) => s.past.length > 0);
+  const fillers = useLayoutEditor((s) => s.fillers);
   const roomId = useKitchenWizard((s) => s.roomId);
   const [tab, setTab] = useState<string>("plan");
   const [selected, setSelected] = useState<string | null>(null);
   const [allSizes, setAllSizes] = useState(false);
   const ctx = useMemo(() => room && roomContext(room), [room]);
   const runs = useMemo(() => (ctx && layout ? kitchenRuns(ctx, layout) : []), [ctx, layout]);
-  const advice = useMemo(() => (ctx && layout ? adviseKitchen(ctx, layout) : []), [ctx, layout]);
+  const advice = useMemo(() => (ctx && layout ? adviseKitchen(ctx, layout, undefined, fillers) : []), [ctx, layout, fillers]);
   if (!room || !layout || !ctx) return null;
 
   const walls = room.walls.filter((w) => runs.some((r) => r.frame.wallId === w.id));
@@ -67,7 +68,7 @@ export function AdjustStep() {
       side="right"
       panel={
         <>
-          <AdjustPanel key={selected ?? "none"} ctx={ctx} layout={layout} unit={found?.unit ?? null} run={found?.run ?? null} onSelect={setSelected} />
+          <AdjustPanel key={selected ?? "none"} ctx={ctx} layout={layout} unit={found?.unit ?? null} run={found?.run ?? null} filler={layout.cabinets.find((c) => c.id === selected && isFillerItem(c)) ?? null} onSelect={setSelected} />
           <a href={`/projects/${project.id}/rooms/${roomId}/furniture`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">
             {WIZARD_LABELS.pro} ›
           </a>
@@ -99,7 +100,7 @@ export function AdjustStep() {
         ) : current === "plan" ? (
           <KitchenPlan room={room} layout={layout} wallLabels={allSizes} selectedId={selected} onSelect={setSelected} className="max-h-[56vh]" />
         ) : (
-          <WallElevation room={room} layout={layout} runs={shown} frame={shown[0].frame} selectedId={selected} onSelect={setSelected} allSizes={allSizes} />
+          <WallElevation ctx={ctx} layout={layout} runs={shown} frame={shown[0].frame} selectedId={selected} onSelect={setSelected} allSizes={allSizes} />
         )}
       </Card>
       <Card className="space-y-3">
@@ -122,6 +123,12 @@ export function AdjustStep() {
                     {L.apply}
                   </button>
                 )}
+                {project.canEdit &&
+                  a.options?.map((o) => (
+                    <button key={o.label} type="button" onClick={() => applyLayout(o.layout)} className={designButton("secondary", "h-11")}>
+                      {o.label}
+                    </button>
+                  ))}
               </li>
             ))}
           </ul>

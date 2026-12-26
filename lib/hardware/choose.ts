@@ -12,7 +12,7 @@ import {
   type HandleChoice,
   type HandleFinishId,
 } from "./options";
-import type { PriceCategory, PriceItem, PriceUnit } from "./price-item";
+import { plain, type PriceCategory, type PriceItem, type PriceUnit } from "./price-item";
 import { handleLengthFor, handlesPerFront, legsFor, type ChoiceRules } from "./rules";
 
 /*
@@ -63,6 +63,23 @@ const best = (items: PriceItem[], score: (item: PriceItem) => number = () => 0) 
 
 function article(list: readonly PriceItem[], category: PriceCategory, unit: PriceUnit, matches: (item: PriceItem) => boolean, score?: (item: PriceItem) => number) {
   return best(list.filter((i) => i.category === category && inUnit(1, unit, i.unit) !== null && matches(i)), score);
+}
+
+/** Through an 18 mm board and well into the next one, without coming out in front. */
+const SCREW_MM = { best: 30, min: 25, max: 35 };
+
+/** The wood screw of the list for a batten and its strip, sold by the piece; undefined when there is none. */
+export function woodScrew(list: readonly PriceItem[]): PriceItem | undefined {
+  const lengthOf = (name: string) => Number(name.match(/\d\s*[x×*]\s*(\d{2,3})(?!\d)/)?.[1] ?? name.match(/\b(\d{2,3})\s*mm\b/)?.[1] ?? NaN);
+  const screws = list.flatMap((item) => {
+    const name = plain(item.name);
+    // Screws for handles, runners, confirmat and metal threads do not hold a board from behind.
+    if (item.category !== "tjeter" || item.unit !== "pcs" || !/^vid[ae]?\b|^screw/.test(name) || /dorez|shin|mentesh|konfirmat|euro|metal|\bm\d/.test(name)) return [];
+    const mm = lengthOf(name);
+    return Number.isNaN(mm) || (mm >= SCREW_MM.min && mm <= SCREW_MM.max) ? [{ item, off: Number.isNaN(mm) ? SCREW_MM.max : Math.abs(mm - SCREW_MM.best) }] : [];
+  });
+  const off = new Map(screws.map((s) => [s.item, s.off]));
+  return best(screws.map((s) => s.item), (i) => off.get(i)!);
 }
 
 type Need = Omit<ChosenHardware, "code" | "name" | "unit" | "price"> & { item: PriceItem | undefined; fallbackName: string; fallbackUnit: PriceUnit };
@@ -160,7 +177,7 @@ function hingeNeeds(cabinet: GeneratedCabinet, rules: ChooseRules, list: readonl
 }
 
 function legNeeds(cabinet: GeneratedCabinet, rules: ChooseRules, list: readonly PriceItem[]): Need[] {
-  if (cabinet.config.base.type === "none") return [];
+  if (cabinet.config.base.type === "none" || cabinet.config.filler) return [];
   const choice = cabinet.config.hardwareStyle?.legs ?? DEFAULT_LEGS;
   return [{
     slot: "legs",

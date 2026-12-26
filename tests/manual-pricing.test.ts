@@ -74,7 +74,7 @@ describe("included lines", () => {
     bom: [bom("board", "w", "Iveri e bardhë", "melamine"), bom("board", "o", "Lis", "worktop"), bom("hardware", "h", "Mentesha 110°", "hinge"), bom("hardware", "s", "Vida 4x30", "screw")],
     parts: [
       { source: "cabinet", materialSlot: "front", materialId: "w" },
-      { source: "cabinet", materialSlot: "carcass", materialId: "w" },
+      { source: "cabinet", materialSlot: "body", materialId: "w" },
       { source: "countertop", materialSlot: "worktop", materialId: "o" },
     ],
   } as unknown as ManufacturingResult;
