@@ -68,7 +68,7 @@ export function LoginForm({ next }: { next: string }) {
         )}
       </div>
 
-      <Button type="submit" disabled={pending} className="h-13 w-full rounded-[12px] text-base font-semibold hover:bg-primary-hover">
+      <Button type="submit" disabled={pending} className="h-13 w-full rounded-lg text-base font-semibold hover:bg-primary-hover">
         {pending && <Loader2 className="animate-spin" aria-hidden />}
         {pending ? LOGIN_LABELS.submitting : LOGIN_LABELS.submit}
       </Button>

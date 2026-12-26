@@ -102,7 +102,7 @@ export function MaterialChooser({
         <p className="text-xs text-attention-foreground">Trashësia e shënuar ndryshon nga pllaka ({boardThicknessMm} mm): prodhimi do ta shënojë.</p>
       )}
       {onClear && value && (
-        <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onClear}>
+        <Button type="button" variant="outline" className="h-11 rounded-lg" onClick={onClear}>
           Hiq zgjedhjen
         </Button>
       )}
@@ -221,10 +221,10 @@ export function MaterialSelectionBar() {
           {picks.length} të zgjedhura
         </span>
         <span className="hidden text-xs text-muted-foreground lg:inline">· Ctrl + klik shto / hiq · Shift + klik gjithë kabineti · Esc pastro</span>
-        <Button type="button" className="h-11 rounded-xl" disabled={!canEdit} onClick={() => setOpen(true)}>
+        <Button type="button" className="h-11 rounded-lg" disabled={!canEdit} onClick={() => setOpen(true)}>
           Zgjidh materialin
         </Button>
-        <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={() => useLayoutEditor.getState().clearMaterialSelection()}>
+        <Button type="button" variant="outline" className="h-11 rounded-lg" onClick={() => useLayoutEditor.getState().clearMaterialSelection()}>
           Pastro
         </Button>
       </div>

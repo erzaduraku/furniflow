@@ -219,7 +219,7 @@ export function QuotationEditor({ quotationId, updatedAt: initialUpdatedAt, curr
             </p>
           )}
           {dirty && !message && <p className="text-sm text-muted-foreground">{L.unsaved}</p>}
-          <Button className="h-11 rounded-xl" onClick={save} disabled={pending || !dirty || invalidItems.length > 0}>
+          <Button className="h-11 rounded-lg" onClick={save} disabled={pending || !dirty || invalidItems.length > 0}>
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
             {L.save}
           </Button>

@@ -67,7 +67,7 @@ export function KitchenStep() {
       panel={
         <>
           <StepTitle title={L.title} hint={L.hint} />
-          <button type="button" onClick={() => go("gatshme")} className="flex min-h-11 items-center justify-between gap-3 rounded-[10px] bg-accent px-3.5 py-3 text-left text-primary">
+          <button type="button" onClick={() => go("gatshme")} className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-accent px-3.5 py-3 text-left text-primary">
             <span>
               <span className="block text-[15px] font-semibold">{L.faster}</span>
               <span className="block text-[13px] text-ink-2">{L.fasterHint(KITCHEN_TEMPLATES.length)}</span>
@@ -87,7 +87,7 @@ export function KitchenStep() {
           </div>
           <div>
             <FieldLabel>{L.pins}</FieldLabel>
-            <div className="divide-y rounded-[10px] border">
+            <div className="divide-y rounded-lg border">
               {(["sink", "hob", "fridge"] as const).map((role: PinnedRole) => (
                 <label key={role} className="flex min-h-11 items-center justify-between gap-3 px-3.5">
                   <span className="text-[15px] font-semibold">{L.pin[role]}</span>
@@ -139,7 +139,7 @@ export function KitchenStep() {
             {filled ? L.refill : L.fill}
           </button>
           {failure && (
-            <p role="alert" className="rounded-[10px] bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">
+            <p role="alert" className="rounded-lg bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">
               {failure}
             </p>
           )}
@@ -149,7 +149,7 @@ export function KitchenStep() {
     >
       <Card>
         {parts && (
-          <p role="status" className="mb-3 flex flex-wrap items-center gap-2 rounded-[10px] bg-accent px-4 py-2.5 text-sm text-primary">
+          <p role="status" className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm text-primary">
             <Check aria-hidden className="size-4" />
             <strong>{L.sum.filled}</strong>
             {parts.filter(Boolean).join(" · ")}

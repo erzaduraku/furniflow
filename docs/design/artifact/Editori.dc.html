@@ -8,32 +8,43 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#F4F3EF}
-a{color:#0F5F59}a:hover{color:#0A4440}
-.ib{min-width:44px;min-height:44px;border-radius:10px;border:1px solid #D6D3CC;background:#fff;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer;padding:0 12px;display:inline-flex;align-items:center;gap:6px}
-.seg{min-height:40px;padding:0 16px;border-radius:8px;border:0;background:transparent;font:500 14px Inter,sans-serif;color:#4A4843;cursor:pointer}
-.seg.on{background:#fff;color:#0F5F59;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #D6D3CC;background:#fff;font:500 13px Inter,sans-serif;color:#4A4843;cursor:pointer}
-.chip.on{background:#0F5F59;border-color:#0F5F59;color:#fff}
-.tab{flex:1;min-height:44px;border:0;border-bottom:2px solid transparent;background:transparent;font:600 14px Inter,sans-serif;color:#5F5C56;cursor:pointer}
-.tab.on{color:#0F5F59;border-bottom-color:#0F5F59}
-.card{border:1px solid #E2E0DA;border-radius:12px;background:#fff;padding:6px;display:flex;flex-direction:column;gap:4px;cursor:grab;text-align:left;font-family:Inter,sans-serif}
-.pill{min-height:40px;border-radius:10px;border:1px solid #D6D3CC;background:#fff;font:500 14px Inter,sans-serif;color:#1C1B19;cursor:pointer}
-.pill.on{border:2px solid #0F5F59;background:#E3F0EE;color:#0F5F59}
-.lbl{font-size:13px;font-weight:600;color:#4A4843;margin:0 0 8px;display:block}
-.hint{font-size:12px;color:#5F5C56;margin:0;line-height:1.4}
+body{margin:0;background:#ECEDEA}
+a{color:#1E5B47}a:hover{color:#15443A}
+.ib{min-width:44px;min-height:44px;border-radius: 8px;border:1px solid #C3C8C2;background:#fff;font:500 14px Archivo,sans-serif;color:#1F2523;cursor:pointer;padding:0 12px;display:inline-flex;align-items:center;gap:6px}
+.seg{min-height:40px;padding:0 16px;border-radius:8px;border:0;background:transparent;font:500 14px Archivo,sans-serif;color:#3D4542;cursor:pointer}
+.seg.on{background:#fff;color:#1E5B47;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #C3C8C2;background:#fff;font:500 13px Archivo,sans-serif;color:#3D4542;cursor:pointer}
+.chip.on{background:#1E5B47;border-color:#1E5B47;color:#fff}
+.tab{flex:1;min-height:44px;border:0;border-bottom:2px solid transparent;background:transparent;font:600 14px Archivo,sans-serif;color:#5B6460;cursor:pointer}
+.tab.on{color:#1E5B47;border-bottom-color:#1E5B47}
+.card{border:1px solid #D9DCD7;border-radius: 8px;background:#fff;padding:6px;display:flex;flex-direction:column;gap:4px;cursor:grab;text-align:left;font-family:Archivo,sans-serif}
+.pill{min-height:40px;border-radius: 8px;border:1px solid #C3C8C2;background:#fff;font:500 14px Archivo,sans-serif;color:#1F2523;cursor:pointer}
+.pill.on{border:2px solid #1E5B47;background:#E1EDE6;color:#1E5B47}
+.lbl{font-size:13px;font-weight:600;color:#3D4542;margin:0 0 8px;display:block}
+.hint{font-size:12px;color:#5B6460;margin:0;line-height:1.4}
+
+/* Iverica & laps: radius hierarchy, Archivo widths, measurement numerals */
+body{font-family:Archivo,sans-serif}
+.card{border-radius:10px}.tile{border-radius:10px}
+.btn,.btn2,.inp,.nav{border-radius:8px}
+.chip{border-radius:6px}
+h1,h2,h3{font-stretch:88%;letter-spacing:-0.01em}
+h1{font-weight:750}
+[style*="tabular-nums"]{font-stretch:75%;letter-spacing:0}
+:focus-visible{outline:2px solid #1E5B47;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </helmet>
-<div style="font-family: Inter, system-ui, sans-serif; color: #1C1B19; background: #F4F3EF; height: 100vh; min-height: 760px; display: flex; flex-direction: column; overflow: hidden">
-  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #E2E0DA">
-    <a href="#" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: #1C1B19; font-weight: 600; font-size: 16px; min-height: 44px">
+<div style="font-family: Archivo, system-ui, sans-serif; color: #1F2523; background: #ECEDEA; height: 100vh; min-height: 760px; display: flex; flex-direction: column; overflow: hidden">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #D9DCD7">
+    <a href="#" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: #1F2523; font-weight: 600; font-size: 16px; min-height: 44px">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
       Kuzhina · Test
     </a>
     <div style="flex: 1; display: flex; justify-content: center">
-      <div role="group" aria-label="Pamja" style="display: flex; gap: 2px; background: #EDECE7; border-radius: 10px; padding: 3px">
+      <div role="group" aria-label="Pamja" style="display: flex; gap: 2px; background: #E4E6E2; border-radius: 8px; padding: 3px">
         <a class="seg on" href="Editori.dc.html" style="display: inline-flex; align-items: center; text-decoration: none">Plani</a>
         <a class="seg" href="Dizajni3D.dc.html" style="display: inline-flex; align-items: center; text-decoration: none">3D</a>
         <a class="seg" href="EcBrenda.dc.html" style="display: inline-flex; align-items: center; text-decoration: none">Ec brenda</a>
@@ -42,19 +53,19 @@ a{color:#0F5F59}a:hover{color:#0A4440}
     <div style="display: flex; align-items: center; gap: 6px">
       <button class="ib" aria-label="Zhbëj"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h11a5 5 0 010 10h-3"></path></svg></button>
       <button class="ib" aria-label="Ribëj"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 14l5-5-5-5"></path><path d="M20 9H9a5 5 0 000 10h3"></path></svg></button>
-      <a href="Oferta.dc.html" title="Çmimi ndryshon sa herë ndryshon kuzhina" style="display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #E3F0EE; text-decoration: none; line-height: 1.15"><span style="font-size: 15px; font-weight: 700; color: #0F5F59">Totali [ÇMIMI] €</span><span style="font-size: 11px; color: #4A4843">+[SHUMA] € nga dorezat e reja</span></a>
-      <span style="font-size: 13px; color: #166534; display: flex; align-items: center; gap: 4px; padding: 0 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Ruajtur</span>
+      <a href="Oferta.dc.html" class="btn2" style="min-height: 44px">Hap ofertën</a>
+      <span style="font-size: 13px; color: #2F6B3A; display: flex; align-items: center; gap: 4px; padding: 0 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Ruajtur</span>
       <button class="ib">Më shumë ⋯</button>
     </div>
   </header>
 
   <main style="display: flex; flex: 1; min-height: 0; overflow-x: auto">
-    <aside aria-label="Libraria" style="flex: 0 0 300px; min-height: 0; background: #fff; border-right: 1px solid #E2E0DA; display: flex; flex-direction: column">
+    <aside aria-label="Libraria" style="flex: 0 0 300px; min-height: 0; background: #fff; border-right: 1px solid #D9DCD7; display: flex; flex-direction: column">
       <div style="padding: 12px 14px 0">
         <label for="q" style="position: absolute; left: -9999px">Kërko</label>
-        <input id="q" placeholder="Kërko: sirtarë, kënd, frigorifer…" style="width: 100%; box-sizing: border-box; height: 42px; border: 1px solid #D6D3CC; border-radius: 10px; padding: 0 12px; font: 400 14px Inter, sans-serif">
+        <input id="q" placeholder="Kërko: sirtarë, kënd, frigorifer…" style="width: 100%; box-sizing: border-box; height: 42px; border: 1px solid #C3C8C2; border-radius: 8px; padding: 0 12px; font: 400 14px Archivo, sans-serif">
       </div>
-      <div role="tablist" style="display: flex; padding: 6px 14px 0; border-bottom: 1px solid #E2E0DA">
+      <div role="tablist" style="display: flex; padding: 6px 14px 0; border-bottom: 1px solid #D9DCD7">
         <button role="tab" class="{{ tabA }}" onClick="{{ showA }}">Punëtoria</button>
         <button role="tab" class="{{ tabB }}" onClick="{{ showB }}">Pajisje &amp; dekor</button>
       </div>
@@ -67,40 +78,40 @@ a{color:#0F5F59}a:hover{color:#0A4440}
         <sc-for list="{{ items }}" as="it" hint-placeholder-count="8">
           <button class="card" title="{{ it.size }}">
             <img src="{{ it.img }}" alt="" style="width: 100%; height: 84px; object-fit: contain; border-radius: 8px; background: #fff">
-            <span style="font-size: 12px; font-weight: 600; line-height: 1.25; color: #1C1B19">{{ it.name }}</span>
-            <span style="font-size: 11px; color: #5F5C56">{{ it.size }}</span>
+            <span style="font-size: 12px; font-weight: 600; line-height: 1.25; color: #1F2523">{{ it.name }}</span>
+            <span style="font-size: 11px; color: #5B6460">{{ it.size }}</span>
           </button>
         </sc-for>
       </div>
-      <p class="hint" style="margin-top: auto; padding: 12px 14px; border-top: 1px solid #E2E0DA">Tërhiqe te muri: ngjitet vetë, kthehet nga dhoma dhe shmang dyert e dritaret.</p>
+      <p class="hint" style="margin-top: auto; padding: 12px 14px; border-top: 1px solid #D9DCD7">Tërhiqe te muri: ngjitet vetë, kthehet nga dhoma dhe shmang dyert e dritaret.</p>
     </aside>
 
     <section aria-label="Plani i kuzhinës" style="flex: 1 1 520px; min-width: 480px; position: relative; display: flex; align-items: center; justify-content: center; background: #FBFAF7; padding: 56px 16px 72px; box-sizing: border-box">
-      <div style="position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: #1C1B19; color: #fff; font-size: 13px; padding: 8px 14px; border-radius: 999px; white-space: nowrap">Kutia e sirtarëve me 2 kapakë · ngjitet te muri C</div>
+      <div style="position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: #1F2523; color: #fff; font-size: 13px; padding: 8px 14px; border-radius: 999px; white-space: nowrap">Kutia e sirtarëve me 2 kapakë · ngjitet te muri C</div>
       <svg viewBox="0 0 700 520" style="width: 100%; height: 100%; max-height: 100%" role="img" aria-label="Plani i kuzhinës me komponentët e punëtorisë; kutia e sirtarëve me 3 kapakë është e zgjedhur, një kuti e re po vendoset te muri C">
-        <defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#EEEDE8" stroke-width="1"></path></pattern></defs>
+        <defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#E6E8E4" stroke-width="1"></path></pattern></defs>
         <rect width="700" height="520" fill="url(#g)"></rect>
-        <rect x="110" y="70" width="480" height="367" fill="#fff" stroke="#2B2A27" stroke-width="14"></rect>
-        <rect x="300" y="62" width="160" height="16" fill="#E3F0EE" stroke="#0F5F59" stroke-width="2"></rect>
+        <rect x="110" y="70" width="480" height="367" fill="#fff" stroke="#2C3330" stroke-width="14"></rect>
+        <rect x="300" y="62" width="160" height="16" fill="#E1EDE6" stroke="#1E5B47" stroke-width="2"></rect>
         <rect x="395" y="429" width="135" height="16" fill="#fff"></rect>
         <path d="M395 437A135 135 0 0 1 530 302" fill="none" stroke="#B8B5AE" stroke-width="1.5" stroke-dasharray="5 4"></path>
-        <line x1="530" y1="437" x2="530" y2="302" stroke="#2B2A27" stroke-width="3"></line>
-        <g font-size="11" text-anchor="middle" fill="#2B2A27" stroke-width="1.5">
+        <line x1="530" y1="437" x2="530" y2="302" stroke="#2C3330" stroke-width="3"></line>
+        <g font-size="11" text-anchor="middle" fill="#2C3330" stroke-width="1.5">
           <rect x="117" y="77" width="180" height="84" fill="#EFE9DF" stroke="#8C7F6C"></rect><text x="207" y="116">Kendi 120</text><text x="207" y="131" fill="#6B6862">1200</text>
           <rect x="387" y="77" width="90" height="84" fill="#EFE9DF" stroke="#8C7F6C"></rect><rect x="402" y="90" width="60" height="38" rx="7" fill="#fff" stroke="#8C7F6C"></rect><text x="432" y="146">Lavamani</text>
           <rect x="477" y="77" width="90" height="84" fill="#EFE9DF" stroke="#8C7F6C"></rect><text x="522" y="116">Furra</text><text x="522" y="131" fill="#6B6862">poshtë</text>
           <rect x="567" y="77" width="16" height="84" fill="#F7F5F0" stroke="#8C7F6C"></rect>
           <rect x="117" y="161" width="84" height="90" fill="#EFE9DF" stroke="#8C7F6C"></rect><text x="159" y="203">Kutia</text><text x="159" y="218">bazë</text>
-          <rect x="117" y="251" width="84" height="97" fill="#D9DCDB" stroke="#5E6463"></rect><text x="159" y="296">Frigoriferi</text><text x="159" y="311" fill="#4A4843">2400</text>
+          <rect x="117" y="251" width="84" height="97" fill="#D9DCDB" stroke="#5E6463"></rect><text x="159" y="296">Frigoriferi</text><text x="159" y="311" fill="#3D4542">2400</text>
         </g>
-        <rect x="297" y="77" width="90" height="84" fill="#E3F0EE" stroke="#0F5F59" stroke-width="3"></rect>
-        <text x="342" y="116" text-anchor="middle" font-size="11" font-weight="600" fill="#0F5F59">Sirtarë 3</text>
-        <text x="342" y="131" text-anchor="middle" font-size="11" fill="#0F5F59">600</text>
-        <rect x="499" y="175" width="84" height="90" fill="#E3F0EE" fill-opacity="0.6" stroke="#0F5F59" stroke-width="2" stroke-dasharray="6 4"></rect>
-        <text x="541" y="224" text-anchor="middle" font-size="11" fill="#0F5F59">Sirtarë 2</text>
+        <rect x="297" y="77" width="90" height="84" fill="#E1EDE6" stroke="#1E5B47" stroke-width="3"></rect>
+        <text x="342" y="116" text-anchor="middle" font-size="11" font-weight="600" fill="#1E5B47">Sirtarë 3</text>
+        <text x="342" y="131" text-anchor="middle" font-size="11" fill="#1E5B47">600</text>
+        <rect x="499" y="175" width="84" height="90" fill="#E1EDE6" fill-opacity="0.6" stroke="#1E5B47" stroke-width="2" stroke-dasharray="6 4"></rect>
+        <text x="541" y="224" text-anchor="middle" font-size="11" fill="#1E5B47">Sirtarë 2</text>
         <line x1="583" y1="165" x2="583" y2="275" stroke="#16A34A" stroke-width="3"></line>
         <text x="541" y="286" text-anchor="middle" font-size="11" font-weight="600" fill="#16A34A">0 mm nga muri</text>
-        <text x="350" y="500" text-anchor="middle" font-size="12" fill="#8A8780">Muri A lart · B majtas · C djathtas · D poshtë</text>
+        <text x="350" y="500" text-anchor="middle" font-size="12" fill="#858D88">Muri A lart · B majtas · C djathtas · D poshtë</text>
       </svg>
       <div style="position: absolute; bottom: 16px; left: 16px; display: flex; gap: 6px">
         <button class="ib" aria-label="Zvogëlo">−</button>
@@ -109,9 +120,9 @@ a{color:#0F5F59}a:hover{color:#0A4440}
       </div>
     </section>
 
-    <aside aria-label="Kabineti i zgjedhur" style="flex: 0 0 320px; overflow-y: auto; background: #fff; border-left: 1px solid #E2E0DA; padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+    <aside aria-label="Kabineti i zgjedhur" style="flex: 0 0 320px; overflow-y: auto; background: #fff; border-left: 1px solid #D9DCD7; padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
       <div style="display: flex; gap: 12px; align-items: center">
-        <img src="/_blob/4acd58c0974abcad2f41aac52f6b2e60" alt="" style="width: 64px; height: 64px; object-fit: contain; border: 1px solid #E2E0DA; border-radius: 10px">
+        <img src="/_blob/4acd58c0974abcad2f41aac52f6b2e60" alt="" style="width: 64px; height: 64px; object-fit: contain; border: 1px solid #D9DCD7; border-radius: 8px">
         <div>
           <p class="hint">E zgjedhur</p>
           <h1 style="margin: 0; font-size: 17px; line-height: 1.3">Kutia e sirtarëve me 3 kapakë</h1>
@@ -133,24 +144,24 @@ a{color:#0F5F59}a:hover{color:#0A4440}
       <div>
         <span class="lbl">Ngjyra e kapakëve</span>
         <div style="display: flex; gap: 8px; flex-wrap: wrap">
-          <button aria-label="E bardhë" style="width: 34px; height: 34px; border-radius: 50%; border: 3px solid #0F5F59; background: #F2F0EA"></button>
-          <button aria-label="Gri" style="width: 34px; height: 34px; border-radius: 50%; border: 1px solid #D6D3CC; background: #90968E"></button>
-          <button aria-label="Lis" style="width: 34px; height: 34px; border-radius: 50%; border: 1px solid #D6D3CC; background: #C49A6C"></button>
-          <button aria-label="Antracit" style="width: 34px; height: 34px; border-radius: 50%; border: 1px solid #D6D3CC; background: #3C4046"></button>
+          <button aria-label="E bardhë" style="width: 34px; height: 34px; border-radius: 50%; border: 3px solid #1E5B47; background: #F2F0EA"></button>
+          <button aria-label="Gri" style="width: 34px; height: 34px; border-radius: 50%; border: 1px solid #C3C8C2; background: #90968E"></button>
+          <button aria-label="Lis" style="width: 34px; height: 34px; border-radius: 50%; border: 1px solid #C3C8C2; background: #C49A6C"></button>
+          <button aria-label="Antracit" style="width: 34px; height: 34px; border-radius: 50%; border: 1px solid #C3C8C2; background: #3C4046"></button>
         </div>
       </div>
       <div style="display: flex; gap: 6px; flex-wrap: wrap">
         <button class="ib">Dyfisho</button><button class="ib">Fshi</button>
         <a href="#" style="margin-left: auto; font-size: 13px; align-self: center">Profesional ›</a>
       </div>
-      <div style="border-top: 1px solid #E2E0DA; padding-top: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="border-top: 1px solid #D9DCD7; padding-top: 14px; display: flex; flex-direction: column; gap: 10px">
         <div style="display: flex; align-items: center; gap: 10px">
-          <span style="width: 34px; height: 34px; border-radius: 8px; background: #EAEAE4; border: 1px solid #D6D3CC"></span>
+          <span style="width: 34px; height: 34px; border-radius: 8px; background: #EAEAE4; border: 1px solid #C3C8C2"></span>
           <div style="flex: 1"><strong style="font-size: 14px">Banaku</strong><p class="hint">Gjenerohet vetë · Evora Marvel · 2 copë</p></div>
           <button class="ib" style="min-height: 36px">Ndrysho</button>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 8px; background: #FEF3C7; border-radius: 10px; padding: 12px">
-          <span style="font-size: 12px; font-weight: 700; color: #92400E">KUJDES</span>
+        <div style="display: flex; flex-direction: column; gap: 8px; background: #FCEFC9; border-radius: 8px; padding: 12px">
+          <span style="font-size: 12px; font-weight: 700; color: #7A4A00">KUJDES</span>
           <span style="font-size: 13px">Mbeten 107 mm bosh pranë murit A.</span>
           <button class="ib" style="min-height: 36px; align-self: flex-start">Shto mbushës</button>
         </div>

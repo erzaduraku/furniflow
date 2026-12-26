@@ -25,7 +25,7 @@ export type ChecklistRow = {
   link?: { href: string; label: string };
 };
 
-const BUTTON = "h-11 rounded-xl bg-card";
+const BUTTON = "h-11 rounded-lg bg-card";
 
 export function PreproductionChecklist({ projectId, rows, canEdit }: { projectId: string; rows: ChecklistRow[]; canEdit: boolean }) {
   const router = useRouter();
@@ -93,7 +93,7 @@ export function PreproductionChecklist({ projectId, rows, canEdit }: { projectId
               <div className="mt-3 space-y-2 pl-[42px]">
                 <Textarea aria-label={L.message} maxLength={1000} rows={3} value={message} onChange={(e) => setMessage(e.target.value)} />
                 <div className="flex gap-2">
-                  <Button className="h-11 rounded-xl" disabled={pending || !message.trim()} onClick={() => run(() => requestFromClient(projectId, row.manual!.item, message))}>
+                  <Button className="h-11 rounded-lg" disabled={pending || !message.trim()} onClick={() => run(() => requestFromClient(projectId, row.manual!.item, message))}>
                     {pending && <Loader2 className="animate-spin" aria-hidden />}
                     {L.send}
                   </Button>

@@ -22,7 +22,7 @@ type Props = {
   overrideNote: string | null;
 };
 
-const MAIN = "h-[52px] w-full rounded-xl text-base";
+const MAIN = "h-[52px] w-full rounded-lg text-base";
 
 export function SendToWorkshop({ projectId, order, canStart, canOverride, overrideNote }: Props) {
   const router = useRouter();
@@ -51,16 +51,16 @@ export function SendToWorkshop({ projectId, order, canStart, canOverride, overri
     });
 
   return (
-    <section className="space-y-3 rounded-[14px] border bg-card p-5">
+    <section className="space-y-3 rounded-xl border bg-card p-5">
       {started ? (
         <>
           <p className="text-sm text-muted-foreground">{L.alreadyStarted}</p>
-          <Link href={`/production/${order.id}`} className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-input text-[15px] font-medium hover:bg-muted">
+          <Link href={`/production/${order.id}`} className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-input text-[15px] font-medium hover:bg-muted">
             {L.openOrder}
           </Link>
         </>
       ) : order === null && canStart ? (
-        <Link href={`/production/new?project=${projectId}`} className="inline-flex h-[52px] w-full items-center justify-center rounded-xl bg-primary text-base font-medium text-primary-foreground">
+        <Link href={`/production/new?project=${projectId}`} className="inline-flex h-[52px] w-full items-center justify-center rounded-lg bg-primary text-base font-medium text-primary-foreground">
           {L.createOrder}
         </Link>
       ) : (
@@ -80,7 +80,7 @@ export function SendToWorkshop({ projectId, order, canStart, canOverride, overri
         <div className="space-y-2">
           <Textarea aria-label={L.overrideReason} placeholder={L.overrideReason} maxLength={1000} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
           <div className="flex gap-2">
-            <Button className="h-11 rounded-xl" disabled={pending || !reason.trim()} onClick={override}>
+            <Button className="h-11 rounded-lg" disabled={pending || !reason.trim()} onClick={override}>
               {L.override}
             </Button>
             <Button variant="ghost" className="h-11" disabled={pending} onClick={() => setOverriding(false)}>

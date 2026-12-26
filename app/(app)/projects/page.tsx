@@ -71,15 +71,15 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
             type="search"
             defaultValue={params.q}
             placeholder={PROJECT_LIST_LABELS.search}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:w-64"
+            className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:w-64"
           />
-          <button type="submit" aria-label={PROJECT_LIST_LABELS.searchButton} className={cn(buttonVariants({ variant: "outline" }), "size-11 rounded-xl bg-card")}>
+          <button type="submit" aria-label={PROJECT_LIST_LABELS.searchButton} className={cn(buttonVariants({ variant: "outline" }), "size-11 rounded-lg bg-card")}>
             <Search aria-hidden />
           </button>
         </form>
       </div>
 
-      <Suspense key={projectTabHref(params.tab, params.q, params.page)} fallback={<Skeleton className="h-96 w-full rounded-[14px]" />}>
+      <Suspense key={projectTabHref(params.tab, params.q, params.page)} fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
         <ProjectResults params={params} />
       </Suspense>
     </>
@@ -109,13 +109,13 @@ async function ProjectResults({ params }: { params: ListParams }) {
       {result.pageCount > 1 && (
         <nav className="flex items-center justify-between gap-2 text-sm" aria-label={PROJECT_LIST_LABELS.page(params.page, result.pageCount)}>
           {params.page > 1 ? (
-            <Link href={projectTabHref(params.tab, params.q, params.page - 1)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl bg-card")}>
+            <Link href={projectTabHref(params.tab, params.q, params.page - 1)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-lg bg-card")}>
               {PROJECT_LIST_LABELS.previous}
             </Link>
           ) : <span />}
           <span className="text-muted-foreground">{PROJECT_LIST_LABELS.page(params.page, result.pageCount)}</span>
           {params.page < result.pageCount ? (
-            <Link href={projectTabHref(params.tab, params.q, params.page + 1)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl bg-card")}>
+            <Link href={projectTabHref(params.tab, params.q, params.page + 1)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-lg bg-card")}>
               {PROJECT_LIST_LABELS.next}
             </Link>
           ) : <span />}

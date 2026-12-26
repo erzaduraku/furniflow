@@ -30,11 +30,11 @@ export function ChangeActions({ projectId, approvedNumber, awaiting, blocked, me
 
   return (
     <>
-      <Button className="h-12 w-full rounded-xl text-[15px]" disabled={pending || awaiting || blocked} onClick={() => run(() => publishDesignReview({ projectId, quotationId, message }), L.errors.send)}>
+      <Button className="h-12 w-full rounded-lg text-[15px]" disabled={pending || awaiting || blocked} onClick={() => run(() => publishDesignReview({ projectId, quotationId, message }), L.errors.send)}>
         {pending && <Loader2 className="animate-spin" aria-hidden />}
         {L.send}
       </Button>
-      <Button variant="outline" className="h-[46px] w-full rounded-xl bg-card text-[15px]" disabled={pending} onClick={() => setConfirming(true)}>
+      <Button variant="outline" className="h-[46px] w-full rounded-lg bg-card text-[15px]" disabled={pending} onClick={() => setConfirming(true)}>
         {L.revert(approvedNumber)}
       </Button>
       {error && (

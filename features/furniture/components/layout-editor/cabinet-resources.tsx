@@ -56,7 +56,7 @@ export function CabinetResourcesProvider({ children }: { children: ReactNode }) 
     const value: CabinetResources & { cache: Map<string, Material>; textures: Map<string, Texture | null>; geometries: Map<string, BoxGeometry> } = {
       box,
       edges: new EdgesGeometry(box),
-      lines: { normal: new LineBasicMaterial({ color: "#6b7280" }), selected: new LineBasicMaterial({ color: "#0f5f59" }), invalid: new LineBasicMaterial({ color: "#dc2626" }) },
+      lines: { normal: new LineBasicMaterial({ color: "#6b7280" }), selected: new LineBasicMaterial({ color: "#1e5b47" }), invalid: new LineBasicMaterial({ color: "#dc2626" }) },
       highlight: new MeshStandardMaterial({ color: "#3b82f6", roughness: 0.5, emissive: "#1d4ed8", emissiveIntensity: 0.35 }),
       ghost: { valid: translucent("#22c55e", 0.45), invalid: translucent("#ef4444", 0.45) },
       invalidOverlay: translucent("#ef4444", 0.22),

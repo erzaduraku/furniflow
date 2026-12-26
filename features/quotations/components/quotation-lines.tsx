@@ -28,7 +28,7 @@ export function groupLines(items: readonly SummaryItem[]): Group[] {
   });
 }
 
-export const SOURCE_CHIP = "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold";
+export const SOURCE_CHIP = "shrink-0 rounded-sm px-2.5 py-1 text-xs font-semibold";
 
 /** The short list of the design: one row per kind of work, with where its price comes from. */
 export function QuotationLineGroups({ items, currency }: { items: readonly SummaryItem[]; currency: string }) {

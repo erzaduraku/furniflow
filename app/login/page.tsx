@@ -23,7 +23,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <section className="flex items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-[380px] space-y-4">
           <h2 className="text-[26px] leading-tight font-bold">{LOGIN_LABELS.title}</h2>
-          <Suspense fallback={<Skeleton className="h-72 w-full rounded-[14px]" />}>
+          <Suspense fallback={<Skeleton className="h-72 w-full rounded-xl" />}>
             <LoginFormWithRedirect searchParams={searchParams} />
           </Suspense>
           <p className="text-center text-[13px] leading-snug text-muted-foreground">{LOGIN_LABELS.clientNote}</p>

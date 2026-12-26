@@ -15,8 +15,6 @@ export type KitchenPricing = {
   catalog: ManufacturingCatalog;
   /** Articles and rules of the active supplier list; missing when there is none. */
   priceList?: PriceItem[];
-  /** "ProLine · 12.12.2026" */
-  listLabel?: string;
   choice?: ChoiceRules;
   hinges?: ManufacturingSettings["hardware"]["hinges"];
   /** Set when automatic pricing is off: no estimate is shown anywhere; admins still get the way to the offer. */
@@ -27,8 +25,6 @@ export type KitchenPricing = {
 export type KitchenEstimate = {
   /** Formatted customer total of the lines that have a price; null when none has or prices are not shown. */
   total: string | null;
-  /** The same total as plain decimal text, for comparing two layouts. */
-  amount: string | null;
   missing: number;
   /** Handles, runners, hinges, legs and other hardware of the layout. */
   hardware: ManufacturingResult["bom"];
@@ -55,13 +51,12 @@ export function estimateKitchen(layout: LayoutDocument, pricing: KitchenPricing)
   });
   const offer = pricing.offer;
   const hardware = made.bom.filter((b) => b.kind === "hardware");
-  if (!offer) return { total: null, amount: null, missing: 0, hardware, lines: [], workshop: made.status };
+  if (!offer) return { total: null, missing: 0, hardware, lines: [], workshop: made.status };
   const { lines } = generateQuotationLines(made, offer.prices, offer.config);
   const totals = calculateTotals({ items: lines, discountType: "none", discountValue: "0", taxRate: offer.taxRate });
   const priced = lines.length - totals.missingPrices;
   return {
     total: priced > 0 ? formatMoney(totals.total, offer.config.currency) : null,
-    amount: priced > 0 ? totals.total : null,
     missing: totals.missingPrices,
     hardware,
     lines,

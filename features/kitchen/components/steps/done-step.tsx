@@ -19,7 +19,7 @@ import { Card, StepLayout } from "../wizard-ui";
 
 function Tile({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="space-y-1.5 rounded-[12px] border p-4">
+    <div className="space-y-1.5 rounded-lg border p-4">
       <h2 className="text-[13px] font-semibold text-ink-2">{title}</h2>
       {children}
     </div>
@@ -58,6 +58,7 @@ export function DoneStep() {
   const status = estimate?.workshop ?? "blocked";
   const savedAt = [roomVersion, ...[baseline.cabinets, baseline.countertops, baseline.objects ?? {}].flatMap((rows) => Object.values(rows).map((r) => r.updatedAt))];
   const stale = edited || roomEdited || savedAt.some((at) => Date.parse(at) > Date.parse(offer?.quotedAt ?? ""));
+  const quotationsHref = `/quotations?project=${project.id}&view=all`;
   const link = (href: string, label: string, variant: "primary" | "secondary" = "secondary") => (
     <a href={href} className={designButton(variant, "h-13 w-full justify-center")}>
       {label}
@@ -71,13 +72,13 @@ export function DoneStep() {
         <>
           <h2 className="text-lg font-semibold">{L.next}</h2>
           {(layoutDirty || roomDirty) && (
-            <p role="alert" className="rounded-[10px] bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">
+            <p role="alert" className="rounded-lg bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">
               {L.unsaved}
             </p>
           )}
           {link(`/projects/${project.id}/client`, L.send, "primary")}
           {link(`/projects/${project.id}/rooms/${roomId}/furniture`, L.open3d)}
-          {pricing?.manual?.canQuote && link(`/quotations?project=${project.id}&view=all`, L.openOffer)}
+          {pricing?.manual?.canQuote && link(quotationsHref, L.openOffer)}
           {offer && !offer.quotationId && link(`/quotations/new?project=${project.id}`, L.makeOffer)}
           {offer?.quotationId && !stale && link(`/quotations/${offer.quotationId}/pdf`, L.downloadOffer)}
           {offer?.quotationId && stale && (
@@ -130,20 +131,23 @@ export function DoneStep() {
               </p>
             ))}
           </Tile>
-          {!pricing?.manual && (
-            <Tile title={L.offer}>
-              {offer && estimate ? (
-                <>
-                  <p className="text-xl font-semibold">{priceText(estimate)}</p>
-                  <p className="text-sm text-muted-foreground">{L.validity(offer.validityDays)}</p>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">{project.isAdmin ? PRICE_LABELS.none : L.adminPrice}</p>
-              )}
-            </Tile>
-          )}
+          <Tile title={L.offer}>
+            {pricing?.manual?.canQuote ? (
+              <>
+                <a href={quotationsHref} className="text-xl font-semibold text-primary hover:underline">{L.typePrice}</a>
+                <p className="text-sm text-muted-foreground">{L.typePriceHint}</p>
+              </>
+            ) : offer && estimate ? (
+              <>
+                <p className="text-xl font-semibold">{priceText(estimate)}</p>
+                <p className="text-sm text-muted-foreground">{L.validity(offer.validityDays)}</p>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">{project.isAdmin ? PRICE_LABELS.none : L.adminPrice}</p>
+            )}
+          </Tile>
         </div>
-        <p className="rounded-[12px] bg-surface-2/60 p-4 text-sm">{L.after}</p>
+        <p className="rounded-lg bg-surface-2/60 p-4 text-sm">{L.after}</p>
       </Card>
     </StepLayout>
   );

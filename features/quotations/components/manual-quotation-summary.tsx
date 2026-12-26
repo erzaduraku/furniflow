@@ -40,16 +40,16 @@ export function ManualQuotationSummary({ quotation: q, downloadable }: { quotati
         <div className="border-t pt-3.5">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-[15px] font-semibold">{L.clientTotal}</span>
-            <span className="text-[26px] font-bold tabular-nums">{money(q.total)}</span>
+            <span className="text-[26px] font-bold">{money(q.total)}</span>
           </div>
           <p className="mt-1 text-[13px] text-muted-foreground">{q.validUntil ? L.validUntil(formatDateSq(q.validUntil)) : L.noValidity}</p>
         </div>
         {downloadable ? (
-          <a href={`/quotations/${q.id}/pdf`} className="inline-flex h-[46px] items-center justify-center rounded-xl border border-input bg-card text-[15px] font-medium hover:bg-muted">
+          <a href={`/quotations/${q.id}/pdf`} className="inline-flex h-[46px] items-center justify-center rounded-lg border border-input bg-card text-[15px] font-medium hover:bg-muted">
             {L.downloadPdf}
           </a>
         ) : (
-          <button type="button" disabled title={M.totalRequired} className="h-[46px] rounded-xl border border-input bg-card text-[15px] font-medium opacity-50">
+          <button type="button" disabled title={M.totalRequired} className="h-[46px] rounded-lg border border-input bg-card text-[15px] font-medium opacity-50">
             {L.downloadPdf}
           </button>
         )}

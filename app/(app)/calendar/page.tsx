@@ -108,13 +108,13 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={href(view, step(-1))} aria-label={L.previous[view]} className={cn(buttonVariants({ variant: "outline" }), "size-11 rounded-xl bg-card")}>
+        <Link href={href(view, step(-1))} aria-label={L.previous[view]} className={cn(buttonVariants({ variant: "outline" }), "size-11 rounded-lg bg-card")}>
           <ChevronLeft aria-hidden />
         </Link>
-        <Link href={href(view, today)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl bg-card px-4")}>
+        <Link href={href(view, today)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-lg bg-card px-4")}>
           {L.today}
         </Link>
-        <Link href={href(view, step(1))} aria-label={L.next[view]} className={cn(buttonVariants({ variant: "outline" }), "size-11 rounded-xl bg-card")}>
+        <Link href={href(view, step(1))} aria-label={L.next[view]} className={cn(buttonVariants({ variant: "outline" }), "size-11 rounded-lg bg-card")}>
           <ChevronRight aria-hidden />
         </Link>
         <p className="ml-2 font-semibold" aria-live="polite">{title}</p>

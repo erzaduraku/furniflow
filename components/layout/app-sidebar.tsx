@@ -51,7 +51,7 @@ export function AppSidebar({ roles }: { roles: readonly Role[] }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip="FurniFlow" render={<Link href="/" aria-label="FurniFlow" />}>
-              <span className="hidden size-8 shrink-0 group-data-[collapsible=icon]:flex items-center justify-center rounded-[10px] bg-sidebar-primary text-sidebar-primary-foreground">
+              <span className="hidden size-8 shrink-0 group-data-[collapsible=icon]:flex items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                 <Armchair className="size-4" aria-hidden />
               </span>
               <span className="truncate text-xl font-bold text-primary group-data-[collapsible=icon]:hidden">FurniFlow</span>
@@ -82,7 +82,7 @@ export function AppSidebar({ roles }: { roles: readonly Role[] }) {
                 <SidebarMenuButton
                   size="lg"
                   tooltip={NAV_LABELS.newProject}
-                  className="h-11 justify-center rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
+                  className="h-11 justify-center rounded-lg bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
                   render={<Link href="/projects/new" />}
                 >
                   <Plus aria-hidden />

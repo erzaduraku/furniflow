@@ -25,7 +25,7 @@ export function NextStepButton({ orderId, updatedAt, next, disabled }: { orderId
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <Button className="h-[46px] rounded-xl text-[15px]" disabled={disabled || pending} onClick={advance}>
+      <Button className="h-[46px] rounded-lg text-[15px]" disabled={disabled || pending} onClick={advance}>
         {pending && <Loader2 className="animate-spin" aria-hidden />}
         {L.next}
       </Button>

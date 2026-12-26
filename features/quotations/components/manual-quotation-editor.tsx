@@ -38,7 +38,7 @@ type Props = {
 
 type Extra = { id: string; description: string; amount: string };
 
-const SELECT = "h-[46px] w-full rounded-[10px] border border-input bg-card px-3 text-[15px]";
+const SELECT = "h-[46px] w-full rounded-lg border border-input bg-card px-3 text-[15px]";
 
 /** Draft quotation with a typed price (admins). The included lines come from the design and carry no price. */
 export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt, currency, snapshotId: initialSnapshot, initial }: Props) {
@@ -214,7 +214,7 @@ export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt
           <div className="border-t pt-3.5">
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-[15px] font-semibold">{L.clientTotal}</span>
-              <span className="text-[26px] font-bold tabular-nums" aria-live="polite">
+              <span className="text-[26px] font-bold" aria-live="polite">
                 {totals ? moneySq(totals.total, currency) : "—"}
               </span>
             </div>
@@ -225,15 +225,15 @@ export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt
               </p>
             ))}
           </div>
-          <Button className="h-[52px] rounded-xl text-base" disabled={pending || !totals || totals.errors.length > 0} onClick={() => setSending(true)}>
+          <Button className="h-[52px] rounded-lg text-base" disabled={pending || !totals || totals.errors.length > 0} onClick={() => setSending(true)}>
             {L.send}
           </Button>
           {totals && !dirty ? (
-            <a href={`/quotations/${quotationId}/pdf`} className="inline-flex h-[46px] items-center justify-center rounded-xl border border-input bg-card text-[15px] font-medium hover:bg-muted">
+            <a href={`/quotations/${quotationId}/pdf`} className="inline-flex h-[46px] items-center justify-center rounded-lg border border-input bg-card text-[15px] font-medium hover:bg-muted">
               {L.downloadPdf}
             </a>
           ) : (
-            <Button variant="outline" className="h-[46px] rounded-xl bg-card text-[15px]" disabled title={totals ? L.pdfNeedsSave : M.totalRequired}>
+            <Button variant="outline" className="h-[46px] rounded-lg bg-card text-[15px]" disabled title={totals ? L.pdfNeedsSave : M.totalRequired}>
               {L.downloadPdf}
             </Button>
           )}
@@ -245,7 +245,7 @@ export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt
           <p role={message?.kind === "error" ? "alert" : "status"} className={message?.kind === "error" ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
             {message?.text ?? L.unsaved}
           </p>
-          <Button className="h-11 rounded-xl" onClick={save} disabled={pending || !dirty || !saveable}>
+          <Button className="h-11 rounded-lg" onClick={save} disabled={pending || !dirty || !saveable}>
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
             {L.save}
           </Button>

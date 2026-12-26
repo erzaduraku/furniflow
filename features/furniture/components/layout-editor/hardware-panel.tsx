@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { Chip, designButton, Hint } from "@/components/layout/design";
-import { estimateKitchen, type KitchenEstimate, type KitchenPricing } from "@/features/kitchen/price";
-import { lineTotal } from "@/features/quotations/pricing/engine";
+import { estimateKitchen, type KitchenPricing } from "@/features/kitchen/price";
 import { applyHardware, choicesOf, type HardwarePatch } from "@/lib/hardware/apply";
 import { handleChoiceOf } from "@/lib/hardware/choose";
 import {
@@ -14,7 +13,7 @@ import {
   type HardwareStyle,
 } from "@/lib/hardware/options";
 import { UNIT_LABELS, type PriceUnit } from "@/lib/hardware/price-item";
-import { add, dec, formatMoney, formatQuantity, toFixed } from "@/lib/money/decimal";
+import { formatQuantity } from "@/lib/money/decimal";
 import { cn } from "@/lib/utils";
 
 import { useLayoutEditor } from "../../editor/layout-store";
@@ -23,21 +22,12 @@ import { HandlePreview } from "./handle-preview";
 
 type Slot = "handle" | "runner" | "hinge" | "legs";
 
-const TABS: { id: Slot; label: string; category: string }[] = [
-  { id: "handle", label: "Doreza", category: "handle" },
-  { id: "runner", label: "Shina", category: "runner" },
-  { id: "hinge", label: "Mentesha", category: "hinge" },
-  { id: "legs", label: "Këmbë", category: "legs" },
+const TABS: { id: Slot; label: string }[] = [
+  { id: "handle", label: "Doreza" },
+  { id: "runner", label: "Shina" },
+  { id: "hinge", label: "Mentesha" },
+  { id: "legs", label: "Këmbë" },
 ];
-
-/** Customer total of one hardware category (or all hardware); null when any line has no price. */
-function hardwareTotal(estimate: KitchenEstimate, category?: string): string | null {
-  const keys = new Set(estimate.hardware.filter((b) => !category || b.category === category).map((b) => `bom:${b.key}`));
-  const lines = estimate.lines.filter((l) => keys.has(l.sourceReference));
-  const totals = lines.map((l) => lineTotal(l.quantity, l.unitPrice));
-  if (!totals.length || totals.some((t) => t === null)) return null;
-  return toFixed(add(...totals.map((t) => dec(t!))), 2);
-}
 
 /** The choices shown as active: those of the first cabinet in scope that has handles. */
 function currentChoices(doc: LayoutDocument, only: ReadonlySet<string> | null = null) {
@@ -87,7 +77,7 @@ export function HardwareHeader({ onlyPicked, setOnlyPicked, onClose }: { onlyPic
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Hekurishtet</h1>
-          <Hint>Zgjidhni një herë për gjithë kuzhinën. Sasitë dalin vetë; me Ctrl + klik ndryshoni vetëm disa kuti.</Hint>
+          <Hint>Zgjidhni një herë për gjithë kuzhinën. Madhësia dhe sasitë dalin vetë; me Ctrl + klik ndryshoni vetëm disa kuti.</Hint>
         </div>
         <button type="button" className={designButton("secondary")} onClick={onClose}>Mbaro</button>
       </div>
@@ -111,8 +101,6 @@ export function HardwareSummary({ pricing }: { pricing: KitchenPricing }) {
   const doc = useLayoutEditor((s) => s.doc);
   const estimate = useMemo(() => (doc ? estimateKitchen(doc, pricing) : null), [doc, pricing]);
   if (!doc || !estimate) return null;
-  const total = hardwareTotal(estimate);
-  const currency = pricing.offer?.config.currency ?? "EUR";
 
   return (
     <section className="absolute right-3 bottom-3 z-20 max-h-[60%] w-80 overflow-y-auto rounded-card border bg-card/95 p-4 text-sm shadow-lg">
@@ -125,40 +113,22 @@ export function HardwareSummary({ pricing }: { pricing: KitchenPricing }) {
           </li>
         ))}
       </ul>
-      {pricing.offer && (
-        <p className="flex justify-between gap-3 pt-2 font-bold">
-          <span>{pricing.listLabel ? `Çmimet nga lista ${pricing.listLabel}` : "Pa listë aktive"}</span>
-          <span>{total === null ? "pa çmim" : formatMoney(total, currency)}</span>
-        </p>
-      )}
+      <Hint className="border-t pt-2">Shkon vetë te lista e prerjes dhe te porosia</Hint>
     </section>
   );
 }
 
 /** Right column: the four tabs with their option cards. A click changes the whole scope in one undo step. */
-export function HardwareAside({ pricing, onlyPicked, offerHref }: { pricing: KitchenPricing; onlyPicked: boolean; offerHref: string }) {
+export function HardwareAside({ onlyPicked, offerHref }: { onlyPicked: boolean; offerHref?: string }) {
   const { doc, picked } = useScope();
   const disabled = !useLayoutEditor((s) => s.canEdit);
   const [tab, setTab] = useState<Slot>("handle");
   // With nothing picked, "only the picked ones" changes nothing rather than the whole kitchen.
   const only = onlyPicked ? picked : null;
-  const category = TABS.find((t) => t.id === tab)!.category;
-
-  const prices = useMemo(() => {
-    const out = new Map<string, string | null>();
-    if (!doc || !pricing.offer) return out;
-    const ids: readonly string[] = tab === "handle" ? HANDLE_STYLES : tab === "runner" ? RUNNER_TYPES : tab === "hinge" ? HINGE_TYPES : LEG_TYPES;
-    for (const id of ids) {
-      const patch = { [tab]: { [tab === "handle" ? "style" : "type"]: id } } as HardwarePatch;
-      out.set(id, hardwareTotal(estimateKitchen(applyHardware(doc, patch, only), pricing), category));
-    }
-    return out;
-  }, [doc, pricing, tab, only, category]);
 
   if (!doc?.cabinets.length) return null;
   const now = currentChoices(doc, only);
   const choose = (patch: HardwarePatch) => useLayoutEditor.getState().apply((d) => applyHardware(d, patch, only));
-  const currency = pricing.offer?.config.currency ?? "EUR";
 
   const card = (id: string, on: boolean, label: string, description: string, onClick: () => void, recommended?: boolean) => (
     <button
@@ -167,14 +137,13 @@ export function HardwareAside({ pricing, onlyPicked, offerHref }: { pricing: Kit
       aria-pressed={on}
       disabled={disabled}
       onClick={onClick}
-      className={cn("grid w-full gap-0.5 rounded-[12px] border border-line-strong bg-card p-3 text-left disabled:opacity-60", on && "border-2 border-primary text-primary")}
+      className={cn("grid w-full gap-0.5 rounded-lg border border-line-strong bg-card p-3 text-left disabled:opacity-60", on && "border-2 border-primary text-primary")}
     >
       <span className="flex items-center justify-between gap-2 font-semibold">
         {label}
         {recommended && <Chip tone="info">Rekomandim</Chip>}
       </span>
       <span className="text-[13px] text-muted-foreground">{description}</span>
-      {pricing.offer && <span className="text-[13px] font-semibold">{prices.get(id) ? formatMoney(prices.get(id)!, currency) : "pa çmim"}</span>}
     </button>
   );
 
@@ -241,19 +210,10 @@ export function HardwareAside({ pricing, onlyPicked, offerHref }: { pricing: Kit
             </div>
           </>
         )}
-        {pricing.offer && !pricing.listLabel && (
-          <Hint>
-            Nuk ka listë aktive të furnitorit. <Link href="/admin/pricing" className="font-semibold text-primary underline">Ngarkojeni këtu</Link>.
-          </Hint>
-        )}
       </div>
-      {(!pricing.manual || pricing.manual.canQuote) && (
+      {offerHref && (
         <div className="border-t p-3">
-          {pricing.offer || pricing.manual ? (
-            <Link href={offerHref} className={designButton("primary", "w-full")}>{pricing.manual ? "Hap ofertën" : "Shto në ofertë"}</Link>
-          ) : (
-            <Hint>Çmimet dhe ofertën i sheh vetëm administratori.</Hint>
-          )}
+          <Link href={offerHref} className={designButton("primary", "w-full")}>Apliko në kuzhinë</Link>
         </div>
       )}
     </aside>

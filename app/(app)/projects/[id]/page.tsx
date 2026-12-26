@@ -83,7 +83,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             {[project.code, project.customer.name, hub.siteAddress].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <span className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold", STATUS_CHIP[project.status] ?? "bg-attention-soft text-attention-foreground")}>
+        <span className={cn("rounded-sm px-3 py-1.5 text-[13px] font-semibold", STATUS_CHIP[project.status] ?? "bg-attention-soft text-attention-foreground")}>
           {statusLabel(project.status)}
         </span>
       </div>
@@ -108,14 +108,14 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
           {!archived && <NextStepCard projectId={project.id} hub={hub} canEdit={canEdit} isAdmin={isAdmin} staff={staff} />}
           <DesignCard projectId={project.id} hub={hub} />
 
-          <details className="group rounded-[14px] border bg-card">
+          <details className="group rounded-xl border bg-card">
             <summary className="flex min-h-12 cursor-pointer items-center px-5 font-semibold">{L.more}</summary>
             <div className="space-y-5 border-t p-5">
               <div className="flex flex-wrap items-center gap-2">
                 {canEdit && !archived && (
                   <>
                     <ProjectStatusControl projectId={project.id} status={project.status} updatedAt={project.updated_at} />
-                    <Link href={`/projects/${project.id}/edit`} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl")}>
+                    <Link href={`/projects/${project.id}/edit`} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-lg")}>
                       <Pencil aria-hidden />
                       {L.edit}
                     </Link>

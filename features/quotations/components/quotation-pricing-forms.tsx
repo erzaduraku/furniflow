@@ -14,7 +14,7 @@ import type { PricingConfig } from "../pricing/engine";
 import { DISCOUNT_TYPES, type DiscountType } from "../status";
 import { CARD, FIELD } from "./quotation-editor-shared";
 
-const SELECT = "h-11 w-full rounded-[10px] border border-input bg-card px-3 text-[15px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+const SELECT = "h-11 w-full rounded-lg border border-input bg-card px-3 text-[15px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 type Text = Dispatch<SetStateAction<string>>;
 type Props = {
@@ -79,7 +79,7 @@ export function QuotationPricingForms({ currency, pricing, setPricingField, disc
               </Button>
             </div>
           ))}
-          <Button variant="outline" className="h-11 rounded-xl bg-card" onClick={() => setPricingField("extras", [...pricing.extras, { description: "", amount: "0" }])}>
+          <Button variant="outline" className="h-11 rounded-lg bg-card" onClick={() => setPricingField("extras", [...pricing.extras, { description: "", amount: "0" }])}>
             <Plus aria-hidden /> {L.addExtra}
           </Button>
         </div>

@@ -26,7 +26,7 @@ export function WorkshopBoard({ orders, params, userId }: { orders: BoardOrder[]
           <Link href={productionListHref({ view: "list" })} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
             {L.list}
           </Link>
-          <nav aria-label={L.filter} className="flex rounded-[10px] bg-surface-2 p-[3px]">
+          <nav aria-label={L.filter} className="flex rounded-lg bg-surface-2 p-[3px]">
             <Link href={productionListHref({ ...params, assignee: "" })} aria-current={!mine ? "true" : undefined} className={filter(!mine)}>
               {L.all}
             </Link>
@@ -41,7 +41,7 @@ export function WorkshopBoard({ orders, params, userId }: { orders: BoardOrder[]
         {PRODUCTION_STAGE_GROUPS.map((group) => {
           const cards = orders.filter((o) => (group.stages as readonly string[]).includes(o.status));
           return (
-            <section key={group.key} aria-label={group.label} className="flex min-w-[190px] flex-1 flex-col gap-2.5 rounded-[14px] bg-surface-2 p-3">
+            <section key={group.key} aria-label={group.label} className="flex min-w-[190px] flex-1 flex-col gap-2.5 rounded-xl bg-surface-2 p-3">
               <h2 className="flex justify-between px-1 text-sm font-bold">
                 {group.label} <span className="font-medium text-muted-foreground">{cards.length}</span>
               </h2>
@@ -76,14 +76,14 @@ function OrderCard({ order, today }: { order: BoardOrder; today: string }) {
   const client = order.project?.customer?.name;
   const title = order.project?.name ?? order.order_number;
   return (
-    <article className="relative space-y-2 rounded-[14px] border bg-card p-3.5 hover:border-primary">
+    <article className="relative space-y-2 rounded-xl border bg-card p-3.5 hover:border-primary">
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-sm font-bold">
-          <Link href={`/production/${order.id}`} className="after:absolute after:inset-0 after:rounded-[14px]">
+          <Link href={`/production/${order.id}`} className="after:absolute after:inset-0 after:rounded-xl">
             {title}
           </Link>
         </h3>
-        {chip && <span className="shrink-0 rounded-full bg-attention-soft px-2 py-0.5 text-xs font-medium text-attention-foreground">{chip}</span>}
+        {chip && <span className="shrink-0 rounded-sm bg-attention-soft px-2 py-0.5 text-xs font-medium text-attention-foreground">{chip}</span>}
       </div>
       {client && <p className="text-[13px] text-muted-foreground">{client}</p>}
       <div className="flex items-center justify-between gap-2">
