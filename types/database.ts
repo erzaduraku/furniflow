@@ -22,6 +22,7 @@ export type Database = {
           id: string
           new_data: Json | null
           old_data: Json | null
+          organization_id: string | null
           project_id: string | null
           record_id: string | null
           table_name: string
@@ -34,6 +35,7 @@ export type Database = {
           id?: string
           new_data?: Json | null
           old_data?: Json | null
+          organization_id?: string | null
           project_id?: string | null
           record_id?: string | null
           table_name: string
@@ -45,6 +47,7 @@ export type Database = {
           id?: string
           new_data?: Json | null
           old_data?: Json | null
+          organization_id?: string | null
           project_id?: string | null
           record_id?: string | null
           table_name?: string
@@ -66,6 +69,7 @@ export type Database = {
           hardware_id: string | null
           id: string
           material_id: string | null
+          organization_id: string
           supplier: string | null
           unit: string
           unit_cost: number
@@ -79,6 +83,7 @@ export type Database = {
           hardware_id?: string | null
           id?: string
           material_id?: string | null
+          organization_id?: string
           supplier?: string | null
           unit: string
           unit_cost: number
@@ -91,6 +96,7 @@ export type Database = {
           hardware_id?: string | null
           id?: string
           material_id?: string | null
+          organization_id?: string
           supplier?: string | null
           unit?: string
           unit_cost?: number
@@ -100,16 +106,23 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "catalog_prices_hardware_id_fkey"
-            columns: ["hardware_id"]
+            columns: ["organization_id", "hardware_id"]
             isOneToOne: false
             referencedRelation: "hardware_items"
-            referencedColumns: ["id"]
+            referencedColumns: ["organization_id", "id"]
           },
           {
             foreignKeyName: "catalog_prices_material_id_fkey"
-            columns: ["material_id"]
+            columns: ["organization_id", "material_id"]
             isOneToOne: false
             referencedRelation: "materials"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "catalog_prices_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
@@ -396,6 +409,7 @@ export type Database = {
           internal_notes: string | null
           last_name: string
           name: string
+          organization_id: string
           phone: string | null
           postal_code: string | null
           updated_at: string
@@ -417,6 +431,7 @@ export type Database = {
           internal_notes?: string | null
           last_name: string
           name: string
+          organization_id?: string
           phone?: string | null
           postal_code?: string | null
           updated_at?: string
@@ -437,6 +452,7 @@ export type Database = {
           internal_notes?: string | null
           last_name?: string
           name?: string
+          organization_id?: string
           phone?: string | null
           postal_code?: string | null
           updated_at?: string
@@ -447,6 +463,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -718,6 +741,7 @@ export type Database = {
           is_active: boolean
           manufacturer: string | null
           name: string
+          organization_id: string
           product_code: string | null
           unit: string
           updated_at: string
@@ -730,6 +754,7 @@ export type Database = {
           is_active?: boolean
           manufacturer?: string | null
           name: string
+          organization_id?: string
           product_code?: string | null
           unit?: string
           updated_at?: string
@@ -741,11 +766,20 @@ export type Database = {
           is_active?: boolean
           manufacturer?: string | null
           name?: string
+          organization_id?: string
           product_code?: string | null
           unit?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "hardware_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       installation_team: {
         Row: {
@@ -922,6 +956,7 @@ export type Database = {
           is_active: boolean
           manufacturer: string | null
           name: string
+          organization_id: string
           product_code: string | null
           roughness: number | null
           sheet_length_mm: number | null
@@ -941,6 +976,7 @@ export type Database = {
           is_active?: boolean
           manufacturer?: string | null
           name: string
+          organization_id?: string
           product_code?: string | null
           roughness?: number | null
           sheet_length_mm?: number | null
@@ -959,6 +995,7 @@ export type Database = {
           is_active?: boolean
           manufacturer?: string | null
           name?: string
+          organization_id?: string
           product_code?: string | null
           roughness?: number | null
           sheet_length_mm?: number | null
@@ -968,7 +1005,15 @@ export type Database = {
           updated_at?: string
           waste_pct?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "materials_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notifications: {
         Row: {
@@ -1021,6 +1066,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       preproduction_checks: {
         Row: {
@@ -1325,6 +1392,7 @@ export type Database = {
           full_name: string | null
           id: string
           is_active: boolean
+          organization_id: string | null
           phone: string | null
           updated_at: string
         }
@@ -1336,6 +1404,7 @@ export type Database = {
           full_name?: string | null
           id: string
           is_active?: boolean
+          organization_id?: string | null
           phone?: string | null
           updated_at?: string
         }
@@ -1346,10 +1415,19 @@ export type Database = {
           full_name?: string | null
           id?: string
           is_active?: boolean
+          organization_id?: string | null
           phone?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       project_appointments: {
         Row: {
@@ -1793,6 +1871,7 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          organization_id: string
           project_type: string
           site_address: string | null
           status: string
@@ -1809,6 +1888,7 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
+          organization_id?: string
           project_type?: string
           site_address?: string | null
           status?: string
@@ -1824,6 +1904,7 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
+          organization_id?: string
           project_type?: string
           site_address?: string | null
           status?: string
@@ -1849,6 +1930,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -2588,6 +2676,7 @@ export type Database = {
           id: string
           imported_at: string
           name: string
+          organization_id: string
           supplier: string
         }
         ComputedFields: never
@@ -2597,6 +2686,7 @@ export type Database = {
           id?: string
           imported_at?: string
           name: string
+          organization_id?: string
           supplier: string
         }
         Update: {
@@ -2605,6 +2695,7 @@ export type Database = {
           id?: string
           imported_at?: string
           name?: string
+          organization_id?: string
           supplier?: string
         }
         Relationships: [
@@ -2613,6 +2704,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_price_lists_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -2799,6 +2897,7 @@ export type Database = {
           labor_hourly_rate: number | null
           labor_minutes_per_cabinet: number | null
           labor_minutes_per_part: number | null
+          organization_id: string
           quotation_terms: string | null
           quotation_validity_days: number
           singleton: boolean
@@ -2825,6 +2924,7 @@ export type Database = {
           labor_hourly_rate?: number | null
           labor_minutes_per_cabinet?: number | null
           labor_minutes_per_part?: number | null
+          organization_id?: string
           quotation_terms?: string | null
           quotation_validity_days?: number
           singleton?: boolean
@@ -2850,6 +2950,7 @@ export type Database = {
           labor_hourly_rate?: number | null
           labor_minutes_per_cabinet?: number | null
           labor_minutes_per_part?: number | null
+          organization_id?: string
           quotation_terms?: string | null
           quotation_validity_days?: number
           singleton?: boolean
@@ -2858,6 +2959,13 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "workshop_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "workshop_settings_updated_by_fkey"
             columns: ["updated_by"]

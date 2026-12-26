@@ -5,6 +5,7 @@
 
 do $$
 declare
+  org_id uuid;
   admin_id uuid := gen_random_uuid();
   designer_id uuid := gen_random_uuid();
   viewer_id uuid := gen_random_uuid();
@@ -26,11 +27,13 @@ begin
     (designer_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rb-designer@test.invalid', '{}', now(), now()),
     (viewer_id,   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rb-viewer@test.invalid', '{}', now(), now()),
     (client_id,   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rb-client@test.invalid', '{}', now(), now());
+  insert into public.organizations (name) values ('Test firm') returning id into org_id;
+  update public.profiles set organization_id = org_id where id in (admin_id, designer_id, viewer_id);
   insert into public.user_roles (user_id, role_id)
   select u, r.id from (values (admin_id, 'admin'), (designer_id, 'employee'), (viewer_id, 'employee'), (client_id, 'client')) v(u, k)
   join public.roles r on r.key = v.k;
 
-  insert into public.customers (first_name, last_name, name) values ('Room', 'Builder', 'x') returning id into cust;
+  insert into public.customers (organization_id, first_name, last_name, name) values (org_id, 'Room', 'Builder', 'x') returning id into cust;
   insert into public.projects (customer_id, name) values (cust, 'Room builder test') returning id into proj;
   insert into public.projects (customer_id, name) values (cust, 'Other project') returning id into other_proj;
   insert into public.project_members (project_id, user_id, member_role) values (proj, designer_id, 'designer'), (proj, viewer_id, 'viewer');

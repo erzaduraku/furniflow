@@ -5,6 +5,7 @@
 
 do $$
 declare
+  org_id uuid;
   admin_id uuid := gen_random_uuid();
   emp_id   uuid := gen_random_uuid();
   cli_id   uuid := gen_random_uuid();
@@ -24,10 +25,12 @@ begin
     (admin_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'pp-admin@test.invalid', '{}', now(), now(), now()),
     (emp_id,   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'pp-emp@test.invalid',   '{}', now(), now(), now()),
     (cli_id,   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'pp-cli@test.invalid',   '{}', now(), now(), now());
+  insert into public.organizations (name) values ('Test firm') returning id into org_id;
+  update public.profiles set organization_id = org_id where id in (admin_id, emp_id);
   insert into public.user_roles (user_id, role_id)
   select u, r.id from (values (admin_id, 'admin'), (emp_id, 'employee'), (cli_id, 'client')) x(u, k)
   join public.roles r on r.key = x.k;
-  insert into public.customers (first_name, last_name, name) values ('Test', 'Prep', 'Test Prep') returning id into cust_id;
+  insert into public.customers (organization_id, first_name, last_name, name) values (org_id, 'Test', 'Prep', 'Test Prep') returning id into cust_id;
   insert into public.projects (customer_id, name) values (cust_id, 'Prep test') returning id into proj_id;
   insert into public.project_members (project_id, user_id, member_role) values (proj_id, emp_id, 'designer');
   insert into public.client_shares (project_id, client_id) values (proj_id, cli_id);

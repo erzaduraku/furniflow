@@ -5,6 +5,7 @@
 
 do $$
 declare
+  org_id uuid;
   admin_id uuid := gen_random_uuid();
   emp_id   uuid := gen_random_uuid();
   cli_id   uuid := gen_random_uuid();
@@ -18,6 +19,8 @@ begin
     (admin_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'su-admin@test.invalid', '{}', now(), now(), now()),
     (emp_id,   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'su-emp@test.invalid',   '{}', now(), now(), now()),
     (cli_id,   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'su-cli@test.invalid',   '{}', now(), now(), now());
+  insert into public.organizations (name) values ('Test firm') returning id into org_id;
+  update public.profiles set organization_id = org_id where id in (admin_id, emp_id);
   insert into public.user_roles (user_id, role_id)
   select u, r.id from (values (admin_id, 'admin'), (emp_id, 'employee'), (cli_id, 'client')) x(u, k)
   join public.roles r on r.key = x.k;
