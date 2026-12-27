@@ -1,7 +1,7 @@
 # FurniFlow design – index
 
 Source of truth: `docs/design/artifact/*.dc.html` (copied from the design canvas
-https://claude.ai/artifact/JCjSKXDrMutJZyQnNwTbpF on 2026-12-26, version 1798244271-da71).
+https://claude.ai/artifact/JCjSKXDrMutJZyQnNwTbpF on 2026-12-27, version 1798327384-127b).
 Older design copies elsewhere in `docs/design/` are superseded by this folder.
 The current style (forest green, Archivo with width axis, radius 6 / 8 / 10, condensed measurement numerals) lives in
 `app/globals.css`; it replaces the colours, radii and font listed in `prompts/1-baza-dhe-listat.md`.
@@ -50,15 +50,13 @@ How to read a `.dc.html` file:
 | 6 | Dorezimi | Q · Dorëzimi te klienti (telefoni i montuesit) |
 | 7 | Portali | F · Portali i klientit (telefon) |
 | 7 | KlientiBallina | P1 · Kuzhina juaj |
-| 7 | KlientiVendi | P2 · Ku doni të qëndroni? (si në stadium) |
-| 7 | Klienti360 | P3 · Pamja 360° (prekni 1 · 2 · 3) |
 | 7 | KlientiShenim | P4 · Kërko ndryshim me një prekje |
 | 7 | KlientiMiratimi | P5 · Mirato |
 | 7 | KlientiPorosia | P6 · Ndjek porosinë |
 | 7 | KlientiVersionet | P7 · Zgjidhni versionin A ose B (me çmim) |
 | 7 | Prezantimi | 7 · Prezantimi për klientin |
 | 7 | EcBrenda | 8 · Ec brenda |
-| 7 | KlientiFilmi | P8 · Hyr në kuzhinën tënde (lëviz gishtin) |
+| 7 | KlientiFilmi | P8 · Hyrja e klientit: ecje në kuzhinë (linku hapet këtu) |
 | staff-users | Perdoruesit | K3 · Përdoruesit: admini shton punëtor |
 | staff-users | FtesaPunetorit | K4 · Punëtori hap ftesën (telefon) |
 | all | Harta | Flow map: staff, client, workshop |
@@ -97,17 +95,15 @@ How to read a `.dc.html` file:
 | Montimi | /production/[id]/montimi | done | Ticks are kept per browser (not shared); texts of steps 1, 2, 4, 5, 6 are ours (the design has only step 3); not checked in the browser |
 | MatjaTelefon | — | missing | No phone on-site measuring flow |
 | Dorezimi | /production/[id] | partly | Installation form exists; no phone layout |
-| Portali | /portal | done | Verify against design in prompt 7 |
-| KlientiBallina | /portal/projects/[id] | done | Verify against design in prompt 7 |
-| KlientiVendi | /portal/projects/[id]/viewer | done | Room/version chosen via query params |
-| Klienti360 | /portal/projects/[id]/viewer | partly | Orbit and walkthrough; no 1·2·3 360 views |
-| KlientiShenim | /portal/projects/[id] | done | Verify against design in prompt 7 |
-| KlientiMiratimi | /portal/projects/[id], /portal/quotations/[id] | done | Verify against design in prompt 7 |
-| KlientiPorosia | /portal/projects/[id] | done | Project timeline component |
+| Portali | /portal | done | One block per shared project; the firm's material names come from the film's cards, so without a film only built-in finishes are named; looked at in Chrome at 390 px with sample data, not with a real client account |
+| KlientiBallina | /portal/projects/[id]/detajet | done | "Fotot" are the five stops of the film; workshop name and phone come from the offer, so they show once an offer is shared; looked at in Chrome at 390 px with sample data, not with a real client account |
+| KlientiShenim | /portal/projects/[id]/shenim | done | The pin is drawn on the picture and the stop's name is in the request's title; every note is its own request; looked at in Chrome at 390 px with sample data, not with a real client account |
+| KlientiMiratimi | /portal/projects/[id]/mirato, /portal/quotations/[id] | partly | The earlier decision form on its own page; no signature yet (client side PR 3); looked at in Chrome at 390 px with sample data, not with a real client account |
+| KlientiPorosia | /portal/projects/[id]/detajet | partly | "Ku jemi" steps only; no own screen, the English list of events is gone |
 | KlientiVersionet | /portal/quotations/[id] | partly | No A/B side-by-side with prices |
-| Prezantimi | /portal/projects/[id]/viewer | partly | Presentation mode in viewer; no own route |
-| EcBrenda | /portal/projects/[id]/viewer | partly | Walkthrough in cabinet viewer; first-person room view not verified |
-| KlientiFilmi | /portal/projects/[id]/ec-brenda; button in the room's furniture editor | partly | Scroll-driven film of the published version; built before the artboard and not compared with it yet; upload and portal page not yet tried with real accounts |
+| Prezantimi | — | missing | The client's 3D viewer is removed; its own staff route comes with client side PR 3 |
+| EcBrenda | /projects/[id]/rooms/[roomId]/furniture | partly | Staff only: walkthrough in the editor's 3D; first-person room view not verified |
+| KlientiFilmi | /portal/projects/[id]/ec-brenda; button in the room's furniture editor | done | Every client link opens here; "Dua ndryshim këtu" is not in the artboard, only in its note; films made before 2026-12-27 keep their old lines and framing until "Krijo prapë"; checked in Chrome with a test film (phone size, desktop, reduced motion, missing film), not with a real kitchen or on a real phone |
 | Perdoruesit | /admin (tab Përdoruesit) | partly | Read-only list; adding, inviting and roles come with feat/staff-users |
 | FtesaPunetorit | — | missing | Comes with feat/staff-users |
 | Harta | — | n/a | Flow map, docs only |
