@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RoleGate } from "@/features/auth/components/session-components";
 
 /** The client's phone screens: no sidebar, no staff tools. RLS limits every read to projects shared with the client. */
-export default function PortalProjectLayout({ children }: LayoutProps<"/portal/projects/[id]">) {
+export default function PortalLayout({ children }: LayoutProps<"/portal">) {
   return (
     <Suspense fallback={<PortalSkeleton />}>
       <RoleGate allowed={["client"]}>{children}</RoleGate>

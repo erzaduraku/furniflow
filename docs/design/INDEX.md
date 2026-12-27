@@ -95,15 +95,15 @@ How to read a `.dc.html` file:
 | Montimi | /production/[id]/montimi | done | Ticks are kept per browser (not shared); texts of steps 1, 2, 4, 5, 6 are ours (the design has only step 3); not checked in the browser |
 | MatjaTelefon | — | missing | No phone on-site measuring flow |
 | Dorezimi | /production/[id] | partly | Installation form exists; no phone layout |
-| Portali | /portal | done | One block per shared project; the firm's material names come from the film's cards, so without a film only built-in finishes are named; looked at in Chrome at 390 px with sample data, not with a real client account |
-| KlientiBallina | /portal/projects/[id]/detajet | done | "Fotot" are the five stops of the film; workshop name and phone come from the offer, so they show once an offer is shared; looked at in Chrome at 390 px with sample data, not with a real client account |
+| Portali | /portal | done | Outside the staff shell; the kitchen is drawn from the front from the published boxes (no hood or dishwasher: appliances are not part of a version); "Dil" is extra; several projects stand under each other; compared with the design at 390 px with sample data, not with a real client account |
+| KlientiBallina | /portal/projects/[id]/detajet | done | "Fotot" are the five stops of the film, so the card is missing without one; "Hap ofertën", sent requests and appointments are extra; compared with the design at 390 px with sample data, not with a real client account |
 | KlientiShenim | /portal/projects/[id]/shenim | done | The pin is drawn on the picture and the stop's name is in the request's title; every note is its own request; looked at in Chrome at 390 px with sample data, not with a real client account |
 | KlientiMiratimi | /portal/projects/[id]/mirato, /portal/quotations/[id] | partly | The earlier decision form on its own page; no signature yet (client side PR 3); looked at in Chrome at 390 px with sample data, not with a real client account |
 | KlientiPorosia | /portal/projects/[id]/detajet | partly | "Ku jemi" steps only; no own screen, the English list of events is gone |
 | KlientiVersionet | /portal/quotations/[id] | partly | No A/B side-by-side with prices |
 | Prezantimi | — | missing | The client's 3D viewer is removed; its own staff route comes with client side PR 3 |
 | EcBrenda | /projects/[id]/rooms/[roomId]/furniture | partly | Staff only: walkthrough in the editor's 3D; first-person room view not verified |
-| KlientiFilmi | /portal/projects/[id]/ec-brenda; button in the room's furniture editor | done | Every client link opens here; "Dua ndryshim këtu" is not in the artboard, only in its note; films made before 2026-12-27 keep their old lines and framing until "Krijo prapë"; checked in Chrome with a test film (phone size, desktop, reduced motion, missing film), not with a real kitchen or on a real phone |
+| KlientiFilmi | /portal/projects/[id]/ec-brenda; button in the room's furniture editor | done | The film is made when staff publish a version (the page has to stay open) or with the button; without a film the client sees the kitchen drawn from the front; "Dua ndryshim këtu" is not in the artboard, only in its note; not checked with a real kitchen or on a real phone |
 | Perdoruesit | /admin (tab Përdoruesit) | partly | Read-only list; adding, inviting and roles come with feat/staff-users |
 | FtesaPunetorit | — | missing | Comes with feat/staff-users |
 | Harta | — | n/a | Flow map, docs only |

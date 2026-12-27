@@ -19,8 +19,8 @@ const FilmScene = dynamic(() => import("./film-scene"), { ssr: false });
 
 type Phase = { step: "idle" } | { step: "loading" } | { step: "rendering"; percent: number } | { step: "uploading" } | { step: "error"; message: string } | { step: "done" };
 
-/** "Krijo filmin e kuzhinës": renders, encodes and uploads the walk-in film of the latest published version. */
-export function CreateFilmButton({ projectId, status }: { projectId: string; status: WalkinStatus }) {
+/** Renders, encodes and uploads the walk-in film of the latest published version. `view` (progress and scene) has to be on the page. */
+export function useWalkinFilm(projectId: string) {
   // Local, not router.refresh(): re-rendering the editor page would reload its store (undo history, unsaved edits).
   const [made, setMade] = useState(false);
   const [phase, setPhase] = useState<Phase>({ step: "idle" });
@@ -45,7 +45,10 @@ export function CreateFilmButton({ projectId, status }: { projectId: string; sta
 
   const start = async () => {
     const controller = new AbortController();
+    abort.current?.abort();
     abort.current = controller;
+    setMade(false);
+    setSource(null);
     setPhase({ step: "loading" });
     try {
       const loaded = await getFilmSource(projectId);
@@ -87,6 +90,8 @@ export function CreateFilmButton({ projectId, status }: { projectId: string; sta
             stops: stops.map((s, i) => ({ key: s.key, frame: film.stopFrames[i], labels: labels[s.key] })),
           },
         });
+        // Left the page or started over meanwhile: the film is saved, but the state is no longer ours.
+        if (controller.signal.aborted) return;
         if (saved.error) return finish({ step: "error", message: saved.error });
         setMade(true);
         finish({ step: "done" });
@@ -107,16 +112,8 @@ export function CreateFilmButton({ projectId, status }: { projectId: string; sta
     finish({ step: "idle" });
   };
 
-  const stale = status.state === "stale" && !made;
-  const label = stale ? `${WALKIN_TEXT.stale} · ${WALKIN_TEXT.recreate}` : WALKIN_TEXT.create;
-
-  return (
+  const view = (
     <>
-      <Button type="button" variant="outline" className="h-11" onClick={start} disabled={busy || status.reviewNumber === null} title={status.reviewNumber === null ? WALKIN_TEXT.publishFirst : WALKIN_TEXT.usesVersion(status.reviewNumber)}>
-        <Clapperboard aria-hidden />
-        <span className="sr-only lg:not-sr-only">{label}</span>
-      </Button>
-
       {phase.step !== "idle" && (
         <div role="status" className="fixed right-4 bottom-4 z-50 w-80 max-w-[calc(100vw-2rem)] space-y-2 rounded-lg border bg-background p-3 text-sm shadow-lg">
           {phase.step === "error" ? (
@@ -130,6 +127,7 @@ export function CreateFilmButton({ projectId, status }: { projectId: string; sta
                 <div className="h-full bg-primary transition-[width]" style={{ width: `${phase.step === "uploading" ? 100 : phase.step === "rendering" ? phase.percent : 0}%` }} />
               </div>
               {source && <p className="text-xs text-muted-foreground">{WALKIN_TEXT.usesVersion(source.reviewNumber)}</p>}
+              <p className="text-xs text-muted-foreground">{WALKIN_TEXT.keepOpen}</p>
             </>
           )}
           {phase.step !== "uploading" && (
@@ -141,6 +139,24 @@ export function CreateFilmButton({ projectId, status }: { projectId: string; sta
       )}
 
       {source && <FilmScene room={source.room} catalog={source.catalog} onReady={record} onError={sceneFailed} />}
+    </>
+  );
+  return { start, busy, made, view };
+}
+
+/** "Krijo filmin e kuzhinës" in the editor. */
+export function CreateFilmButton({ projectId, status }: { projectId: string; status: WalkinStatus }) {
+  const { start, busy, made, view } = useWalkinFilm(projectId);
+  const stale = status.state === "stale" && !made;
+  const label = stale ? `${WALKIN_TEXT.stale} · ${WALKIN_TEXT.recreate}` : WALKIN_TEXT.create;
+
+  return (
+    <>
+      <Button type="button" variant="outline" className="h-11" onClick={start} disabled={busy || status.reviewNumber === null} title={status.reviewNumber === null ? WALKIN_TEXT.publishFirst : WALKIN_TEXT.usesVersion(status.reviewNumber)}>
+        <Clapperboard aria-hidden />
+        <span className="sr-only lg:not-sr-only">{label}</span>
+      </Button>
+      {view}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -12,17 +12,17 @@ import { PORTAL } from "../../labels";
 export function PhoneScreen({ header, footer, children, className }: { header: ReactNode; footer?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-background">
-      <header className="border-b bg-card px-4 py-3">{header}</header>
+      <header className="border-b bg-card px-4 pt-4 pb-3.5">{header}</header>
       <main className={cn("flex flex-1 flex-col gap-3.5 p-4", className)}>{children}</main>
-      {footer && <footer className="sticky bottom-0 z-10 flex gap-2.5 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</footer>}
+      {footer && <footer className="sticky bottom-0 z-10 flex gap-2.5 border-t bg-card px-4 pt-3 pb-[max(1.375rem,env(safe-area-inset-bottom))]">{footer}</footer>}
     </div>
   );
 }
 
 export function BackLink({ href, children = PORTAL.back }: { href: string; children?: ReactNode }) {
   return (
-    <Link href={href} className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground">
-      <ArrowLeft className="size-4" aria-hidden />
+    <Link href={href} className="-my-2.5 -ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-primary">
+      <ChevronLeft className="size-4.5" aria-hidden />
       {children}
     </Link>
   );
@@ -31,8 +31,8 @@ export function BackLink({ href, children = PORTAL.back }: { href: string; child
 export function ScreenTitle({ title, hint, size = "text-2xl" }: { title: string; hint?: string; size?: string }) {
   return (
     <>
-      <h1 className={cn("font-semibold tracking-tight text-balance", size)}>{title}</h1>
-      {hint && <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{hint}</p>}
+      <h1 className={cn(size, "mt-1 leading-tight font-semibold tracking-tight text-balance")}>{title}</h1>
+      {hint && <p className="text-[13px] text-pretty text-muted-foreground">{hint}</p>}
     </>
   );
 }

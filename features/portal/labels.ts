@@ -15,6 +15,7 @@ export const PORTAL_APPOINTMENT_LABELS = {
 } as const;
 
 export const PORTAL = {
+  front: "Pamje e kuzhinës nga përpara",
   back: "Kuzhina juaj",
   question: "Keni pyetje?",
   callWorkshop: "Telefononi punëtorinë",
@@ -28,6 +29,7 @@ export const PORTAL = {
     sent: (version: number, day: string) => `Versioni ${version} · dërguar më ${day}`,
     noDesign: "Dizajni nuk është ndarë ende me ju.",
     enter: "Hyr në kuzhinën tënde",
+    details: "Shiko detajet",
     pdf: "Shkarko ofertën (PDF)",
     approve: "Mirato kuzhinën",
     change: "Kërko një ndryshim",
