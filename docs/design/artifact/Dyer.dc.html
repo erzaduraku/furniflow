@@ -56,36 +56,24 @@ h1{font-weight:750}
     <section class="side" aria-label="Dyer dhe dritare">
       <div>
         <h1 style="margin: 0 0 6px; font-size: 24px">Dyer, dritare, ujë</h1>
-        <p class="hint">Tërhiqi mbi mur në plan, ose shkruaj largësinë nga këndi. Sistemi i shmang automatikisht kur vendos kabinetet.</p>
+        <p class="hint">Tërhiqi në plan. Ngjiten vetë te muri më i afërt. Masat i ndryshon duke klikuar numrat në plan.</p>
       </div>
-
-      <div style="display: flex; flex-wrap: wrap; gap: 8px">
-        <button class="pill">+ Derë</button>
-        <button class="pill">+ Dritare</button>
-        <button class="pill">+ Ujë / shkarkim</button>
-        <button class="pill">+ Tjetër</button>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span class="lbl" style="margin: 0">Tërhiqe në plan</span>
+        <div role="button" tabindex="0" aria-label="Tërhiqe në plan: Derë" style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; border: 1px solid #C3C8C2; border-radius: 10px; background: #fff; cursor: grab"><svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true" style="color: #858D88"><g fill="currentColor"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></g></svg><span style="flex: 0 0 34px; height: 34px; border-radius: 8px; background: #ECEDEA; display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F2523" stroke-width="2" aria-hidden="true"><path d="M4 20h16M6 20V6"/><path d="M6 6a14 14 0 0 1 14 14" stroke-dasharray="3 3"/></svg></span><span style="display: flex; flex-direction: column"><strong style="font-size: 15px">Derë</strong><span class="hint">800 mm · hapet brenda</span></span></div>
+        <div role="button" tabindex="0" aria-label="Tërhiqe në plan: Dritare" style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; border: 1px solid #C3C8C2; border-radius: 10px; background: #fff; cursor: grab"><svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true" style="color: #858D88"><g fill="currentColor"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></g></svg><span style="flex: 0 0 34px; height: 34px; border-radius: 8px; background: #ECEDEA; display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E5B47" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="6"/><path d="M3 12h18"/></svg></span><span style="display: flex; flex-direction: column"><strong style="font-size: 15px">Dritare</strong><span class="hint">1200 mm · parapeti 1000</span></span></div>
+        <div role="button" tabindex="0" aria-label="Tërhiqe në plan: Ujë / shkarkim" style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; border: 1px solid #C3C8C2; border-radius: 10px; background: #fff; cursor: grab"><svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true" style="color: #858D88"><g fill="currentColor"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></g></svg><span style="flex: 0 0 34px; height: 34px; border-radius: 8px; background: #ECEDEA; display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="#2563EB"/></svg></span><span style="display: flex; flex-direction: column"><strong style="font-size: 15px">Ujë / shkarkim</strong><span class="hint">pika e lavamanit</span></span></div>
+        <div role="button" tabindex="0" aria-label="Tërhiqe në plan: Tjetër" style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; border: 1px solid #C3C8C2; border-radius: 10px; background: #fff; cursor: grab"><svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true" style="color: #858D88"><g fill="currentColor"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></g></svg><span style="flex: 0 0 34px; height: 34px; border-radius: 8px; background: #ECEDEA; display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F2523" stroke-width="2" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9v6M12 9v6M15 9v6"/></svg></span><span style="display: flex; flex-direction: column"><strong style="font-size: 15px">Tjetër</strong><span class="hint">radiator, kolonë, prizë</span></span></div>
       </div>
-
-      <div style="display: flex; flex-direction: column; gap: 10px">
-        <div style="border: 2px solid #1E5B47; background: #F3F9F8; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
-          <div style="display: flex; justify-content: space-between; align-items: center"><strong style="font-size: 15px">Dritarja · Muri A</strong><span class="hint">e zgjedhur</span></div>
-          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
-            <div><label class="lbl" for="d1">Gjerësia</label><input class="inp" id="d1" defaultValue="1200"></div>
-            <div><label class="lbl" for="d2">Nga këndi</label><input class="inp" id="d2" defaultValue="1000"></div>
-            <div><label class="lbl" for="d3">Parapeti</label><input class="inp" id="d3" defaultValue="1000"></div>
-          </div>
-        </div>
-        <div style="border: 1px solid #D9DCD7; border-radius: 8px; padding: 14px; display: flex; justify-content: space-between; gap: 8px">
-          <div><strong style="font-size: 15px">Dera · Muri C</strong><p class="hint">900 mm · 400 mm nga këndi djathtas · hapet brenda</p></div>
-        </div>
-        <div style="border: 1px solid #D9DCD7; border-radius: 8px; padding: 14px">
-          <strong style="font-size: 15px">Lidhja e ujit · Muri A</strong>
-          <p class="hint">1600 mm nga këndi · lavamani vendoset këtu</p>
-        </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span class="lbl" style="margin: 0">Në këtë dhomë</span>
+        <button type="button" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: 8px; border: 2px solid #1E5B47; background: #E1EDE6; font: 500 14px Archivo, sans-serif; color: #1F2523; text-align: left; cursor: pointer"><span><strong>Dritarja 1200</strong> <span class="hint">· Muri A</span></span><span class="hint">e zgjedhur</span></button>
+        <button type="button" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCD7; background: #fff; font: 500 14px Archivo, sans-serif; color: #1F2523; text-align: left; cursor: pointer"><span><strong>Dera 900</strong> <span class="hint">· Muri C</span></span><span class="hint"></span></button>
+        <button type="button" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: 8px; border: 1px solid #D9DCD7; background: #fff; font: 500 14px Archivo, sans-serif; color: #1F2523; text-align: left; cursor: pointer"><span><strong>Uji</strong> <span class="hint">· Muri A · 1600 mm</span></span><span class="hint"></span></button>
       </div>
-
-      <div style="margin-top: auto; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap">
-        <a class="btn2" href="Main.dc.html">← Mbrapa</a>
+      <p class="hint" style="background: #ECEDEA; border-radius: 8px; padding: 10px 12px">Pa maus: zgjidhe në listë dhe lëvize me shigjetat (10 mm, me Shift 100 mm). Enter hap masat.</p>
+      <div style="margin-top: auto; display: flex; gap: 10px; justify-content: space-between">
+        <a class="pill" href="Main.dc.html" style="display: inline-flex; align-items: center; text-decoration: none">← Mbrapa</a>
         <a class="btn" href="Kuzhina.dc.html">Vazhdo: kuzhina →</a>
       </div>
     </section>
@@ -93,29 +81,57 @@ h1{font-weight:750}
     <section class="main" aria-label="Plani">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px">
         <h2 style="margin: 0; font-size: 16px">Plani (pamje nga lart)</h2>
-        <span class="hint">Tërhiq dritaren ose derën përgjatë murit</span>
+        <span class="hint">Tërhiq për ta lëvizur · tërhiq skajet për gjerësinë · kliko numrin për ta shkruar</span>
       </div>
-      <svg viewBox="0 0 700 500" style="width: 100%; height: auto; max-height: 620px" role="img" aria-label="Plani me dritare në murin A, derë në murin C dhe lidhje uji">
-        <defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#E6E8E4" stroke-width="1"></path></pattern></defs>
-        <rect width="700" height="500" fill="url(#g)"></rect>
-        <rect x="110" y="70" width="480" height="367" fill="#FBFAF7" stroke="#2C3330" stroke-width="14"></rect>
-        <rect x="260" y="62" width="180" height="16" fill="#E1EDE6" stroke="#1E5B47" stroke-width="2"></rect>
-        <line x1="260" y1="70" x2="440" y2="70" stroke="#1E5B47" stroke-width="2"></line>
-        <line x1="110" y1="44" x2="260" y2="44" stroke="#1E5B47" stroke-width="1.5" stroke-dasharray="4 3"></line>
-        <text x="185" y="36" text-anchor="middle" font-size="13" fill="#1E5B47">1000</text>
-        <text x="350" y="36" text-anchor="middle" font-size="14" font-weight="600" fill="#1E5B47">Dritarja 1200</text>
-        <rect x="395" y="429" width="135" height="16" fill="#FBFAF7"></rect>
-        <line x1="530" y1="437" x2="530" y2="302" stroke="#2C3330" stroke-width="3"></line>
-        <path d="M395 437A135 135 0 0 1 530 302" fill="none" stroke="#6A736E" stroke-width="1.5" stroke-dasharray="5 4"></path>
-        <text x="462" y="470" text-anchor="middle" font-size="14" font-weight="600" fill="#3D4542">Dera 900</text>
-        <circle cx="330" cy="104" r="7" fill="#2563EB"></circle>
-        <text x="316" y="109" text-anchor="end" font-size="13" font-weight="600" fill="#2563EB">ujë</text>
+      <svg viewBox="0 0 700 500" style="width: 100%; height: auto; max-height: 620px" role="img" aria-label="Plani: dritare 1200 te muri A, derë 900 te muri C, ujë te muri A; një derë e re po tërhiqet te muri B">
+        <defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#E6E8E4" stroke-width="1"/></pattern></defs>
+        <rect width="700" height="500" fill="url(#g)"/>
+        <rect x="110" y="70" width="480" height="367" fill="#FBFAF7" stroke="#2C3330" stroke-width="14"/>
+        <!-- wall labels -->
         <g font-size="13" font-weight="700" fill="#3D4542">
           <text x="560" y="56" text-anchor="middle">Muri A</text>
-          <text x="88" y="253" text-anchor="middle" transform="rotate(-90 88 253)">Muri B</text>
-          <text x="614" y="253" text-anchor="middle" transform="rotate(90 614 253)">Muri D</text>
+          <text x="88" y="200" text-anchor="middle" transform="rotate(-90 88 200)">Muri B</text>
           <text x="210" y="466" text-anchor="middle">Muri C</text>
+          <text x="614" y="253" text-anchor="middle" transform="rotate(90 614 253)">Muri D</text>
         </g>
+        <!-- window on A, selected -->
+        <rect x="260" y="63" width="180" height="14" fill="#E1EDE6" stroke="#1E5B47" stroke-width="2"/>
+        <line x1="260" y1="70" x2="440" y2="70" stroke="#1E5B47" stroke-width="1.5"/>
+        <rect x="254" y="62" width="10" height="16" rx="2" fill="#fff" stroke="#1E5B47" stroke-width="2"/>
+        <rect x="436" y="62" width="10" height="16" rx="2" fill="#fff" stroke="#1E5B47" stroke-width="2"/>
+        <line x1="110" y1="40" x2="260" y2="40" stroke="#1E5B47" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <rect x="160" y="28" width="50" height="22" rx="11" fill="#fff" stroke="#1E5B47"/>
+        <text x="185" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#1E5B47">1000</text>
+        <rect x="320" y="28" width="60" height="22" rx="11" fill="#1E5B47"/>
+        <text x="350" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">1200</text>
+        <!-- floating toolbar under selected window -->
+        <g>
+          <rect x="236" y="112" width="228" height="38" rx="8" fill="#1F2523"/>
+          <text x="256" y="136" font-size="13" fill="#fff">Parapeti 1000</text>
+          <line x1="352" y1="120" x2="352" y2="142" stroke="#5B6460"/>
+          <text x="366" y="136" font-size="13" fill="#fff">Kopjo</text>
+          <line x1="410" y1="120" x2="410" y2="142" stroke="#5B6460"/>
+          <text x="424" y="136" font-size="13" fill="#FCA5A5">Fshi</text>
+        </g>
+        <!-- water on A -->
+        <circle cx="350" cy="94" r="7" fill="#2563EB"/>
+        <text x="364" y="99" font-size="13" font-weight="600" fill="#2563EB">ujë</text>
+        <!-- door on C -->
+        <rect x="400" y="430" width="135" height="14" fill="#FBFAF7"/>
+        <line x1="535" y1="437" x2="535" y2="302" stroke="#2C3330" stroke-width="3"/>
+        <path d="M400 437 A135 135 0 0 1 535 302" fill="none" stroke="#5B6460" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <text x="468" y="472" text-anchor="middle" font-size="13" font-weight="600" fill="#3D4542">Dera 900</text>
+        <!-- dragging a new door onto wall B -->
+        <rect x="103" y="70" width="14" height="367" fill="none" stroke="#1E5B47" stroke-width="3" stroke-dasharray="8 6"/>
+        <g opacity="0.75">
+          <rect x="103" y="250" width="14" height="120" fill="#E1EDE6"/>
+          <line x1="110" y1="250" x2="230" y2="250" stroke="#1E5B47" stroke-width="3"/>
+          <path d="M110 370 A120 120 0 0 1 230 250" fill="none" stroke="#1E5B47" stroke-width="1.5" stroke-dasharray="5 4"/>
+        </g>
+        <path d="M150 312 l0 22 l6 -6 l5 11 l4 -2 l-5 -11 l8 0 z" fill="#1F2523" stroke="#fff" stroke-width="1.2"/>
+        <rect x="176" y="318" width="232" height="44" rx="8" fill="#fff" stroke="#1E5B47"/>
+        <text x="190" y="336" font-size="13" font-weight="700" fill="#1E5B47">Lëshoje këtu · Muri B</text>
+        <text x="190" y="353" font-size="12" fill="#3D4542">1200 mm nga këndi lart · 800 mm</text>
       </svg>
     </section>
   </main>

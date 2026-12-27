@@ -2,6 +2,16 @@
   "v": 3,
   "attachments": {},
   "boards": {
+    "PortaliStafi.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "furniflow",
+      "title": "F2 · Portali i klientit (ana e stafit)",
+      "w": 1440,
+      "x": 4560,
+      "y": 7164
+    },
     "Ballina.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -20,16 +30,6 @@
       "title": "K · Cilësimet",
       "w": 1440,
       "x": 0,
-      "y": 11888
-    },
-    "Cmimet.dc.html": {
-      "expand": "fill",
-      "h": 900,
-      "is_interactive": true,
-      "page": "furniflow",
-      "title": "K2 · Lista e çmimeve të furnitorit",
-      "w": 1440,
-      "x": 1520,
       "y": 11888
     },
     "Dizajni3D.dc.html": {
@@ -53,7 +53,7 @@
     },
     "Dyer.dc.html": {
       "expand": "fill",
-      "h": 800,
+      "h": 900,
       "is_interactive": true,
       "page": "furniflow",
       "title": "2 · Dyer & dritare",
@@ -568,6 +568,7 @@
     "Oferta.dc.html",
     "Ndryshimi.dc.html",
     "KontrolliPara.dc.html",
+    "PortaliStafi.dc.html",
     "KlientiFilmi.dc.html",
     "KlientiBallina.dc.html",
     "KlientiShenim.dc.html",
@@ -581,8 +582,7 @@
     "Prerja.dc.html",
     "Montimi.dc.html",
     "Dorezimi.dc.html",
-    "Cilesimet.dc.html",
-    "Cmimet.dc.html"
+    "Cilesimet.dc.html"
   ],
   "pages": [
     {
