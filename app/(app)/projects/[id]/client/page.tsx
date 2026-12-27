@@ -16,6 +16,7 @@ import { decisionLabel, OPEN_CHANGE_REQUEST_STATUSES, reviewStatusLabel } from "
 import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
 import { formatDateTime } from "@/features/projects/format";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
+import { getWalkinStatus } from "@/features/walkin/queries";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -32,9 +33,10 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
   if (!project) notFound();
 
   const permissions = await getProjectPermissions(supabase, user, project.id);
-  const [overview, timeline] = await Promise.all([
+  const [overview, timeline, filmStatus] = await Promise.all([
     getClientPortalOverview(supabase, project.id, permissions.isAdmin),
     supabase.rpc("project_timeline", { p_project_id: project.id }),
+    permissions.canEdit && !project.deleted_at ? getWalkinStatus(supabase, project.id) : null,
   ]);
   const state = overview.designState;
   const latest = overview.reviews[0];
@@ -96,7 +98,7 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
                   </AlertDescription>
                 </Alert>
               )}
-              <PublishReviewForm projectId={project.id} quotations={overview.shareableQuotations} canPublish={canPublish} disabledReason={disabledReason} />
+              <PublishReviewForm projectId={project.id} quotations={overview.shareableQuotations} canPublish={canPublish} disabledReason={disabledReason} filmStatus={filmStatus} />
               {awaiting && permissions.canEdit && (
                 <div className="space-y-2 border-t pt-4">
                   <h3 className="text-sm font-medium">Record a decision for version {awaiting.reviewNumber}</h3>

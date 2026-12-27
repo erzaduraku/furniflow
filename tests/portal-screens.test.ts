@@ -9,6 +9,7 @@ const supabaseServer = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => supabaseServer);
 
 import { describeKitchen, familyName, filmMaterials, serviceLines } from "@/features/portal/facts";
+import { kitchenFront } from "@/features/portal/front-view";
 import { portalHref } from "@/features/portal/links";
 import { noteTitle, pinFromTap, pinInBox, sendInOrder } from "@/features/portal/pins";
 import { listPortalProjects, loadPortalProject, whoseKitchen } from "@/features/portal/queries/screen-queries";
@@ -153,5 +154,34 @@ describe("what the client is shown", () => {
   it("keeps the stop in the address and drops empty values", () => {
     expect(portalHref("p1", "shenim", { ndalesa: "counter" })).toBe("/portal/projects/p1/shenim?ndalesa=counter");
     expect(portalHref("p1", "ec-brenda", { ndalesa: undefined })).toBe("/portal/projects/p1/ec-brenda");
+  });
+});
+
+describe("the kitchen from the front", () => {
+  const room = kitchenRoom(3200, 2450);
+  const cabinet = (type: Parameters<typeof newCabinet>[0], xMm: number, elevationMm?: number) => newCabinet(type, crypto.randomUUID(), type, { xMm, yMm: 0, ...(elevationMm === undefined ? {} : { elevationMm }) });
+  const draw = (cabinets: ReturnType<typeof cabinet>[]) => kitchenFront(room, { projectId: "p", roomId: room.id, cabinets, countertops: [] });
+
+  it("draws every box of the wall where it stands, with the window", () => {
+    const front = draw([cabinet("base_drawer", 0), cabinet("base_double_door", 600)])!;
+    expect(front.units.map((u) => [u.kind, u.x])).toEqual([["drawer", 0], ["door", 600]]);
+    // They stand on the floor: y runs down from it.
+    for (const u of front.units) expect(u.y + u.height).toBeCloseTo(0);
+    expect(front.openings).toMatchObject([{ window: true, x: 1000, width: 1200, y: -2200 }]);
+  });
+
+  it("keeps every box inside the picture", () => {
+    const { view, floor, units } = draw([cabinet("base_drawer", 0), cabinet("tall_pantry", 600)])!;
+    for (const u of units) {
+      expect(u.x).toBeGreaterThan(view.x);
+      expect(u.x + u.width).toBeLessThan(view.x + view.width);
+      expect(u.y).toBeGreaterThan(view.y);
+    }
+    expect(view.y + view.height).toBeCloseTo(floor);
+    expect(view.width / view.height).toBeCloseTo(1.7);
+  });
+
+  it("is not drawn without cabinets", () => {
+    expect(draw([])).toBeNull();
   });
 });

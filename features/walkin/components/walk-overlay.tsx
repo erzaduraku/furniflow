@@ -18,8 +18,8 @@ export type WalkProps = { walkin: PortalWalkin; projectId: string; hint: string;
 
 function StopRail({ count, walk, send }: { count: number } & Pick<WalkProps, "walk" | "send">) {
   return (
-    <nav aria-label={T.stops} className="absolute top-1/2 right-1 z-10 flex -translate-y-1/2 flex-col">
-      <span aria-hidden className="absolute inset-y-5.5 left-1/2 w-0.5 -translate-x-1/2 bg-white/45">
+    <nav aria-label={T.stops} className="absolute top-1/2 right-0.5 z-10 flex -translate-y-1/2 flex-col">
+      <span aria-hidden className="absolute inset-y-3.75 left-1/2 w-0.5 -translate-x-1/2 bg-white/45">
         <span className="block w-full bg-white motion-safe:transition-[height] motion-safe:duration-500" style={{ height: `${(walk.stop / (count - 1)) * 100}%` }} />
       </span>
       {Array.from({ length: count }, (_, i) => (
@@ -29,9 +29,9 @@ function StopRail({ count, walk, send }: { count: number } & Pick<WalkProps, "wa
           aria-label={T.stop(i + 1)}
           aria-current={i === walk.stop ? "step" : undefined}
           onClick={() => send({ type: "jump", stop: i })}
-          className="relative flex size-11 items-center justify-center"
+          className="relative flex h-7.5 w-11 items-center justify-center"
         >
-          <span className={cn("rounded-full border-2 border-white", i === walk.stop ? "size-3.5" : "size-2.5", i <= walk.stop ? "bg-white" : "bg-neutral-700")} />
+          <span className={cn("rounded-full border-2 border-white", i === walk.stop ? "size-4.5" : "size-3.5", i <= walk.stop ? "bg-white" : "bg-neutral-700")} />
         </button>
       ))}
     </nav>
@@ -60,7 +60,7 @@ export function WalkOverlay({ walkin, projectId, hint, walk, send }: WalkProps) 
             {T.scrollHint}
           </p>
           <button type="button" onClick={() => send({ type: "play" })} className="pointer-events-auto flex h-11 items-center gap-2 rounded-full bg-card px-5 text-sm font-semibold">
-            <Play className="size-4" aria-hidden />
+            <Play className="size-4 fill-current" aria-hidden />
             {T.play}
           </button>
         </div>
@@ -75,25 +75,20 @@ export function WalkOverlay({ walkin, projectId, hint, walk, send }: WalkProps) 
               {line}
             </p>
           ))}
-          {!last && (
-            <Link href={noteHref} className="-mb-2 flex min-h-11 items-center text-sm font-semibold text-primary">
-              {T.change}
-            </Link>
-          )}
+          <Link href={noteHref} className="-mb-2 flex min-h-11 items-center text-sm font-semibold text-primary">
+            {last ? T.request : T.change}
+          </Link>
         </section>
         {last && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="flex gap-2">
+            <button type="button" onClick={() => send({ type: "jump", stop: 0 })} className={designButton("secondary", "h-13 min-w-0 flex-1 px-2 text-[15px]")}>
+              {T.again}
+            </button>
             {(open || walkin.reviewStatus === "approved") && (
-              <Link href={portalHref(projectId, "mirato")} className={designButton("primary", "col-span-2 h-13 text-base")}>
+              <Link href={portalHref(projectId, "mirato")} className={designButton("primary", "h-13 min-w-0 flex-[1.4] px-2 text-[15px]")}>
                 {open ? T.approve : T.approved}
               </Link>
             )}
-            <button type="button" onClick={() => send({ type: "jump", stop: 0 })} className={designButton("secondary", "h-13 px-2 text-[15px]")}>
-              {T.again}
-            </button>
-            <Link href={noteHref} className={designButton("secondary", "h-13 px-2 text-[15px]")}>
-              {T.request}
-            </Link>
           </div>
         )}
       </div>
