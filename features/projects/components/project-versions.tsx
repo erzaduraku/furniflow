@@ -4,20 +4,21 @@ import { History } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { formatDateTime, personName } from "../format";
+import { versionLabelSq } from "../status";
 import type { ProjectVersion } from "../types";
 
 export function ProjectVersions({ projectId, versions }: { projectId: string; versions: ProjectVersion[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Versions</CardTitle>
-        <CardDescription>A version is saved whenever project details or status change.</CardDescription>
+        <CardTitle>Versionet</CardTitle>
+        <CardDescription>Një version ruhet sa herë ndryshojnë të dhënat ose statusi i projektit.</CardDescription>
       </CardHeader>
       <CardContent>
         {versions.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground">
             <History className="size-8" aria-hidden />
-            <p>No versions yet.</p>
+            <p>Ende nuk ka versione.</p>
           </div>
         ) : (
           <ol className="divide-y">
@@ -26,17 +27,17 @@ export function ProjectVersions({ projectId, versions }: { projectId: string; ve
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-sm font-medium">
                     <Link href={`/projects/${projectId}/versions/${version.version_number}`} className="hover:underline">
-                      Version {version.version_number}
+                      Versioni {version.version_number}
                     </Link>
-                    {index === 0 && <span className="ml-2 text-xs font-normal text-muted-foreground">current</span>}
+                    {index === 0 && <span className="ml-2 text-xs font-normal text-muted-foreground">aktual</span>}
                   </p>
-                  <p className="text-sm text-muted-foreground">{version.label ?? "—"}</p>
+                  <p className="text-sm text-muted-foreground">{version.label ? versionLabelSq(version.label) : "—"}</p>
                   {version.notes && <p className="text-sm break-words">“{version.notes}”</p>}
                 </div>
                 <p className="shrink-0 text-right text-xs text-muted-foreground">
                   {formatDateTime(version.created_at)}
                   <br />
-                  {version.author ? personName(version.author) : "System"}
+                  {version.author ? personName(version.author) : "Sistemi"}
                 </p>
               </li>
             ))}

@@ -6,6 +6,7 @@ import { ProjectStatusBadge } from "@/features/projects/components/project-statu
 import { typeLabel } from "@/features/projects/status";
 
 import { formatDate } from "../format";
+import { CUSTOMER_LABELS } from "../labels";
 import type { CustomerProject } from "../types";
 
 export function CustomerProjects({ projects, action }: { projects: CustomerProject[]; action?: React.ReactNode }) {
@@ -13,9 +14,9 @@ export function CustomerProjects({ projects, action }: { projects: CustomerProje
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-2">
         <div className="space-y-1">
-          <CardTitle>Projects</CardTitle>
+          <CardTitle>Projektet</CardTitle>
           <CardDescription>
-            {projects.length} project{projects.length === 1 ? "" : "s"}
+            {CUSTOMER_LABELS.projects(projects.length)}
           </CardDescription>
         </div>
         {action}
@@ -24,7 +25,7 @@ export function CustomerProjects({ projects, action }: { projects: CustomerProje
         {projects.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground">
             <FolderOpen className="size-8" aria-hidden />
-            <p>No projects for this customer yet.</p>
+            <p>Ky klient nuk ka projekte ende.</p>
           </div>
         ) : (
           <ul className="divide-y">
@@ -35,7 +36,7 @@ export function CustomerProjects({ projects, action }: { projects: CustomerProje
                     {project.name}
                   </Link>
                   <p className="text-xs text-muted-foreground">
-                    {project.code} · {typeLabel(project.project_type)} · created {formatDate(project.created_at)}
+                    {project.code} · {typeLabel(project.project_type)} · krijuar më {formatDate(project.created_at)}
                   </p>
                 </div>
                 <ProjectStatusBadge status={project.status} />

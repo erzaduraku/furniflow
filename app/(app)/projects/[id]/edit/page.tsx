@@ -16,7 +16,7 @@ import { UNAUTHORIZED_PATH } from "@/lib/auth/routes";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Edit project" };
+export const metadata: Metadata = { title: "Ndrysho projektin" };
 
 export default async function EditProjectPage({ params }: PageProps<"/projects/[id]/edit">) {
   const user = await requireUser(STAFF_ROLES);
@@ -41,7 +41,7 @@ export default async function EditProjectPage({ params }: PageProps<"/projects/[
     <Card className="max-w-3xl">
       <CardHeader>
         <CardTitle>
-          Edit {project.name} <span className="text-sm font-normal text-muted-foreground">{project.code}</span>
+          Ndrysho: {project.name} <span className="text-sm font-normal text-muted-foreground">{project.code}</span>
         </CardTitle>
       </CardHeader>
       <CardContent>

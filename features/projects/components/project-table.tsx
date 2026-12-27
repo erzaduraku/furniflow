@@ -18,12 +18,12 @@ export function ProjectTable({ projects, filtered, archived }: Props) {
         <CardHeader className="items-center text-center">
           <FolderKanban className="mx-auto size-8 text-muted-foreground" aria-hidden />
           <CardTitle>
-            {filtered ? "No matching projects" : archived ? "No archived projects" : "No projects yet"}
+            {filtered ? "Asnjë projekt nuk përputhet" : archived ? "Asnjë projekt i arkivuar" : "Ende nuk ka projekte"}
           </CardTitle>
           <CardDescription>
             {filtered
-              ? "Try a different search term or clear the filters."
-              : "Projects you create, or projects you are assigned to, appear here."}
+              ? "Provo një kërkim tjetër ose hiq filtrat."
+              : "Këtu dalin projektet që krijon ose ku je i caktuar."}
           </CardDescription>
         </CardHeader>
       </Card>
@@ -35,14 +35,14 @@ export function ProjectTable({ projects, filtered, archived }: Props) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Project</TableHead>
-            <TableHead>Customer</TableHead>
-            <TableHead className="hidden md:table-cell">Type</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="hidden lg:table-cell">Assigned to</TableHead>
-            <TableHead className="hidden sm:table-cell text-right">Estimate</TableHead>
-            <TableHead className="hidden xl:table-cell">Created</TableHead>
-            <TableHead className="hidden xl:table-cell">Updated</TableHead>
+            <TableHead>Projekti</TableHead>
+            <TableHead>Klienti</TableHead>
+            <TableHead className="hidden md:table-cell">Lloji</TableHead>
+            <TableHead>Statusi</TableHead>
+            <TableHead className="hidden lg:table-cell">Përgjegjës</TableHead>
+            <TableHead className="hidden sm:table-cell text-right">Çmimi i vlerësuar</TableHead>
+            <TableHead className="hidden xl:table-cell">Krijuar</TableHead>
+            <TableHead className="hidden xl:table-cell">Përditësuar</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -79,7 +79,7 @@ export function ProjectTable({ projects, filtered, archived }: Props) {
 
 export function ProjectTableSkeleton() {
   return (
-    <div className="space-y-2 rounded-xl border p-4" aria-busy="true" aria-label="Loading projects">
+    <div className="space-y-2 rounded-xl border p-4" aria-busy="true" aria-label="Projektet po ngarkohen">
       {Array.from({ length: 6 }, (_, index) => (
         <div key={index} className="h-8 animate-pulse rounded-md bg-muted" />
       ))}

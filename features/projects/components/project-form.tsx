@@ -61,7 +61,7 @@ function FieldLabel({ htmlFor, label, required }: { htmlFor: string; label: stri
   return (
     <Label htmlFor={htmlFor}>
       {label}
-      {required ? <span className="text-destructive"> *</span> : <span className="font-normal text-muted-foreground"> (optional)</span>}
+      {required ? <span className="text-destructive"> *</span> : <span className="font-normal text-muted-foreground"> (opsional)</span>}
     </Label>
   );
 }
@@ -101,7 +101,7 @@ export function ProjectForm({ isAdmin, staff, defaultValues, initialCustomer = n
   const statuses = project ? statusOptions(project.status) : PROJECT_STATUSES;
   const statusItems = statuses.map((value) => ({ value, label: STATUS_LABELS[value] }));
   const typeItems = PROJECT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }));
-  const staffItems = [{ value: UNASSIGNED, label: "Unassigned" }, ...staff.map((p) => ({ value: p.id, label: p.name }))];
+  const staffItems = [{ value: UNASSIGNED, label: "Pa përgjegjës" }, ...staff.map((p) => ({ value: p.id, label: p.name }))];
 
   const name = field("name");
   const customerField = field("customer_id");
@@ -124,13 +124,13 @@ export function ProjectForm({ isAdmin, staff, defaultValues, initialCustomer = n
       )}
 
       <div className="grid gap-2 sm:col-span-2">
-        <FieldLabel htmlFor={name.id} label="Project name" required />
+        <FieldLabel htmlFor={name.id} label="Emri i projektit" required />
         <Input id={name.id} {...name.aria} {...form.register("name")} />
         <FieldError id={name.id} message={name.error} />
       </div>
 
       <div className="grid gap-2 sm:col-span-2">
-        <FieldLabel htmlFor={customerField.id} label="Customer" required />
+        <FieldLabel htmlFor={customerField.id} label="Klienti" required />
         <CustomerPicker
           id={customerField.id}
           value={customer}
@@ -142,12 +142,12 @@ export function ProjectForm({ isAdmin, staff, defaultValues, initialCustomer = n
             form.setValue("customer_id", next?.id ?? "", { shouldValidate: true, shouldDirty: true });
           }}
         />
-        {project && <p className="text-xs text-muted-foreground">The customer of a project cannot be changed.</p>}
+        {project && <p className="text-xs text-muted-foreground">Klienti i projektit nuk mund të ndryshohet.</p>}
         <FieldError id={customerField.id} message={customerField.error} />
       </div>
 
       <div className="grid gap-2">
-        <FieldLabel htmlFor={type.id} label="Project type" required />
+        <FieldLabel htmlFor={type.id} label="Lloji i projektit" required />
         <Controller
           control={form.control}
           name="project_type"
@@ -170,7 +170,7 @@ export function ProjectForm({ isAdmin, staff, defaultValues, initialCustomer = n
       </div>
 
       <div className="grid gap-2">
-        <FieldLabel htmlFor={status.id} label="Status" required />
+        <FieldLabel htmlFor={status.id} label="Statusi" required />
         <Controller
           control={form.control}
           name="status"
@@ -193,7 +193,7 @@ export function ProjectForm({ isAdmin, staff, defaultValues, initialCustomer = n
       </div>
 
       <div className="grid gap-2">
-        <FieldLabel htmlFor={assignee.id} label="Assigned employee" />
+        <FieldLabel htmlFor={assignee.id} label="Përgjegjës" />
         <Controller
           control={form.control}
           name="assigned_to"
@@ -217,42 +217,42 @@ export function ProjectForm({ isAdmin, staff, defaultValues, initialCustomer = n
             </Select>
           )}
         />
-        {!isAdmin && <p className="text-xs text-muted-foreground">Only admins can reassign projects.</p>}
+        {!isAdmin && <p className="text-xs text-muted-foreground">Vetëm administratorët mund ta ndryshojnë përgjegjësin.</p>}
         <FieldError id={assignee.id} message={assignee.error} />
       </div>
 
       <div className="grid gap-2">
-        <FieldLabel htmlFor={estimate.id} label="Estimated price (EUR)" />
+        <FieldLabel htmlFor={estimate.id} label="Çmimi i vlerësuar (EUR)" />
         <Input id={estimate.id} inputMode="decimal" placeholder="0.00" {...estimate.aria} {...form.register("estimated_price")} />
         <FieldError id={estimate.id} message={estimate.error} />
       </div>
 
       {isAdmin && (
         <div className="grid gap-2">
-          <FieldLabel htmlFor={actual.id} label="Actual price (EUR, admins only)" />
+          <FieldLabel htmlFor={actual.id} label="Çmimi real (EUR, vetëm admin)" />
           <Input id={actual.id} inputMode="decimal" placeholder="0.00" {...actual.aria} {...form.register("actual_price")} />
           <FieldError id={actual.id} message={actual.error} />
         </div>
       )}
 
       <div className="grid gap-2 sm:col-span-2">
-        <FieldLabel htmlFor={description.id} label="Description" />
+        <FieldLabel htmlFor={description.id} label="Përshkrimi" />
         <Textarea id={description.id} rows={4} {...description.aria} {...form.register("description")} />
         <FieldError id={description.id} message={description.error} />
       </div>
 
       <div className="grid gap-2 sm:col-span-2">
-        <FieldLabel htmlFor={notes.id} label="Internal notes (staff only)" />
+        <FieldLabel htmlFor={notes.id} label="Shënime të brendshme (vetëm për stafin)" />
         <Textarea id={notes.id} rows={4} {...notes.aria} {...form.register("internal_notes")} />
         <FieldError id={notes.id} message={notes.error} />
       </div>
 
       {project && (
         <div className="grid gap-2 sm:col-span-2">
-          <FieldLabel htmlFor={changeNote.id} label="Change description" />
+          <FieldLabel htmlFor={changeNote.id} label="Përshkrimi i ndryshimit" />
           <Input
             id={changeNote.id}
-            placeholder="What changed and why? Saved with the new version."
+            placeholder="Çfarë ndryshoi dhe pse? Ruhet me versionin e ri."
             {...changeNote.aria}
             {...form.register("change_note")}
           />
@@ -262,11 +262,11 @@ export function ProjectForm({ isAdmin, staff, defaultValues, initialCustomer = n
 
       <div className="flex justify-end gap-2 sm:col-span-2">
         <Link href={project ? `/projects/${project.id}` : "/projects"} className={buttonVariants({ variant: "outline" })}>
-          Cancel
+          Anulo
         </Link>
         <Button type="submit" disabled={pending}>
           {pending && <Loader2 className="animate-spin" aria-hidden />}
-          {project ? "Save changes" : "Create project"}
+          {project ? "Ruaj ndryshimet" : "Krijo projektin"}
         </Button>
       </div>
     </form>

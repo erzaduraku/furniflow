@@ -7,14 +7,14 @@ export default function ProjectNotFound() {
   return (
     <Card className="max-w-xl">
       <CardHeader>
-        <CardTitle>Project not found</CardTitle>
+        <CardTitle>Projekti nuk u gjet</CardTitle>
         <CardDescription>
-          This project does not exist, has been archived, or you do not have access to it.
+          Ky projekt nuk ekziston, është arkivuar ose nuk ke qasje.
         </CardDescription>
       </CardHeader>
       <CardFooter>
         <Link href="/projects" className={buttonVariants({ variant: "outline" })}>
-          Back to projects
+          Kthehu te projektet
         </Link>
       </CardFooter>
     </Card>

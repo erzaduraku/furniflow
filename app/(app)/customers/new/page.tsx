@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { CustomerForm } from "@/features/customers/components/customer-form";
 import { requireUser } from "@/lib/auth/session";
 
-export const metadata: Metadata = { title: "New customer" };
+export const metadata: Metadata = { title: "Klient i ri" };
 
 export default async function NewCustomerPage() {
   await requireUser(["admin"]);
@@ -12,8 +12,8 @@ export default async function NewCustomerPage() {
   return (
     <Card className="max-w-3xl">
       <CardHeader>
-        <CardTitle>New customer</CardTitle>
-        <CardDescription>First and last name are required; everything else is optional.</CardDescription>
+        <CardTitle>Klient i ri</CardTitle>
+        <CardDescription>Emri dhe mbiemri janë të detyrueshëm; të tjerat janë opsionale.</CardDescription>
       </CardHeader>
       <CardContent>
         <CustomerForm />

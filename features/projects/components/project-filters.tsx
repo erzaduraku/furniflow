@@ -72,17 +72,17 @@ export function ProjectFilters({ params, staff, showViews }: Props) {
   const debouncedSearch = useDebouncedCallback((value: string) => navigate({ q: value }), 300);
   const debouncedCustomer = useDebouncedCallback((value: string) => navigate({ customer: value }), 300);
 
-  const statusItems = [{ value: ALL, label: "All statuses" }, ...PROJECT_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }))];
-  const typeItems = [{ value: ALL, label: "All types" }, ...PROJECT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))];
+  const statusItems = [{ value: ALL, label: "Të gjitha statuset" }, ...PROJECT_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }))];
+  const typeItems = [{ value: ALL, label: "Të gjitha llojet" }, ...PROJECT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))];
   const staffItems = [
-    { value: ALL, label: "Anyone" },
-    { value: UNASSIGNED, label: "Unassigned" },
+    { value: ALL, label: "Të gjithë" },
+    { value: UNASSIGNED, label: "Pa përgjegjës" },
     ...staff.map((person) => ({ value: person.id, label: person.name })),
   ];
-  const sortItems = PROJECT_SORTS.map((value) => ({ value, label: value === "newest" ? "Newest first" : "Oldest first" }));
+  const sortItems = PROJECT_SORTS.map((value) => ({ value, label: value === "newest" ? "Më të rejat" : "Më të vjetrat" }));
   const viewItems = [
-    { value: "active", label: "Active" },
-    { value: "archived", label: "Archived" },
+    { value: "active", label: "Aktive" },
+    { value: "archived", label: "Të arkivuara" },
   ];
 
   return (
@@ -94,8 +94,8 @@ export function ProjectFilters({ params, staff, showViews }: Props) {
             type="search"
             value={search}
             maxLength={100}
-            placeholder="Search project name or code"
-            aria-label="Search projects"
+            placeholder="Kërko projekt (emri ose kodi)"
+            aria-label="Kërko projekte"
             className="pl-8"
             onChange={(event) => {
               setSearch(event.target.value);
@@ -105,7 +105,7 @@ export function ProjectFilters({ params, staff, showViews }: Props) {
           {pending && (
             <Loader2
               className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
-              aria-label="Loading"
+              aria-label="Po ngarkohet"
             />
           )}
         </div>
@@ -113,8 +113,8 @@ export function ProjectFilters({ params, staff, showViews }: Props) {
           type="search"
           value={customer}
           maxLength={100}
-          placeholder="Customer name"
-          aria-label="Search by customer"
+          placeholder="Emri i klientit"
+          aria-label="Kërko sipas klientit"
           className="sm:w-56"
           onChange={(event) => {
             setCustomer(event.target.value);
@@ -124,17 +124,17 @@ export function ProjectFilters({ params, staff, showViews }: Props) {
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <FilterSelect label="Filter by status" items={statusItems} value={params.status || ALL} onChange={(status) => navigate({ status: status as ProjectSearchParams["status"] })} className="w-full sm:w-56" />
-        <FilterSelect label="Filter by project type" items={typeItems} value={params.type || ALL} onChange={(type) => navigate({ type: type as ProjectSearchParams["type"] })} />
+        <FilterSelect label="Filtro sipas statusit" items={statusItems} value={params.status || ALL} onChange={(status) => navigate({ status: status as ProjectSearchParams["status"] })} className="w-full sm:w-56" />
+        <FilterSelect label="Filtro sipas llojit" items={typeItems} value={params.type || ALL} onChange={(type) => navigate({ type: type as ProjectSearchParams["type"] })} />
         <FilterSelect
-          label="Filter by assigned employee"
+          label="Filtro sipas përgjegjësit"
           items={staffItems}
           value={staffItems.some((item) => item.value === params.assignee) ? params.assignee || ALL : ALL}
           onChange={(assignee) => navigate({ assignee })}
         />
-        <FilterSelect label="Sort projects" items={sortItems} value={params.sort} onChange={(sort) => sort && navigate({ sort: sort as ProjectSearchParams["sort"] })} className="w-full sm:w-40" />
+        <FilterSelect label="Rendit projektet" items={sortItems} value={params.sort} onChange={(sort) => sort && navigate({ sort: sort as ProjectSearchParams["sort"] })} className="w-full sm:w-40" />
         {showViews && (
-          <FilterSelect label="Active or archived" items={viewItems} value={params.view} onChange={(view) => view && navigate({ view: view as ProjectSearchParams["view"] })} className="w-full sm:w-36" />
+          <FilterSelect label="Aktive ose të arkivuara" items={viewItems} value={params.view} onChange={(view) => view && navigate({ view: view as ProjectSearchParams["view"] })} className="w-full sm:w-36" />
         )}
       </div>
     </div>

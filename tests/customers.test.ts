@@ -241,7 +241,7 @@ describe("customer actions: authorization", () => {
     ["deactivated admin", { ...admin, isActive: false }],
   ])("rejects %s users before touching the database", async (_, user) => {
     session.getCurrentUser.mockResolvedValue(user);
-    const expected = { error: "You do not have permission to manage customers." };
+    const expected = { error: "Nuk ke leje t'i menaxhosh klientët." };
     expect(await createCustomer(validInput)).toEqual(expected);
     expect(await updateCustomer(uuid, validInput)).toEqual(expected);
     expect(await archiveCustomer(uuid)).toEqual(expected);
@@ -251,7 +251,7 @@ describe("customer actions: authorization", () => {
   it("maps RLS rejections to a permission error", async () => {
     const { client } = fakeSupabase({ customers: [{ data: null, error: { code: "42501" } }] });
     supabaseServer.createClient.mockResolvedValue(client);
-    expect(await createCustomer(validInput)).toEqual({ error: "You do not have permission to manage customers." });
+    expect(await createCustomer(validInput)).toEqual({ error: "Nuk ke leje t'i menaxhosh klientët." });
   });
 });
 
@@ -276,7 +276,7 @@ describe("createCustomer", () => {
     const { client } = fakeSupabase({ customers: [{ data: null, error: { code: "23505" } }] });
     supabaseServer.createClient.mockResolvedValue(client);
     expect(await createCustomer(validInput)).toEqual({
-      fieldErrors: { email: "Another customer already uses this email address." },
+      fieldErrors: { email: "Këtë email e përdor një klient tjetër." },
     });
   });
 });
@@ -296,8 +296,8 @@ describe("updateCustomer", () => {
   it("reports missing or archived customers", async () => {
     const { client } = fakeSupabase({ customers: [{ data: null, error: { code: "PGRST116" } }] });
     supabaseServer.createClient.mockResolvedValue(client);
-    expect((await updateCustomer(uuid, validInput)).error).toMatch(/no longer exists/);
-    expect((await updateCustomer("nope", validInput)).error).toMatch(/no longer exists/);
+    expect((await updateCustomer(uuid, validInput)).error).toMatch(/nuk ekziston më/);
+    expect((await updateCustomer("nope", validInput)).error).toMatch(/nuk ekziston më/);
   });
 });
 
@@ -306,7 +306,7 @@ describe("archiveCustomer", () => {
     const { client, calls } = fakeSupabase({ projects: [{ count: 2 }] });
     supabaseServer.createClient.mockResolvedValue(client);
 
-    expect((await archiveCustomer(uuid)).error).toMatch(/2 open projects/);
+    expect((await archiveCustomer(uuid)).error).toMatch(/2 projekte të hapura/);
     expect(find(calls.projects[0], "in")[0]).toEqual(["status", ["draft", "designing", "waiting_for_client_approval", "approved", "in_production", "ready_for_installation", "installed"]]);
     expect(calls.customers).toBeUndefined();
   });
