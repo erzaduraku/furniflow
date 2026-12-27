@@ -45,41 +45,41 @@ export function RoomProperties({ doc }: { doc: RoomDocument }) {
 
   return (
     <form onSubmit={commit} onBlur={commit} noValidate className="space-y-5">
-      <PanelSection title="Room">
+      <PanelSection title="Dhoma">
         <FormError message={errors.root?.message} />
-        <Field id="room-name" label="Name" register={form.register("name")} error={errors.name} className="h-8" />
-        <SelectField control={form.control} name="roomType" id="room-type" label="Room type" items={ROOM_TYPE_ITEMS} onCommit={commit} />
-        <Field id="room-height" label="Room height" {...mmInput} register={form.register("ceilingHeightMm", { valueAsNumber: true })} error={errors.ceilingHeightMm} />
+        <Field id="room-name" label="Emri" register={form.register("name")} error={errors.name} className="h-8" />
+        <SelectField control={form.control} name="roomType" id="room-type" label="Lloji i dhomës" items={ROOM_TYPE_ITEMS} onCommit={commit} />
+        <Field id="room-height" label="Lartësia e dhomës" {...mmInput} register={form.register("ceilingHeightMm", { valueAsNumber: true })} error={errors.ceilingHeightMm} />
       </PanelSection>
 
-      <PanelSection title="Dimensions">
+      <PanelSection title="Masat">
         {rect ? (
           <div className="grid grid-cols-2 gap-2">
-            <Field id="room-width" label="Width" {...mmInput} register={form.register("widthMm", { valueAsNumber: true })} error={errors.widthMm} />
-            <Field id="room-length" label="Length" {...mmInput} register={form.register("lengthMm", { valueAsNumber: true })} error={errors.lengthMm} />
+            <Field id="room-width" label="Gjerësia" {...mmInput} register={form.register("widthMm", { valueAsNumber: true })} error={errors.widthMm} />
+            <Field id="room-length" label="Gjatësia" {...mmInput} register={form.register("lengthMm", { valueAsNumber: true })} error={errors.lengthMm} />
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">Custom shape: select a wall or drag corners to change its dimensions.</p>
+          <p className="text-xs text-muted-foreground">Formë e lirë: zgjidh një mur ose tërhiq këndet për t’i ndryshuar masat.</p>
         )}
         <Field
           id="room-thickness"
-          label="Wall thickness (all walls)"
+          label="Trashësia (të gjitha muret)"
           {...mmInput}
-          placeholder="Mixed"
+          placeholder="Të ndryshme"
           register={form.register("wallThicknessMm", { valueAsNumber: true })}
           error={errors.wallThicknessMm}
         />
         <dl className="grid grid-cols-3 gap-2 text-xs">
           <div>
-            <dt className="text-muted-foreground">Floor area</dt>
+            <dt className="text-muted-foreground">Sipërfaqja</dt>
             <dd className="font-medium tabular-nums">{formatArea(area)}</dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">Perimeter</dt>
+            <dt className="text-muted-foreground">Perimetri</dt>
             <dd className="font-medium tabular-nums">{formatMm(perimeterMm(doc.walls))}</dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">Walls</dt>
+            <dt className="text-muted-foreground">Muret</dt>
             <dd className="font-medium tabular-nums">{doc.walls.length}</dd>
           </div>
         </dl>

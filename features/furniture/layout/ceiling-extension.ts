@@ -1,5 +1,6 @@
 import { HINGE_RULES, generateCabinet, type CabinetConfig, type CabinetSection, type GeneratedCabinet } from "@/engines/cabinet";
 
+import { issueText } from "../engine-text";
 import { issuesOf, newLayoutIssues, validateLayout, type RoomContext } from "./collision";
 import { categoryOf, generateCached } from "./placement";
 import type { LayoutDocument, PlacedCabinet } from "./types";
@@ -91,15 +92,15 @@ function planOne(cabinet: PlacedCabinet, ceilingHeightMm: number, clearanceMm: n
     return target;
   };
 
-  if (categoryOf(cabinet.config) !== "wall") return fail(`Only wall (upper) cabinets can be extended to the ceiling; "${cabinet.name}" is a ${categoryOf(cabinet.config)} cabinet.`);
+  if (categoryOf(cabinet.config) !== "wall") return fail(`Vetëm kutitë lart mund të zgjaten deri në tavan; "${cabinet.name}" nuk është kuti lart.`);
   const current = generateCached(cabinet.config);
-  if (!current.ok) return fail(`The current configuration is invalid (${current.errors[0].message}); fix it before extending.`);
-  if (!Number.isFinite(bottomMm) || bottomMm < 0) return fail(`Invalid cabinet position: its bottom is at ${bottomMm} mm.`);
-  if (bottomMm >= ceilingHeightMm) return fail(`Invalid cabinet position: its bottom (${bottomMm} mm) is at or above the ceiling (${ceilingHeightMm} mm).`);
-  if (newHeightMm <= 0) return fail(`No height available: ceiling ${ceilingHeightMm} mm − bottom ${bottomMm} mm − clearance ${clearanceMm} mm = ${newHeightMm} mm.`);
-  if (target.additionalMm === 0) return fail(`Already reaches the ceiling line (top at ${bottomMm + currentHeightMm} mm).`);
+  if (!current.ok) return fail(`Konfigurimi aktual nuk është i vlefshëm (${issueText(current.errors[0])}); rregulloje para zgjatjes.`);
+  if (!Number.isFinite(bottomMm) || bottomMm < 0) return fail(`Pozicion i pavlefshëm i kutisë: fundi është te ${bottomMm} mm.`);
+  if (bottomMm >= ceilingHeightMm) return fail(`Pozicion i pavlefshëm i kutisë: fundi (${bottomMm} mm) është te tavani ose mbi të (${ceilingHeightMm} mm).`);
+  if (newHeightMm <= 0) return fail(`Nuk mbetet lartësi: tavani ${ceilingHeightMm} mm − fundi ${bottomMm} mm − hapësira ${clearanceMm} mm = ${newHeightMm} mm.`);
+  if (target.additionalMm === 0) return fail(`E arrin tashmë vijën e tavanit (maja te ${bottomMm + currentHeightMm} mm).`);
   if (target.additionalMm < 0) {
-    return fail(`The top (${bottomMm + currentHeightMm} mm) is already above the ceiling line (${ceilingHeightMm - clearanceMm} mm); extending would make it lower.`);
+    return fail(`Maja (${bottomMm + currentHeightMm} mm) është tashmë mbi vijën e tavanit (${ceilingHeightMm - clearanceMm} mm); zgjatja do ta ulte.`);
   }
 
   const original = cabinet.config.ceilingExtension;
@@ -117,14 +118,14 @@ function planOne(cabinet: PlacedCabinet, ceilingHeightMm: number, clearanceMm: n
   };
   const result = generateCabinet(next);
   if (!result.ok) {
-    for (const e of result.errors) target.errors.push(`Cannot regenerate at ${newHeightMm} mm: ${e.message}`);
+    for (const e of result.errors) target.errors.push(`Kutia nuk mund të llogaritet me ${newHeightMm} mm: ${issueText(e)}`);
     return target;
   }
   target.doorChange = doorChange(current.cabinet, result.cabinet);
   if (target.doorChange && target.doorChange.hingesTo !== target.doorChange.hingesFrom) {
-    target.warnings.push(`Doors grow to ${target.doorChange.toHeightMm} mm: ${target.doorChange.hingesTo} hinges per door instead of ${target.doorChange.hingesFrom}.`);
+    target.warnings.push(`Dyert rriten në ${target.doorChange.toHeightMm} mm: ${target.doorChange.hingesTo} mentesha për derë në vend të ${target.doorChange.hingesFrom}.`);
   }
-  if (clearanceMm === 0) target.warnings.push("No top clearance: the cabinet is flush with the ceiling, check the ceiling is level and the mounting method allows it.");
+  if (clearanceMm === 0) target.warnings.push("Pa hapësirë sipër: kutia prek tavanin; kontrollo që tavani është i rrafshët dhe montimi e lejon.");
   target.config = result.cabinet.config;
   return target;
 }
@@ -141,16 +142,16 @@ const withConfigs = (layout: LayoutDocument, configs: Map<string, CabinetConfig>
 export function planCeilingExtension(room: RoomContext, layout: LayoutDocument, cabinetIds: string[], clearanceMm: number): CeilingExtensionPlan {
   const errors: string[] = [];
   const ceiling = room.doc.ceilingHeightMm;
-  if (!Number.isFinite(ceiling) || ceiling <= 0) errors.push("The room has no ceiling height; set it in the room editor first.");
-  if (!Number.isFinite(clearanceMm) || clearanceMm < 0) errors.push("The top clearance must be zero or more millimeters.");
-  if (cabinetIds.length === 0) errors.push("Select at least one wall cabinet.");
+  if (!Number.isFinite(ceiling) || ceiling <= 0) errors.push("Dhoma nuk ka lartësi tavani; caktoje së pari te editori i dhomës.");
+  if (!Number.isFinite(clearanceMm) || clearanceMm < 0) errors.push("Hapësira sipër duhet të jetë zero ose më shumë milimetra.");
+  if (cabinetIds.length === 0) errors.push("Zgjidh së paku një kuti lart.");
   if (errors.length) return { errors, targets: [], ok: false, layout: null };
 
   const targets: CeilingExtensionTarget[] = [];
   for (const id of cabinetIds) {
     const cabinet = layout.cabinets.find((c) => c.id === id);
     if (cabinet) targets.push(planOne(cabinet, ceiling, clearanceMm));
-    else errors.push(`Cabinet ${id} is not in this room.`);
+    else errors.push(`Kutia ${id} nuk është në këtë dhomë.`);
   }
 
   // Room checks (ceiling, walls, beams and other obstacles, cabinets above) on the extended layout.
@@ -181,7 +182,7 @@ export function restoreCeilingExtension(layout: LayoutDocument, cabinetIds: stri
     const next: CabinetConfig = { ...cabinet.config, height: ext.originalHeight, sections: ext.originalSections, ceilingExtension: null };
     const result = generateCabinet(next);
     if (result.ok) configs.set(id, result.cabinet.config);
-    else errors.push(`"${cabinet.name}" cannot be restored: ${result.errors[0].message}`);
+    else errors.push(`"${cabinet.name}" nuk mund të kthehet: ${issueText(result.errors[0])}`);
   }
   return { layout: configs.size ? withConfigs(layout, configs) : layout, errors };
 }

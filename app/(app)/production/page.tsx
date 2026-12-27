@@ -32,15 +32,15 @@ export default async function ProductionPage({ searchParams }: PageProps<"/produ
     <>
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-semibold tracking-tight">Production</h2>
-          <p className="text-sm text-muted-foreground">Workshop orders, stages, tasks and installations.</p>
+          <h2 className="text-2xl font-semibold tracking-tight">Porositë e prodhimit</h2>
+          <p className="text-sm text-muted-foreground">Porositë, fazat, detyrat dhe montimet e punëtorisë.</p>
         </div>
         <Link href="/production" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
           {BOARD_LABELS.board}
         </Link>
         <Link href={params.project ? `/production/new?project=${params.project}` : "/production/new"} className={buttonVariants()}>
           <Plus aria-hidden />
-          New production order
+          Porosi e re prodhimi
         </Link>
       </section>
 
@@ -67,9 +67,9 @@ async function ProductionResults({ params }: { params: ProductionSearchParams })
       <Alert>
         <AlertCircle aria-hidden />
         <AlertDescription>
-          This page does not exist.{" "}
+          Kjo faqe nuk ekziston.{" "}
           <Link href={productionListHref({ ...params, page: 1 })} className="underline">
-            Go to the first page
+            Shko te faqja e parë
           </Link>
         </AlertDescription>
       </Alert>

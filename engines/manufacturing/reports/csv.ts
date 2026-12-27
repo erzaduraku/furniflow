@@ -16,40 +16,40 @@ const cell = (v: Cell) => {
 };
 const lines = (rows: Cell[][]) => rows.map((r) => r.map(cell).join(",")).join("\r\n");
 
-function table(doc: CsvDocument, r: ManufacturingResult): Cell[][] {
+function table(doc: CsvDocument, r: ManufacturingResult, code: (value: string) => string): Cell[][] {
   switch (doc) {
     case "summary":
       return [
-        ["Metric", "Value"],
-        ["Status", r.status],
-        ["Cabinets", r.summary.cabinets],
-        ...(r.summary.fillers ? [["Fillers", r.summary.fillers]] : []),
-        ["Countertops", r.summary.countertops],
-        ["Parts", r.summary.parts],
-        ["Board materials", r.summary.boardMaterials],
-        ["Sheets", r.summary.sheets],
-        ["Net board area (m2)", r.summary.netBoardAreaM2],
-        ["Edge banding (m)", r.summary.edgeBandingM],
-        ["Hardware items", r.summary.hardwareItems],
-        ["Utilization (%)", r.summary.utilizationPct],
-        ["Kerf (mm)", r.settings.cutting.kerfMm],
-        ["Edge trim (mm)", r.settings.cutting.trimMm],
+        ["Treguesi", "Vlera"],
+        ["Statusi", code(r.status)],
+        ["Kutitë", r.summary.cabinets],
+        ...(r.summary.fillers ? [["Mbushësit", r.summary.fillers]] : []),
+        ["Banakët", r.summary.countertops],
+        ["Pjesët", r.summary.parts],
+        ["Materialet e pllakave", r.summary.boardMaterials],
+        ["Pllakat", r.summary.sheets],
+        ["Sipërfaqja neto e pllakave (m2)", r.summary.netBoardAreaM2],
+        ["Kantimi (m)", r.summary.edgeBandingM],
+        ["Hekurishtet", r.summary.hardwareItems],
+        ["Shfrytëzimi (%)", r.summary.utilizationPct],
+        ["Trashësia e sharrës (mm)", r.settings.cutting.kerfMm],
+        ["Prerja e buzëve (mm)", r.settings.cutting.trimMm],
         [],
-        ["Severity", "Code", "Message"],
-        ...r.issues.map((i) => [i.severity, i.code, i.message]),
+        ["Lloji", "Kodi", "Mesazhi"],
+        ...r.issues.map((i) => [code(i.severity), i.code, i.message]),
       ];
     case "bom":
       return [
-        ["Kind", "Item ID", "Name", "Product code", "Category", "Thickness (mm)", "Quantity", "Unit", "Net area (m2)", "Net length (m)", "Waste (%)", "Required incl. waste", "Used by"],
+        ["Lloji", "ID e artikullit", "Emri", "Kodi i produktit", "Kategoria", "Trashësia (mm)", "Sasia", "Njësia", "Sipërfaqja neto (m2)", "Gjatësia neto (m)", "Mbetja (%)", "Sasia me mbetje", "Përdoret te"],
         ...r.bom.map((b) => [
-          b.kind,
+          code(b.kind),
           b.itemId,
           b.name,
           b.productCode,
-          b.category,
+          code(b.category),
           b.thicknessMm,
           b.quantity,
-          b.unit,
+          code(b.unit),
           b.netAreaM2,
           b.netLengthM,
           b.wastePct,
@@ -59,7 +59,7 @@ function table(doc: CsvDocument, r: ManufacturingResult): Cell[][] {
       ];
     case "cutting-list":
       return [
-        ["Part ID", "Project ID", "Instance ID", "Cabinet", "Component", "Material ID", "Material", "Cut length (mm)", "Cut width (mm)", "Thickness (mm)", "Quantity", "Grain", "Rotation", "Finished length (mm)", "Finished width (mm)", "Edge banding", "Notes"],
+        ["ID e pjesës", "ID e projektit", "ID e kutisë", "Kutia", "Pjesa", "ID e materialit", "Materiali", "Gjatësia e prerjes (mm)", "Gjerësia e prerjes (mm)", "Trashësia (mm)", "Sasia", "Fija", "Rrotullimi", "Gjatësia e gatshme (mm)", "Gjerësia e gatshme (mm)", "Kantimi", "Shënime"],
         ...r.cuttingList.map((c) => [
           c.id,
           c.projectId,
@@ -72,49 +72,50 @@ function table(doc: CsvDocument, r: ManufacturingResult): Cell[][] {
           c.cutWidth,
           c.thickness,
           c.quantity,
-          c.grain === "length" ? "along length" : "none",
-          c.canRotate ? "allowed" : "not allowed",
+          c.grain === "length" ? "për së gjati" : "pa fije",
+          c.canRotate ? "lejohet" : "nuk lejohet",
           c.length,
           c.width,
-          c.edges.map((e) => `${e.edge} ${e.position} ${e.thicknessMm}mm`).join("; "),
+          c.edges.map((e) => `${e.edge} ${code(e.position)} ${e.thicknessMm}mm`).join("; "),
           c.notes.join(" "),
         ]),
       ];
     case "edge-banding":
       return [
-        ["Material ID", "Material", "Thickness (mm)", "Cabinet", "Component", "Part ID", "Edges", "Length (mm)"],
+        ["ID e materialit", "Materiali", "Trashësia (mm)", "Kutia", "Pjesa", "ID e pjesës", "Buzët", "Gjatësia (mm)"],
         ...r.edgeBanding.flatMap((g) => [
           ...g.lines.map((l) => [g.materialId, g.materialName, g.thicknessMm, l.cabinetName, l.componentName, l.partId, l.edges, l.lengthMm]),
-          [g.materialId, g.materialName, g.thicknessMm, "TOTAL", `${g.edgeCount} edges, net ${g.netLengthM} m + allowance ${g.allowanceM} m`, "", "", g.totalLengthM * 1000],
+          [g.materialId, g.materialName, g.thicknessMm, "TOTALI", `${g.edgeCount} buzë, neto ${g.netLengthM} m + shtesa ${g.allowanceM} m`, "", "", g.totalLengthM * 1000],
         ]),
       ];
     case "hardware":
       return [
-        ["Category", "Hardware ID", "Name", "Product code", "Quantity", "Unit", "Rule", "Used by"],
-        ...r.hardware.map((h) => [h.category, h.hardwareId, h.name, h.productCode, h.quantity, h.unit, h.rule, h.sources.map((s) => `${s.instanceName} (${s.quantity})`).join("; ")]),
+        ["Kategoria", "ID e hekurishtes", "Emri", "Kodi i produktit", "Sasia", "Njësia", "Rregulli", "Përdoret te"],
+        ...r.hardware.map((h) => [code(h.category), h.hardwareId, h.name, h.productCode, h.quantity, code(h.unit), h.rule, h.sources.map((s) => `${s.instanceName} (${s.quantity})`).join("; ")]),
       ];
     case "cutting-layouts":
       return [
-        ["Material", "Thickness (mm)", "Board", "Part ID", "Part", "X (mm)", "Y (mm)", "Length on sheet (mm)", "Width on sheet (mm)", "Rotated", "Board utilization (%)"],
+        ["Materiali", "Trashësia (mm)", "Pllaka", "ID e pjesës", "Pjesa", "X (mm)", "Y (mm)", "Gjatësia në pllakë (mm)", "Gjerësia në pllakë (mm)", "E rrotulluar", "Shfrytëzimi i pllakës (%)"],
         ...r.cuttingPlans.flatMap((p) =>
           p.boards.flatMap((b) =>
-            b.placements.map((pl) => [p.materialName, p.thicknessMm, b.index + 1, pl.pieceId, pl.label, pl.x, pl.y, pl.sizeX, pl.sizeY, pl.rotated ? "yes" : "no", b.utilizationPct]),
+            b.placements.map((pl) => [p.materialName, p.thicknessMm, b.index + 1, pl.pieceId, pl.label, pl.x, pl.y, pl.sizeX, pl.sizeY, pl.rotated ? "po" : "jo", b.utilizationPct]),
           ),
         ),
       ];
   }
 }
 
-export function toCsv(doc: CsvDocument, result: ManufacturingResult, generatedAt: string) {
+/** `code` turns stored codes (status, category, unit, edge position …) into display text. */
+export function toCsv(doc: CsvDocument, result: ManufacturingResult, generatedAt: string, code: (value: string) => string = (value) => value) {
   const meta: Cell[][] = [
-    ["Project", result.project.name],
-    ["Project code", result.project.code],
-    ["Project ID", result.project.id],
-    ["Project version", result.project.version],
-    ["Generated", generatedAt],
-    ["Calculation version", result.calculationVersion],
-    ["Status", result.status],
+    ["Projekti", result.project.name],
+    ["Kodi i projektit", result.project.code],
+    ["ID e projektit", result.project.id],
+    ["Versioni i projektit", result.project.version],
+    ["Krijuar më", generatedAt],
+    ["Versioni i llogaritjes", result.calculationVersion],
+    ["Statusi", code(result.status)],
     [],
   ];
-  return lines([...meta, ...table(doc, result)]) + "\r\n";
+  return lines([...meta, ...table(doc, result, code)]) + "\r\n";
 }

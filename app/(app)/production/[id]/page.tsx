@@ -16,7 +16,7 @@ import { OrderContents, OrderStages, WorkerLinks } from "@/features/production/c
 import { PriorityBadge, ProductionStatusBadge } from "@/features/production/components/production-badges";
 import { ProductionHistory } from "@/features/production/components/production-history";
 import { TaskPanel } from "@/features/production/components/task-panel";
-import { ORDER_LABELS as L } from "@/features/production/labels";
+import { DOCUMENT_LABELS, ORDER_LABELS as L } from "@/features/production/labels";
 import { canStartProduction } from "@/features/production/preproduction";
 import { loadPreproduction } from "@/features/production/queries/preproduction-queries";
 import { getLatestProjectVersion, getProductionOrder, listProjectAssignees, todayIso } from "@/features/production/queries/production-queries";
@@ -209,7 +209,7 @@ export default async function ProductionOrderPage({ params, searchParams }: Page
                   {CSV_DOCUMENTS.map((doc) => (
                     <li key={doc}>
                       <a href={`/projects/${project.id}/manufacturing/export/${doc}${snapshotQuery}`} className="inline-flex items-center gap-1 hover:underline">
-                        <FileDown className="size-3.5" aria-hidden /> {doc} (CSV)
+                        <FileDown className="size-3.5" aria-hidden /> {DOCUMENT_LABELS[doc]} (CSV)
                       </a>
                     </li>
                   ))}

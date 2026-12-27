@@ -11,26 +11,26 @@ export type ToolId =
 export type ToolDefinition = { id: ToolId; label: string; hint: string; shortcut?: string };
 
 export const ROOM_TOOLS: ToolDefinition[] = [
-  { id: "select", label: "Select", hint: "Select, move and resize. Drag empty space to pan.", shortcut: "V" },
-  { id: "outline", label: "Draw room", hint: "Click to place corners; click the first corner or press Enter to close. Shift keeps lines straight.", shortcut: "R" },
-  { id: "wall", label: "Wall", hint: "Click a wall to split it and add a corner. Drag corners to reshape.", shortcut: "W" },
+  { id: "select", label: "Zgjidh", hint: "Zgjidh, lëviz dhe ndrysho masat. Tërhiq hapësirën bosh për ta zhvendosur planin.", shortcut: "V" },
+  { id: "outline", label: "Vizato dhomën", hint: "Kliko për të vendosur kënde. Për ta mbyllur, kliko këndin e parë ose shtyp Enter. Shift i mban vijat drejt.", shortcut: "R" },
+  { id: "wall", label: "Mur", hint: "Kliko një mur për ta ndarë dhe për të shtuar një kënd. Tërhiq këndet për ta ndryshuar formën.", shortcut: "W" },
 ];
 
 export const OPENING_TOOLS: ToolDefinition[] = [
-  { id: "door", label: "Door", hint: "Click a wall to place a door.", shortcut: "D" },
-  { id: "window", label: "Window", hint: "Click a wall to place a window.", shortcut: "N" },
+  { id: "door", label: "Derë", hint: "Kliko mbi një mur për të vendosur një derë.", shortcut: "D" },
+  { id: "window", label: "Dritare", hint: "Kliko mbi një mur për të vendosur një dritare.", shortcut: "N" },
 ];
 
 export const ELEMENT_TOOLS: ToolDefinition[] = [
-  { id: "obstacle:column", label: "Column", hint: "Click inside the room to place a column." },
-  { id: "obstacle:radiator", label: "Radiator", hint: "Click near a wall to place a radiator." },
-  { id: "obstacle:socket", label: "Electrical outlet", hint: "Click near a wall to place an outlet." },
-  { id: "obstacle:switch", label: "Light switch", hint: "Click near a wall to place a switch." },
-  { id: "obstacle:water_connection", label: "Water connection", hint: "Click near a wall to place a water connection." },
-  { id: "obstacle:drainage", label: "Drainage", hint: "Click near a wall or on the floor to place a drain." },
-  { id: "obstacle:vent", label: "Ventilation", hint: "Click near a wall to place a vent." },
-  { id: "obstacle:pipe", label: "Pipe", hint: "Click near a wall or on the floor to place a pipe." },
-  { id: "obstacle:other", label: "Obstacle", hint: "Click inside the room to place a custom obstacle." },
+  { id: "obstacle:column", label: "Kolonë", hint: "Kliko brenda dhomës për të vendosur një kolonë." },
+  { id: "obstacle:radiator", label: "Radiator", hint: "Kliko pranë një muri për të vendosur një radiator." },
+  { id: "obstacle:socket", label: "Prizë", hint: "Kliko pranë një muri për të vendosur një prizë." },
+  { id: "obstacle:switch", label: "Çelës drite", hint: "Kliko pranë një muri për të vendosur një çelës drite." },
+  { id: "obstacle:water_connection", label: "Lidhje uji", hint: "Kliko pranë një muri për të vendosur një lidhje uji." },
+  { id: "obstacle:drainage", label: "Shkarkim", hint: "Kliko pranë një muri ose në dysheme për të vendosur një shkarkim." },
+  { id: "obstacle:vent", label: "Ventilim", hint: "Kliko pranë një muri për të vendosur një ventilim." },
+  { id: "obstacle:pipe", label: "Gyp", hint: "Kliko pranë një muri ose në dysheme për të vendosur një gyp." },
+  { id: "obstacle:other", label: "Pengesë", hint: "Kliko brenda dhomës për të vendosur një pengesë tjetër." },
 ];
 
 export const ALL_TOOLS = [...ROOM_TOOLS, ...OPENING_TOOLS, ...ELEMENT_TOOLS];

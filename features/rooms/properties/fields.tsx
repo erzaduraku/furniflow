@@ -125,15 +125,15 @@ export function FormError({ message }: { message?: string }) {
   );
 }
 
-export function ItemActions({ canDuplicate = true, deleteLabel = "Delete" }: { canDuplicate?: boolean; deleteLabel?: string }) {
+export function ItemActions({ canDuplicate = true, deleteLabel = "Fshi" }: { canDuplicate?: boolean; deleteLabel?: string }) {
   return (
     <div className="flex gap-2">
       {canDuplicate && (
-        <Button type="button" size="sm" variant="outline" onClick={duplicateSelection} title="Duplicate (Ctrl+D)">
-          <Copy aria-hidden /> Duplicate
+        <Button type="button" size="sm" variant="outline" onClick={duplicateSelection} title="Dyfisho (Ctrl+D)">
+          <Copy aria-hidden /> Dyfisho
         </Button>
       )}
-      <Button type="button" size="sm" variant="outline" onClick={deleteSelection} title="Delete (Del)" className="text-destructive">
+      <Button type="button" size="sm" variant="outline" onClick={deleteSelection} title="Fshi (Del)" className="text-destructive">
         <Trash2 aria-hidden /> {deleteLabel}
       </Button>
     </div>

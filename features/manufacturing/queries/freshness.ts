@@ -32,17 +32,17 @@ export async function getSnapshotFreshness(
     snapshotId ? getSnapshot(supabase, project.id, snapshotId) : Promise.resolve(null),
   ]);
   const snapshot = requested ? requested.snapshot : latest.snapshot;
-  if (!snapshot) return { snapshot: null, isLatest: false, matchesCurrentData: false, usable: false, reason: "No manufacturing data has been generated for this project." };
+  if (!snapshot) return { snapshot: null, isLatest: false, matchesCurrentData: false, usable: false, reason: "Për këtë projekt ende nuk janë krijuar të dhënat e prodhimit." };
 
   const { input } = await loadManufacturingInput(supabase, project, snapshot.result.settings);
   const isLatest = snapshot.id === latest.snapshot?.id;
   const matchesCurrentData = manufacturingInputHash(input) === snapshot.inputHash;
   const reason = !isLatest
-    ? "A newer manufacturing result exists."
+    ? "Ka të dhëna prodhimi më të reja."
     : !matchesCurrentData
-      ? "The design changed after the manufacturing data was generated. Regenerate it first."
+      ? "Dizajni ndryshoi pasi u krijuan të dhënat e prodhimit. Krijoji përsëri."
       : snapshot.status === "blocked"
-        ? "The manufacturing data has blocking errors."
+        ? "Të dhënat e prodhimit kanë gabime që duhen rregulluar."
         : null;
   return { snapshot, isLatest, matchesCurrentData, usable: reason === null, reason };
 }

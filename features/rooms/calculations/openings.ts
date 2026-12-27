@@ -1,5 +1,6 @@
 import { snapValue } from "./coordinates";
 import { wallLength } from "./geometry";
+import { anOpening } from "../labels";
 import type { Opening, Wall } from "../types";
 
 export const MIN_OPENING_MM = 50;
@@ -38,13 +39,13 @@ export function centeredOffset(centerMm: number, widthMm: number, wallLengthMm: 
  * other openings on the same wall.
  */
 export function openingPlacementError(candidate: Opening, wall: Wall | undefined, openings: Opening[]): string | null {
-  if (!wall) return "Openings must belong to a wall.";
-  if (candidate.widthMm < MIN_OPENING_MM) return `Openings must be at least ${MIN_OPENING_MM} mm wide.`;
+  if (!wall) return "Hapja duhet të jetë në një mur.";
+  if (candidate.widthMm < MIN_OPENING_MM) return `Hapja duhet të jetë së paku ${MIN_OPENING_MM} mm e gjerë.`;
   if (!openingFitsWall(candidate, wall)) {
-    return `The ${candidate.type} (${candidate.widthMm} mm) does not fit on this wall (${Math.round(wallLength(wall))} mm).`;
+    return `Nuk hyn në këtë mur (${Math.round(wallLength(wall))} mm): ${anOpening(candidate.type)} ${candidate.widthMm} mm.`;
   }
   const other = openings.find((o) => openingsOverlap(candidate, o));
-  return other ? `The ${candidate.type} would overlap a ${other.type} on the same wall.` : null;
+  return other ? `Mbivendosen në të njëjtin mur: ${anOpening(candidate.type)} dhe ${anOpening(other.type)}.` : null;
 }
 
 /** First free offset of at least `widthMm` on a wall, preferring positions near `preferredOffset`. */

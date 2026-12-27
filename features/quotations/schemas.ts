@@ -9,7 +9,7 @@ export function decimalText(places: number, maxWhole = 10) {
   return z
     .string()
     .trim()
-    .regex(new RegExp(`^\\d{1,${maxWhole}}(\\.\\d{1,${places}})?$`), `Enter a number with at most ${places} decimals.`);
+    .regex(new RegExp(`^\\d{1,${maxWhole}}(\\.\\d{1,${places}})?$`), `Shkruaj një numër me më së shumti ${places} shifra pas pikës.`);
 }
 
 /** Same, but "" → null. */
@@ -17,13 +17,13 @@ export function optionalDecimal(places: number, maxWhole = 10) {
   return z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), decimalText(places, maxWhole).nullable());
 }
 
-const percent = (places: number) => decimalText(places, 3).refine((v) => Number(v) <= 100, "At most 100.");
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD.");
-const currency = z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Three-letter currency code, e.g. EUR.");
+const percent = (places: number) => decimalText(places, 3).refine((v) => Number(v) <= 100, "Më së shumti 100.");
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data nuk është e vlefshme.");
+const currency = z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Kodi i valutës ka tri shkronja, p.sh. EUR.");
 
 export const pricingConfigSchema = z.object({
   currency,
-  marginPct: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), decimalText(2, 4).refine((v) => Number(v) <= 1000, "At most 1000.").nullable()),
+  marginPct: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), decimalText(2, 4).refine((v) => Number(v) <= 1000, "Më së shumti 1000.").nullable()),
   laborHourlyRate: optionalDecimal(4),
   laborMinutesPerPart: optionalDecimal(2, 6),
   laborMinutesPerCabinet: optionalDecimal(2, 6),
@@ -51,7 +51,7 @@ export const quotationItemSchema = z.object({
   id: z.uuid(),
   description: requiredText(500),
   category: z.enum(QUOTATION_CATEGORIES),
-  quantity: decimalText(3, 9).refine((v) => Number(v) > 0, "Quantity must be greater than 0."),
+  quantity: decimalText(3, 9).refine((v) => Number(v) > 0, "Sasia duhet të jetë më e madhe se 0."),
   unit: z.enum(QUOTATION_UNITS),
   unitPrice: optionalDecimal(2),
   unitCost: optionalDecimal(4),
@@ -105,8 +105,8 @@ export const catalogPriceSchema = z
     currency,
     supplier: optionalText(200),
   })
-  .refine((v) => (v.materialId === null) !== (v.hardwareId === null), "Exactly one catalog item.")
-  .refine((v) => (v.materialId ? ["sheet", "m2", "m"] : ["pcs", "pair", "set"]).includes(v.unit), "Unit does not fit the item.");
+  .refine((v) => (v.materialId === null) !== (v.hardwareId === null), "Zgjidh saktësisht një artikull të katalogut.")
+  .refine((v) => (v.materialId ? ["sheet", "m2", "m"] : ["pcs", "pair", "set"]).includes(v.unit), "Njësia nuk i përshtatet artikullit.");
 
 // ---------------------------------------------------------------------------------------------------- list search
 

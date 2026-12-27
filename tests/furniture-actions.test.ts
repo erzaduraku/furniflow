@@ -78,7 +78,7 @@ describe("furniture persistence", () => {
   it("rejects unknown cabinet types and non-staff users", async () => {
     expect((await createFurnitureItem(PROJECT, { name: "X", type: "sofa" }))?.fieldErrors?.type).toBeDefined();
     session.getCurrentUser.mockResolvedValue(client);
-    expect((await createFurnitureItem(PROJECT, { name: "X", type: "base_drawer" }))?.error).toMatch(/permission/);
+    expect((await createFurnitureItem(PROJECT, { name: "X", type: "base_drawer" }))?.error).toMatch(/Nuk ke leje/);
   });
 
   it("saves a valid configuration with a stale-write check", async () => {
@@ -94,7 +94,7 @@ describe("furniture persistence", () => {
     const calls = mockTable({ data: { updated_at: "t2" } });
     const config = { ...createDefaultConfig("base_single_door", ITEM), width: 100 };
     const result = await saveFurnitureItem({ id: ITEM, projectId: PROJECT, name: "Bad", config, expectedUpdatedAt: "t1" });
-    expect(result).toMatchObject({ error: expect.stringMatching(/invalid/), issues: [expect.objectContaining({ path: "width" })] });
+    expect(result).toMatchObject({ error: expect.stringMatching(/nuk është i vlefshëm/), issues: [expect.objectContaining({ path: "width" })] });
     expect(calls.update).toBeUndefined();
   });
 

@@ -9,9 +9,9 @@ const MAX_PRICE = 9_999_999_999.99;
 export const priceInput = z
   .string()
   .trim()
-  .refine((value) => value === "" || /^\d{1,10}([.,]\d{1,2})?$/.test(value), "Enter an amount like 1250 or 1250.50.")
+  .refine((value) => value === "" || /^\d{1,10}([.,]\d{1,2})?$/.test(value), "Shkruaj një shumë si 1250 ose 1250,50.")
   .transform((value) => (value === "" ? null : Number(value.replace(",", "."))))
-  .refine((value) => value === null || value <= MAX_PRICE, "Amount is too large.");
+  .refine((value) => value === null || value <= MAX_PRICE, "Shuma është shumë e madhe.");
 
 /** Select value: empty string means "not assigned". */
 const optionalUuid = z
@@ -26,10 +26,10 @@ const optionalUuid = z
  */
 export const projectFormSchema = z.object({
   name: requiredText(200),
-  customer_id: z.string().trim().min(1, "Select a customer.").pipe(uuidSchema),
+  customer_id: z.string().trim().min(1, "Zgjidh një klient.").pipe(uuidSchema),
   description: optionalText(5000),
-  project_type: z.enum(PROJECT_TYPES, "Select a project type."),
-  status: z.enum(PROJECT_STATUSES, "Select a status."),
+  project_type: z.enum(PROJECT_TYPES, "Zgjidh llojin e projektit."),
+  status: z.enum(PROJECT_STATUSES, "Zgjidh statusin."),
   assigned_to: optionalUuid,
   estimated_price: priceInput,
   actual_price: priceInput,

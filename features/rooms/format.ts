@@ -3,15 +3,15 @@ import { ROOM_TYPES } from "@/lib/validation/room";
 import type { RoomType } from "./types";
 
 export const ROOM_TYPE_LABELS: Record<RoomType, string> = {
-  kitchen: "Kitchen",
-  bathroom: "Bathroom",
-  bedroom: "Bedroom",
-  living_room: "Living room",
-  dining_room: "Dining room",
-  office: "Office",
-  hallway: "Hallway",
-  wardrobe: "Wardrobe / walk-in",
-  other: "Other",
+  kitchen: "Kuzhinë",
+  bathroom: "Banjo",
+  bedroom: "Dhomë gjumi",
+  living_room: "Dhomë ndenjeje",
+  dining_room: "Dhomë ngrënieje",
+  office: "Zyrë",
+  hallway: "Korridor",
+  wardrobe: "Garderobë",
+  other: "Tjetër",
 };
 
 export const ROOM_TYPE_ITEMS = ROOM_TYPES.map((value) => ({ value, label: ROOM_TYPE_LABELS[value] }));

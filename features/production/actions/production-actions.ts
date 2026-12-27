@@ -7,6 +7,7 @@ import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { STAFF_ROLES, hasAnyRole } from "@/lib/auth/roles";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth/session";
+import { dbMessageSq } from "@/lib/i18n/db-messages";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 
@@ -23,9 +24,9 @@ import { canTransitionProduction } from "../status";
 
 export type ProductionActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
-const NOT_ALLOWED = "You do not have permission to change this production order.";
-const NOT_FOUND = "This production order no longer exists.";
-const CONFLICT = "This record was changed by someone else. Reload the page to see the latest version.";
+const NOT_ALLOWED = "Nuk ke leje ta ndryshosh këtë porosi prodhimi.";
+const NOT_FOUND = "Kjo porosi prodhimi nuk ekziston më.";
+const CONFLICT = "Këtë e ndryshoi dikush tjetër. Rifresko faqen për të parë versionin e fundit.";
 
 async function activeStaff(): Promise<CurrentUser | null> {
   const user = await getCurrentUser();
@@ -37,15 +38,15 @@ function toError(error: PostgrestError): string {
     case "42501":
       return NOT_ALLOWED;
     case "23P01":
-      return "An installation team member is already booked in this time window.";
+      return "Një anëtar i ekipit të montimit është i zënë në këtë orar.";
     case "23514":
-      return error.message.length < 200 ? error.message : "Some values are not valid.";
+      return dbMessageSq(error.message, "Disa vlera nuk janë të vlefshme.");
     default:
-      return "The change could not be saved. Please try again.";
+      return "Ndryshimi nuk u ruajt. Provo përsëri.";
   }
 }
 
-const firstIssue = (issues: { message: string }[]) => issues[0]?.message ?? "Please correct the form.";
+const firstIssue = (issues: { message: string }[]) => issues[0]?.message ?? "Kontrollo formularin.";
 
 function revalidate(orderId?: string) {
   revalidatePath("/production");
@@ -78,13 +79,13 @@ export async function createProductionOrder(input: unknown): Promise<ProductionA
 
   const supabase = await createClient();
   const project = await getProject(supabase, v.projectId);
-  if (!project || project.deleted_at) return { ok: false, error: "Unknown or archived project." };
+  if (!project || project.deleted_at) return { ok: false, error: "Projekti nuk u gjet ose është arkivuar." };
   const permissions = await getProjectPermissions(supabase, user, project.id);
   if (!permissions.isAdmin && !permissions.canEdit) return { ok: false, error: NOT_ALLOWED };
-  if (project.status !== "approved" && project.status !== "in_production") return { ok: false, error: "The project must be approved before production starts." };
+  if (project.status !== "approved" && project.status !== "in_production") return { ok: false, error: "Projekti duhet të miratohet para se të nisë prodhimi." };
 
   const freshness = await getSnapshotFreshness(supabase, project);
-  if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? "Manufacturing data is not available." };
+  if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? "Të dhënat e prodhimit mungojnë." };
 
   const { data, error } = await supabase
     .from("production_orders")
@@ -133,14 +134,14 @@ export async function updateProductionOrder(orderId: string, expectedUpdatedAt: 
 /** Moves the order one stage (or cancels it). Managers and the order's assignee may do this. */
 export async function changeProductionStatus(orderId: string, expectedUpdatedAt: string, to: string): Promise<ProductionActionResult> {
   const status = productionStatusSchema.safeParse(to);
-  if (!status.success) return { ok: false, error: "Unknown stage." };
+  if (!status.success) return { ok: false, error: "Faza nuk u gjet." };
   const access = await loadAccess(orderId);
   if ("error" in access) return { ok: false, error: access.error as string };
   const { order, user, supabase } = access;
   if (!access.canManage && order.assigned_to !== user.id) return { ok: false, error: NOT_ALLOWED };
-  if (!canTransitionProduction(order.status, status.data)) return { ok: false, error: "This stage change is not allowed." };
+  if (!canTransitionProduction(order.status, status.data)) return { ok: false, error: "Ky ndryshim i fazës nuk lejohet." };
   if (status.data === "completed" && order.tasks.some((t) => t.status !== "done" && t.status !== "cancelled"))
-    return { ok: false, error: "Finish or cancel all tasks before completing the order." };
+    return { ok: false, error: "Kryej ose anulo të gjitha detyrat para se ta përfundosh porosinë." };
 
   const { data, error } = await supabase.from("production_orders").update({ status: status.data }).eq("id", orderId).eq("updated_at", expectedUpdatedAt).select("id").maybeSingle();
   if (error) return { ok: false, error: toError(error) };
@@ -176,7 +177,7 @@ export async function createProductionTask(orderId: string, input: unknown): Pro
 }
 
 export async function updateProductionTask(orderId: string, taskId: string, expectedUpdatedAt: string, input: unknown): Promise<ProductionActionResult> {
-  if (!uuidSchema.safeParse(taskId).success) return { ok: false, error: "Unknown task." };
+  if (!uuidSchema.safeParse(taskId).success) return { ok: false, error: "Detyra nuk u gjet." };
   const access = await loadAccess(orderId);
   if ("error" in access) return { ok: false, error: access.error as string };
   if (!access.canManage) return { ok: false, error: NOT_ALLOWED };
@@ -200,12 +201,12 @@ export async function updateProductionTask(orderId: string, taskId: string, expe
 /** Status and notes of a task: managers, or the employee the task is assigned to. */
 export async function updateTaskProgress(orderId: string, taskId: string, status: string, notes?: string | null): Promise<ProductionActionResult> {
   const parsedStatus = taskStatusSchema.safeParse(status);
-  if (!parsedStatus.success || !uuidSchema.safeParse(taskId).success) return { ok: false, error: "Unknown task status." };
-  if (notes !== undefined && notes !== null && notes.length > 5000) return { ok: false, error: "Notes are too long." };
+  if (!parsedStatus.success || !uuidSchema.safeParse(taskId).success) return { ok: false, error: "Statusi i detyrës nuk është i vlefshëm." };
+  if (notes !== undefined && notes !== null && notes.length > 5000) return { ok: false, error: "Shënimet janë shumë të gjata." };
   const access = await loadAccess(orderId);
   if ("error" in access) return { ok: false, error: access.error as string };
   const task = access.order.tasks.find((t) => t.id === taskId);
-  if (!task) return { ok: false, error: "Unknown task." };
+  if (!task) return { ok: false, error: "Detyra nuk u gjet." };
   if (!access.canManage && task.assigned_to !== access.user.id) return { ok: false, error: NOT_ALLOWED };
 
   const update: { status: typeof parsedStatus.data; notes?: string | null } = { status: parsedStatus.data };
@@ -217,7 +218,7 @@ export async function updateTaskProgress(orderId: string, taskId: string, status
 }
 
 export async function deleteProductionTask(orderId: string, taskId: string): Promise<ProductionActionResult> {
-  if (!uuidSchema.safeParse(taskId).success) return { ok: false, error: "Unknown task." };
+  if (!uuidSchema.safeParse(taskId).success) return { ok: false, error: "Detyra nuk u gjet." };
   const access = await loadAccess(orderId);
   if ("error" in access) return { ok: false, error: access.error as string };
   if (!access.canManage) return { ok: false, error: NOT_ALLOWED };
@@ -234,7 +235,7 @@ export async function scheduleInstallation(orderId: string, input: unknown): Pro
   const access = await loadAccess(orderId);
   if ("error" in access) return { ok: false, error: access.error as string };
   if (!access.canManage) return { ok: false, error: NOT_ALLOWED };
-  if (access.order.status === "cancelled") return { ok: false, error: "The production order is cancelled." };
+  if (access.order.status === "cancelled") return { ok: false, error: "Porosia e prodhimit është anuluar." };
   const parsed = installationSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error.issues) };
   const v = parsed.data;

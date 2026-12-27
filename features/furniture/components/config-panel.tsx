@@ -6,21 +6,21 @@ import { Button } from "@/components/ui/button";
 import {
   CABINET_DEFINITIONS,
   CONSTRUCTION_PROFILES,
-  MATERIAL_SLOT_LABELS,
+  MATERIAL_SLOTS,
   section,
   type CabinetConfig,
   type CabinetSection,
-  type MaterialSlot,
 } from "@/engines/cabinet";
 
+import { EDITOR_LABELS, SLOT_LABELS, previewMaterialLabel, profileLabel } from "../labels";
 import { PREVIEW_MATERIALS } from "../preview-materials";
 import { FieldGroup, NumberField, SelectField } from "./config-fields";
 
 type Props = { config: CabinetConfig; onChange: (edit: (draft: CabinetConfig) => void) => void; disabled: boolean };
 
-const FRONT_LABELS: Record<CabinetSection["front"], string> = { doors: "Doors", drawers: "Drawers", flap: "Lift-up flap", open: "Open", niche: "Appliance niche" };
+const FRONT_LABELS: Record<CabinetSection["front"], string> = { doors: "Dyer", drawers: "Sirtarë", flap: "Derë ngritëse", open: "I hapur", niche: "Nishë pajisjeje" };
 const NONE = "none";
-const MATERIAL_ITEMS = [{ value: NONE, label: "Not selected (preview)" }, ...PREVIEW_MATERIALS.map((m) => ({ value: m.id, label: m.name }))];
+const MATERIAL_ITEMS = [{ value: NONE, label: `${EDITOR_LABELS.notSelected} (pamje paraprake)` }, ...PREVIEW_MATERIALS.map((m) => ({ value: m.id, label: previewMaterialLabel(m) }))];
 const MAX_SECTIONS = 6;
 
 function SectionFields({ config, index, onChange, disabled }: Props & { index: number }) {
@@ -32,9 +32,9 @@ function SectionFields({ config, index, onChange, disabled }: Props & { index: n
   return (
     <div className="grid gap-2 rounded-md border p-2">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-medium">Section {index + 1}{config.sections.length > 1 ? (index === 0 ? " (bottom)" : index === config.sections.length - 1 ? " (top)" : "") : ""}</p>
+        <p className="text-xs font-medium">Seksioni {index + 1}{config.sections.length > 1 ? (index === 0 ? " (poshtë)" : index === config.sections.length - 1 ? " (lart)" : "") : ""}</p>
         {config.sections.length > 1 && (
-          <Button type="button" size="icon-xs" variant="ghost" aria-label={`Remove section ${index + 1}`} disabled={disabled} onClick={() => onChange((d) => void d.sections.splice(index, 1))}>
+          <Button type="button" size="icon-xs" variant="ghost" aria-label={`Hiq seksionin ${index + 1}`} disabled={disabled} onClick={() => onChange((d) => void d.sections.splice(index, 1))}>
             <Trash2 aria-hidden />
           </Button>
         )}
@@ -42,7 +42,7 @@ function SectionFields({ config, index, onChange, disabled }: Props & { index: n
       <div className="grid grid-cols-2 gap-2">
         <SelectField
           id={id("front")}
-          label="Front"
+          label="Fronti"
           value={s.front}
           items={def.allowedFronts.map((f) => ({ value: f, label: FRONT_LABELS[f] }))}
           disabled={disabled}
@@ -58,11 +58,11 @@ function SectionFields({ config, index, onChange, disabled }: Props & { index: n
             })
           }
         />
-        <NumberField id={id("height")} label="Opening height (empty = auto)" value={s.height} nullable placeholder="auto" disabled={disabled} onCommit={(v) => edit((sec) => void (sec.height = v))} />
+        <NumberField id={id("height")} label="Lartësia e hapjes (bosh = auto)" value={s.height} nullable placeholder="auto" disabled={disabled} onCommit={(v) => edit((sec) => void (sec.height = v))} />
         {(s.front === "doors" || s.front === "flap") && (
           <SelectField
             id={id("doors")}
-            label={s.front === "flap" ? "Flaps" : "Doors"}
+            label={s.front === "flap" ? "Dyer ngritëse" : "Dyer"}
             value={String(s.doorCount) as "1" | "2"}
             items={[
               { value: "1", label: "1" },
@@ -75,11 +75,11 @@ function SectionFields({ config, index, onChange, disabled }: Props & { index: n
         {s.front === "doors" && s.doorCount === 1 && !config.blindCorner && (
           <SelectField
             id={id("hinge")}
-            label="Hinge side"
+            label="Ana e menteshave"
             value={s.hingeSide}
             items={[
-              { value: "left", label: "Left" },
-              { value: "right", label: "Right" },
+              { value: "left", label: "Majtas" },
+              { value: "right", label: "Djathtas" },
             ]}
             disabled={disabled}
             onChange={(v) => edit((sec) => void (sec.hingeSide = v))}
@@ -89,7 +89,7 @@ function SectionFields({ config, index, onChange, disabled }: Props & { index: n
           <>
             <NumberField
               id={id("drawers")}
-              label="Drawers"
+              label="Sirtarë"
               value={s.drawerCount}
               disabled={disabled}
               onCommit={(v) =>
@@ -101,13 +101,13 @@ function SectionFields({ config, index, onChange, disabled }: Props & { index: n
             />
             <div className="col-span-2 grid gap-1">
               <label htmlFor={id("weights")} className="text-xs font-medium">
-                Front proportions, bottom to top (empty = equal)
+                Raportet e fronteve, nga poshtë lart (bosh = të barabarta)
               </label>
               <input
                 id={id("weights")}
                 key={(s.drawerWeights ?? []).join(",")}
                 className="h-8 rounded-md border bg-transparent px-2 text-sm"
-                placeholder="e.g. 2, 1, 1"
+                placeholder="p.sh. 2, 1, 1"
                 defaultValue={(s.drawerWeights ?? []).join(", ")}
                 disabled={disabled}
                 onBlur={(e) => {
@@ -121,8 +121,8 @@ function SectionFields({ config, index, onChange, disabled }: Props & { index: n
         )}
         {s.front !== "drawers" && s.front !== "niche" && (
           <>
-            <NumberField id={id("shelves")} label="Shelves" value={s.shelfCount} disabled={disabled} onCommit={(v) => edit((sec) => void (sec.shelfCount = Math.round(v ?? 0)))} />
-            <NumberField id={id("partitions")} label="Partitions" value={s.partitionCount} disabled={disabled} onCommit={(v) => edit((sec) => void (sec.partitionCount = Math.round(v ?? 0)))} />
+            <NumberField id={id("shelves")} label="Rafte" value={s.shelfCount} disabled={disabled} onCommit={(v) => edit((sec) => void (sec.shelfCount = Math.round(v ?? 0)))} />
+            <NumberField id={id("partitions")} label="Ndarëse në këmbë" value={s.partitionCount} disabled={disabled} onCommit={(v) => edit((sec) => void (sec.partitionCount = Math.round(v ?? 0)))} />
           </>
         )}
       </div>
@@ -140,36 +140,36 @@ export function ConfigPanel(props: Props & { hideMaterials?: boolean }) {
 
   return (
     <div className="grid gap-3 p-3 text-sm">
-      <FieldGroup title="Dimensions (mm)">
+      <FieldGroup title="Përmasat (mm)">
         <div className="grid grid-cols-3 gap-2">
-          {num("width", "Width", (c) => c.width, (d, v) => (d.width = v))}
-          {num("height", "Height", (c) => c.height, (d, v) => (d.height = v))}
-          {num("depth", "Depth", (c) => c.depth, (d, v) => (d.depth = v))}
+          {num("width", "Gjerësia", (c) => c.width, (d, v) => (d.width = v))}
+          {num("height", "Lartësia", (c) => c.height, (d, v) => (d.height = v))}
+          {num("depth", "Thellësia", (c) => c.depth, (d, v) => (d.depth = v))}
         </div>
-        <p className="text-xs text-muted-foreground">Height includes the plinth/legs; depth is the carcass without fronts.</p>
+        <p className="text-xs text-muted-foreground">Lartësia përfshin bazamentin/këmbët; thellësia është trupi pa fronte.</p>
       </FieldGroup>
 
-      <FieldGroup title="Construction">
+      <FieldGroup title="Konstruksioni">
         <SelectField
           id="cfg-profile"
-          label="Construction profile"
+          label="Profili i konstruksionit"
           value={config.profileId}
-          items={Object.values(CONSTRUCTION_PROFILES).map((p) => ({ value: p.id, label: p.name }))}
+          items={Object.values(CONSTRUCTION_PROFILES).map((p) => ({ value: p.id, label: profileLabel(p) }))}
           disabled={disabled}
           onChange={(v) => onChange((d) => void (d.profileId = v))}
         />
         <div className="grid grid-cols-3 gap-2">
-          {num("board", "Board", (c) => c.boardThickness, (d, v) => (d.boardThickness = v), 0.5)}
-          {num("back", "Back", (c) => c.backThickness, (d, v) => (d.backThickness = v), 0.5)}
-          {num("front", "Front", (c) => c.frontThickness, (d, v) => (d.frontThickness = v), 0.5)}
+          {num("board", "Pllaka", (c) => c.boardThickness, (d, v) => (d.boardThickness = v), 0.5)}
+          {num("back", "Shpina", (c) => c.backThickness, (d, v) => (d.backThickness = v), 0.5)}
+          {num("front", "Fronti", (c) => c.frontThickness, (d, v) => (d.frontThickness = v), 0.5)}
         </div>
         <SelectField
           id="cfg-mounting"
-          label="Fronts"
+          label="Frontet"
           value={config.frontMounting}
           items={[
-            { value: "overlay", label: "Full overlay" },
-            { value: "inset", label: "Inset" },
+            { value: "overlay", label: "Mbi trup" },
+            { value: "inset", label: "Brenda trupit" },
           ]}
           disabled={disabled}
           onChange={(v) => onChange((d) => void (d.frontMounting = v))}
@@ -178,12 +178,12 @@ export function ConfigPanel(props: Props & { hideMaterials?: boolean }) {
           <div className="grid grid-cols-2 gap-2">
             <SelectField
               id="cfg-base"
-              label="Base"
+              label="Baza"
               value={config.base.type}
               items={[
-                { value: "plinth", label: "Plinth" },
-                { value: "legs", label: "Legs" },
-                { value: "none", label: "None" },
+                { value: "plinth", label: "Bazament" },
+                { value: "legs", label: "Këmbë" },
+                { value: "none", label: "Asnjë" },
               ]}
               disabled={disabled}
               onChange={(v) =>
@@ -193,28 +193,28 @@ export function ConfigPanel(props: Props & { hideMaterials?: boolean }) {
                 })
               }
             />
-            {config.base.type !== "none" && num("base-height", "Base height", (c) => c.base.height, (d, v) => (d.base.height = v))}
+            {config.base.type !== "none" && num("base-height", "Lartësia e bazës", (c) => c.base.height, (d, v) => (d.base.height = v))}
           </div>
         )}
         {config.blindCorner && (
           <div className="grid grid-cols-2 gap-2">
             <SelectField
               id="cfg-blind-side"
-              label="Blind side"
+              label="Ana e verbër"
               value={config.blindCorner.side}
               items={[
-                { value: "left", label: "Left" },
-                { value: "right", label: "Right" },
+                { value: "left", label: "Majtas" },
+                { value: "right", label: "Djathtas" },
               ]}
               disabled={disabled}
               onChange={(v) => onChange((d) => void (d.blindCorner!.side = v))}
             />
-            {num("blind-width", "Blind width", (c) => c.blindCorner?.width ?? 0, (d, v) => (d.blindCorner!.width = v))}
+            {num("blind-width", "Gjerësia e verbër", (c) => c.blindCorner?.width ?? 0, (d, v) => (d.blindCorner!.width = v))}
           </div>
         )}
       </FieldGroup>
 
-      <FieldGroup title="Sections (bottom to top)">
+      <FieldGroup title="Seksionet (nga poshtë lart)">
         {config.sections.map((_, i) => (
           <SectionFields key={i} {...props} index={i} />
         ))}
@@ -226,22 +226,22 @@ export function ConfigPanel(props: Props & { hideMaterials?: boolean }) {
             disabled={disabled}
             onClick={() => onChange((d) => void d.sections.push(section({ front: def.allowedFronts[0], doorCount: def.allowedFronts[0] === "drawers" ? 0 : 1, drawerCount: def.allowedFronts[0] === "drawers" ? 1 : 0 })))}
           >
-            <Plus aria-hidden /> Add section (fixed divider)
+            <Plus aria-hidden /> Shto seksion (ndarëse e fiksuar)
           </Button>
         )}
       </FieldGroup>
 
-      <FieldGroup title="Handles">
+      <FieldGroup title="Dorezat">
         <div className="grid grid-cols-2 gap-2">
           <SelectField
             id="cfg-handle"
-            label="Type"
+            label="Lloji"
             value={config.handle.type}
             items={[
-              { value: "bar", label: "Bar" },
-              { value: "knob", label: "Knob" },
-              { value: "edge-profile", label: "Handleless profile" },
-              { value: "none", label: "None" },
+              { value: "bar", label: "Shufër" },
+              { value: "knob", label: "Pullë" },
+              { value: "edge-profile", label: "Profil pa dorezë" },
+              { value: "none", label: "Asnjë" },
             ]}
             disabled={disabled}
             onChange={(v) =>
@@ -253,7 +253,7 @@ export function ConfigPanel(props: Props & { hideMaterials?: boolean }) {
               })
             }
           />
-          {config.handle.type === "bar" && num("handle-length", "Length", (c) => c.handle.length, (d, v) => {
+          {config.handle.type === "bar" && num("handle-length", "Gjatësia", (c) => c.handle.length, (d, v) => {
             d.handle.length = v;
             delete d.handle.auto;
           })}
@@ -261,12 +261,12 @@ export function ConfigPanel(props: Props & { hideMaterials?: boolean }) {
       </FieldGroup>
 
       {!hideMaterials && (
-        <FieldGroup title="Materials">
-        {(Object.keys(MATERIAL_SLOT_LABELS) as MaterialSlot[]).map((slot) => (
+        <FieldGroup title="Materialet">
+        {MATERIAL_SLOTS.map((slot) => (
           <SelectField
             key={slot}
             id={`cfg-material-${slot}`}
-            label={MATERIAL_SLOT_LABELS[slot]}
+            label={SLOT_LABELS[slot]}
             value={config.materials[slot] ?? NONE}
             items={MATERIAL_ITEMS}
             disabled={disabled}
@@ -275,48 +275,48 @@ export function ConfigPanel(props: Props & { hideMaterials?: boolean }) {
         ))}
         <SelectField
           id="cfg-material-edge"
-          label="Edge banding"
+          label="Kantimi"
           value={config.materials.edgeBanding ?? NONE}
           items={MATERIAL_ITEMS}
           disabled={disabled}
           onChange={(v) => onChange((d) => void (d.materials.edgeBanding = v === NONE ? null : v))}
         />
-        <p className="text-xs text-muted-foreground">Unselected shelves and drawer boxes use the body material; drawer bottoms use the back material.</p>
+        <p className="text-xs text-muted-foreground">Raftet dhe kutitë e sirtarëve pa material marrin atë të trupit; fundet e sirtarëve marrin atë të shpinës.</p>
       </FieldGroup>
       )}
 
-      <FieldGroup title="Edge banding">
+      <FieldGroup title="Kantimi">
         <div className="grid grid-cols-2 gap-2">
-          {num("band-thickness", "Thickness", (c) => c.edgeBanding.thickness, (d, v) => (d.edgeBanding.thickness = v), 0.1)}
+          {num("band-thickness", "Trashësia", (c) => c.edgeBanding.thickness, (d, v) => (d.edgeBanding.thickness = v), 0.1)}
           <SelectField
             id="cfg-band-carcass"
-            label="Carcass"
+            label="Trupi"
             value={config.edgeBanding.carcass}
             items={[
-              { value: "front", label: "Front edges" },
-              { value: "none", label: "None" },
+              { value: "front", label: "Kantet përpara" },
+              { value: "none", label: "Asnjë" },
             ]}
             disabled={disabled}
             onChange={(v) => onChange((d) => void (d.edgeBanding.carcass = v))}
           />
           <SelectField
             id="cfg-band-shelves"
-            label="Shelves"
+            label="Rafte"
             value={config.edgeBanding.shelves}
             items={[
-              { value: "front", label: "Front edge" },
-              { value: "none", label: "None" },
+              { value: "front", label: "Kanti përpara" },
+              { value: "none", label: "Asnjë" },
             ]}
             disabled={disabled}
             onChange={(v) => onChange((d) => void (d.edgeBanding.shelves = v))}
           />
           <SelectField
             id="cfg-band-fronts"
-            label="Fronts"
+            label="Frontet"
             value={config.edgeBanding.fronts}
             items={[
-              { value: "all", label: "All edges" },
-              { value: "none", label: "None" },
+              { value: "all", label: "Të gjitha kantet" },
+              { value: "none", label: "Asnjë" },
             ]}
             disabled={disabled}
             onChange={(v) => onChange((d) => void (d.edgeBanding.fronts = v))}

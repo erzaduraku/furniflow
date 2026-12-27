@@ -56,7 +56,7 @@ export function CustomerPicker({ id, value, onChange, disabled, invalid, describ
           {value.city && <span className="text-muted-foreground"> · {value.city}</span>}
         </span>
         {!disabled && (
-          <Button type="button" variant="ghost" size="icon-xs" aria-label="Change customer" onClick={() => onChange(null)}>
+          <Button type="button" variant="ghost" size="icon-xs" aria-label="Ndrysho klientin" onClick={() => onChange(null)}>
             <X aria-hidden />
           </Button>
         )}
@@ -77,7 +77,7 @@ export function CustomerPicker({ id, value, onChange, disabled, invalid, describ
         aria-describedby={describedBy}
         aria-activedescendant={open && options[active] ? `${listId}-${active}` : undefined}
         autoComplete="off"
-        placeholder="Search customers by name, email or phone"
+        placeholder="Kërko klientin (emri, email ose telefoni)"
         className="pl-8"
         value={query}
         disabled={disabled}
@@ -108,7 +108,7 @@ export function CustomerPicker({ id, value, onChange, disabled, invalid, describ
         }}
       />
       {pending && (
-        <Loader2 className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label="Searching" />
+        <Loader2 className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label="Duke kërkuar" />
       )}
       {open && (
         <ul
@@ -117,7 +117,7 @@ export function CustomerPicker({ id, value, onChange, disabled, invalid, describ
           className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-md border bg-popover p-1 text-sm shadow-md"
         >
           {options.length === 0 ? (
-            <li className="px-2 py-1.5 text-muted-foreground">{searched && !pending ? "No customers found." : "Searching…"}</li>
+            <li className="px-2 py-1.5 text-muted-foreground">{searched && !pending ? "Asnjë klient nuk u gjet." : "Duke kërkuar…"}</li>
           ) : (
             options.map((customer, index) => (
               <li

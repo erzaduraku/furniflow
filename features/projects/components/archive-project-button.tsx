@@ -43,17 +43,17 @@ export function ArchiveProjectButton({ projectId, name, archived }: Props) {
     >
       <AlertDialogTrigger render={<Button variant="outline" />}>
         {archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
-        {archived ? "Restore" : "Archive"}
+        {archived ? "Rikthe" : "Arkivo"}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {archived ? "Restore" : "Archive"} {name}?
+            {archived ? "Rikthe" : "Arkivo"} {name}?
           </AlertDialogTitle>
           <AlertDialogDescription>
             {archived
-              ? "The project returns to the active project list and assigned employees can access it again."
-              : "The project is hidden from the project list and from assigned employees and shared clients. Its customer, versions and history are kept, and an admin can restore it."}
+              ? "Projekti kthehet te projektet aktive dhe punëtorët e caktuar kanë përsëri qasje."
+              : "Projekti nuk duket më në listë, as për punëtorët e caktuar dhe klientët. Klienti, versionet dhe historiku ruhen, dhe një administrator mund ta rikthejë."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
@@ -62,10 +62,10 @@ export function ArchiveProjectButton({ projectId, name, archived }: Props) {
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>Anulo</AlertDialogCancel>
           <Button variant={archived ? "default" : "destructive"} onClick={onConfirm} disabled={pending}>
             {pending && <Loader2 className="animate-spin" aria-hidden />}
-            {archived ? "Restore project" : "Archive project"}
+            {archived ? "Rikthe projektin" : "Arkivo projektin"}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

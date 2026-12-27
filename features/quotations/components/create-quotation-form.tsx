@@ -36,10 +36,10 @@ export function CreateQuotationForm({ projects, projectId, manufacturingProblem,
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <Label>Project</Label>
+        <Label>Projekti</Label>
         <FilterSelect
-          label="Project"
-          items={[{ value: "", label: "Select a project" }, ...projects.map((p) => ({ value: p.id, label: p.label }))]}
+          label="Projekti"
+          items={[{ value: "", label: "Zgjidh një projekt" }, ...projects.map((p) => ({ value: p.id, label: p.label }))]}
           value={projectId}
           className="w-full sm:w-96"
           onChange={(id) => router.replace(id ? `/quotations/new?project=${id}` : "/quotations/new")}
@@ -57,13 +57,13 @@ export function CreateQuotationForm({ projects, projectId, manufacturingProblem,
               onChange={(e) => setFromManufacturing(e.target.checked)}
             />
             <span>
-              {auto ? "Generate items from the manufacturing BOM (boards, edge banding, hardware, labor, installation, transport)" : "List what is included from the manufacturing data (no prices)"}
-              {manufacturingProblem && <span className="block text-amber-700">{manufacturingProblem} You can still start with manual items.</span>}
+              {auto ? "Krijo rreshtat nga të dhënat e prodhimit (pllaka, kantim, hekurishte, punë, montim, transport)" : "Merr listën e asaj që përfshihet nga të dhënat e prodhimit (pa çmime)"}
+              {manufacturingProblem && <span className="block text-amber-700">{manufacturingProblem} Mund të fillosh me rreshta manualë.</span>}
             </span>
           </label>
           <Button onClick={create} disabled={pending}>
             {pending && <Loader2 className="animate-spin" aria-hidden />}
-            Create draft quotation
+            Krijo draftin e ofertës
           </Button>
         </>
       )}

@@ -11,12 +11,12 @@ import { TASK_STATUS_LABELS } from "../status";
 import { PriorityBadge, ProductionProgress, ProductionStatusBadge } from "./production-badges";
 
 const STAT_CARDS = [
-  { key: "active", label: "Active orders", icon: Factory },
-  { key: "waiting_for_materials", label: "Waiting for materials", icon: PackageSearch },
-  { key: "cutting", label: "Cutting & machining", icon: Scissors },
-  { key: "assembly", label: "In assembly", icon: Wrench },
-  { key: "quality_control", label: "Awaiting quality control", icon: ShieldCheck },
-  { key: "ready_for_installation", label: "Ready for / in installation", icon: Truck },
+  { key: "active", label: "Porositë aktive", icon: Factory },
+  { key: "waiting_for_materials", label: "Në pritje të materialit", icon: PackageSearch },
+  { key: "cutting", label: "Prerja dhe përpunimi", icon: Scissors },
+  { key: "assembly", label: "Montimi në punëtori", icon: Wrench },
+  { key: "quality_control", label: "Në pritje të kontrollit", icon: ShieldCheck },
+  { key: "ready_for_installation", label: "Gati për montim ose në montim", icon: Truck },
 ] as const;
 
 export function DashboardStatsCards({ stats }: { stats: DashboardStats }) {
@@ -37,10 +37,10 @@ export function DashboardStatsCards({ stats }: { stats: DashboardStats }) {
       <Card size="sm">
         <CardHeader>
           <CardDescription className="flex items-center gap-1.5">
-            <AlertTriangle className="size-4" aria-hidden /> Overdue
+            <AlertTriangle className="size-4" aria-hidden /> Me vonesë
           </CardDescription>
           <CardTitle className="text-2xl tabular-nums">{stats.overdueTaskCount}</CardTitle>
-          <p className="text-xs text-muted-foreground">tasks · {stats.overdueOrderCount} orders late</p>
+          <p className="text-xs text-muted-foreground">detyra · {stats.overdueOrderCount} porosi me vonesë</p>
         </CardHeader>
       </Card>
     </div>
@@ -52,12 +52,12 @@ export function OverdueTasks({ tasks }: { tasks: DashboardStats["overdueTasks"] 
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <ClipboardList className="size-4" aria-hidden /> Overdue tasks
+          <ClipboardList className="size-4" aria-hidden /> Detyrat me vonesë
         </CardTitle>
       </CardHeader>
       <CardContent>
         {tasks.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No overdue tasks.</p>
+          <p className="text-sm text-muted-foreground">Nuk ka detyra me vonesë.</p>
         ) : (
           <ul className="space-y-2 text-sm">
             {tasks.map((t) => (
@@ -70,7 +70,7 @@ export function OverdueTasks({ tasks }: { tasks: DashboardStats["overdueTasks"] 
                   ) : null}{" "}
                   · {t.title} <span className="text-muted-foreground">({TASK_STATUS_LABELS[t.status]}, {personName(t.assignee)})</span>
                 </span>
-                <span className="text-destructive">due {formatDate(t.due_date)}</span>
+                <span className="text-destructive">afati {formatDate(t.due_date)}</span>
               </li>
             ))}
           </ul>
@@ -85,12 +85,12 @@ export function RecentlyCompleted({ orders }: { orders: ProductionOrderRow[] }) 
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <CheckCircle2 className="size-4" aria-hidden /> Recently completed
+          <CheckCircle2 className="size-4" aria-hidden /> Të përfunduara së fundi
         </CardTitle>
       </CardHeader>
       <CardContent>
         {orders.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No completed orders yet.</p>
+          <p className="text-sm text-muted-foreground">Ende nuk ka porosi të përfunduara.</p>
         ) : (
           <ul className="space-y-2 text-sm">
             {orders.map((o) => (
@@ -114,8 +114,8 @@ export function ProductionTable({ rows, today }: { rows: ProductionOrderRow[]; t
       <Card>
         <CardHeader className="items-center text-center">
           <Factory className="mx-auto size-8 text-muted-foreground" aria-hidden />
-          <CardTitle>No production orders</CardTitle>
-          <CardDescription>Orders are created from approved projects with current manufacturing data.</CardDescription>
+          <CardTitle>Nuk ka porosi prodhimi</CardTitle>
+          <CardDescription>Porositë krijohen nga projektet e miratuara që kanë të dhëna aktuale të prodhimit.</CardDescription>
         </CardHeader>
       </Card>
     );
@@ -125,13 +125,13 @@ export function ProductionTable({ rows, today }: { rows: ProductionOrderRow[]; t
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Order</TableHead>
-            <TableHead>Project</TableHead>
-            <TableHead>Stage</TableHead>
-            <TableHead>Progress</TableHead>
-            <TableHead>Priority</TableHead>
-            <TableHead>Assigned</TableHead>
-            <TableHead>Planned completion</TableHead>
+            <TableHead>Porosia</TableHead>
+            <TableHead>Projekti</TableHead>
+            <TableHead>Faza</TableHead>
+            <TableHead>Ecuria</TableHead>
+            <TableHead>Përparësia</TableHead>
+            <TableHead>Përgjegjës</TableHead>
+            <TableHead>Përfundimi i planifikuar</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -162,7 +162,7 @@ export function ProductionTable({ rows, today }: { rows: ProductionOrderRow[]; t
                 <TableCell>{personName(o.assignee)}</TableCell>
                 <TableCell className={late ? "text-destructive" : undefined}>
                   {o.planned_completion_date ? formatDate(o.planned_completion_date) : "—"}
-                  {late && " (late)"}
+                  {late && " (me vonesë)"}
                 </TableCell>
               </TableRow>
             );

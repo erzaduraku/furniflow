@@ -147,7 +147,7 @@ describe("visualization modes", () => {
   it("creates eye-level corner views inside the room and saves user views per room", () => {
     const m = model();
     const views = defaultViews(m);
-    expect(views.map((v) => v.name)).toEqual(["Overview", "Corner 1 (eye level)", "Corner 2 (eye level)", "Corner 3 (eye level)", "Corner 4 (eye level)"]);
+    expect(views.map((v) => v.name)).toEqual(["Pamja e përgjithshme", ...[1, 2, 3, 4].map((n) => `Këndi ${n} (në lartësinë e syve)`)]);
     for (const v of views.slice(1)) {
       expect(v.position[1]).toBeCloseTo(1.6);
       expect(v.position[0]).toBeGreaterThan(0);
@@ -419,7 +419,7 @@ describe("screenshots", () => {
 
   it("rejects when the browser cannot create the image", async () => {
     const target: CaptureTarget = { canvas: { toBlob: (cb) => cb(null) }, size: { width: 10, height: 10 }, getPixelRatio: () => 1, setPixelRatio: vi.fn(), setSize: vi.fn(), render: vi.fn() };
-    await expect(captureCanvas(target)).rejects.toThrow("could not create");
+    await expect(captureCanvas(target)).rejects.toThrow("nuk mund ta krijonte");
   });
 });
 

@@ -21,6 +21,7 @@ vi.mock("@/features/quotations/queries/quotation-queries", () => queries);
 import type { BomItem, ManufacturingResult } from "@/engines/manufacturing";
 import { add, dec, formatMoney, mul, round2, toFixed } from "@/lib/money/decimal";
 import { textWidth, wrapText } from "@/lib/pdf/simple-pdf";
+import { formatDate } from "@/features/projects/format";
 import {
   changeQuotationStatus,
   createQuotation,
@@ -167,11 +168,11 @@ describe("quotation pricing engine", () => {
       prices,
       { ...CONFIG, laborHourlyRate: null, transportCost: null },
     );
-    expect(line(result.lines, "bom:hardware|hinge|hinge-110|pcs")).toMatchObject({ unitPrice: null, missingReason: expect.stringMatching(/No price per pcs/) });
+    expect(line(result.lines, "bom:hardware|hinge|hinge-110|pcs")).toMatchObject({ unitPrice: null, missingReason: expect.stringMatching(/Pa çmim për copë/) });
     expect(line(result.lines, "bom:board|mdf16").unitPrice).toBeNull();
-    expect(line(result.lines, "bom:hardware|legs|-|pcs").missingReason).toBe("Hardware product not assigned");
-    expect(line(result.lines, "labor:workshop").missingReason).toMatch(/hourly rate/);
-    expect(line(result.lines, "transport").missingReason).toMatch(/Transport/);
+    expect(line(result.lines, "bom:hardware|legs|-|pcs").missingReason).toBe("Produkti i hekurishtes nuk është caktuar");
+    expect(line(result.lines, "labor:workshop").missingReason).toMatch(/për orë/);
+    expect(line(result.lines, "transport").missingReason).toMatch(/transportit/);
     expect(result.issues.filter((i) => i.code === "price_missing")).toHaveLength(5);
   });
 
@@ -210,8 +211,8 @@ describe("quotation totals", () => {
 
   it("supports amount discounts, no tax and rejects discounts above the subtotal", () => {
     expect(calculateTotals({ items, discountType: "amount", discountValue: "0.68", taxRate: null })).toMatchObject({ discount: "0.68", taxAmount: "0.00", total: "70.00" });
-    expect(calculateTotals({ items, discountType: "amount", discountValue: "100", taxRate: null }).errors).toContain("The discount cannot exceed the subtotal.");
-    expect(calculateTotals({ items, discountType: "percent", discountValue: "101", taxRate: null }).errors).toContain("A percentage discount cannot exceed 100 %.");
+    expect(calculateTotals({ items, discountType: "amount", discountValue: "100", taxRate: null }).errors).toContain("Zbritja nuk mund ta kalojë nëntotalin.");
+    expect(calculateTotals({ items, discountType: "percent", discountValue: "101", taxRate: null }).errors).toContain("Zbritja në përqindje nuk mund të kalojë 100 %.");
   });
 
   it("marks totals incomplete when prices are missing", () => {
@@ -344,7 +345,7 @@ describe("quotation PDF", () => {
     const text = pdfText(renderQuotationPdf(doc));
     expect(text.startsWith("%PDF-1.4")).toBe(true);
     expect(text).toContain("%%EOF");
-    for (const s of ["Q26-0007", "Oak & Co Workshop", "Arta Berisha", "Kitchen Berisha", "2027-01-15", "Terms and conditions", "Approved by Ada Admin", "Discount \\(10 %\\)", "Tax \\(18 %\\)"]) expect(text).toContain(s);
+    for (const s of ["Q26-0007", "Oak & Co Workshop", "Arta Berisha", "Kitchen Berisha", formatDate("2027-01-15"), "Kushtet", "Miratuar nga Ada Admin", "Zbritja \\(10 %\\)", "TVSH \\(18 %\\)"]) expect(text).toContain(s);
     // € is WinAnsi 0x80 in the content stream.
     expect(text).toContain("\x8075.06");
     for (const secret of ["12.3456", "37.04", "45.59", "SECRET", "bom:board", "0.3511"]) expect(text).not.toContain(secret);
@@ -358,15 +359,15 @@ describe("quotation PDF", () => {
     const text = pdfText(renderQuotationPdf(toCustomerDocument(q, settings)));
     expect(text).toContain("Kabinete: 8");
     expect(text).toContain("\x804,100.00");
-    for (const amount of ["Kuzhina sipas dizajnit", "4,000.00", "200.00", "4,200.00", "Subtotal", "Unit price"]) expect(text).not.toContain(amount);
+    for (const amount of ["Kuzhina sipas dizajnit", "4,000.00", "200.00", "4,200.00", "Nëntotali", "Çmimi/njësi"]) expect(text).not.toContain(amount);
     expect(() => toCustomerDocument(quotation({ items: [line("t", "Kuzhina", TOTAL_SOURCE, "0.00")] }), settings)).toThrow(IncompletePricingError);
   });
 
   it("refuses incomplete pricing and marks drafts as not valid offers", () => {
     expect(() => toCustomerDocument(quotation({ pricingComplete: false }), settings)).toThrow(IncompletePricingError);
     const draft = pdfText(renderQuotationPdf(toCustomerDocument(quotation({ status: "draft", approvedAt: null, approvedBy: null }), settings)));
-    expect(draft).toContain("NOT VALID AS AN OFFER");
-    expect(draft).toContain("Not yet approved");
+    expect(draft).toContain("NUK VLEN SI OFERTË");
+    expect(draft).toContain("Ende e pamiratuar");
   });
 
   it("paginates long item lists with a valid cross-reference table", () => {
@@ -375,7 +376,7 @@ describe("quotation PDF", () => {
     const text = pdfText(bytes);
     const pages = (text.match(/\/Type \/Page /g) ?? []).length;
     expect(pages).toBeGreaterThan(2);
-    expect(text).toContain(`Page ${pages} of ${pages}`);
+    expect(text).toContain(`Faqja ${pages} nga ${pages}`);
     const xref = Number(/startxref\n(\d+)/.exec(text)?.[1]);
     expect(text.slice(xref, xref + 4)).toBe("xref");
   });
@@ -422,7 +423,7 @@ describe("quotation actions", () => {
   it("only lets admins manage quotations", async () => {
     mockSupabase();
     session.getCurrentUser.mockResolvedValue(employee);
-    expect(await createQuotation(PROJECT, true)).toMatchObject({ ok: false, error: expect.stringMatching(/administrators/) });
+    expect(await createQuotation(PROJECT, true)).toMatchObject({ ok: false, error: expect.stringMatching(/administratori/) });
     expect(await saveQuotationDraft(Q_ID, "t", {})).toMatchObject({ ok: false });
   });
 
@@ -440,8 +441,8 @@ describe("quotation actions", () => {
 
   it("refuses outdated or blocked manufacturing results", async () => {
     const { rpc } = mockSupabase();
-    freshness.getSnapshotFreshness.mockResolvedValue({ snapshot: null, usable: false, reason: "The design changed after the manufacturing data was generated. Regenerate it first." });
-    expect(await createQuotation(PROJECT, true)).toMatchObject({ ok: false, error: expect.stringMatching(/design changed/) });
+    freshness.getSnapshotFreshness.mockResolvedValue({ snapshot: null, usable: false, reason: "Dizajni ndryshoi pasi u krijuan të dhënat e prodhimit. Krijoji përsëri." });
+    expect(await createQuotation(PROJECT, true)).toMatchObject({ ok: false, error: expect.stringMatching(/Dizajni ndryshoi/) });
     expect(rpc).not.toHaveBeenCalled();
     // Manual-only drafts are still possible.
     expect(await createQuotation(PROJECT, false)).toMatchObject({ ok: true });
@@ -469,26 +470,26 @@ describe("quotation actions", () => {
     expect(args.p_header).toMatchObject({ subtotal: "100.00", discount: "10.00", tax_amount: "16.20", total_amount: "106.20" });
 
     mockSupabase({ error: { code: "40001", message: "changed" } });
-    expect(await saveQuotationDraft(Q_ID, "old", draft)).toMatchObject({ ok: false, error: expect.stringMatching(/changed by someone else/) });
+    expect(await saveQuotationDraft(Q_ID, "old", draft)).toMatchObject({ ok: false, error: expect.stringMatching(/ndryshoi dikush tjetër/) });
 
     queries.getQuotation.mockResolvedValue(quotation({ status: "sent" }));
-    expect(await saveQuotationDraft(Q_ID, "t", draft)).toMatchObject({ ok: false, error: expect.stringMatching(/new version/) });
+    expect(await saveQuotationDraft(Q_ID, "t", draft)).toMatchObject({ ok: false, error: expect.stringMatching(/version të ri/) });
   });
 
   it("releases only complete, current quotations and validates transitions", async () => {
     const { updates } = mockSupabase();
     queries.getQuotation.mockResolvedValue(quotation({ status: "draft", pricingComplete: false }));
-    expect(await changeQuotationStatus(Q_ID, "t", "sent")).toMatchObject({ ok: false, error: expect.stringMatching(/price/) });
+    expect(await changeQuotationStatus(Q_ID, "t", "sent")).toMatchObject({ ok: false, error: expect.stringMatching(/çmim/) });
     queries.getQuotation.mockResolvedValue(quotation({ status: "draft", validUntil: "2020-01-01" }));
-    expect(await changeQuotationStatus(Q_ID, "t", "sent")).toMatchObject({ ok: false, error: expect.stringMatching(/validity/) });
+    expect(await changeQuotationStatus(Q_ID, "t", "sent")).toMatchObject({ ok: false, error: expect.stringMatching(/vlefshmërie/) });
     queries.getQuotation.mockResolvedValue(quotation({ status: "draft", validUntil: "2099-01-01" }));
-    freshness.getSnapshotFreshness.mockResolvedValue({ snapshot: null, usable: false, reason: "A newer manufacturing result exists." });
-    expect(await changeQuotationStatus(Q_ID, "t", "sent")).toMatchObject({ ok: false, error: expect.stringMatching(/outdated/) });
+    freshness.getSnapshotFreshness.mockResolvedValue({ snapshot: null, usable: false, reason: "Ka të dhëna prodhimi më të reja." });
+    expect(await changeQuotationStatus(Q_ID, "t", "sent")).toMatchObject({ ok: false, error: expect.stringMatching(/vjetruara/) });
     freshness.getSnapshotFreshness.mockResolvedValue(usableSnapshot);
     expect(await changeQuotationStatus(Q_ID, "t", "sent")).toEqual({ ok: true });
     expect(updates).toEqual([{ status: "sent" }]);
     queries.getQuotation.mockResolvedValue(quotation({ status: "accepted" }));
-    expect(await changeQuotationStatus(Q_ID, "t", "draft")).toMatchObject({ ok: false, error: expect.stringMatching(/not allowed/) });
+    expect(await changeQuotationStatus(Q_ID, "t", "draft")).toMatchObject({ ok: false, error: expect.stringMatching(/nuk lejohet/) });
   });
 
   it("with a typed price, releases only when the total is filled in", async () => {
@@ -517,6 +518,6 @@ describe("quotation actions", () => {
     expect(args.p_items.map((i) => i.id)).not.toContain("i1");
 
     queries.getQuotation.mockResolvedValue(quotation({ supersededAt: "2026-12-16T12:00:00Z" }));
-    expect(await createQuotationRevision(Q_ID, "")).toMatchObject({ ok: false, error: expect.stringMatching(/newer version/) });
+    expect(await createQuotationRevision(Q_ID, "")).toMatchObject({ ok: false, error: expect.stringMatching(/version më të ri/) });
   });
 });

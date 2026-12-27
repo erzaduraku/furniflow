@@ -33,7 +33,7 @@ import { selectIsDirty, useRoomEditor } from "../store/editor-store";
 export type EditorView = "2d" | "split" | "3d";
 const VIEWS: { value: EditorView; label: string }[] = [
   { value: "2d", label: "2D" },
-  { value: "split", label: "Split" },
+  { value: "split", label: "Ndarë" },
   { value: "3d", label: "3D" },
 ];
 
@@ -77,15 +77,15 @@ function SaveStatus() {
 
   let content: React.ReactNode;
   let tone = "text-muted-foreground";
-  if (status === "saving") content = <><Loader2 className="size-3.5 animate-spin" aria-hidden /> Saving…</>;
+  if (status === "saving") content = <><Loader2 className="size-3.5 animate-spin" aria-hidden /> Po ruhet…</>;
   else if (status === "conflict" || (status === "error" && dirty)) {
     tone = "text-destructive";
     content = <><AlertCircle className="size-3.5" aria-hidden /> {message}</>;
   } else if (dirty && problems > 0) {
     tone = "text-destructive";
-    content = <><AlertCircle className="size-3.5" aria-hidden /> Fix {problems} problem{problems === 1 ? "" : "s"} to save</>;
-  } else if (dirty) content = "Unsaved changes";
-  else content = <><Check className="size-3.5" aria-hidden /> All changes saved</>;
+    content = <><AlertCircle className="size-3.5" aria-hidden /> Rregullo {problems} {problems === 1 ? "problem" : "probleme"} për ta ruajtur</>;
+  } else if (dirty) content = "Ndryshime të paruajtura";
+  else content = <><Check className="size-3.5" aria-hidden /> Të gjitha ndryshimet u ruajtën</>;
 
   return (
     <p role="status" aria-live="polite" className={cn("flex max-w-80 items-center gap-1 truncate text-xs", tone)} title={typeof message === "string" ? message : undefined}>
@@ -118,7 +118,7 @@ export function EditorToolbar({
 
   return (
     <div className="flex flex-wrap items-center gap-1 border-b bg-background px-2 py-1.5">
-      <Link href={backHref} className="flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-sm hover:bg-muted" title="Back to rooms">
+      <Link href={backHref} className="flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-sm hover:bg-muted" title="Kthehu te dhomat">
         <ArrowLeft className="size-4 shrink-0" aria-hidden />
         <span className="truncate text-muted-foreground">{projectName} /</span>
         <span className="truncate font-medium">{name}</span>
@@ -127,15 +127,15 @@ export function EditorToolbar({
       <Separator orientation="vertical" className="mx-1 h-6" />
       {canEdit && (
         <>
-          <Button type="button" size="sm" onClick={() => void saveRoomNow()} disabled={!dirty || saving} title="Save (Ctrl+S)">
-            <Save aria-hidden /> Save
+          <Button type="button" size="sm" onClick={() => void saveRoomNow()} disabled={!dirty || saving} title="Ruaj (Ctrl+S)">
+            <Save aria-hidden /> Ruaj
           </Button>
-          <IconButton icon={Undo2} label="Undo (Ctrl+Z)" onClick={undo} disabled={!canUndo} />
-          <IconButton icon={Redo2} label="Redo (Ctrl+Shift+Z)" onClick={redo} disabled={!canRedo} />
+          <IconButton icon={Undo2} label="Zhbëj (Ctrl+Z)" onClick={undo} disabled={!canUndo} />
+          <IconButton icon={Redo2} label="Ribëj (Ctrl+Shift+Z)" onClick={redo} disabled={!canRedo} />
           <Separator orientation="vertical" className="mx-1 h-6" />
         </>
       )}
-      <div role="group" aria-label="View" className="flex rounded-md border p-0.5">
+      <div role="group" aria-label="Pamja" className="flex rounded-md border p-0.5">
         {VIEWS.map((v) => (
           <Button key={v.value} type="button" size="xs" variant={view === v.value ? "secondary" : "ghost"} aria-pressed={view === v.value} onClick={() => onViewChange(v.value)}>
             {v.label}
@@ -143,24 +143,24 @@ export function EditorToolbar({
         ))}
       </div>
       {roomId && (
-        <Button size="sm" variant="outline" render={<Link href={`${backHref}/${roomId}/furniture`} />} nativeButton={false} title="Place furniture in this room">
-          <Armchair aria-hidden /> Furniture
+        <Button size="sm" variant="outline" render={<Link href={`${backHref}/${roomId}/furniture`} />} nativeButton={false} title="Vendos mobilie në këtë dhomë">
+          <Armchair aria-hidden /> Mobiliet
         </Button>
       )}
       {view !== "3d" && (
         <>
       <Separator orientation="vertical" className="mx-1 h-6" />
-      <IconButton icon={ZoomOut} label="Zoom out (-)" onClick={() => zoomBy(1 / ZOOM_STEP)} />
-      <span className="w-12 text-center text-xs tabular-nums text-muted-foreground" title="Zoom (100% = 1 px per 10 mm)">
+      <IconButton icon={ZoomOut} label="Zvogëlo (-)" onClick={() => zoomBy(1 / ZOOM_STEP)} />
+      <span className="w-12 text-center text-xs tabular-nums text-muted-foreground" title="Zmadhimi (100% = 1 px për 10 mm)">
         {Math.round(scale * 1000)}%
       </span>
-      <IconButton icon={ZoomIn} label="Zoom in (+)" onClick={() => zoomBy(ZOOM_STEP)} />
-      <IconButton icon={Maximize} label="Fit room to screen (F)" onClick={fitToScreen} />
+      <IconButton icon={ZoomIn} label="Zmadho (+)" onClick={() => zoomBy(ZOOM_STEP)} />
+      <IconButton icon={Maximize} label="Përshtat dhomën në ekran (F)" onClick={fitToScreen} />
       <Separator orientation="vertical" className="mx-1 h-6" />
-      <IconButton icon={Grid3x3} label="Grid (G)" pressed={settings.showGrid} onClick={() => updateSettings({ showGrid: !settings.showGrid })} />
-      <IconButton icon={Magnet} label="Snap to grid (S)" pressed={settings.snap} onClick={() => updateSettings({ snap: !settings.snap })} />
+      <IconButton icon={Grid3x3} label="Rrjeta (G)" pressed={settings.showGrid} onClick={() => updateSettings({ showGrid: !settings.showGrid })} />
+      <IconButton icon={Magnet} label="Kap te rrjeta (S)" pressed={settings.snap} onClick={() => updateSettings({ snap: !settings.snap })} />
       <Select items={GRID_SIZES} value={String(settings.gridMm)} onValueChange={(value) => value && updateSettings({ gridMm: Number(value) })}>
-        <SelectTrigger size="sm" className="w-24" aria-label="Grid size">
+        <SelectTrigger size="sm" className="w-24" aria-label="Madhësia e rrjetës">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -173,14 +173,14 @@ export function EditorToolbar({
       </Select>
       <IconButton
         icon={Ruler}
-        label="Measurements (M)"
+        label="Masat (M)"
         pressed={settings.showMeasurements}
         onClick={() => updateSettings({ showMeasurements: !settings.showMeasurements })}
       />
         </>
       )}
 
-      <div className="ml-auto pl-2">{canEdit ? <SaveStatus /> : <p className="text-xs text-muted-foreground">Read only</p>}</div>
+      <div className="ml-auto pl-2">{canEdit ? <SaveStatus /> : <p className="text-xs text-muted-foreground">Vetëm për lexim</p>}</div>
     </div>
   );
 }

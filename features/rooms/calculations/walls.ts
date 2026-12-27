@@ -125,5 +125,5 @@ export const perimeterMm = (walls: Wall[]) => walls.reduce((sum, w) => sum + wal
 export const wallLabel = (walls: Wall[], id: string) => {
   const index = walls.findIndex((w) => w.id === id);
   const wall = walls[index];
-  return wall?.name ?? `Wall ${index + 1}`;
+  return wall?.name ?? `Muri ${index + 1}`;
 };

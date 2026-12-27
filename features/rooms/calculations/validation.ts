@@ -22,34 +22,34 @@ export function validateRoom(doc: RoomDocument): ValidationIssue[] {
   const room = { kind: "room" as const, id: doc.id };
   const push = (key: string, message: string, target?: ValidationIssue["target"]) => issues.push({ key, message, target });
 
-  if (!doc.name.trim()) push("room:name", "The room needs a name.", room);
+  if (!doc.name.trim()) push("room:name", "Dhoma duhet të ketë një emër.", room);
   if (!Number.isInteger(doc.ceilingHeightMm) || doc.ceilingHeightMm < 1000 || doc.ceilingHeightMm > 10_000) {
-    push("room:height", "Room height must be between 1000 and 10000 mm.", room);
+    push("room:height", "Lartësia e dhomës duhet të jetë nga 1000 deri në 10000 mm.", room);
   }
 
   // ------------------------------------------------------------------ walls
   const { walls } = doc;
-  const wallName = (i: number) => walls[i].name ?? `Wall ${i + 1}`;
-  if (walls.length < 3) push("room:walls", "A room needs at least 3 walls forming a closed outline.", room);
+  const wallName = (i: number) => walls[i].name ?? `Muri ${i + 1}`;
+  if (walls.length < 3) push("room:walls", "Dhoma duhet të ketë së paku 3 mure që formojnë një kontur të mbyllur.", room);
 
   walls.forEach((wall, i) => {
     const target = { kind: "wall" as const, id: wall.id };
     if (![wall.start.x, wall.start.y, wall.end.x, wall.end.y].every(isWhole)) {
-      push(`wall:${wall.id}:coords`, `${wallName(i)} has invalid coordinates.`, target);
+      push(`wall:${wall.id}:coords`, `${wallName(i)}: koordinatat nuk janë të vlefshme.`, target);
     }
     if (wallLength(wall) < MIN_WALL_LENGTH_MM) {
-      push(`wall:${wall.id}:length`, `${wallName(i)} is shorter than ${MIN_WALL_LENGTH_MM} mm.`, target);
+      push(`wall:${wall.id}:length`, `${wallName(i)} është më i shkurtër se ${MIN_WALL_LENGTH_MM} mm.`, target);
     }
     if (!Number.isInteger(wall.thicknessMm) || wall.thicknessMm < 10 || wall.thicknessMm > 2000) {
-      push(`wall:${wall.id}:thickness`, `${wallName(i)}: thickness must be between 10 and 2000 mm.`, target);
+      push(`wall:${wall.id}:thickness`, `${wallName(i)}: trashësia duhet të jetë nga 10 deri në 2000 mm.`, target);
     }
     if (wall.heightMm !== null && (!Number.isInteger(wall.heightMm) || wall.heightMm < 100 || wall.heightMm > 10_000)) {
-      push(`wall:${wall.id}:height`, `${wallName(i)}: height must be between 100 and 10000 mm.`, target);
+      push(`wall:${wall.id}:height`, `${wallName(i)}: lartësia duhet të jetë nga 100 deri në 10000 mm.`, target);
     }
   });
 
   for (const i of connectionGaps(walls)) {
-    push(`wall:${walls[i].id}:gap`, `${wallName(i)} is not connected to ${wallName(nextIndex(i, walls.length))}.`, {
+    push(`wall:${walls[i].id}:gap`, `${wallName(i)} dhe ${wallName(nextIndex(i, walls.length))} nuk janë të lidhur.`, {
       kind: "wall",
       id: walls[i].id,
     });
@@ -61,11 +61,11 @@ export function validateRoom(doc: RoomDocument): ValidationIssue[] {
         const adjacent = j === i + 1 || (i === 0 && j === walls.length - 1);
         if (adjacent) continue;
         if (segmentsIntersect(walls[i].start, walls[i].end, walls[j].start, walls[j].end)) {
-          push(`wall:${walls[i].id}:cross:${walls[j].id}`, `${wallName(i)} crosses ${wallName(j)}.`, { kind: "wall", id: walls[i].id });
+          push(`wall:${walls[i].id}:cross:${walls[j].id}`, `${wallName(i)} dhe ${wallName(j)} kryqëzohen.`, { kind: "wall", id: walls[i].id });
         }
       }
     }
-    if (Math.abs(signedArea(polygonOf(walls))) < 10_000) push("room:area", "The room outline has no area.", room);
+    if (Math.abs(signedArea(polygonOf(walls))) < 10_000) push("room:area", "Konturi i dhomës nuk ka sipërfaqe.", room);
   }
 
   // ------------------------------------------------------------------ openings
@@ -73,31 +73,31 @@ export function validateRoom(doc: RoomDocument): ValidationIssue[] {
   for (const o of doc.openings) {
     const target = { kind: "opening" as const, id: o.id };
     const entry = wallsById.get(o.wallId);
-    const label = o.type === "window" ? "Window" : o.type === "door" ? "Door" : "Opening";
+    const label = o.type === "window" ? "Dritarja" : o.type === "door" ? "Dera" : "Hapja";
     if (!entry) {
-      push(`opening:${o.id}:wall`, `${label} is not attached to an existing wall.`, target);
+      push(`opening:${o.id}:wall`, `${label}: muri i saj nuk ekziston më.`, target);
       continue;
     }
-    const where = `${label} on ${wallName(entry.index)}`;
+    const where = `${label} te ${wallName(entry.index)}`;
     if (![o.offsetMm, o.widthMm, o.heightMm, o.sillHeightMm].every(Number.isInteger)) {
-      push(`opening:${o.id}:int`, `${where}: measurements must be whole millimeters.`, target);
+      push(`opening:${o.id}:int`, `${where}: masat duhet të jenë milimetra të plotë.`, target);
     }
     if (o.widthMm < MIN_OPENING_MM || o.heightMm < MIN_OPENING_MM) {
-      push(`opening:${o.id}:size`, `${where} must be at least ${MIN_OPENING_MM} mm wide and high.`, target);
+      push(`opening:${o.id}:size`, `${where}: gjerësia dhe lartësia duhet të jenë së paku ${MIN_OPENING_MM} mm.`, target);
     }
-    if (o.sillHeightMm < 0) push(`opening:${o.id}:sill`, `${where}: sill height cannot be negative.`, target);
+    if (o.sillHeightMm < 0) push(`opening:${o.id}:sill`, `${where}: parapeti nuk mund të jetë negativ.`, target);
     const len = Math.round(wallLength(entry.wall));
     if (o.offsetMm < 0 || openingEnd(o) > len) {
-      push(`opening:${o.id}:fit`, `${where} does not fit: it spans ${o.offsetMm}–${openingEnd(o)} mm on a ${len} mm wall.`, target);
+      push(`opening:${o.id}:fit`, `${where} nuk hyn: zë ${o.offsetMm}–${openingEnd(o)} mm, kurse muri është ${len} mm.`, target);
     }
     const wallHeight = entry.wall.heightMm ?? doc.ceilingHeightMm;
     if (o.sillHeightMm + o.heightMm > wallHeight) {
-      push(`opening:${o.id}:height`, `${where} is taller than the wall (${wallHeight} mm).`, target);
+      push(`opening:${o.id}:height`, `${where} është më e lartë se muri (${wallHeight} mm).`, target);
     }
   }
   for (const [a, b] of findOverlappingOpenings(doc.openings)) {
     const entry = wallsById.get(a.wallId);
-    push(`opening:${a.id}:overlap:${b.id}`, `Openings overlap on ${entry ? wallName(entry.index) : "a wall"}.`, { kind: "opening", id: b.id });
+    push(`opening:${a.id}:overlap:${b.id}`, `Hapjet mbivendosen te ${entry ? wallName(entry.index) : "një mur"}.`, { kind: "opening", id: b.id });
   }
 
   // ------------------------------------------------------------------ obstacles
@@ -107,37 +107,37 @@ export function validateRoom(doc: RoomDocument): ValidationIssue[] {
     const target = { kind: "obstacle" as const, id: ob.id };
     const name = ob.label ?? OBSTACLE_SPECS[ob.type].label;
     if (![ob.xMm, ob.yMm, ob.zMm, ob.widthMm, ob.depthMm, ob.heightMm].every(isWhole)) {
-      push(`obstacle:${ob.id}:int`, `${name}: positions and sizes must be whole millimeters.`, target);
+      push(`obstacle:${ob.id}:int`, `${name}: pozicioni dhe masat duhet të jenë milimetra të plotë.`, target);
     }
     if (ob.widthMm <= 0 || ob.depthMm <= 0 || ob.heightMm <= 0) {
-      push(`obstacle:${ob.id}:size`, `${name}: width, depth and height must be positive.`, target);
+      push(`obstacle:${ob.id}:size`, `${name}: gjerësia, thellësia dhe lartësia duhet të jenë më të mëdha se 0.`, target);
     }
-    if (ob.zMm < 0) push(`obstacle:${ob.id}:z`, `${name}: height above floor cannot be negative.`, target);
+    if (ob.zMm < 0) push(`obstacle:${ob.id}:z`, `${name}: lartësia nga dyshemeja nuk mund të jetë negative.`, target);
     if (!(ob.rotationDeg >= 0 && ob.rotationDeg < 360)) {
-      push(`obstacle:${ob.id}:rotation`, `${name}: rotation must be between 0 and 359.99°.`, target);
+      push(`obstacle:${ob.id}:rotation`, `${name}: rrotullimi duhet të jetë nga 0 deri në 359.99°.`, target);
     }
     if (ob.zMm + ob.heightMm > doc.ceilingHeightMm) {
-      push(`obstacle:${ob.id}:ceiling`, `${name} is higher than the ceiling.`, target);
+      push(`obstacle:${ob.id}:ceiling`, `${name}: del mbi tavan.`, target);
     }
 
     if (ob.wallId) {
       const entry = wallsById.get(ob.wallId);
       if (!entry) {
-        push(`obstacle:${ob.id}:wall`, `${name} is attached to a wall that no longer exists.`, target);
+        push(`obstacle:${ob.id}:wall`, `${name}: muri ku është vendosur nuk ekziston më.`, target);
         continue;
       }
       const len = Math.round(wallLength(entry.wall));
       if (ob.xMm < 0 || ob.xMm + ob.widthMm > len || ob.yMm < 0) {
-        push(`obstacle:${ob.id}:fit`, `${name} does not fit on ${wallName(entry.index)} (${len} mm).`, target);
+        push(`obstacle:${ob.id}:fit`, `${name}: nuk hyn te ${wallName(entry.index)} (${len} mm).`, target);
       }
     } else if (OBSTACLE_SPECS[ob.type].mounting === "wall") {
-      push(`obstacle:${ob.id}:mount`, `${name} must be attached to a wall.`, target);
+      push(`obstacle:${ob.id}:mount`, `${name}: duhet të vendoset në një mur.`, target);
     }
 
     if (walls.length >= 3 && orient !== 0) {
       const corners = footprintCorners(obstacleFootprint(ob, walls, orient));
       const inside = corners.every((c) => pointInPolygon(c, polygon, OUTSIDE_TOLERANCE_MM));
-      if (!inside) push(`obstacle:${ob.id}:outside`, `${name} is outside the room.`, target);
+      if (!inside) push(`obstacle:${ob.id}:outside`, `${name}: është jashtë dhomës.`, target);
     }
   }
 

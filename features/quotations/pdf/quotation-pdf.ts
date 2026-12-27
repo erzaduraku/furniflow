@@ -1,3 +1,4 @@
+import { formatDate } from "@/features/projects/format";
 import { formatMoney, formatQuantity } from "@/lib/money/decimal";
 import { PdfDocument, wrapText } from "@/lib/pdf/simple-pdf";
 
@@ -86,7 +87,7 @@ export function toCustomerDocument(q: QuotationDetails, settings: WorkshopSettin
     })),
     totals: {
       subtotal: q.subtotal,
-      discountLabel: q.discountType === "percent" ? `Discount (${formatQuantity(q.discountValue)} %)` : q.discountType === "amount" ? "Discount" : null,
+      discountLabel: q.discountType === "percent" ? `Zbritja (${formatQuantity(q.discountValue)} %)` : q.discountType === "amount" ? "Zbritja" : null,
       discount: q.discount,
       taxRate: q.taxRate,
       taxAmount: q.taxAmount,
@@ -102,33 +103,33 @@ const DESC_WIDTH = 300;
 export function renderQuotationPdf(doc: CustomerQuotationDocument): Uint8Array {
   const q = doc.quotation;
   const money = (value: string) => formatMoney(value, q.currency);
-  const pdf = new PdfDocument({ title: `Quotation ${q.number} v${q.version}`, author: doc.company.name ?? undefined });
+  const pdf = new PdfDocument({ title: `Oferta ${q.number} v${q.version}`, author: doc.company.name ?? undefined });
   const right = pdf.width - MARGIN;
   pdf.addPage();
   let y = MARGIN;
 
   // Header: company (left), quotation identity (right).
-  pdf.text(MARGIN, y + 14, doc.company.name ?? "Quotation", { size: 16, font: "bold" });
+  pdf.text(MARGIN, y + 14, doc.company.name ?? "Oferta", { size: 16, font: "bold" });
   let companyY = y + 30;
-  for (const line of [...(doc.company.address?.split(/\r?\n/) ?? []), doc.company.email, doc.company.phone, doc.company.taxId ? `Tax ID: ${doc.company.taxId}` : null]) {
+  for (const line of [...(doc.company.address?.split(/\r?\n/) ?? []), doc.company.email, doc.company.phone, doc.company.taxId ? `Numri fiskal: ${doc.company.taxId}` : null]) {
     if (!line) continue;
     pdf.text(MARGIN, companyY, line, { size: 9, gray: 0.3 });
     companyY += 12;
   }
-  pdf.text(right, y + 14, "QUOTATION", { size: 18, font: "bold", align: "right" });
+  pdf.text(right, y + 14, "OFERTË", { size: 18, font: "bold", align: "right" });
   const meta: [string, string][] = [
-    ["Number", `${q.number}${q.version > 1 ? ` (version ${q.version})` : ""}`],
-    ["Issue date", q.issueDate],
-    ["Valid until", q.validUntil ?? "—"],
+    ["Numri", `${q.number}${q.version > 1 ? ` (versioni ${q.version})` : ""}`],
+    ["Data", formatDate(q.issueDate)],
+    ["Vlen deri më", q.validUntil ? formatDate(q.validUntil) : "—"],
   ];
   let metaY = y + 32;
   for (const [label, value] of meta) {
-    pdf.text(right - 120, metaY, label, { size: 9, gray: 0.4 });
+    pdf.text(right - 150, metaY, label, { size: 9, gray: 0.4 });
     pdf.text(right, metaY, value, { size: 9, font: "bold", align: "right" });
     metaY += 13;
   }
   if (q.status === "draft" || q.status === "pending_approval") {
-    pdf.text(right, metaY + 4, `${QUOTATION_STATUS_LABELS[q.status].toUpperCase()} – NOT VALID AS AN OFFER`, { size: 9, font: "bold", align: "right", gray: 0.45 });
+    pdf.text(right, metaY + 4, `${QUOTATION_STATUS_LABELS[q.status].toUpperCase()} – NUK VLEN SI OFERTË`, { size: 9, font: "bold", align: "right", gray: 0.45 });
     metaY += 14;
   }
   y = Math.max(companyY, metaY) + 16;
@@ -136,8 +137,8 @@ export function renderQuotationPdf(doc: CustomerQuotationDocument): Uint8Array {
   y += 18;
 
   // Customer and project.
-  pdf.text(MARGIN, y, "Customer", { size: 9, font: "bold", gray: 0.4 });
-  pdf.text(310, y, "Project", { size: 9, font: "bold", gray: 0.4 });
+  pdf.text(MARGIN, y, "Klienti", { size: 9, font: "bold", gray: 0.4 });
+  pdf.text(310, y, "Projekti", { size: 9, font: "bold", gray: 0.4 });
   let custY = y + 14;
   for (const line of [doc.customer.name, doc.customer.companyName, ...doc.customer.addressLines, doc.customer.email, doc.customer.phone]) {
     if (!line) continue;
@@ -149,7 +150,7 @@ export function renderQuotationPdf(doc: CustomerQuotationDocument): Uint8Array {
   projY += 13;
   pdf.text(310, projY, doc.project.code, { size: 10 });
   projY += 13;
-  for (const line of doc.project.siteAddress ? wrapText(`Site: ${doc.project.siteAddress}`, right - 310, 10) : []) {
+  for (const line of doc.project.siteAddress ? wrapText(`Vendi i montimit: ${doc.project.siteAddress}`, right - 310, 10) : []) {
     pdf.text(310, projY, line, { size: 10 });
     projY += 13;
   }
@@ -159,12 +160,12 @@ export function renderQuotationPdf(doc: CustomerQuotationDocument): Uint8Array {
   const tableHeader = () => {
     pdf.rect(MARGIN, y - 11, right - MARGIN, 16, { gray: 0.92 });
     pdf.text(COLUMNS.pos, y, "#", { size: 9, font: "bold" });
-    pdf.text(COLUMNS.desc, y, "Description", { size: 9, font: "bold" });
+    pdf.text(COLUMNS.desc, y, "Përshkrimi", { size: 9, font: "bold" });
     if (!doc.manual) {
-      pdf.text(COLUMNS.qty, y, "Qty", { size: 9, font: "bold", align: "right" });
-      pdf.text(COLUMNS.unit, y, "Unit", { size: 9, font: "bold" });
-      pdf.text(COLUMNS.unitPrice, y, "Unit price", { size: 9, font: "bold", align: "right" });
-      pdf.text(COLUMNS.total, y, "Amount", { size: 9, font: "bold", align: "right" });
+      pdf.text(COLUMNS.qty, y, "Sasia", { size: 9, font: "bold", align: "right" });
+      pdf.text(COLUMNS.unit, y, "Njësia", { size: 9, font: "bold" });
+      pdf.text(COLUMNS.unitPrice, y, "Çmimi/njësi", { size: 9, font: "bold", align: "right" });
+      pdf.text(COLUMNS.total, y, "Vlera", { size: 9, font: "bold", align: "right" });
     }
     y += 18;
   };
@@ -196,10 +197,10 @@ export function renderQuotationPdf(doc: CustomerQuotationDocument): Uint8Array {
   }
 
   // Totals.
-  const totals: [string, string, boolean][] = doc.manual ? [] : [["Subtotal", money(doc.totals.subtotal), false]];
+  const totals: [string, string, boolean][] = doc.manual ? [] : [["Nëntotali", money(doc.totals.subtotal), false]];
   if (!doc.manual && doc.totals.discountLabel) totals.push([doc.totals.discountLabel, `-${money(doc.totals.discount)}`, false]);
-  if (!doc.manual && doc.totals.taxRate !== null) totals.push([`Tax (${formatQuantity(doc.totals.taxRate)} %)`, money(doc.totals.taxAmount), false]);
-  totals.push([`Total (${q.currency})`, money(doc.totals.total), true]);
+  if (!doc.manual && doc.totals.taxRate !== null) totals.push([`TVSH (${formatQuantity(doc.totals.taxRate)} %)`, money(doc.totals.taxAmount), false]);
+  totals.push([`Totali (${q.currency})`, money(doc.totals.total), true]);
   ensure(totals.length * 15 + 20);
   y += 8;
   for (const [label, value, strong] of totals) {
@@ -223,16 +224,16 @@ export function renderQuotationPdf(doc: CustomerQuotationDocument): Uint8Array {
     }
     y += 8;
   };
-  section("Notes", q.notes);
-  section("Terms and conditions", q.terms);
+  section("Shënime", q.notes);
+  section("Kushtet", q.terms);
 
   // Approval information and customer acceptance.
   ensure(80);
-  pdf.text(MARGIN, y, "Approval", { size: 10, font: "bold" });
+  pdf.text(MARGIN, y, "Miratimi", { size: 10, font: "bold" });
   y += 14;
   const approval = [
-    q.approvedBy && q.approvedAt ? `Approved by ${q.approvedBy} on ${q.approvedAt}.` : "Not yet approved for sending.",
-    q.acceptedAt ? `Accepted by the customer on ${q.acceptedAt}.` : null,
+    q.approvedBy && q.approvedAt ? `Miratuar nga ${q.approvedBy} më ${formatDate(q.approvedAt)}.` : "Ende e pamiratuar për dërgim.",
+    q.acceptedAt ? `Pranuar nga klienti më ${formatDate(q.acceptedAt)}.` : null,
   ].filter((l): l is string => !!l);
   for (const line of approval) {
     pdf.text(MARGIN, y, line, { size: 9 });
@@ -242,18 +243,18 @@ export function renderQuotationPdf(doc: CustomerQuotationDocument): Uint8Array {
     y += 22;
     pdf.line(MARGIN, y, MARGIN + 200, y, { gray: 0.5 });
     pdf.line(310, y, 310 + 150, y, { gray: 0.5 });
-    pdf.text(MARGIN, y + 11, "Customer signature", { size: 8, gray: 0.4 });
-    pdf.text(310, y + 11, "Date", { size: 8, gray: 0.4 });
+    pdf.text(MARGIN, y + 11, "Nënshkrimi i klientit", { size: 8, gray: 0.4 });
+    pdf.text(310, y + 11, "Data", { size: 8, gray: 0.4 });
   }
 
   // Footer on every page.
   for (let page = 0; page < pdf.pageCount; page++) {
     pdf.text(MARGIN, pdf.height - MARGIN + 18, `${q.number} v${q.version}`, { size: 8, gray: 0.5, page });
-    pdf.text(right, pdf.height - MARGIN + 18, `Page ${page + 1} of ${pdf.pageCount}`, { size: 8, gray: 0.5, align: "right", page });
+    pdf.text(right, pdf.height - MARGIN + 18, `Faqja ${page + 1} nga ${pdf.pageCount}`, { size: 8, gray: 0.5, align: "right", page });
   }
   return pdf.toBytes();
 }
 
 export function quotationFileName(doc: CustomerQuotationDocument): string {
-  return `Quotation_${doc.quotation.number}_v${doc.quotation.version}.pdf`.replace(/[^\w.-]/g, "_");
+  return `Oferta_${doc.quotation.number}_v${doc.quotation.version}.pdf`.replace(/[^\w.-]/g, "_");
 }

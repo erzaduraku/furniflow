@@ -71,7 +71,7 @@ describe("generateManufacturingSnapshot", () => {
     expect(await generateManufacturingSnapshot(PROJECT, { kerfMm: 4, trimMm: 10, edgeBandingAllowanceMm: 0 })).toMatchObject({ ok: true });
     expect(await generateManufacturingSnapshot(PROJECT, { kerfMm: 99, trimMm: 10, edgeBandingAllowanceMm: 0 })).toMatchObject({ ok: false });
     session.getCurrentUser.mockResolvedValue(client);
-    expect(await generateManufacturingSnapshot(PROJECT, { kerfMm: 4, trimMm: 10, edgeBandingAllowanceMm: 0 })).toMatchObject({ ok: false, error: expect.stringMatching(/permission/) });
+    expect(await generateManufacturingSnapshot(PROJECT, { kerfMm: 4, trimMm: 10, edgeBandingAllowanceMm: 0 })).toMatchObject({ ok: false, error: expect.stringMatching(/Nuk ke leje/) });
   });
 
   it("stores a new snapshot with project version, hash, versions and validation status", async () => {
@@ -89,7 +89,7 @@ describe("generateManufacturingSnapshot", () => {
 
   it("reports a pending migration instead of failing silently", async () => {
     mockSupabase({ ...tables(800), manufacturing_snapshots: { error: { code: "PGRST205" } } });
-    expect(await generateManufacturingSnapshot(PROJECT, { kerfMm: 4, trimMm: 10, edgeBandingAllowanceMm: 0 })).toMatchObject({ ok: false, error: expect.stringMatching(/migration/) });
+    expect(await generateManufacturingSnapshot(PROJECT, { kerfMm: 4, trimMm: 10, edgeBandingAllowanceMm: 0 })).toMatchObject({ ok: false, error: expect.stringMatching(/migrimi/) });
   });
 });
 

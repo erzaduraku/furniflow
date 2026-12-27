@@ -20,7 +20,7 @@ export async function saveRoomNow(): Promise<void> {
   const issues = validateRoom(doc);
   if (issues.length > 0) {
     // Shown as "fix N problems" in the toolbar; saving resumes once the room is valid again.
-    state.setNotice(`Not saved: ${issues[0].message}`);
+    state.setNotice(`Nuk u ruajt: ${issues[0].message}`);
     return;
   }
 
@@ -35,7 +35,7 @@ export async function saveRoomNow(): Promise<void> {
       useRoomEditor.getState().markSaveError(result.error, result.conflict);
     }
   } catch {
-    useRoomEditor.getState().markSaveError("Could not reach the server. Your changes are kept in this browser.");
+    useRoomEditor.getState().markSaveError("Serveri nuk u arrit. Ndryshimet mbeten në këtë shfletues.");
   } finally {
     inFlight = false;
   }

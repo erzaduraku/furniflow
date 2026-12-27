@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { ROOM_MATERIAL_KEYS, type RoomMaterialDefaults, type RoomMaterialKey } from "@/engines/cabinet";
 
+import { ROOM_PART_LABELS } from "../labels";
 import { findMaterial, groupOf, type CatalogMaterial, type MaterialCatalog, type MaterialGroup } from "./catalog";
 
 /*
@@ -60,8 +61,8 @@ export function roomMaterialDefaultsSchema(catalog: MaterialCatalog) {
       const id = value[key];
       if (!id) continue;
       const material = findMaterial(catalog, id);
-      if (!material) ctx.addIssue({ code: "custom", path: [key], message: `Unknown material "${id}".` });
-      else if (!isMaterialValidFor(key, material)) ctx.addIssue({ code: "custom", path: [key], message: `"${material.name}" cannot be used for ${key}.` });
+      if (!material) ctx.addIssue({ code: "custom", path: [key], message: `Material i panjohur "${id}".` });
+      else if (!isMaterialValidFor(key, material)) ctx.addIssue({ code: "custom", path: [key], message: `"${material.name}" nuk mund të përdoret për: ${ROOM_PART_LABELS[key]}.` });
     }
   });
 }

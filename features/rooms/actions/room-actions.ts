@@ -16,7 +16,7 @@ import { saveRoomInputSchema } from "../schemas/room-document";
 import { createRoomSchema, type CreateRoomField } from "../schemas/room-forms";
 import type { RoomActionResult, SaveRoomResult } from "../types";
 
-const NOT_ALLOWED = "You do not have permission to edit rooms in this project.";
+const NOT_ALLOWED = "Nuk ke leje t’i ndryshosh dhomat e këtij projekti.";
 
 /** Server-side check; RLS (`can_edit_project`) enforces the per-project rule. */
 async function activeStaff() {
@@ -28,29 +28,29 @@ async function activeStaff() {
 function saveError(error: PostgrestError): { error: string; conflict?: boolean } {
   switch (error.code) {
     case "40001":
-      return { error: "This room was changed elsewhere. Reload the page to get the latest version.", conflict: true };
+      return { error: "Dhoma u ndryshua diku tjetër. Rifresko faqen për versionin e fundit.", conflict: true };
     case "42501":
       return { error: NOT_ALLOWED };
     case "P0002":
-      return { error: "This room no longer exists." };
+      return { error: "Kjo dhomë nuk ekziston më." };
     case "23514":
     case "23505":
     case "23503":
-      return { error: "The database rejected the layout as invalid. Check the highlighted problems." };
+      return { error: "Plani i dhomës nuk është i vlefshëm. Kontrollo problemet e shënuara." };
     default:
-      return { error: "The room could not be saved. Your changes are kept in this browser; try again." };
+      return { error: "Dhoma nuk u ruajt. Ndryshimet mbeten në këtë shfletues. Provo përsëri." };
   }
 }
 
 export async function createRoom(projectId: string, input: unknown): Promise<RoomActionResult> {
   if (!(await activeStaff())) return { error: NOT_ALLOWED };
-  if (!uuidSchema.safeParse(projectId).success) return { error: "Unknown project." };
+  if (!uuidSchema.safeParse(projectId).success) return { error: "Projekti nuk u gjet." };
 
   const parsed = createRoomSchema.safeParse(input);
   if (!parsed.success) {
     const fieldErrors: Partial<Record<CreateRoomField, string>> = {};
     for (const issue of parsed.error.issues) fieldErrors[issue.path[0] as CreateRoomField] ??= issue.message;
-    return { error: "Please correct the highlighted fields.", fieldErrors };
+    return { error: "Korrigjo fushat e shënuara.", fieldErrors };
   }
   const values = parsed.data;
   const walls = rectangleWalls(values.widthMm, values.lengthMm, values.wallThicknessMm);
@@ -64,7 +64,7 @@ export async function createRoom(projectId: string, input: unknown): Promise<Roo
     p_walls: wallsToJson(walls),
   });
   if (error || !id) {
-    return { error: error?.code === "42501" ? NOT_ALLOWED : "The room could not be created. Please try again." };
+    return { error: error?.code === "42501" ? NOT_ALLOWED : "Dhoma nuk u krijua. Provo përsëri." };
   }
 
   revalidatePath(`/projects/${projectId}/rooms`);
@@ -76,15 +76,15 @@ export async function saveRoomLayout(input: unknown): Promise<SaveRoomResult> {
   if (!(await activeStaff())) return { error: NOT_ALLOWED };
 
   const parsed = saveRoomInputSchema.safeParse(input);
-  if (!parsed.success) return { error: "The room data is not valid and was not saved." };
+  if (!parsed.success) return { error: "Të dhënat e dhomës nuk janë të vlefshme dhe nuk u ruajtën." };
   const { doc, expectedUpdatedAt } = parsed.data;
 
   const issues = validateRoom(doc);
-  if (issues.length > 0) return { error: `Not saved: ${issues[0].message}` };
+  if (issues.length > 0) return { error: `Nuk u ruajt: ${issues[0].message}` };
 
   const supabase = await createClient();
   const { data, error } = await callRoomRpc(supabase, "save_room_layout", documentToSaveArgs(doc, expectedUpdatedAt));
-  if (error || !data) return error ? saveError(error) : { error: "The room could not be saved." };
+  if (error || !data) return error ? saveError(error) : { error: "Dhoma nuk u ruajt." };
 
   revalidatePath(`/projects/${doc.projectId}/rooms`);
   return { updatedAt: data };

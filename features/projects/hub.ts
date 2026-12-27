@@ -1,6 +1,6 @@
 // Project hub: the six journey steps with their one-line summaries and links. Pure, tested.
 
-import { formatDateSq } from "@/lib/format/date-sq";
+import { formatDateSq, formatDateTimeSq } from "@/lib/format/date-sq";
 
 import { stepState, type Journey, type StepState } from "./journey";
 import { HUB_LABELS as L, JOURNEY_STEP_LABELS } from "./labels";
@@ -52,7 +52,7 @@ export function buildHubSteps(journey: Journey, facts: HubFacts): HubStep[] {
     room && room.widthMm > 0
       ? s.room(metres(room.widthMm), metres(room.depthMm), metres(room.ceilingMm))
       : facts.measurementAt
-        ? s.measurementAt(facts.measurementAt)
+        ? s.measurementAt(formatDateTimeSq(facts.measurementAt))
         : s.noMeasurement,
     facts.furnitureCount > 0 ? s.units(facts.furnitureCount) : s.noFurniture,
     facts.quotation ? s.quotation(facts.quotation.number, facts.quotation.version, facts.quotation.total) : L.notYet,

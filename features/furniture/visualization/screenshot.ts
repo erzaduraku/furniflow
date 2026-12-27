@@ -51,7 +51,7 @@ export function captureCanvas(t: CaptureTarget, longEdge = SCREENSHOT_LONG_EDGE)
   t.setSize(t.size.width, t.size.height, false);
   t.render();
   return new Promise<Blob>((resolve, reject) => {
-    t.canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("The browser could not create the image."))), "image/png");
+    t.canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Shfletuesi nuk mund ta krijonte foton."))), "image/png");
     t.setPixelRatio(previous);
     t.setSize(t.size.width, t.size.height, false);
   });

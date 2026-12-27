@@ -17,6 +17,7 @@ import { planToWorld, worldToPlan } from "@/features/rooms/three/units";
 import type { Point } from "@/features/rooms/types";
 
 import { itemKind, selectIsPlacing, useLayoutEditor } from "../../editor/layout-store";
+import { EDITOR_LABELS } from "../../labels";
 import { issuesOf, validateLayout } from "../../layout/collision";
 import { partRoleOfSlot } from "../../layout/material-picks";
 import { generateCached } from "../../layout/placement";
@@ -78,7 +79,7 @@ class WebGLBoundary extends Component<{ children: ReactNode }, { error: string |
     if (this.state.error) {
       return (
         <div role="alert" className="flex h-full items-center justify-center p-6 text-center text-sm text-destructive">
-          The 3D view could not start ({this.state.error}). Check that hardware acceleration / WebGL is enabled in the browser.
+          {EDITOR_LABELS.webglFailed}
         </div>
       );
     }
@@ -420,7 +421,7 @@ export default function LayoutViewer3D({
   if (!result.ok) {
     return (
       <div role="alert" className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-destructive">
-        <p className="font-medium">The room cannot be shown in 3D, so furniture cannot be placed.</p>
+        <p className="font-medium">Dhoma nuk mund të shfaqet në 3D, prandaj mobiliet nuk mund të vendosen.</p>
         <ul className="list-disc text-left text-muted-foreground">
           {result.errors.map((e) => (
             <li key={e.key}>{e.message}</li>

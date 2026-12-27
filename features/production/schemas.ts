@@ -5,7 +5,7 @@ import { optionalEmail, optionalPhone, optionalText, requiredText } from "@/lib/
 import { INSTALLATION_STATUSES, PRIORITIES, PRODUCTION_STAGES, PRODUCTION_STATUSES, TASK_STATUSES } from "./status";
 
 const emptyToNull = (v: unknown) => (v === undefined || (typeof v === "string" && v.trim() === "") ? null : v);
-const optionalDate = z.preprocess(emptyToNull, z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD.").nullable());
+const optionalDate = z.preprocess(emptyToNull, z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Shkruaj një datë të vlefshme.").nullable());
 const optionalUuid = z.preprocess(emptyToNull, z.uuid().nullable());
 
 const datesInOrder = (start: string | null, end: string | null) => !start || !end || end >= start;
@@ -20,7 +20,7 @@ export const productionOrderCreateSchema = z
     assignedTo: optionalUuid,
     notes: optionalText(5000),
   })
-  .refine((v) => datesInOrder(v.plannedStartDate, v.plannedCompletionDate), { message: "The completion date must not be before the start date.", path: ["plannedCompletionDate"] });
+  .refine((v) => datesInOrder(v.plannedStartDate, v.plannedCompletionDate), { message: "Data e përfundimit nuk mund të jetë para datës së fillimit.", path: ["plannedCompletionDate"] });
 export type ProductionOrderCreateInput = z.input<typeof productionOrderCreateSchema>;
 
 export const productionOrderUpdateSchema = z
@@ -31,7 +31,7 @@ export const productionOrderUpdateSchema = z
     assignedTo: optionalUuid,
     notes: optionalText(5000),
   })
-  .refine((v) => datesInOrder(v.plannedStartDate, v.plannedCompletionDate), { message: "The completion date must not be before the start date.", path: ["plannedCompletionDate"] });
+  .refine((v) => datesInOrder(v.plannedStartDate, v.plannedCompletionDate), { message: "Data e përfundimit nuk mund të jetë para datës së fillimit.", path: ["plannedCompletionDate"] });
 
 export const productionStatusSchema = z.enum(PRODUCTION_STATUSES);
 
@@ -46,7 +46,7 @@ export const taskSchema = z
     dueDate: optionalDate,
     notes: optionalText(5000),
   })
-  .refine((v) => datesInOrder(v.plannedStartDate, v.dueDate), { message: "The due date must not be before the planned start.", path: ["dueDate"] });
+  .refine((v) => datesInOrder(v.plannedStartDate, v.dueDate), { message: "Afati nuk mund të jetë para fillimit të planifikuar.", path: ["dueDate"] });
 export type TaskInput = z.input<typeof taskSchema>;
 
 export const taskStatusSchema = z.enum(TASK_STATUSES);
@@ -61,9 +61,9 @@ export const installationSchema = z
     contactEmail: optionalEmail,
     status: z.enum(INSTALLATION_STATUSES),
     notes: optionalText(5000),
-    team: z.array(z.uuid()).max(20),
+    team: z.array(z.uuid()).max(20, "Ekipi mund të ketë deri në 20 anëtarë."),
   })
-  .refine((v) => new Date(v.plannedEnd).getTime() > new Date(v.plannedStart).getTime(), { message: "The end must be after the start.", path: ["plannedEnd"] });
+  .refine((v) => new Date(v.plannedEnd).getTime() > new Date(v.plannedStart).getTime(), { message: "Mbarimi duhet të jetë pas fillimit.", path: ["plannedEnd"] });
 export type InstallationInput = z.input<typeof installationSchema>;
 
 // ---------------------------------------------------------------------------------------------------- dashboard search

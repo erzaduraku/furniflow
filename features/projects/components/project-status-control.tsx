@@ -55,7 +55,7 @@ export function ProjectStatusControl({ projectId, status, updatedAt }: Props) {
             else apply(value as ProjectStatus);
           }}
         >
-          <SelectTrigger className="w-60" aria-label="Change project status">
+          <SelectTrigger className="w-60" aria-label="Ndrysho statusin e projektit">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -66,7 +66,7 @@ export function ProjectStatusControl({ projectId, status, updatedAt }: Props) {
             ))}
           </SelectContent>
         </Select>
-        {pending && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Saving" />}
+        {pending && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Po ruhet" />}
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -77,16 +77,16 @@ export function ProjectStatusControl({ projectId, status, updatedAt }: Props) {
       <AlertDialog open={confirmCancel} onOpenChange={(open) => !pending && setConfirmCancel(open)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel this project?</AlertDialogTitle>
+            <AlertDialogTitle>Ta anulosh këtë projekt?</AlertDialogTitle>
             <AlertDialogDescription>
-              The project status becomes Cancelled. It can be reopened as a draft later; its data and history are kept.
+              Statusi i projektit bëhet “Anuluar”. Më vonë mund ta rihapësh si “E re”; të dhënat dhe historiku ruhen.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Keep status</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>Mos e ndrysho</AlertDialogCancel>
             <Button variant="destructive" disabled={pending} onClick={() => apply("cancelled")}>
               {pending && <Loader2 className="animate-spin" aria-hidden />}
-              Cancel project
+              Anulo projektin
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

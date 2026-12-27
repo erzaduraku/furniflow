@@ -13,11 +13,11 @@ export function CustomerTable({ customers, filtered }: { customers: CustomerList
       <Card>
         <CardHeader className="items-center text-center">
           <Users className="mx-auto size-8 text-muted-foreground" aria-hidden />
-          <CardTitle>{filtered ? "No matching customers" : "No customers yet"}</CardTitle>
+          <CardTitle>{filtered ? "Asnjë klient nuk përputhet" : "Ende nuk ka klientë"}</CardTitle>
           <CardDescription>
             {filtered
-              ? "Try a different search term or clear the filters."
-              : "Customers you add, or customers of projects you are assigned to, appear here."}
+              ? "Provo një kërkim tjetër ose hiq filtrat."
+              : "Këtu dalin klientët që shton ose klientët e projekteve ku je i caktuar."}
           </CardDescription>
         </CardHeader>
       </Card>
@@ -29,11 +29,11 @@ export function CustomerTable({ customers, filtered }: { customers: CustomerList
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Name</TableHead>
+            <TableHead>Emri</TableHead>
             <TableHead className="hidden md:table-cell">Email</TableHead>
-            <TableHead className="hidden sm:table-cell">Phone</TableHead>
-            <TableHead>City</TableHead>
-            <TableHead className="hidden lg:table-cell">Created</TableHead>
+            <TableHead className="hidden sm:table-cell">Telefoni</TableHead>
+            <TableHead>Qyteti</TableHead>
+            <TableHead className="hidden lg:table-cell">Krijuar</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -59,7 +59,7 @@ export function CustomerTable({ customers, filtered }: { customers: CustomerList
 
 export function CustomerTableSkeleton() {
   return (
-    <div className="space-y-2 rounded-xl border p-4" aria-busy="true" aria-label="Loading customers">
+    <div className="space-y-2 rounded-xl border p-4" aria-busy="true" aria-label="Klientët po ngarkohen">
       {Array.from({ length: 6 }, (_, index) => (
         <div key={index} className="h-8 animate-pulse rounded-md bg-muted" />
       ))}

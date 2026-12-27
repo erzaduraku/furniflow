@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { untyped } from "@/features/hardware/queries";
 import { parseDesignSnapshot, type PublishedDesign } from "@/features/portal/snapshot";
 import { PRODUCTION_STATUS_LABELS, type ProductionStatus } from "@/features/production/status";
+import { dbDetailSq, dbTextSq } from "@/lib/i18n/db-messages";
 import { formatMoney } from "@/lib/money/decimal";
 import type { Database } from "@/types/database";
 
@@ -169,7 +170,7 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
     order: order ? { id: order.id, status: order.status, stageLabel } : null,
     appointments: appointmentRows,
     timeline: (timeline.data ?? [])
-      .map((row) => ({ occurredAt: row.occurred_at, title: row.title, detail: row.detail || null }))
+      .map((row) => ({ occurredAt: row.occurred_at, title: dbTextSq(row.title), detail: row.detail ? dbDetailSq(row.event_type, row.detail) : null }))
       .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
       .slice(0, 8),
     hasManufacturingSnapshot: (snapshot.count ?? 0) > 0,

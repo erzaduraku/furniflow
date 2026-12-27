@@ -337,7 +337,7 @@ describe("createProject", () => {
   it.each([[employee], [client], [{ ...admin, isActive: false }], [null]])("is refused for %j", async (user) => {
     session.getCurrentUser.mockResolvedValue(user);
     const { rpc } = useClient();
-    expect((await createProject(validInput)).error).toMatch(/permission/);
+    expect((await createProject(validInput)).error).toMatch(/Nuk ke leje/);
     expect(rpc).not.toHaveBeenCalled();
   });
 });
@@ -379,20 +379,20 @@ describe("updateProject", () => {
 
   it("reports a concurrent change instead of overwriting it", async () => {
     useClient({ projects: [{ data: current }], "rpc:update_project": [{ data: null, error: { code: "40001" } }] });
-    expect((await updateProject(projectId, updatedAt, validInput)).error).toMatch(/changed by someone else/);
+    expect((await updateProject(projectId, updatedAt, validInput)).error).toMatch(/ndryshoi dikush tjetër/);
   });
 
   it("maps refused updates and missing projects", async () => {
     useClient({ projects: [{ data: current }, { data: null }], "rpc:update_project": [{ data: null, error: { code: "42501" } }] });
-    expect((await updateProject(projectId, updatedAt, validInput)).error).toMatch(/permission/);
-    expect((await updateProject(projectId, updatedAt, validInput)).error).toMatch(/no longer exists/);
+    expect((await updateProject(projectId, updatedAt, validInput)).error).toMatch(/Nuk ke leje/);
+    expect((await updateProject(projectId, updatedAt, validInput)).error).toMatch(/nuk ekziston më/);
   });
 
   it("is refused for clients and invalid ids", async () => {
     session.getCurrentUser.mockResolvedValue(client);
-    expect((await updateProject(projectId, updatedAt, validInput)).error).toMatch(/permission/);
+    expect((await updateProject(projectId, updatedAt, validInput)).error).toMatch(/Nuk ke leje/);
     session.getCurrentUser.mockResolvedValue(admin);
-    expect((await updateProject("x", updatedAt, validInput)).error).toMatch(/no longer exists/);
+    expect((await updateProject("x", updatedAt, validInput)).error).toMatch(/nuk ekziston më/);
   });
 });
 
@@ -410,15 +410,15 @@ describe("changeProjectStatus", () => {
 
   it("rejects stale pages, disallowed and unknown statuses", async () => {
     useClient({ projects: [{ data: current }, { data: current }] });
-    expect((await changeProjectStatus(projectId, "2026-01-01T00:00:00+00:00", "designing")).error).toMatch(/changed by someone else/);
-    expect((await changeProjectStatus(projectId, updatedAt, "completed")).error).toMatch(/not allowed/);
-    expect((await changeProjectStatus(projectId, updatedAt, "done")).error).toMatch(/Unknown/);
+    expect((await changeProjectStatus(projectId, "2026-01-01T00:00:00+00:00", "designing")).error).toMatch(/ndryshoi dikush tjetër/);
+    expect((await changeProjectStatus(projectId, updatedAt, "completed")).error).toMatch(/nuk lejohet/);
+    expect((await changeProjectStatus(projectId, updatedAt, "done")).error).toMatch(/Status i panjohur/);
   });
 
   it("reports a refused update (viewer) as not allowed", async () => {
     session.getCurrentUser.mockResolvedValue(employee);
     useClient({ projects: [{ data: current }, { data: [] }] });
-    expect((await changeProjectStatus(projectId, updatedAt, "designing")).error).toMatch(/permission/);
+    expect((await changeProjectStatus(projectId, updatedAt, "designing")).error).toMatch(/Nuk ke leje/);
   });
 });
 
@@ -441,14 +441,14 @@ describe("archive and restore", () => {
       ],
     });
     expect(await redirectOf(restoreProject(projectId))).toBe(`/projects/${projectId}?saved=restored`);
-    expect((await restoreProject(projectId)).error).toMatch(/Restore the customer first/);
+    expect((await restoreProject(projectId)).error).toMatch(/Riktheje klientin më parë/);
   });
 
   it("is admin-only", async () => {
     session.getCurrentUser.mockResolvedValue(employee);
     const { calls } = useClient();
-    expect((await archiveProject(projectId)).error).toMatch(/permission/);
-    expect((await restoreProject(projectId)).error).toMatch(/permission/);
+    expect((await archiveProject(projectId)).error).toMatch(/Nuk ke leje/);
+    expect((await restoreProject(projectId)).error).toMatch(/Nuk ke leje/);
     expect(calls.projects).toBeUndefined();
   });
 });

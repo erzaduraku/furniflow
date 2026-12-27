@@ -18,9 +18,9 @@ import {
 const ALL_CITIES = "__all__";
 
 const SORT_LABELS: Record<CustomerSort, string> = {
-  newest: "Newest first",
-  oldest: "Oldest first",
-  name: "Name (A–Z)",
+  newest: "Më të rinjtë",
+  oldest: "Më të vjetrit",
+  name: "Emri (A–Zh)",
 };
 
 type Props = Pick<CustomerSearchParams, "q" | "city" | "sort"> & { cities: string[] };
@@ -39,7 +39,7 @@ export function CustomerFilters({ q, city, sort, cities }: Props) {
   const navigateDebounced = useDebouncedCallback((value: string) => navigate({ q: value }), 300);
 
   const cityItems = [
-    { value: ALL_CITIES, label: "All cities" },
+    { value: ALL_CITIES, label: "Të gjitha qytetet" },
     ...cities.map((value) => ({ value, label: value })),
   ];
   const sortItems = CUSTOMER_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
@@ -52,8 +52,8 @@ export function CustomerFilters({ q, city, sort, cities }: Props) {
           type="search"
           value={search}
           maxLength={100}
-          placeholder="Search name, email or phone"
-          aria-label="Search customers"
+          placeholder="Kërko emrin, email-in ose telefonin"
+          aria-label="Kërko klientë"
           className="pl-8"
           onChange={(event) => {
             setSearch(event.target.value);
@@ -63,7 +63,7 @@ export function CustomerFilters({ q, city, sort, cities }: Props) {
         {pending && (
           <Loader2
             className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
-            aria-label="Loading"
+            aria-label="Po ngarkohet"
           />
         )}
       </div>
@@ -73,7 +73,7 @@ export function CustomerFilters({ q, city, sort, cities }: Props) {
         value={city && cities.includes(city) ? city : ALL_CITIES}
         onValueChange={(value) => navigate({ city: value === ALL_CITIES || !value ? "" : value })}
       >
-        <SelectTrigger className="w-full sm:w-44" aria-label="Filter by city">
+        <SelectTrigger className="w-full sm:w-44" aria-label="Filtro sipas qytetit">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -90,7 +90,7 @@ export function CustomerFilters({ q, city, sort, cities }: Props) {
         value={sort}
         onValueChange={(value) => value && navigate({ sort: value })}
       >
-        <SelectTrigger className="w-full sm:w-40" aria-label="Sort customers">
+        <SelectTrigger className="w-full sm:w-40" aria-label="Rendit klientët">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

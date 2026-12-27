@@ -252,10 +252,10 @@ describe("opening placement and overlap", () => {
 
   it("explains why an opening cannot be placed", () => {
     const existing = door(wall.id, 1000);
-    expect(openingPlacementError(door(wall.id, 3500), wall, [])).toMatch(/does not fit/);
-    expect(openingPlacementError(door(wall.id, 1500), wall, [existing])).toMatch(/overlap/);
+    expect(openingPlacementError(door(wall.id, 3500), wall, [])).toMatch(/[Nn]uk hyn/);
+    expect(openingPlacementError(door(wall.id, 1500), wall, [existing])).toMatch(/Mbivendosen/);
     expect(openingPlacementError(door(wall.id, 2000), wall, [existing])).toBeNull();
-    expect(openingPlacementError(door(wall.id, 0), undefined, [])).toMatch(/belong to a wall/);
+    expect(openingPlacementError(door(wall.id, 0), undefined, [])).toMatch(/duhet të jetë në një mur/);
   });
 
   it("finds the closest free space on a wall", () => {
@@ -278,7 +278,7 @@ describe("opening placement and overlap", () => {
     const result = placeOpening(busy, "window", { x: 2000, y: 0 }, { snapMm: 0, wallToleranceMm: 150 });
     if ("error" in result) throw new Error(result.error);
     expect(findOverlappingOpenings(result.doc.openings)).toHaveLength(0);
-    expect(placeOpening(busy, "door", { x: 2000, y: 1500 }, { snapMm: 0, wallToleranceMm: 150 })).toEqual({ error: "Click on a wall to place a door." });
+    expect(placeOpening(busy, "door", { x: 2000, y: 1500 }, { snapMm: 0, wallToleranceMm: 150 })).toEqual({ error: "Kliko mbi një mur për të vendosur një derë." });
   });
 });
 
@@ -321,11 +321,11 @@ describe("object positioning", () => {
     const socket = placeObstacle(doc, "socket", { x: 2000, y: 250 }, options);
     if ("error" in socket) throw new Error(socket.error);
     expect(socket.doc.obstacles[0].wallId).toBe(doc.walls[0].id);
-    expect(placeObstacle(doc, "socket", { x: 2000, y: 1500 }, options)).toMatchObject({ error: expect.stringMatching(/near a wall/) });
+    expect(placeObstacle(doc, "socket", { x: 2000, y: 1500 }, options)).toMatchObject({ error: expect.stringMatching(/pranë një muri/) });
     const column = placeObstacle(doc, "column", { x: 2010, y: 1490 }, options);
     if ("error" in column) throw new Error(column.error);
     expect(column.doc.obstacles[0]).toMatchObject({ wallId: null, xMm: 2000, yMm: 1500 });
-    expect(placeObstacle(doc, "column", { x: 5000, y: 1500 }, options)).toMatchObject({ error: expect.stringMatching(/inside the room/) });
+    expect(placeObstacle(doc, "column", { x: 5000, y: 1500 }, options)).toMatchObject({ error: expect.stringMatching(/brenda dhomës/) });
   });
 
   it("re-attaches obstacles to another wall through the document", () => {
@@ -509,7 +509,7 @@ describe("editor store history", () => {
     const ok = store().apply((d) => ({ ...d, openings: [door(wallId, 3800)] }), { reject: "new-issues" });
     expect(ok).toBe(false);
     expect(store().doc?.openings).toHaveLength(0);
-    expect(store().notice).toMatch(/does not fit/);
+    expect(store().notice).toMatch(/[Nn]uk hyn/);
   });
 
   it("tracks dirty state against the saved revision", () => {
@@ -584,7 +584,7 @@ describe("room server actions", () => {
     const doc = room();
     doc.openings = [door(doc.walls[0].id, 3500)];
     const result = await saveRoomLayout({ expectedUpdatedAt: "t", doc });
-    expect(result).toMatchObject({ error: expect.stringMatching(/does not fit/) });
+    expect(result).toMatchObject({ error: expect.stringMatching(/[Nn]uk hyn/) });
     expect(rpc).not.toHaveBeenCalled();
   });
 

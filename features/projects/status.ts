@@ -61,6 +61,30 @@ export function statusLabel(value: string): string {
   return isProjectStatus(value) ? STATUS_LABELS[value] : value;
 }
 
+const VERSION_CHANGES: Record<string, string> = {
+  "Project created": "Projekti u krijua",
+  "Name changed": "Emri ndryshoi",
+  "Project type changed": "Lloji i projektit ndryshoi",
+  "Description updated": "Përshkrimi u përditësua",
+  "Assignee changed": "Përgjegjësi ndryshoi",
+  "Customer changed": "Klienti ndryshoi",
+  "Site address updated": "Adresa e montimit u përditësua",
+};
+
+/** Change summary of a saved version; the database writes it in English ("Name changed; Status: draft → designing"). */
+export function versionLabelSq(label: string): string {
+  return label
+    .split("; ")
+    .map((change) => {
+      const status = /^Status: (\w+) → (\w+)$/.exec(change);
+      if (status) return `Statusi: ${statusLabel(status[1])} → ${statusLabel(status[2])}`;
+      const review = /^Design version (\d+) published for client review$/.exec(change);
+      if (review) return `Versioni ${review[1]} i dizajnit u dërgua për miratim`;
+      return VERSION_CHANGES[change] ?? change;
+    })
+    .join("; ");
+}
+
 export function typeLabel(value: string): string {
   return (PROJECT_TYPES as readonly string[]).includes(value) ? TYPE_LABELS[value as ProjectType] : value;
 }

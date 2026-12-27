@@ -5,13 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const MODULES: { title: string; description: string; icon: LucideIcon; path?: string; href?: (projectId: string) => string; adminOnly?: boolean }[] = [
-  { title: "Room design", description: "2D room layout, walls, openings and obstacles.", icon: LayoutTemplate, path: "rooms" },
-  { title: "Furniture design", description: "Cabinets and furniture placed in the rooms.", icon: Box, path: "furniture" },
-  { title: "Materials", description: "Boards, edging and hardware for the design.", icon: Layers },
-  { title: "Quotations", description: "Prices and offers for the customer.", icon: Receipt, href: (id) => `/quotations?project=${id}&view=all`, adminOnly: true },
-  { title: "Manufacturing", description: "Bill of materials, cutting lists and cutting layouts.", icon: Calculator, path: "manufacturing" },
-  { title: "Production", description: "Workshop scheduling and progress.", icon: Factory, href: (id) => `/production?project=${id}&group=all&view=list` },
-  { title: "Client portal", description: "Sharing, design approvals and client change requests.", icon: UsersRound, path: "client" },
+  { title: "Dizajni i dhomës", description: "Plani 2D i dhomës, muret, hapjet dhe pengesat.", icon: LayoutTemplate, path: "rooms" },
+  { title: "Dizajni i mobilieve", description: "Kutitë dhe mobiliet e vendosura në dhoma.", icon: Box, path: "furniture" },
+  { title: "Materialet", description: "Pllakat, kantimi dhe hekurishtet për dizajnin.", icon: Layers },
+  { title: "Ofertat", description: "Çmimet dhe ofertat për klientin.", icon: Receipt, href: (id) => `/quotations?project=${id}&view=all`, adminOnly: true },
+  { title: "Lista e prerjes", description: "Lista e materialeve, lista e prerjes dhe plani i prerjes.", icon: Calculator, path: "manufacturing" },
+  { title: "Prodhimi", description: "Planifikimi dhe ecuria në punëtori.", icon: Factory, href: (id) => `/production?project=${id}&group=all&view=list` },
+  { title: "Portali i klientit", description: "Ndarja, miratimi i dizajnit dhe kërkesat e klientit.", icon: UsersRound, path: "client" },
 ];
 
 /** Entry points per module; modules without a `path`/`href` are not implemented yet and are not links. */
@@ -19,7 +19,7 @@ export function ProjectModules({ projectId, isAdmin = false }: { projectId: stri
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Project modules</CardTitle>
+        <CardTitle>Modulet e projektit</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {MODULES.filter((m) => !m.adminOnly || isAdmin).map(({ title, description, icon: Icon, path, href }) =>
@@ -41,7 +41,7 @@ export function ProjectModules({ projectId, isAdmin = false }: { projectId: stri
               <div className="space-y-1">
                 <p className="flex items-center gap-2 text-sm font-medium">
                   {title}
-                  <Badge variant="outline">Coming soon</Badge>
+                  <Badge variant="outline">Së shpejti</Badge>
                 </p>
                 <p className="text-xs text-muted-foreground">{description}</p>
               </div>

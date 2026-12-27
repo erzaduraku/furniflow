@@ -205,7 +205,7 @@ describe("automatic countertops", () => {
   it("manual regeneration stays available", () => {
     editor().addAuto({ type: "base_drawer" });
     editor().regenerateCountertops();
-    expect(editor().notice).toMatch(/already match/);
+    expect(editor().notice).toMatch(/tashmë përputhen/);
   });
 });
 

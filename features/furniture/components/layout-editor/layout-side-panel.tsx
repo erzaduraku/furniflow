@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { CABINET_DEFINITIONS, type MaterialSlot } from "@/engines/cabinet";
+import type { MaterialSlot } from "@/engines/cabinet";
 import { FillerPanel } from "@/features/kitchen/components/filler-panel";
 import { drawerCount, TERMS } from "@/lib/i18n/terms";
 import { gapFindings } from "@/lib/kitchen/advice-rules";
@@ -17,6 +17,7 @@ import { rememberRecentColor } from "../../editor/color-memory";
 import { picksOfGroup } from "../../editor/design-changes";
 import { itemKind, useLayoutEditor } from "../../editor/layout-store";
 import { presetForCabinetName, sizeInCm, widthOptions } from "../../editor/library-filter";
+import { CABINET_TYPE_LABELS } from "../../labels";
 import { issuesOf, validateLayout } from "../../layout/collision";
 import { generateCached } from "../../layout/placement";
 import type { LayoutDocument, LayoutIssue, PlacedCabinet } from "../../layout/types";
@@ -236,7 +237,7 @@ function SimpleCabinet({ cabinet, issues, doc, disabled, openPro }: { cabinet: P
         <div className="min-w-0">
           <p className="text-xs font-semibold text-muted-foreground">E zgjedhur</p>
           <h2 className="truncate text-base font-semibold">{cabinet.name}</h2>
-          <p className="text-xs text-muted-foreground">{preset ? "Komponent i punëtorisë" : CABINET_DEFINITIONS[config.type].label}</p>
+          <p className="text-xs text-muted-foreground">{preset ? "Komponent i punëtorisë" : CABINET_TYPE_LABELS[config.type]}</p>
           <p className="text-xs text-muted-foreground tabular-nums">{sizeInCm(config)}</p>
         </div>
       </div>

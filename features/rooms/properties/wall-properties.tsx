@@ -11,6 +11,7 @@ import { wallAngleDeg, wallLength } from "../calculations/geometry";
 import { findFreeOffset } from "../calculations/openings";
 import { newId, wallLabel } from "../calculations/walls";
 import { addOpening, newOpening, splitRoomWall, updateWall, OPENING_DEFAULTS } from "../editor/document-ops";
+import { noFreeSpace } from "../labels";
 import { wallPropertiesSchema, type WallPropertiesInput, type WallPropertiesValues } from "../schemas/room-forms";
 import { useRoomEditor } from "../store/editor-store";
 import type { RoomDocument, Wall } from "../types";
@@ -54,7 +55,7 @@ export function WallProperties({ doc, wall }: { doc: RoomDocument; wall: Wall })
     const width = OPENING_DEFAULTS[type].widthMm;
     const offset = findFreeOffset(wall, doc.openings, width, Math.round(length / 2 - width / 2));
     if (offset === null) {
-      form.setError("root", { message: `There is no free space for a ${type} on this wall.` });
+      form.setError("root", { message: noFreeSpace(type) });
       return;
     }
     const opening = newOpening(type, wall.id, offset);
@@ -72,54 +73,54 @@ export function WallProperties({ doc, wall }: { doc: RoomDocument; wall: Wall })
     <form onSubmit={commit} onBlur={commit} noValidate className="space-y-5">
       <PanelSection title={wallLabel(doc.walls, wall.id)}>
         <FormError message={errors.root?.message} />
-        <Field id="wall-name" label="Name (optional)" placeholder={wallLabel(doc.walls, wall.id)} register={form.register("name")} error={errors.name} />
+        <Field id="wall-name" label="Emri (opsional)" placeholder={wallLabel(doc.walls, wall.id)} register={form.register("name")} error={errors.name} />
         <div className="grid grid-cols-2 gap-2">
           <Field
             id="wall-length"
-            label="Length"
+            label="Gjatësia"
             {...mmInput}
-            hint="Moves the end corner"
+            hint="Lëviz këndin në fund"
             register={form.register("lengthMm", { valueAsNumber: true })}
             error={errors.lengthMm}
           />
-          <Field id="wall-thickness" label="Thickness" {...mmInput} register={form.register("thicknessMm", { valueAsNumber: true })} error={errors.thicknessMm} />
+          <Field id="wall-thickness" label="Trashësia" {...mmInput} register={form.register("thicknessMm", { valueAsNumber: true })} error={errors.thicknessMm} />
         </div>
         <Field
           id="wall-height"
-          label="Height"
+          label="Lartësia"
           {...mmInput}
-          placeholder={`${doc.ceilingHeightMm} (room)`}
+          placeholder={`${doc.ceilingHeightMm} (dhoma)`}
           register={form.register("heightMm", { valueAsNumber: true })}
           error={errors.heightMm}
         />
-        <p className="text-xs text-muted-foreground">Angle {Math.round(wallAngleDeg(wall) * 10) / 10}°</p>
+        <p className="text-xs text-muted-foreground">Këndi {Math.round(wallAngleDeg(wall) * 10) / 10}°</p>
       </PanelSection>
 
-      <PanelSection title="Position">
+      <PanelSection title="Pozicioni">
         <div className="grid grid-cols-2 gap-2">
-          <Field id="wall-sx" label="Start X" {...mmInput} register={form.register("startX", { valueAsNumber: true })} error={errors.startX} />
-          <Field id="wall-sy" label="Start Y" {...mmInput} register={form.register("startY", { valueAsNumber: true })} error={errors.startY} />
-          <Field id="wall-ex" label="End X" {...mmInput} register={form.register("endX", { valueAsNumber: true })} error={errors.endX} />
-          <Field id="wall-ey" label="End Y" {...mmInput} register={form.register("endY", { valueAsNumber: true })} error={errors.endY} />
+          <Field id="wall-sx" label="Fillimi X" {...mmInput} register={form.register("startX", { valueAsNumber: true })} error={errors.startX} />
+          <Field id="wall-sy" label="Fillimi Y" {...mmInput} register={form.register("startY", { valueAsNumber: true })} error={errors.startY} />
+          <Field id="wall-ex" label="Fundi X" {...mmInput} register={form.register("endX", { valueAsNumber: true })} error={errors.endX} />
+          <Field id="wall-ey" label="Fundi Y" {...mmInput} register={form.register("endY", { valueAsNumber: true })} error={errors.endY} />
         </div>
-        <p className="text-[11px] text-muted-foreground">Connected walls follow when a corner moves.</p>
+        <p className="text-[11px] text-muted-foreground">Kur lëviz një kënd, lëvizin edhe muret e lidhura.</p>
       </PanelSection>
 
-      <PanelSection title="Add to this wall">
+      <PanelSection title="Shto në këtë mur">
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" variant="outline" onClick={() => addOnWall("door")}>
-            <DoorOpen aria-hidden /> Door
+            <DoorOpen aria-hidden /> Derë
           </Button>
           <Button type="button" size="sm" variant="outline" onClick={() => addOnWall("window")}>
-            <AppWindow aria-hidden /> Window
+            <AppWindow aria-hidden /> Dritare
           </Button>
-          <Button type="button" size="sm" variant="outline" onClick={split} title="Split into two walls with a new corner">
-            <Scissors aria-hidden /> Split
+          <Button type="button" size="sm" variant="outline" onClick={split} title="Ndaje në dy mure me një kënd të ri">
+            <Scissors aria-hidden /> Ndaj
           </Button>
         </div>
       </PanelSection>
 
-      <ItemActions canDuplicate={false} deleteLabel="Delete wall" />
+      <ItemActions canDuplicate={false} deleteLabel="Fshi murin" />
       <button type="submit" hidden />
     </form>
   );

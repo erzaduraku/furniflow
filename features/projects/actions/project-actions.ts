@@ -13,10 +13,10 @@ import { projectFormSchema, type ProjectFormField, type ProjectFormValues } from
 import { canTransition, isProjectStatus } from "../status";
 import type { CustomerOption, ProjectActionResult } from "../types";
 
-const NOT_ALLOWED: ProjectActionResult = { error: "You do not have permission to change this project." };
-const NOT_FOUND: ProjectActionResult = { error: "This project no longer exists or has been archived." };
+const NOT_ALLOWED: ProjectActionResult = { error: "Nuk ke leje ta ndryshosh këtë projekt." };
+const NOT_FOUND: ProjectActionResult = { error: "Ky projekt nuk ekziston më ose është arkivuar." };
 const CONFLICT: ProjectActionResult = {
-  error: "This project was changed by someone else while you were editing. Reload the page to see the latest version.",
+  error: "Projektin e ndryshoi dikush tjetër ndërkohë. Rifresko faqen për të parë versionin e fundit.",
 };
 
 /** Server-side authorization; RLS and database triggers enforce the same rules. */
@@ -37,18 +37,18 @@ function validate(input: unknown) {
     const field = issue.path[0] as ProjectFormField;
     fieldErrors[field] ??= issue.message;
   }
-  return { result: { error: "Please correct the highlighted fields.", fieldErrors } } as const;
+  return { result: { error: "Korrigjo fushat e shënuara.", fieldErrors } } as const;
 }
 
 function toActionError(error: PostgrestError): ProjectActionResult {
   switch (error.code) {
     case "23503":
-      return { fieldErrors: { customer_id: "Select an existing customer." } };
+      return { fieldErrors: { customer_id: "Zgjidh një klient ekzistues." } };
     case "23514":
-      if (error.message.includes("archived")) return { fieldErrors: { customer_id: "This customer is archived." } };
-      if (error.message.includes("assigned")) return { fieldErrors: { assigned_to: "Select an active staff member." } };
-      if (error.message.includes("cannot move")) return { fieldErrors: { status: "This status change is not allowed." } };
-      return { error: "Some values are not valid. Please check the form." };
+      if (error.message.includes("archived")) return { fieldErrors: { customer_id: "Ky klient është arkivuar." } };
+      if (error.message.includes("assigned")) return { fieldErrors: { assigned_to: "Zgjidh një punëtor aktiv." } };
+      if (error.message.includes("cannot move")) return { fieldErrors: { status: "Ky ndryshim i statusit nuk lejohet." } };
+      return { error: "Disa vlera nuk janë të vlefshme. Kontrollo formularin." };
     case "40001":
       return CONFLICT;
     case "42501":
@@ -57,7 +57,7 @@ function toActionError(error: PostgrestError): ProjectActionResult {
     case "PGRST116":
       return NOT_FOUND;
     default:
-      return { error: "The project could not be saved. Please try again." };
+      return { error: "Projekti nuk u ruajt. Provo përsëri." };
   }
 }
 
@@ -120,10 +120,10 @@ export async function updateProject(
   if (loadError) return toActionError(loadError);
   if (!current) return NOT_FOUND;
   if (data.customer_id !== current.customer_id) {
-    return { fieldErrors: { customer_id: "The customer of a project cannot be changed." } };
+    return { fieldErrors: { customer_id: "Klienti i projektit nuk mund të ndryshohet." } };
   }
   if (!canTransition(current.status, data.status)) {
-    return { fieldErrors: { status: "This status change is not allowed." } };
+    return { fieldErrors: { status: "Ky ndryshim i statusit nuk lejohet." } };
   }
 
   const admin = isAdmin(user);
@@ -157,7 +157,7 @@ export async function changeProjectStatus(
   const user = await activeStaff();
   if (!user) return NOT_ALLOWED;
   if (!uuidSchema.safeParse(id).success) return NOT_FOUND;
-  if (!isProjectStatus(status)) return { error: "Unknown status." };
+  if (!isProjectStatus(status)) return { error: "Status i panjohur." };
 
   const supabase = await createClient();
   const { data: current, error: loadError } = await supabase
@@ -170,7 +170,7 @@ export async function changeProjectStatus(
   if (!current) return NOT_FOUND;
   if (current.updated_at !== expectedUpdatedAt) return CONFLICT;
   if (current.status === status) return {};
-  if (!canTransition(current.status, status)) return { error: "This status change is not allowed." };
+  if (!canTransition(current.status, status)) return { error: "Ky ndryshim i statusit nuk lejohet." };
 
   const { data: updated, error } = await supabase
     .from("projects")
@@ -211,7 +211,7 @@ async function setArchived(id: string, archived: boolean): Promise<ProjectAction
     .single();
   if (error) {
     if (error.code === "23514") {
-      return { error: "The customer of this project is archived. Restore the customer first." };
+      return { error: "Klienti i këtij projekti është arkivuar. Riktheje klientin më parë." };
     }
     return toActionError(error);
   }

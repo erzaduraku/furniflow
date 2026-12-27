@@ -2,6 +2,7 @@
 
 import type { CuttingListRow, HardwareLine } from "@/engines/manufacturing";
 import type { EdgePosition } from "@/engines/cabinet";
+import { materialNameSq } from "@/features/furniture/labels";
 import { TERMS } from "@/lib/i18n/terms";
 
 export const BOARD_LABELS = {
@@ -82,7 +83,7 @@ export function edgeText(edges: { position: EdgePosition; thicknessMm: number }[
 
 /** "Iverica e bardhë 18 mm" already names its thickness; other boards get it appended. */
 export const materialText = (name: string | null, thickness: number) =>
-  !name ? "Pa material" : new RegExp(`\\b${thickness}\\b`).test(name) ? name : `${name} ${thickness} mm`;
+  !name ? "Pa material" : new RegExp(`\\b${thickness}\\b`).test(name) ? name : `${materialNameSq(name)} ${thickness} mm`;
 
 export const HOWTO_LABELS = {
   pageTitle: "Si ta bësh",
