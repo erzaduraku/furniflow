@@ -6,22 +6,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 
-export const metadata: Metadata = { title: "Workspace" };
+export const metadata: Metadata = { title: "Hapësira e punës" };
 
 export default function WorkspacePage() {
   return (
     <>
       <section className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight">Workspace</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">Hapësira e punës</h2>
         <Suspense fallback={<Skeleton className="h-5 w-64 max-w-full" />}>
           <SignedInAs />
         </Suspense>
       </section>
       <Card>
         <CardHeader>
-          <CardTitle>No assigned projects to show yet</CardTitle>
+          <CardTitle>Ende nuk ke projekte të caktuara</CardTitle>
           <CardDescription>
-            Projects you are assigned to will appear here once project management is available.
+            Projektet që të caktohen do të shfaqen këtu.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -33,7 +33,7 @@ async function SignedInAs() {
   const user = await requireUser(STAFF_ROLES);
   return (
     <p className="text-sm text-muted-foreground">
-      Signed in as {user.fullName ?? user.email}.
+      Ke hyrë si {user.fullName ?? user.email}.
     </p>
   );
 }

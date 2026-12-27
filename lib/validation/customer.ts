@@ -21,7 +21,7 @@ export const customerFields = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z]{2}$/, "Use a two-letter ISO country code.")
+    .regex(/^[A-Z]{2}$/, "Përdor kodin e shtetit me dy shkronja, p.sh. XK.")
     .nullable()
     .optional(),
   internal_notes: optionalText(5000),

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { emailSchema, uuidSchema } from "@/lib/validation/common";
 
+import { CLIENT_PORTAL } from "./labels";
 import { CHANGE_REQUEST_CATEGORIES, CHANGE_REQUEST_STATUSES, DESIGN_DECISIONS } from "./status";
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
@@ -29,8 +30,8 @@ export const MAX_REFERENCE_IMAGE_BYTES = 5 * 1024 * 1024;
 /** Checks an uploaded reference image; returns the file extension or an error message. */
 export function checkReferenceImage(file: { type: string; size: number }): { ok: true; ext: string } | { ok: false; error: string } {
   const ext = REFERENCE_IMAGE_TYPES[file.type as keyof typeof REFERENCE_IMAGE_TYPES];
-  if (!ext) return { ok: false, error: "The reference image must be a PNG, JPEG or WebP file." };
-  if (file.size <= 0 || file.size > MAX_REFERENCE_IMAGE_BYTES) return { ok: false, error: "The reference image must be smaller than 5 MB." };
+  if (!ext) return { ok: false, error: CLIENT_PORTAL.errors.imageType };
+  if (file.size <= 0 || file.size > MAX_REFERENCE_IMAGE_BYTES) return { ok: false, error: CLIENT_PORTAL.errors.imageSize };
   return { ok: true, ext };
 }
 
@@ -41,7 +42,7 @@ export const decisionSchema = z
     comment: optional(2000),
     onBehalfOf: uuidSchema.optional().nullable(),
   })
-  .refine((v) => v.decision === "approved" || !!v.comment, { message: "Please describe what should change.", path: ["comment"] });
+  .refine((v) => v.decision === "approved" || !!v.comment, { message: CLIENT_PORTAL.errors.describeChange, path: ["comment"] });
 
 export const quotationResponseSchema = z
   .object({
@@ -49,7 +50,7 @@ export const quotationResponseSchema = z
     response: z.enum(["accepted", "rejected", "comment"]),
     comment: optional(2000),
   })
-  .refine((v) => v.response !== "comment" || !!v.comment, { message: "Please write a comment.", path: ["comment"] });
+  .refine((v) => v.response !== "comment" || !!v.comment, { message: CLIENT_PORTAL.errors.writeComment, path: ["comment"] });
 
 export const changeRequestReplySchema = z.object({ id: uuidSchema, reply: text(1, 5000) });
 

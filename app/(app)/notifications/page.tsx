@@ -8,14 +8,14 @@ import { listNotifications, NOTIFICATIONS_PAGE_SIZE } from "@/features/notificat
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Notifications" };
+export const metadata: Metadata = { title: "Njoftimet" };
 
 export default function NotificationsPage({ searchParams }: PageProps<"/notifications">) {
   return (
     <>
       <section className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight">Notifications</h2>
-        <p className="text-sm text-muted-foreground">Updates about your projects, newest first.</p>
+        <h2 className="text-2xl font-semibold tracking-tight">Njoftimet</h2>
+        <p className="text-sm text-muted-foreground">Të rejat për projektet, më të fundit në krye.</p>
       </section>
       <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
         <NotificationResults searchParams={searchParams} />

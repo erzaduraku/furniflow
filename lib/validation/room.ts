@@ -71,7 +71,7 @@ const wallFields = z.object({
 export const wallInsertSchema = wallFields
   .extend({ thickness_mm: wallFields.shape.thickness_mm.default(100) })
   .refine((wall) => wall.start_x_mm !== wall.end_x_mm || wall.start_y_mm !== wall.end_y_mm, {
-    message: "A wall must have a non-zero length.",
+    message: "Muri duhet të ketë gjatësi.",
     path: ["end_x_mm"],
   });
 

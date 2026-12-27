@@ -1,7 +1,9 @@
-const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+import { MONTHS_SQ } from "@/lib/format/date-sq";
 
+/** "27 dhjetor 2026" (UTC) */
 export function formatDate(value: string): string {
-  return dateFormat.format(new Date(value));
+  const date = new Date(value);
+  return `${date.getUTCDate()} ${MONTHS_SQ[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
 export function fullName(customer: { first_name: string; last_name: string }): string {

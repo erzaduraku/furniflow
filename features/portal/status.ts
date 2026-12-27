@@ -1,4 +1,6 @@
-// Labels and rules of the client portal. Transitions mirror the database functions in `20261217090000_client_portal`.
+// Rules of the client portal. Transitions mirror the database functions in `20261217090000_client_portal`.
+
+import { CATEGORY_LABELS, CHANGE_REQUEST_STATUS_LABELS, DECISION_LABELS, REVIEW_STATUS_LABELS } from "./labels";
 
 export const CHANGE_REQUEST_CATEGORIES = [
   "room_dimensions",
@@ -12,17 +14,6 @@ export const CHANGE_REQUEST_CATEGORIES = [
 ] as const;
 export type ChangeRequestCategory = (typeof CHANGE_REQUEST_CATEGORIES)[number];
 
-export const CATEGORY_LABELS: Record<ChangeRequestCategory, string> = {
-  room_dimensions: "Room dimensions",
-  furniture_dimensions: "Furniture dimensions",
-  cabinet_configuration: "Cabinet configuration",
-  materials: "Material selection",
-  colors: "Colors",
-  handles_accessories: "Handles and accessories",
-  furniture_placement: "Furniture placement",
-  other: "Other design details",
-};
-
 export const CHANGE_REQUEST_STATUSES = [
   "submitted",
   "under_review",
@@ -33,16 +24,6 @@ export const CHANGE_REQUEST_STATUSES = [
   "cancelled",
 ] as const;
 export type ChangeRequestStatus = (typeof CHANGE_REQUEST_STATUSES)[number];
-
-export const CHANGE_REQUEST_STATUS_LABELS: Record<ChangeRequestStatus, string> = {
-  submitted: "Submitted",
-  under_review: "Under review",
-  in_progress: "In progress",
-  waiting_for_client: "Waiting for client",
-  resolved: "Resolved",
-  rejected: "Rejected",
-  cancelled: "Cancelled",
-};
 
 export const OPEN_CHANGE_REQUEST_STATUSES: readonly ChangeRequestStatus[] = ["submitted", "under_review", "in_progress", "waiting_for_client"];
 
@@ -75,22 +56,8 @@ export function clientChangeRequestActions(status: string): { cancel: boolean; r
 export const DESIGN_DECISIONS = ["approved", "changes_requested", "rejected"] as const;
 export type DesignDecision = (typeof DESIGN_DECISIONS)[number];
 
-export const DECISION_LABELS: Record<DesignDecision, string> = {
-  approved: "Approved",
-  changes_requested: "Changes requested",
-  rejected: "Rejected",
-};
-
 export const REVIEW_STATUSES = ["awaiting_approval", "approved", "changes_requested", "rejected", "superseded"] as const;
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
-
-export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
-  awaiting_approval: "Awaiting approval",
-  approved: "Approved",
-  changes_requested: "Changes requested",
-  rejected: "Rejected",
-  superseded: "Replaced by a newer version",
-};
 
 export const QUOTATION_RESPONSES = ["accepted", "rejected", "comment"] as const;
 export type QuotationResponse = (typeof QUOTATION_RESPONSES)[number];

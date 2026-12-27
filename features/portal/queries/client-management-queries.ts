@@ -10,6 +10,7 @@ type ChangeRequestRow = Tables<"change_requests">;
 type DesignApprovalRow = Tables<"design_approvals">;
 type QuotationClientResponseRow = Tables<"quotation_client_responses">;
 import { invitationStatus, type InvitationStatus } from "../invitations";
+import { STAFF_PORTAL } from "../labels";
 import { OPEN_CHANGE_REQUEST_STATUSES } from "../status";
 import { signImages } from "./portal-queries";
 
@@ -83,7 +84,7 @@ export async function getClientPortalOverview(supabase: Client, projectId: strin
     shareableQuotations = (quotations.data ?? [])
       .filter((q) => q.shared_with_client && !q.superseded_at && !q.archived_at && ["sent", "viewed", "accepted"].includes(q.status))
       .map((q) => ({ id: q.id, label: `${q.quotation_number} v${q.version_number}`, status: q.status }));
-    quotationResponses = (responses.data ?? []).map((r) => ({ ...r, quotationLabel: labels.get(r.quotation_id) ?? "Quotation" }));
+    quotationResponses = (responses.data ?? []).map((r) => ({ ...r, quotationLabel: labels.get(r.quotation_id) ?? STAFF_PORTAL.quotation }));
   }
 
   const versionNumber = new Map((versions.data ?? []).map((v) => [v.id, v.version_number]));
@@ -161,7 +162,7 @@ export async function getClientActivitySummary(supabase: Client, isAdmin: boolea
   const needsNewApproval = approved
     .slice(0, 50)
     .filter((_, i) => states[i].data?.[0]?.design_changed)
-    .map((r) => ({ projectId: r.project_id, projectName: projectName.get(r.project_id) ?? "Project" }));
+    .map((r) => ({ projectId: r.project_id, projectName: projectName.get(r.project_id) ?? STAFF_PORTAL.project }));
 
   let expiredQuotations: ClientActivitySummary["expiredQuotations"] = [];
   if (isAdmin) {
@@ -176,7 +177,7 @@ export async function getClientActivitySummary(supabase: Client, isAdmin: boolea
     expiredQuotations = (data ?? []).map((q) => ({
       id: q.id,
       label: `${q.quotation_number} v${q.version_number}`,
-      projectName: projectName.get(q.project_id) ?? "Project",
+      projectName: projectName.get(q.project_id) ?? STAFF_PORTAL.project,
       validUntil: q.valid_until,
     }));
   }
@@ -185,10 +186,10 @@ export async function getClientActivitySummary(supabase: Client, isAdmin: boolea
   return {
     awaitingApproval: latestList
       .filter((r) => r.status === "awaiting_approval")
-      .map((r) => ({ projectId: r.project_id, projectName: projectName.get(r.project_id) ?? "Project", reviewNumber: r.review_number, publishedAt: r.published_at })),
+      .map((r) => ({ projectId: r.project_id, projectName: projectName.get(r.project_id) ?? STAFF_PORTAL.project, reviewNumber: r.review_number, publishedAt: r.published_at })),
     newChangeRequests: open
       .filter((r) => r.status === "submitted")
-      .map((r) => ({ id: r.id, projectId: r.project_id, projectName: projectName.get(r.project_id) ?? "Project", title: r.title, createdAt: r.created_at })),
+      .map((r) => ({ id: r.id, projectId: r.project_id, projectName: projectName.get(r.project_id) ?? STAFF_PORTAL.project, title: r.title, createdAt: r.created_at })),
     unresolvedChangeRequests: open.length,
     approvedDesigns: approved.length - needsNewApproval.length,
     needsNewApproval,

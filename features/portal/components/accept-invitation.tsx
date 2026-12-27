@@ -7,6 +7,9 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 
 import { acceptInvitation } from "../actions/portal-actions";
+import { CLIENT_PORTAL } from "../labels";
+
+const L = CLIENT_PORTAL.invitation;
 
 export function AcceptInvitation({ token, email }: { token: string; email: string | null }) {
   const router = useRouter();
@@ -25,11 +28,11 @@ export function AcceptInvitation({ token, email }: { token: string; email: strin
     <div className="space-y-4 text-center">
       {email && (
         <p className="text-sm text-muted-foreground">
-          Signed in as <span className="font-medium text-foreground">{email}</span>. The invitation must have been sent to this address.
+          {L.signedInAs} <span className="font-medium text-foreground">{email}</span>. {L.sameEmail}
         </p>
       )}
       <Button className="w-full" onClick={accept} disabled={pending}>
-        {pending && <Loader2 className="animate-spin" aria-hidden />} Accept invitation
+        {pending && <Loader2 className="animate-spin" aria-hidden />} {L.accept}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">

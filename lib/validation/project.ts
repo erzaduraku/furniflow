@@ -34,7 +34,7 @@ const projectFields = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z0-9][A-Z0-9-]{1,31}$/, "2–32 characters: letters, digits and hyphens."),
+    .regex(/^[A-Z0-9][A-Z0-9-]{1,31}$/, "2–32 shenja: shkronja, shifra dhe viza."),
   name: requiredText(200),
   description: optionalText(5000),
   status: z.enum(PROJECT_STATUSES),

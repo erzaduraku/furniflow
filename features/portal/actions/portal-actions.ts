@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 
 import { NOT_ALLOWED, portalError, type PortalActionResult } from "../errors";
+import { CLIENT_PORTAL } from "../labels";
 import { changeRequestReplySchema, changeRequestSchema, checkReferenceImage, decisionSchema, invitationTokenSchema, quotationResponseSchema } from "../schemas";
 
 // Client actions. Each one checks the role here for a clear message; the database decides with RLS and the
@@ -17,7 +18,7 @@ async function requireClient() {
   return user?.isActive && user.roles.includes("client") ? user : null;
 }
 
-const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]?.message ?? "Please check the form.";
+const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]?.message ?? CLIENT_PORTAL.errors.form;
 
 function refresh(projectId?: string) {
   revalidatePath("/portal");
@@ -27,11 +28,11 @@ function refresh(projectId?: string) {
 /** Accepts an invitation for the signed-in account (any account; the database checks email, role and token). */
 export async function acceptInvitation(token: string): Promise<PortalActionResult<{ projectId: string }>> {
   const user = await getCurrentUser();
-  if (!user) return { ok: false, error: "Sign in to accept the invitation." };
-  if (!invitationTokenSchema.safeParse(token).success) return { ok: false, error: "This invitation link is not valid." };
+  if (!user) return { ok: false, error: CLIENT_PORTAL.errors.signIn };
+  if (!invitationTokenSchema.safeParse(token).success) return { ok: false, error: CLIENT_PORTAL.errors.invalidLink };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("accept_project_invitation", { p_token: token });
-  if (error || !data) return { ok: false, error: error ? portalError(error, "The invitation could not be accepted.") : "The invitation could not be accepted." };
+  if (error || !data) return { ok: false, error: error ? portalError(error, CLIENT_PORTAL.errors.inviteFailed) : CLIENT_PORTAL.errors.inviteFailed };
   refresh(data);
   return { ok: true, projectId: data };
 }
@@ -57,7 +58,7 @@ export async function submitChangeRequest(form: FormData): Promise<PortalActionR
     if (!check.ok) return { ok: false, error: check.error };
     imagePath = `${input.projectId}/${crypto.randomUUID()}.${check.ext}`;
     const upload = await supabase.storage.from("change-request-images").upload(imagePath, file, { contentType: file.type, upsert: false });
-    if (upload.error) return { ok: false, error: "The reference image could not be uploaded." };
+    if (upload.error) return { ok: false, error: CLIENT_PORTAL.errors.imageUpload };
   }
 
   const { data, error } = await supabase
@@ -73,18 +74,18 @@ export async function submitChangeRequest(form: FormData): Promise<PortalActionR
     })
     .select("id")
     .single();
-  if (error || !data) return { ok: false, error: error ? portalError(error, "The request could not be submitted.") : "The request could not be submitted." };
+  if (error || !data) return { ok: false, error: error ? portalError(error, CLIENT_PORTAL.errors.requestFailed) : CLIENT_PORTAL.errors.requestFailed };
   refresh(input.projectId);
   return { ok: true, id: data.id };
 }
 
 export async function cancelChangeRequest(id: string, projectId: string): Promise<PortalActionResult> {
   if (!(await requireClient())) return { ok: false, error: NOT_ALLOWED };
-  if (!uuidSchema.safeParse(id).success || !uuidSchema.safeParse(projectId).success) return { ok: false, error: "Unknown request." };
+  if (!uuidSchema.safeParse(id).success || !uuidSchema.safeParse(projectId).success) return { ok: false, error: CLIENT_PORTAL.errors.unknownRequest };
   const supabase = await createClient();
   const { data, error } = await supabase.from("change_requests").update({ status: "cancelled" }).eq("id", id).select("id");
   if (error) return { ok: false, error: portalError(error) };
-  if (!data?.length) return { ok: false, error: "This request cannot be cancelled." };
+  if (!data?.length) return { ok: false, error: CLIENT_PORTAL.errors.cannotCancel };
   refresh(projectId);
   return { ok: true };
 }
@@ -92,7 +93,7 @@ export async function cancelChangeRequest(id: string, projectId: string): Promis
 export async function replyToChangeRequest(input: unknown, projectId: string): Promise<PortalActionResult> {
   if (!(await requireClient())) return { ok: false, error: NOT_ALLOWED };
   const parsed = changeRequestReplySchema.safeParse(input);
-  if (!parsed.success || !uuidSchema.safeParse(projectId).success) return { ok: false, error: parsed.success ? "Unknown request." : firstIssue(parsed.error) };
+  if (!parsed.success || !uuidSchema.safeParse(projectId).success) return { ok: false, error: parsed.success ? CLIENT_PORTAL.errors.unknownRequest : firstIssue(parsed.error) };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("change_requests")
@@ -101,7 +102,7 @@ export async function replyToChangeRequest(input: unknown, projectId: string): P
     .eq("status", "waiting_for_client")
     .select("id");
   if (error) return { ok: false, error: portalError(error) };
-  if (!data?.length) return { ok: false, error: "The workshop is not waiting for a reply on this request." };
+  if (!data?.length) return { ok: false, error: CLIENT_PORTAL.errors.noReplyNeeded };
   refresh(projectId);
   return { ok: true };
 }
@@ -117,7 +118,7 @@ export async function decideDesign(input: unknown, projectId: string): Promise<P
     p_decision: parsed.data.decision,
     p_comment: parsed.data.comment ?? undefined,
   });
-  if (error) return { ok: false, error: portalError(error, "The decision could not be saved.") };
+  if (error) return { ok: false, error: portalError(error, CLIENT_PORTAL.errors.decisionFailed) };
   refresh(uuidSchema.safeParse(projectId).success ? projectId : undefined);
   return { ok: true };
 }
@@ -132,7 +133,7 @@ export async function respondToQuotation(input: unknown, projectId: string): Pro
     p_response: parsed.data.response,
     p_comment: parsed.data.comment ?? undefined,
   });
-  if (error) return { ok: false, error: portalError(error, "Your response could not be saved.") };
+  if (error) return { ok: false, error: portalError(error, CLIENT_PORTAL.errors.responseFailed) };
   refresh(uuidSchema.safeParse(projectId).success ? projectId : undefined);
   revalidatePath(`/portal/quotations/${parsed.data.quotationId}`);
   return { ok: true };
