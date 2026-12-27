@@ -9,9 +9,8 @@ import type { Pose, Stop } from "./stops";
 
 export const FILM_FPS = 25;
 export const FILM_FRAMES = 150;
-/** Seconds of scrolling the film stands still at a stop. */
+/** Seconds of scrolling the film stands still at a stop between the first and the last. */
 export const HOLD_SECONDS = 1.2;
-const FADE_SECONDS = 0.3;
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -64,9 +63,11 @@ export function buildReel(stopTimes: number[], hold = HOLD_SECONDS): Reel {
   let reel = 0;
   stopTimes.forEach((film, i) => {
     reel += i > 0 ? film - stopTimes[i - 1] : 0;
-    keys.push([reel, film], [reel + hold, film]);
-    holds.push([reel, reel + hold]);
-    reel += hold;
+    // Not at the two ends: there the very first swipe has to move the film.
+    const stand = i > 0 && i < stopTimes.length - 1 ? hold : 0;
+    keys.push([reel, film], [reel + stand, film]);
+    holds.push([reel, reel + stand]);
+    reel += stand;
   });
   return { keys, holds, length: reel };
 }
@@ -79,12 +80,4 @@ export function filmTimeAt(reel: Reel, time: number): number {
     if (time <= t1) return mix(f0, f1, clamp((time - t0) / Math.max(t1 - t0, 1e-6)));
   }
   return keys.at(-1)![1];
-}
-
-/** 0..1: how visible the labels of stop `index` are. The first is there from the start, the last stays to the end. */
-export function stopOpacity(reel: Reel, index: number, time: number): number {
-  const [from, to] = reel.holds[index];
-  const fadeIn = index === 0 ? 1 : clamp((time - (from - FADE_SECONDS)) / FADE_SECONDS);
-  const fadeOut = index === reel.holds.length - 1 ? 0 : clamp((time - to) / FADE_SECONDS);
-  return fadeIn * (1 - fadeOut);
 }

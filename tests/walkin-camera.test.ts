@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildReel, FILM_FRAMES, filmTimeAt, poseAt, stopFrames, stopOpacity } from "@/features/walkin/camera-path";
+import { buildReel, FILM_FRAMES, filmTimeAt, poseAt, stopFrames } from "@/features/walkin/camera-path";
 import type { Stop } from "@/features/walkin/stops";
 import { STOP_KEYS } from "@/features/walkin/types";
 
@@ -19,17 +19,15 @@ describe("walk-in timing", () => {
     expect(poseAt(18.5, stops, detour).eye).toMatchObject({ x: 500, y: 500 });
   });
 
-  it("holds the film at every stop while its labels show, and plays back the same way", () => {
+  it("holds the film at the stops between, and moves with the very first swipe from either end", () => {
     const reel = buildReel([0, 1.5, 3, 4.5, 6], 1);
-    expect(reel.length).toBe(11);
-    expect(filmTimeAt(reel, 0.5)).toBe(0);
-    expect(filmTimeAt(reel, 1.75)).toBeCloseTo(0.75);
-    expect(filmTimeAt(reel, 3)).toBe(1.5);
+    expect(reel.length).toBe(9);
+    expect(filmTimeAt(reel, 0)).toBe(0);
+    expect(filmTimeAt(reel, 0.1)).toBeCloseTo(0.1);
+    expect(filmTimeAt(reel, 2)).toBe(1.5);
+    expect(filmTimeAt(reel, 2.5)).toBe(1.5);
+    expect(filmTimeAt(reel, 3.25)).toBeCloseTo(2.25);
+    expect(filmTimeAt(reel, 8.9)).toBeCloseTo(5.9);
     expect(filmTimeAt(reel, 99)).toBe(6);
-    expect(stopOpacity(reel, 0, 0)).toBe(1);
-    expect(stopOpacity(reel, 1, 3)).toBe(1);
-    expect(stopOpacity(reel, 1, 0)).toBe(0);
-    expect(stopOpacity(reel, 1, 6)).toBe(0);
-    expect(stopOpacity(reel, 4, 11)).toBe(1);
   });
 });

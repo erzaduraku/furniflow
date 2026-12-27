@@ -21,7 +21,7 @@ const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]
 
 function refresh(projectId?: string) {
   revalidatePath("/portal");
-  if (projectId) revalidatePath(`/portal/projects/${projectId}`);
+  if (projectId) revalidatePath(`/portal/projects/${projectId}`, "layout");
 }
 
 /** Accepts an invitation for the signed-in account (any account; the database checks email, role and token). */

@@ -1,5 +1,9 @@
 // User-facing strings of the client portal.
 
+import type { NoteCategory } from "./pins";
+import type { ChangeRequestStatus, DesignDecision, ReviewStatus } from "./status";
+import type { ProjectStep } from "./steps";
+
 export const PORTAL_APPOINTMENT_LABELS = {
   title: "Takimet",
   empty: "Ende nuk ka takime të caktuara. Punëtoria do t'ju njoftojë.",
@@ -8,4 +12,108 @@ export const PORTAL_APPOINTMENT_LABELS = {
   kinds: { measurement: "Matja", meeting: "Takim", installation: "Montimi" } as Record<string, string>,
   done: "U krye",
   loadError: "Takimet nuk u ngarkuan. Rifreskoni faqen.",
+} as const;
+
+export const PORTAL = {
+  back: "Kuzhina juaj",
+  question: "Keni pyetje?",
+  callWorkshop: "Telefononi punëtorinë",
+  error: { title: "Faqja nuk u hap", hint: "Kontrolloni internetin dhe provoni përsëri.", retry: "Provo përsëri", back: "Projektet tuaja" },
+  version: (n: number) => `versioni ${n}`,
+
+  list: {
+    title: "Kuzhina juaj",
+    many: "Projektet tuaja",
+    empty: "Punëtoria nuk ka ndarë ende asnjë projekt me ju.",
+    sent: (version: number, day: string) => `Versioni ${version} · dërguar më ${day}`,
+    noDesign: "Dizajni nuk është ndarë ende me ju.",
+    enter: "Hyr në kuzhinën tënde",
+    pdf: "Shkarko ofertën (PDF)",
+    approve: "Mirato kuzhinën",
+    change: "Kërko një ndryshim",
+  },
+
+  home: {
+    title: "Kuzhina juaj",
+    states: {
+      awaiting_approval: "gati për ju",
+      approved: "miratuar",
+      changes_requested: "po ndryshohet",
+      rejected: "nuk u pranua",
+      superseded: "version i mëparshëm",
+    } satisfies Record<ReviewStatus, string>,
+    noDesign: "Dizajni nuk është ndarë ende me ju. Do t'ju njoftojmë kur të jetë gati.",
+    enter: "Hyr në kuzhinën tënde",
+    walk: "Ec nëpër kuzhinë",
+    photos: (n: number) => `Fotot · ${n}`,
+    plan: "Plani me masa",
+    where: "Ku jemi",
+    included: "Çfarë përfshihet",
+    offer: "Oferta",
+    vat: "me TVSH",
+    validUntil: (day: string) => `vlen deri më ${day}`,
+    openOffer: "Hap ofertën",
+    pdf: "Shkarko PDF",
+    change: "Kërko ndryshim",
+    approve: "Mirato",
+  },
+  steps: { measure: "Matja", design: "Dizajni", approval: "Miratimi", production: "Prodhimi", installation: "Montimi" } satisfies Record<ProjectStep, string>,
+  stepDone: "u krye",
+  stepCurrent: "tani",
+
+  plan: { boxes: "Kutitë", units: "Gjerësia × lartësia × thellësia, në milimetra." },
+
+  notes: {
+    title: "Kërko ndryshim",
+    backToPicture: "Kthehu",
+    picture: "Kuzhina juaj",
+    tap: "Prekni foton ku doni ndryshim",
+    bubble: (text: string) => (text ? `Prekët këtu: ${text}` : "Prekët këtu"),
+    heading: (n: number) => `Shënimi ${n} · Çfarë të ndryshojmë?`,
+    item: (n: number, text: string) => `Shënimi ${n} · ${text}`,
+    kind: "Lloji",
+    categories: { colors: "Ngjyra", handles_accessories: "Dorezat", furniture_dimensions: "Masa", other: "Tjetër" } satisfies Record<NoteCategory, string>,
+    own: "Shkruani me fjalët tuaja",
+    placeholder: "p.sh. banaku pak më i errët, si guri gri",
+    add: "Shto edhe një shënim",
+    edit: "Ndrysho",
+    remove: "Hiq",
+    pin: (n: number) => `Shënimi ${n} në foto`,
+    send: (n: number) => (n > 1 ? `Dërgo ${n} shënimet` : "Dërgo shënimin"),
+    sending: "Po dërgohet…",
+    needText: "Shkruani çfarë doni të ndryshojmë.",
+    failed: "Shënimi nuk u dërgua. Provoni përsëri.",
+    sent: "Shënimet u dërguan. Punëtoria do t'ju përgjigjet këtu.",
+    earlier: "Shënimet e dërguara",
+    answer: "Përgjigjja e punëtorisë",
+    yourReply: "Përgjigjja juaj",
+    reply: "Përgjigjuni",
+    sendReply: "Dërgo përgjigjen",
+    cancel: "Tërhiqe shënimin",
+    notSaved: "Nuk u ruajt. Rifreskoni faqen dhe provoni përsëri.",
+    closed: "Projekti është mbyllur. Për ndryshime telefononi punëtorinë.",
+    statuses: {
+      submitted: "Dërguar",
+      under_review: "Në shqyrtim",
+      in_progress: "Po punohet",
+      waiting_for_client: "Pret përgjigjen tuaj",
+      resolved: "U ndryshua",
+      rejected: "Nuk u pranua",
+      cancelled: "E tërhequr",
+    } satisfies Record<ChangeRequestStatus, string>,
+  },
+
+  approve: {
+    title: "Mirato kuzhinën",
+    closed: "Ky version nuk pret miratim.",
+    applies: (version: number, offer: string | null) => `Vendimi juaj vlen për versionin ${version}${offer ? ` dhe ofertën ${offer}` : ""}. Nëse dizajni ndryshon më vonë, do t'ju kërkojmë ta shihni përsëri.`,
+    choices: { approved: "Mirato", changes_requested: "Kërko ndryshim", rejected: "Nuk e pranoj" } satisfies Record<DesignDecision, string>,
+    comment: "Koment (jo i detyrueshëm)",
+    why: "Çfarë duhet të ndryshojë?",
+    confirm: { approved: "Konfirmo miratimin", changes_requested: "Dërgo kërkesën", rejected: "Konfirmo" } satisfies Record<DesignDecision, string>,
+    cancel: "Anulo",
+    failed: "Vendimi nuk u ruajt. Rifreskoni faqen dhe provoni përsëri.",
+    earlier: "Vendimet tuaja",
+    decisions: { approved: "Miratuar", changes_requested: "Kërkuat ndryshim", rejected: "Nuk u pranua" } satisfies Record<DesignDecision, string>,
+  },
 } as const;

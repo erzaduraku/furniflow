@@ -17,8 +17,8 @@ const FURNITURE_MARGIN_MM = 150;
 /** Boxes reaching above this block the camera's path; lower ones can be looked over. */
 const PATH_BLOCK_MM = 1450;
 const GRID_MM = 100;
-/** The player shows the whole frame on every screen, so what fits the film fits the phone. */
-export const FILM_ASPECT = 9 / 16;
+/** The film fills the phone: a tall screen cuts its sides, so the kitchen has to fit the narrower picture. */
+export const FILM_ASPECT = 9 / 19.5;
 /** The overview stands at least this far from every cabinet where the room allows it. */
 const OVERVIEW_GAP_MM = 1200;
 

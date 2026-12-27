@@ -31,23 +31,27 @@ export async function getWalkinStatus(supabase: Client, projectId: string): Prom
   };
 }
 
-type FilmRow = { film_path: string; poster_path: string; stops: unknown; review_status: string };
-
-export async function hasPortalWalkin(supabase: Client, projectId: string): Promise<boolean> {
-  const { data } = await supabase.rpc("portal_walkin_film", { p_project_id: projectId });
-  return data !== null;
-}
+type FilmRow = { design_version_id: string; film_path: string; poster_path: string; stops: unknown; review_status: string };
 
 export type PortalWalkin = {
   data: FilmData;
+  /** The filmed version. */
+  reviewId: string;
   /** Status of the filmed version: only "awaiting_approval" can still be approved. */
   reviewStatus: string;
-  posterUrl: string;
   stillUrls: string[];
-  /** MP4 film, or (webp fallback) one URL per frame. */
+  /** MP4 film, or (webp fallback) one URL per frame. Neither when the file is gone: the stills stay. */
   filmUrl: string | null;
   frameUrls: string[];
 };
+
+/** The lines on the film's five cards, without its files; empty when there is no film. */
+export async function getPortalFilmCards(supabase: Client, projectId: string): Promise<string[][]> {
+  const { data, error } = await supabase.rpc("portal_walkin_film", { p_project_id: projectId });
+  if (error) throw new Error("Failed to load the walk-in film", { cause: error });
+  const film = filmDataSchema.safeParse((data as unknown as FilmRow | null)?.stops);
+  return film.success ? film.data.stops.map((s) => s.labels) : [];
+}
 
 /** The current film of a project as the client may see it; null when there is none. */
 export async function getPortalWalkin(supabase: Client, projectId: string): Promise<PortalWalkin | null> {
@@ -62,17 +66,20 @@ export async function getPortalWalkin(supabase: Client, projectId: string): Prom
   const folder = film.poster_path.slice(0, film.poster_path.lastIndexOf("/"));
   const stills = data.data.stops.map((_, i) => `${folder}/${stillName(i)}`);
   const media = data.data.format === "mp4" ? [film.film_path] : Array.from({ length: data.data.frameCount }, (_, i) => `${film.film_path}/${frameName(i)}`);
-  const signed = await supabase.storage.from(WALKIN_BUCKET).createSignedUrls([film.poster_path, ...stills, ...media], SIGNED_SECONDS);
-  const urls = (signed.data ?? []).flatMap((s) => (s.signedUrl && !s.error ? [s.signedUrl] : []));
-  if (urls.length !== 1 + stills.length + media.length) throw new Error("Failed to sign the walk-in files", { cause: signed.error });
-  const mediaUrls = urls.slice(1 + stills.length);
+  const signed = await supabase.storage.from(WALKIN_BUCKET).createSignedUrls([...stills, ...media], SIGNED_SECONDS);
+  if (signed.error) throw new Error("Failed to sign the walk-in files", { cause: signed.error });
+  const urls = signed.data.map((s) => (s.signedUrl && !s.error ? s.signedUrl : null));
+  const pictures = urls.slice(0, stills.length).filter((url) => url !== null);
+  if (pictures.length !== stills.length) return null;
+  const found = urls.slice(stills.length).filter((url) => url !== null);
+  const mediaUrls = found.length === media.length ? found : [];
 
   return {
     data: data.data,
+    reviewId: film.design_version_id,
     reviewStatus: film.review_status,
-    posterUrl: urls[0],
-    stillUrls: urls.slice(1, 1 + stills.length),
-    filmUrl: data.data.format === "mp4" ? mediaUrls[0] : null,
+    stillUrls: pictures,
+    filmUrl: data.data.format === "mp4" ? (mediaUrls[0] ?? null) : null,
     frameUrls: data.data.format === "webp" ? mediaUrls : [],
   };
 }
