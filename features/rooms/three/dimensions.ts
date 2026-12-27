@@ -23,7 +23,7 @@ export function roomDimensions(model: RoomModel, selectedObstacleId?: string | n
   dims.push({
     key: "room-width",
     kind: "room",
-    label: `Width ${formatMm(ib.maxX - ib.minX)}`,
+    label: `Gjerësia ${formatMm(ib.maxX - ib.minX)}`,
     position: planToWorld({ x: (ib.minX + ib.maxX) / 2, y: widthZ }),
     line: [planToWorld({ x: ib.minX, y: widthZ }), planToWorld({ x: ib.maxX, y: widthZ })],
   });
@@ -31,7 +31,7 @@ export function roomDimensions(model: RoomModel, selectedObstacleId?: string | n
   dims.push({
     key: "room-length",
     kind: "room",
-    label: `Length ${formatMm(ib.maxY - ib.minY)}`,
+    label: `Gjatësia ${formatMm(ib.maxY - ib.minY)}`,
     position: planToWorld({ x: lengthX, y: (ib.minY + ib.maxY) / 2 }),
     line: [planToWorld({ x: lengthX, y: ib.minY }), planToWorld({ x: lengthX, y: ib.maxY })],
   });
@@ -42,7 +42,7 @@ export function roomDimensions(model: RoomModel, selectedObstacleId?: string | n
     dims.push({
       key: `wall-${wall.id}`,
       kind: "wall",
-      label: `${wall.label}: ${n(wall.lengthMm)} mm · t ${n(wall.thicknessMm)}`,
+      label: `${wall.label}: ${n(wall.lengthMm)} mm · tr. ${n(wall.thicknessMm)}`,
       position: planToWorld(outside, wall.heightMm),
     });
     if (wall.index === 0 || wall.heightMm !== model.ceilingHeightMm) {
@@ -50,7 +50,7 @@ export function roomDimensions(model: RoomModel, selectedObstacleId?: string | n
       dims.push({
         key: `height-${wall.id}`,
         kind: "height",
-        label: `H ${formatMm(wall.heightMm)}`,
+        label: `Lartësia ${formatMm(wall.heightMm)}`,
         position: planToWorld(at, wall.heightMm / 2),
         line: [planToWorld(at, 0), planToWorld(at, wall.heightMm)],
       });
@@ -58,7 +58,7 @@ export function roomDimensions(model: RoomModel, selectedObstacleId?: string | n
   }
 
   for (const o of model.openings) {
-    const sill = o.type === "window" ? ` · sill ${n(o.sillHeightMm)}` : "";
+    const sill = o.type === "window" ? ` · parapeti ${n(o.sillHeightMm)}` : "";
     const [x, y, z] = o.center;
     dims.push({
       key: `opening-${o.id}`,

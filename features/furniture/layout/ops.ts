@@ -98,7 +98,7 @@ export function duplicateCabinet(layout: LayoutDocument, id: string, newId: stri
   const cabinet: PlacedCabinet = {
     ...source,
     id: newId,
-    name: `${source.name} (copy)`.slice(0, 120),
+    name: `${source.name} (kopje)`.slice(0, 120),
     config: { ...structuredClone(source.config), id: newId },
     placement: roundPlacement({ ...source.placement, xMm: origin.x, yMm: origin.y }),
   };

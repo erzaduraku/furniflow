@@ -9,9 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CABINET_DEFINITIONS, createDefaultConfig, generateCabinet, type CabinetConfig, type GeneratedCabinet } from "@/engines/cabinet";
+import { createDefaultConfig, generateCabinet, type CabinetConfig, type GeneratedCabinet } from "@/engines/cabinet";
 
 import { saveFurnitureItem } from "../actions/furniture-actions";
+import { issueText } from "../engine-text";
+import { CABINET_TYPE_LABELS } from "../labels";
 import type { FurnitureItem } from "../types";
 import { ConfigPanel } from "./config-panel";
 import { DeleteCabinetButton } from "./delete-cabinet-button";
@@ -49,7 +51,6 @@ export function CabinetConfigurator({ item, canEdit, backHref, projectName }: Pr
   const cabinet = result.ok ? result.cabinet : lastValid;
 
   const dirty = name !== saved.name || config !== saved.config;
-  const def = CABINET_DEFINITIONS[config.type];
 
   useEffect(() => {
     if (!dirty) return;
@@ -87,22 +88,22 @@ export function CabinetConfigurator({ item, canEdit, backHref, projectName }: Pr
         </Link>
         <span className="text-muted-foreground">/</span>
         <Label htmlFor="cabinet-name" className="sr-only">
-          Cabinet name
+          Emri i kutisë
         </Label>
         <Input id="cabinet-name" value={name} maxLength={120} disabled={!canEdit} onChange={(e) => setName(e.target.value)} className="h-8 w-56" />
-        <span className="text-xs text-muted-foreground">{def.label}</span>
+        <span className="text-xs text-muted-foreground">{CABINET_TYPE_LABELS[config.type]}</span>
         <div className="ml-auto flex items-center gap-2">
           <span aria-live="polite" className="text-xs text-muted-foreground">
-            {pending ? "Saving…" : status.kind === "saved" && !dirty ? "Saved" : dirty ? "Unsaved changes" : ""}
+            {pending ? "Po ruhet…" : status.kind === "saved" && !dirty ? "U ruajt" : dirty ? "Ndryshime të paruajtura" : ""}
           </span>
           {canEdit && (
             <>
               <Button type="button" size="sm" variant="ghost" onClick={() => edit((d) => Object.assign(d, createDefaultConfig(d.type, d.id)))}>
-                <RotateCcw aria-hidden /> Defaults
+                <RotateCcw aria-hidden /> Vlerat standarde
               </Button>
               <DeleteCabinetButton projectId={item.projectId} id={item.id} name={saved.name} />
               <Button type="button" size="sm" onClick={save} disabled={pending || !dirty || !result.ok || !name.trim()}>
-                {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />} Save
+                {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />} Ruaj
               </Button>
             </>
           )}
@@ -114,28 +115,28 @@ export function CabinetConfigurator({ item, canEdit, backHref, projectName }: Pr
         )}
         {!item.configValid && result.ok === false && config === item.config && (
           <p role="alert" className="w-full text-xs text-destructive">
-            The stored configuration no longer passes the current construction rules; adjust it before saving.
+            Konfigurimi i ruajtur nuk i plotëson më rregullat e tanishme të konstruksionit; përshtate para se ta ruash.
           </p>
         )}
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[18rem_1fr_20rem]">
-        <aside aria-label="Configuration" className="min-h-0 overflow-y-auto border-r">
+        <aside aria-label="Konfigurimi" className="min-h-0 overflow-y-auto border-r">
           <ConfigPanel config={config} onChange={edit} disabled={!canEdit} />
         </aside>
 
-        <section aria-label="3D cabinet" className="relative flex min-h-[360px] flex-col bg-slate-100 dark:bg-slate-900">
-          <div role="toolbar" aria-label="3D view" className="flex flex-wrap items-center gap-3 border-b bg-background px-3 py-1.5 text-xs">
+        <section aria-label="Kutia në 3D" className="relative flex min-h-[360px] flex-col bg-slate-100 dark:bg-slate-900">
+          <div role="toolbar" aria-label="Pamja 3D" className="flex flex-wrap items-center gap-3 border-b bg-background px-3 py-1.5 text-xs">
             <label className="flex items-center gap-2">
-              Exploded view
-              <input type="range" min={0} max={1} step={0.05} value={explode} onChange={(e) => setExplode(Number(e.target.value))} aria-label="Exploded view" />
+              Pamja e ndarë
+              <input type="range" min={0} max={1} step={0.05} value={explode} onChange={(e) => setExplode(Number(e.target.value))} aria-label="Pamja e ndarë" />
             </label>
             <Button type="button" size="sm" variant="ghost" onClick={() => setViewKey((k) => k + 1)}>
-              <Scan aria-hidden /> Reset view
+              <Scan aria-hidden /> Rivendos pamjen
             </Button>
             {hidden.size > 0 && (
               <Button type="button" size="sm" variant="ghost" onClick={() => setHidden(new Set())}>
-                Show {hidden.size} hidden
+                Shfaq {hidden.size} të fshehura
               </Button>
             )}
           </div>
@@ -144,11 +145,11 @@ export function CabinetConfigurator({ item, canEdit, backHref, projectName }: Pr
             {!result.ok && (
               <div role="alert" className="absolute bottom-2 left-2 z-10 max-w-md rounded-md border border-destructive/30 bg-background/95 p-3 text-xs shadow-md">
                 <p className="mb-1 flex items-center gap-1.5 font-medium text-destructive">
-                  <AlertCircle className="size-3.5" aria-hidden /> Invalid configuration{cabinet ? " (showing the last valid cabinet)" : ""}
+                  <AlertCircle className="size-3.5" aria-hidden /> Konfigurim i pavlefshëm{cabinet ? " (shfaqet kutia e fundit e vlefshme)" : ""}
                 </p>
                 <ul className="max-h-40 list-disc space-y-0.5 overflow-auto pl-4 text-muted-foreground">
                   {result.errors.map((e, i) => (
-                    <li key={`${e.code}-${i}`}>{e.message}</li>
+                    <li key={`${e.code}-${i}`}>{issueText(e)}</li>
                   ))}
                 </ul>
               </div>
@@ -156,7 +157,7 @@ export function CabinetConfigurator({ item, canEdit, backHref, projectName }: Pr
           </div>
         </section>
 
-        <aside aria-label="Parts" className="min-h-0 overflow-y-auto border-l">
+        <aside aria-label="Pjesët" className="min-h-0 overflow-y-auto border-l">
           {cabinet && (
             <PartInspector
               cabinet={cabinet}

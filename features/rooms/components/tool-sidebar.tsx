@@ -73,10 +73,10 @@ function ToolGroup({ title, tools }: { title: string; tools: ToolDefinition[] })
 
 export function ToolSidebar() {
   return (
-    <nav aria-label="Editor tools" className="flex w-48 shrink-0 flex-col gap-4 overflow-y-auto border-r bg-background p-2">
-      <ToolGroup title="Room" tools={ROOM_TOOLS} />
-      <ToolGroup title="Openings" tools={OPENING_TOOLS} />
-      <ToolGroup title="Elements" tools={ELEMENT_TOOLS} />
+    <nav aria-label="Veglat e editorit" className="flex w-48 shrink-0 flex-col gap-4 overflow-y-auto border-r bg-background p-2">
+      <ToolGroup title="Dhoma" tools={ROOM_TOOLS} />
+      <ToolGroup title="Hapjet" tools={OPENING_TOOLS} />
+      <ToolGroup title="Elementet" tools={ELEMENT_TOOLS} />
     </nav>
   );
 }

@@ -72,7 +72,7 @@ export default function EditorCanvas() {
       style={{ cursor, background: "#f8fafc" }}
       onContextMenu={(e) => e.preventDefault()}
       role="application"
-      aria-label="Room plan canvas"
+      aria-label="Plani i dhomës"
     >
       {doc && stageSize.width > 0 && (
         <Stage

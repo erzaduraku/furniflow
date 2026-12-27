@@ -13,7 +13,7 @@ import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Furniture editor" };
+export const metadata: Metadata = { title: "Editori i mobilieve" };
 
 export default async function FurnitureEditorPage({ params }: PageProps<"/projects/[id]/rooms/[roomId]/furniture">) {
   const user = await requireUser(STAFF_ROLES);
@@ -46,7 +46,7 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
       filmAction={walkin && <CreateFilmButton projectId={project.id} status={walkin} />}
       backHref={`/projects/${project.id}/rooms/${room.doc.id}?view=3d`}
       configuratorHref={`/projects/${project.id}/furniture`}
-      title={`${project.name} / ${room.doc.name} / Furniture`}
+      title={`${project.name} / ${room.doc.name} / Mobiliet`}
       pricing={pricing}
       upgradeFillers={upgradeFillers}
       // With typed prices the estimate knows no quotation: go to the project's list, which also creates one.

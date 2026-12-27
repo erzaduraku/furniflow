@@ -163,8 +163,8 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
     return r.ok ? r.model : null;
   }, [room]);
   const presets = useMemo(() => (model ? defaultViews(model) : []), [model]);
-  const wallList = useMemo(() => model?.walls.map((w) => ({ id: w.id, label: `Muri ${w.label.replace(/^Wall\s+/, "")} (${(w.lengthMm / 1000).toFixed(2)} m)` })) ?? [], [model]);
-  const wallLabels = useMemo(() => new Map(model?.walls.map((w) => [w.id, w.label.replace(/^Wall\s+/, "")]) ?? []), [model]);
+  const wallList = useMemo(() => model?.walls.map((w) => ({ id: w.id, label: `Muri ${w.label.replace(/^(Wall|Muri)\s+/, "")} (${(w.lengthMm / 1000).toFixed(2)} m)` })) ?? [], [model]);
+  const wallLabels = useMemo(() => new Map(model?.walls.map((w) => [w.id, w.label.replace(/^(Wall|Muri)\s+/, "")]) ?? []), [model]);
 
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === workspace.current);
@@ -183,7 +183,7 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
   const screenshot = useCallback(async () => {
     try {
       const blob = await capture.current?.capture();
-      if (blob) downloadBlob(blob, screenshotFilename(title.split(" / ").filter((p) => p !== "Furniture")));
+      if (blob) downloadBlob(blob, screenshotFilename(title.split(" / ").filter((p) => p !== "Mobiliet")));
     } catch (e) {
       useLayoutEditor.getState().setNotice(e instanceof Error ? e.message : "Foto e ekranit nuk mund të krijohej.");
     }

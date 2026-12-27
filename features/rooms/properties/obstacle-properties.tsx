@@ -58,7 +58,7 @@ export function ObstacleProperties({ doc, obstacle }: { doc: RoomDocument; obsta
   });
 
   const wallItems = [
-    ...(spec.mounting === "wall" ? [] : [{ value: NO_WALL, label: "None (on the floor)" }]),
+    ...(spec.mounting === "wall" ? [] : [{ value: NO_WALL, label: "Pa mur (në dysheme)" }]),
     ...doc.walls.map((w) => ({ value: w.id, label: `${wallLabel(doc.walls, w.id)} (${formatMm(wallLength(w))})` })),
   ];
   const typeItems = OBSTACLE_TYPES.map((t) => ({ value: t, label: OBSTACLE_SPECS[t].label }));
@@ -67,35 +67,35 @@ export function ObstacleProperties({ doc, obstacle }: { doc: RoomDocument; obsta
     <form onSubmit={commit} onBlur={commit} noValidate className="space-y-5">
       <PanelSection title={obstacle.label ?? spec.label}>
         <FormError message={errors.root?.message} />
-        <SelectField control={form.control} name="type" id="obstacle-type" label="Type" items={typeItems} onCommit={commit} />
-        <Field id="obstacle-label" label="Label (optional)" placeholder={spec.label} register={form.register("label")} error={errors.label} />
-        <SelectField control={form.control} name="wallId" id="obstacle-wall" label="Wall" items={wallItems} onCommit={commit} />
+        <SelectField control={form.control} name="type" id="obstacle-type" label="Lloji" items={typeItems} onCommit={commit} />
+        <Field id="obstacle-label" label="Emërtimi (opsional)" placeholder={spec.label} register={form.register("label")} error={errors.label} />
+        <SelectField control={form.control} name="wallId" id="obstacle-wall" label="Muri" items={wallItems} onCommit={commit} />
       </PanelSection>
 
-      <PanelSection title="Dimensions">
+      <PanelSection title="Masat">
         <div className="grid grid-cols-3 gap-2">
-          <Field id="obstacle-width" label="Width" {...mmInput} register={form.register("widthMm", { valueAsNumber: true })} error={errors.widthMm} />
-          <Field id="obstacle-depth" label="Depth" {...mmInput} register={form.register("depthMm", { valueAsNumber: true })} error={errors.depthMm} />
-          <Field id="obstacle-height" label="Height" {...mmInput} register={form.register("heightMm", { valueAsNumber: true })} error={errors.heightMm} />
+          <Field id="obstacle-width" label="Gjerësia" {...mmInput} register={form.register("widthMm", { valueAsNumber: true })} error={errors.widthMm} />
+          <Field id="obstacle-depth" label="Thellësia" {...mmInput} register={form.register("depthMm", { valueAsNumber: true })} error={errors.depthMm} />
+          <Field id="obstacle-height" label="Lartësia" {...mmInput} register={form.register("heightMm", { valueAsNumber: true })} error={errors.heightMm} />
         </div>
-        <Field id="obstacle-z" label="Height above floor" {...mmInput} register={form.register("zMm", { valueAsNumber: true })} error={errors.zMm} />
+        <Field id="obstacle-z" label="Lartësia nga dyshemeja" {...mmInput} register={form.register("zMm", { valueAsNumber: true })} error={errors.zMm} />
       </PanelSection>
 
-      <PanelSection title="Position">
+      <PanelSection title="Pozicioni">
         {wall ? (
           <div className="grid grid-cols-2 gap-2">
-            <Field id="obstacle-x" label="From wall start" {...mmInput} register={form.register("xMm", { valueAsNumber: true })} error={errors.xMm} />
-            <Field id="obstacle-y" label="From wall face" {...mmInput} register={form.register("yMm", { valueAsNumber: true })} error={errors.yMm} />
+            <Field id="obstacle-x" label="Nga fillimi i murit" {...mmInput} register={form.register("xMm", { valueAsNumber: true })} error={errors.xMm} />
+            <Field id="obstacle-y" label="Nga faqja e murit" {...mmInput} register={form.register("yMm", { valueAsNumber: true })} error={errors.yMm} />
           </div>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-2">
-              <Field id="obstacle-x" label="Centre X" {...mmInput} register={form.register("xMm", { valueAsNumber: true })} error={errors.xMm} />
-              <Field id="obstacle-y" label="Centre Y" {...mmInput} register={form.register("yMm", { valueAsNumber: true })} error={errors.yMm} />
+              <Field id="obstacle-x" label="Qendra X" {...mmInput} register={form.register("xMm", { valueAsNumber: true })} error={errors.xMm} />
+              <Field id="obstacle-y" label="Qendra Y" {...mmInput} register={form.register("yMm", { valueAsNumber: true })} error={errors.yMm} />
             </div>
             <Field
               id="obstacle-rotation"
-              label="Rotation"
+              label="Rrotullimi"
               type="number"
               inputMode="decimal"
               step={1}
@@ -105,7 +105,7 @@ export function ObstacleProperties({ doc, obstacle }: { doc: RoomDocument; obsta
             />
           </>
         )}
-        {wall && <p className="text-[11px] text-muted-foreground">Rotation follows the wall.</p>}
+        {wall && <p className="text-[11px] text-muted-foreground">Rrotullimi ndjek murin.</p>}
       </PanelSection>
 
       <ItemActions />

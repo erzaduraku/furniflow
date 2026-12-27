@@ -38,7 +38,7 @@ export function defaultViews(model: RoomModel, aspect = 16 / 9): SavedView[] {
   const box = roomBox(model);
   const overview = frameBox(box, DEFAULT_FOV, 1600, 1600 / aspect, DEFAULT_VIEW_DIRECTION);
   const views: SavedView[] = [
-    { id: "builtin:overview", name: "Overview", position: overview.position, target: overview.target, fov: DEFAULT_FOV, projection: "perspective", builtIn: true },
+    { id: "builtin:overview", name: "Pamja e përgjithshme", position: overview.position, target: overview.target, fov: DEFAULT_FOV, projection: "perspective", builtIn: true },
   ];
   const c = centroid(model.polygon);
   const eye = Math.min(PRESENTATION_EYE_MM, model.ceilingHeightMm - 200);
@@ -53,7 +53,7 @@ export function defaultViews(model: RoomModel, aspect = 16 / 9): SavedView[] {
     const k = CORNER_INSET_MM / d;
     const at = { x: p.x + (c.x - p.x) * k, y: p.y + (c.y - p.y) * k };
     if (!pointInPolygon(at, model.polygon, 0)) continue;
-    views.push({ id: `builtin:corner-${n + 1}`, name: `Corner ${n + 1} (eye level)`, position: planToWorld(at, eye), target, fov: 60, projection: "perspective", builtIn: true });
+    views.push({ id: `builtin:corner-${n + 1}`, name: `Këndi ${n + 1} (në lartësinë e syve)`, position: planToWorld(at, eye), target, fov: 60, projection: "perspective", builtIn: true });
   }
   return views;
 }

@@ -137,13 +137,13 @@ export function openingModel(opening: Opening, wall: WallModel): OpeningModel {
 }
 
 export function buildRoomModel(doc: RoomDocument | null | undefined): RoomModelResult {
-  if (!doc) return { ok: false, errors: [{ key: "room:missing", message: "No room data was loaded." }] };
+  if (!doc) return { ok: false, errors: [{ key: "room:missing", message: "Të dhënat e dhomës nuk u ngarkuan." }] };
 
   const issues = validateRoom(doc);
   const fatal = issues.filter(isFatal);
   const orient = orientation(doc.walls);
   if (fatal.length > 0 || orient === 0) {
-    return { ok: false, errors: fatal.length > 0 ? fatal : [{ key: "room:area", message: "The room outline has no area." }] };
+    return { ok: false, errors: fatal.length > 0 ? fatal : [{ key: "room:area", message: "Konturi i dhomës nuk ka sipërfaqe." }] };
   }
 
   const badOpenings = new Set(issues.filter((i) => i.key.startsWith("opening:")).map((i) => i.target?.id).filter(Boolean));

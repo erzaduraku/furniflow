@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 
 import { saveFurnitureLayout } from "../actions/layout-actions";
+import { EDITOR_LABELS } from "../labels";
 import { validateLayout } from "../layout/collision";
 import { buildSavePayload, selectIsDirty, useLayoutEditor } from "./layout-store";
 
@@ -20,7 +21,7 @@ export async function saveLayoutNow(): Promise<void> {
   if (!selectIsDirty(state)) return;
   const issues = validateLayout(room, doc);
   if (issues.length > 0) {
-    state.setNotice(`Not saved: ${issues[0].message}`);
+    state.setNotice(EDITOR_LABELS.notSaved(issues[0].message));
     return;
   }
   const payload = buildSavePayload(state);
@@ -36,7 +37,7 @@ export async function saveLayoutNow(): Promise<void> {
       useLayoutEditor.getState().markSaveError(result.error, result.conflict);
     }
   } catch {
-    useLayoutEditor.getState().markSaveError("Could not reach the server. Your changes are kept in this tab; saving will be retried.");
+    useLayoutEditor.getState().markSaveError("Serveri nuk u arrit. Ndryshimet mbeten në këtë skedë; ruajtja provohet përsëri.");
   } finally {
     inFlight = false;
   }

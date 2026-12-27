@@ -132,7 +132,7 @@ export function useCanvasPointer() {
       }
       const wallHit = nearestWall(doc.walls, world, placeOptions.wallToleranceMm);
       if (!wallHit) {
-        s.setNotice("Click on a wall to split it.");
+        s.setNotice("Kliko mbi një mur për ta ndarë.");
         return;
       }
       const offset = snapMm > 0 ? snapValue(wallHit.along, snapMm) : Math.round(wallHit.along);
@@ -142,7 +142,7 @@ export function useCanvasPointer() {
         const created = next && next.walls.length > before ? next.walls[wallHit.index + 1] : null;
         if (created) s.setSelection([{ kind: "corner", id: created.id }]);
       } else {
-        s.setNotice("The wall cannot be split this close to a corner.");
+        s.setNotice("Muri nuk mund të ndahet kaq afër këndit.");
       }
       return;
     }

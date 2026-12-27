@@ -9,6 +9,7 @@ import type { CabinetPart, GeneratedCabinet } from "@/engines/cabinet";
 import { partToBox } from "@/engines/cabinet/geometry";
 import { mmToWorld, type Vec3 } from "@/features/rooms/three/units";
 
+import { EDITOR_LABELS } from "../labels";
 import { DEFAULT_PREVIEW_COLORS, HARDWARE_PREVIEW_COLOR, previewMaterial } from "../preview-materials";
 
 type Props = {
@@ -30,7 +31,7 @@ class WebGLBoundary extends Component<{ children: ReactNode }, { error: string |
     if (this.state.error) {
       return (
         <div role="alert" className="flex h-full items-center justify-center p-6 text-center text-sm text-destructive">
-          The 3D view could not start ({this.state.error}). Check that hardware acceleration / WebGL is enabled in the browser.
+          {EDITOR_LABELS.webglFailed}
         </div>
       );
     }

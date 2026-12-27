@@ -1,7 +1,6 @@
 import { create } from "zustand";
 
 import {
-  CABINET_DEFINITIONS,
   createPresetConfig,
   getWorkshopPreset,
   type CabinetConfig,
@@ -38,6 +37,7 @@ import type { StoredLayout, UnplacedCabinet } from "../layout/persistence";
 import { boxCenter, cabinetBox, rotateCabinet } from "../layout/placement";
 import { DEFAULT_SNAP, snapCabinet, type Guide, type SnapSettings } from "../layout/snapping";
 import type { Countertop, LayoutDocument, LayoutIssue, LayoutItemKind, LayoutSelection, MaterialPick, PlacedCabinet, Placement, RoomObject } from "../layout/types";
+import { CABINET_TYPE_LABELS } from "../labels";
 import { PREVIEW_CATALOG, findMaterial, type MaterialCatalog } from "../materials/catalog";
 import { getCatalogObject } from "../objects/catalog";
 import type { SaveLayoutResult } from "../types";
@@ -224,7 +224,7 @@ export const selectIsPlacing = (s: Pick<LayoutState, "placing" | "placingObject"
 /** A library entry: a cabinet type's defaults, a workshop preset, or a configured cabinet not placed yet. */
 export type LibrarySource = { type: CabinetTypeId } | { presetId: string } | { unplacedId: string };
 
-function nextName(doc: LayoutDocument, type: CabinetTypeId, label: string = CABINET_DEFINITIONS[type].label) {
+function nextName(doc: LayoutDocument, type: CabinetTypeId, label: string = CABINET_TYPE_LABELS[type]) {
   const n = doc.cabinets.filter((c) => c.name.startsWith(`${label} `)).length + 1;
   return `${label} ${n}`.slice(0, 120);
 }
@@ -437,7 +437,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       const doc = followFillers(room, interaction.base, dragged, { rules: fillers, makeId: newId });
       const introduced = introducedIssues(room, interaction.base, doc);
       if (introduced.length > 0) {
-        set((s) => ({ doc: interaction.base, interaction: null, guides: [], liveIssues: [], revision: s.revision + 1, notice: `Move cancelled: ${introduced[0].message}` }));
+        set((s) => ({ doc: interaction.base, interaction: null, guides: [], liveIssues: [], revision: s.revision + 1, notice: `Lëvizja u anulua: ${introduced[0].message}` }));
         return;
       }
       const withTops = withAutoCountertops(interaction.base, doc, newId, settings.snap.spacingMm);
@@ -512,7 +512,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       }
       if (!placing?.hasPointer) return false;
       if (placing.issues.length > 0) {
-        set({ notice: `Cannot place here: ${placing.issues[0].message}` });
+        set({ notice: `Nuk mund të vendoset këtu: ${placing.issues[0].message}` });
         return false;
       }
       const ok = get().apply((d) => addCabinet(d, placing.cabinet));
@@ -530,7 +530,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       if (!room || !doc || !cabinet) return false;
       const placement = findFreePlacement(room, doc, cabinet, settings.snap);
       if (!placement) {
-        set({ notice: `There is no free space along the walls for "${cabinet.name}". Drag it into the room or make space.` });
+        set({ notice: `Nuk ka vend të lirë përgjatë mureve për "${cabinet.name}". Tërhiqe në dhomë ose liro vend.` });
         return false;
       }
       const placed = { ...cabinet, placement };
@@ -619,7 +619,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
         const countertops = generateCountertops(d, newId, settings.snap.spacingMm);
         return JSON.stringify(countertops) === JSON.stringify(d.countertops) ? d : { ...d, countertops };
       });
-      if (!ok && !get().notice) set({ notice: "Countertops already match the base cabinets." });
+      if (!ok && !get().notice) set({ notice: "Banakët tashmë përputhen me kutitë poshtë." });
     },
 
     moveToFreeSpot: (id) => {

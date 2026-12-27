@@ -4,15 +4,15 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Box } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CABINET_DEFINITIONS } from "@/engines/cabinet";
 import { CreateCabinetForm } from "@/features/furniture/components/create-cabinet-form";
+import { CABINET_TYPE_LABELS } from "@/features/furniture/labels";
 import { listFurniture } from "@/features/furniture/queries/furniture-queries";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Furniture" };
+export const metadata: Metadata = { title: "Mobiliet" };
 
 export default async function ProjectFurniturePage({ params }: PageProps<"/projects/[id]/furniture">) {
   const user = await requireUser(STAFF_ROLES);
@@ -33,16 +33,16 @@ export default async function ProjectFurniturePage({ params }: PageProps<"/proje
         {project.name}
       </Link>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Furniture</h1>
-        <p className="text-sm text-muted-foreground">{project.code} · Parametric cabinets with calculated parts, in millimeters.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Mobiliet</h1>
+        <p className="text-sm text-muted-foreground">{project.code} · Kuti parametrike me pjesë të llogaritura, në milimetra.</p>
       </div>
 
       {items.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
             <Box className="size-8 text-muted-foreground" aria-hidden />
-            <p className="font-medium">No cabinets yet</p>
-            <p className="text-sm text-muted-foreground">{canEdit ? "Create the first cabinet below." : "Cabinets appear here once a designer adds them."}</p>
+            <p className="font-medium">Ende nuk ka kuti</p>
+            <p className="text-sm text-muted-foreground">{canEdit ? "Krijo kutinë e parë më poshtë." : "Kutitë shfaqen këtu pasi t'i shtojë projektuesi."}</p>
           </CardContent>
         </Card>
       ) : (
@@ -54,7 +54,7 @@ export default async function ProjectFurniturePage({ params }: PageProps<"/proje
                   <CardHeader>
                     <CardTitle className="text-base">{item.name}</CardTitle>
                     <CardDescription>
-                      {CABINET_DEFINITIONS[item.cabinetType]?.label ?? item.cabinetType} · {item.widthMm} × {item.heightMm} × {item.depthMm} mm · {item.partCount} parts
+                      {CABINET_TYPE_LABELS[item.cabinetType] ?? item.cabinetType} · {item.widthMm} × {item.heightMm} × {item.depthMm} mm · {item.partCount} pjesë
                     </CardDescription>
                   </CardHeader>
                 </Card>
@@ -67,8 +67,8 @@ export default async function ProjectFurniturePage({ params }: PageProps<"/proje
       {canEdit && (
         <Card>
           <CardHeader>
-            <CardTitle>New cabinet</CardTitle>
-            <CardDescription>Starts from the type&apos;s default dimensions; every parameter can be changed in the configurator.</CardDescription>
+            <CardTitle>Kuti e re</CardTitle>
+            <CardDescription>Fillon me përmasat standarde të llojit; çdo parametër mund të ndryshohet te konfiguruesi.</CardDescription>
           </CardHeader>
           <CardContent>
             <CreateCabinetForm projectId={project.id} />

@@ -339,10 +339,10 @@ describe("saving objects", () => {
     const rpc = mockRpc({ cabinets: {}, countertops: {}, objects: {} });
     const unknown = { ...object("karrige"), catalogId: "removed-model" };
     expect(await saveFurnitureLayout(input([unknown]))).toMatchObject({ error: expect.stringMatching(/katalog/) });
-    expect(await saveFurnitureLayout(input([{ ...object("karrige"), catalogId: "Bad Id" }]))).toMatchObject({ error: expect.stringMatching(/not valid/) });
+    expect(await saveFurnitureLayout(input([{ ...object("karrige"), catalogId: "Bad Id" }]))).toMatchObject({ error: expect.stringMatching(/nuk është e vlefshme/) });
     const a = object("tavoline-buke-180", 1000, 1000);
     const b = object("tavoline-buke-180", 1200, 1100);
-    expect(await saveFurnitureLayout(input([a, b]))).toMatchObject({ error: expect.stringMatching(/overlaps/) });
+    expect(await saveFurnitureLayout(input([a, b]))).toMatchObject({ error: expect.stringMatching(/mbivendoset/) });
     expect(rpc).not.toHaveBeenCalled();
   });
 });

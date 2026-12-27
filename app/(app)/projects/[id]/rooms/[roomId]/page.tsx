@@ -8,7 +8,7 @@ import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Room editor" };
+export const metadata: Metadata = { title: "Editori i dhomës" };
 
 export default async function RoomEditorPage({ params, searchParams }: PageProps<"/projects/[id]/rooms/[roomId]">) {
   const user = await requireUser(STAFF_ROLES);

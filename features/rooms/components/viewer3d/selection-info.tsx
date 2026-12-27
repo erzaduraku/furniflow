@@ -5,29 +5,29 @@ import { EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { formatMm } from "../../format";
+import { OPENING_LABELS, SWING_LABELS } from "../../labels";
 import type { RoomModel } from "../../three/room-model";
 import type { SelectionItem } from "../../types";
 import { OBSTACLE_SPECS } from "../../calculations/obstacles";
 
 type Row = [string, string];
 
-const OPENING_LABEL = { door: "Door", window: "Window", passage: "Passage", other: "Opening" } as const;
 const point = (x: number, y: number) => `${Math.round(x)}, ${Math.round(y)} mm`;
 
 function rowsFor(model: RoomModel, item: SelectionItem | null): { title: string; rows: Row[] } {
   if (item?.kind === "wall" || item?.kind === "corner") {
     const wall = model.walls.find((w) => w.id === item.id);
-    if (wall && item.kind === "corner") return { title: `Corner ${wall.index + 1}`, rows: [["Type", "Corner"], ["Position", point(wall.start.x, wall.start.y)]] };
+    if (wall && item.kind === "corner") return { title: `Këndi ${wall.index + 1}`, rows: [["Lloji", "Kënd"], ["Pozicioni", point(wall.start.x, wall.start.y)]] };
     if (wall) {
       return {
         title: wall.label,
         rows: [
-          ["Type", "Wall"],
-          ["Length", formatMm(wall.lengthMm)],
-          ["Thickness", formatMm(wall.thicknessMm)],
-          ["Height", formatMm(wall.heightMm)],
-          ["Start", point(wall.start.x, wall.start.y)],
-          ["End", point(wall.end.x, wall.end.y)],
+          ["Lloji", "Mur"],
+          ["Gjatësia", formatMm(wall.lengthMm)],
+          ["Trashësia", formatMm(wall.thicknessMm)],
+          ["Lartësia", formatMm(wall.heightMm)],
+          ["Fillimi", point(wall.start.x, wall.start.y)],
+          ["Fundi", point(wall.end.x, wall.end.y)],
         ],
       };
     }
@@ -36,14 +36,14 @@ function rowsFor(model: RoomModel, item: SelectionItem | null): { title: string;
     const o = model.openings.find((x) => x.id === item.id);
     if (o) {
       const rows: Row[] = [
-        ["Type", OPENING_LABEL[o.type]],
-        ["Wall", o.wallLabel],
-        ["Size", `${formatMm(o.widthMm)} × ${formatMm(o.heightMm)}`],
-        ["From wall start", formatMm(o.offsetMm)],
-        ["Sill height", formatMm(o.sillHeightMm)],
+        ["Lloji", OPENING_LABELS[o.type]],
+        ["Muri", o.wallLabel],
+        ["Masat", `${formatMm(o.widthMm)} × ${formatMm(o.heightMm)}`],
+        ["Nga fillimi i murit", formatMm(o.offsetMm)],
+        ["Parapeti", formatMm(o.sillHeightMm)],
       ];
-      if (o.type === "door" && o.swing) rows.push(["Opening", `${o.swing}${o.swing === "sliding" || o.swing === "none" ? "" : o.opensInward ? ", inward" : ", outward"}`]);
-      return { title: OPENING_LABEL[o.type], rows };
+      if (o.type === "door" && o.swing) rows.push(["Hapja", `${SWING_LABELS[o.swing]}${o.swing === "sliding" || o.swing === "none" ? "" : o.opensInward ? ", brenda" : ", jashtë"}`]);
+      return { title: OPENING_LABELS[o.type], rows };
     }
   }
   if (item?.kind === "obstacle") {
@@ -52,12 +52,12 @@ function rowsFor(model: RoomModel, item: SelectionItem | null): { title: string;
       return {
         title: o.name,
         rows: [
-          ["Type", OBSTACLE_SPECS[o.type].label],
-          ["Size (W × D × H)", `${Math.round(o.footprint.widthMm)} × ${Math.round(o.footprint.depthMm)} × ${Math.round(o.heightMm)} mm`],
-          ["Centre", point(o.footprint.center.x, o.footprint.center.y)],
-          ["Above floor", formatMm(o.zMm)],
-          ["Rotation", `${Math.round(o.footprint.rotationDeg * 10) / 10}°`],
-          ["Wall", o.wallLabel ?? "Free-standing"],
+          ["Lloji", OBSTACLE_SPECS[o.type].label],
+          ["Masat (Gj × Th × L)", `${Math.round(o.footprint.widthMm)} × ${Math.round(o.footprint.depthMm)} × ${Math.round(o.heightMm)} mm`],
+          ["Qendra", point(o.footprint.center.x, o.footprint.center.y)],
+          ["Nga dyshemeja", formatMm(o.zMm)],
+          ["Rrotullimi", `${Math.round(o.footprint.rotationDeg * 10) / 10}°`],
+          ["Muri", o.wallLabel ?? "Pa mur"],
         ],
       };
     }
@@ -66,12 +66,12 @@ function rowsFor(model: RoomModel, item: SelectionItem | null): { title: string;
   return {
     title: model.name,
     rows: [
-      ["Type", "Room"],
-      ["Width × length", `${formatMm(b.maxX - b.minX)} × ${formatMm(b.maxY - b.minY)}`],
-      ["Ceiling height", formatMm(model.ceilingHeightMm)],
-      ["Walls", String(model.walls.length)],
-      ["Openings", String(model.openings.length)],
-      ["Objects", String(model.obstacles.length)],
+      ["Lloji", "Dhomë"],
+      ["Gjerësia × gjatësia", `${formatMm(b.maxX - b.minX)} × ${formatMm(b.maxY - b.minY)}`],
+      ["Lartësia e tavanit", formatMm(model.ceilingHeightMm)],
+      ["Muret", String(model.walls.length)],
+      ["Hapjet", String(model.openings.length)],
+      ["Objektet", String(model.obstacles.length)],
     ],
   };
 }
@@ -100,7 +100,7 @@ export function SelectionInfo({
       </dl>
       {item?.kind === "wall" && (
         <Button type="button" size="sm" variant="outline" className="mt-3 w-full" onClick={() => onHideWall(item.id)}>
-          <EyeOff aria-hidden /> Hide this wall
+          <EyeOff aria-hidden /> Fshih këtë mur
         </Button>
       )}
     </div>

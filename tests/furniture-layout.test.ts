@@ -277,7 +277,7 @@ describe("layout editor store", () => {
     expect(editor().liveIssues.length).toBeGreaterThan(0);
     editor().endDrag();
     expect(editor().doc!.cabinets[1].placement).toEqual(before);
-    expect(editor().notice).toMatch(/overlaps/);
+    expect(editor().notice).toMatch(/mbivendoset/);
     editor().updateSettings({ snap: { enabled: true } });
   });
 
@@ -328,7 +328,7 @@ describe("layout editor store", () => {
     loadEditor(room(), [a, b]);
     editor().editConfig(a.id, (d) => void (d.width = w + 100));
     expect(editor().doc!.cabinets[0].config.width).toBe(a.config.width);
-    expect(editor().notice).toMatch(/overlaps/);
+    expect(editor().notice).toMatch(/mbivendoset/);
   });
 
   it("assigns materials without changing geometry, with undo", () => {
@@ -359,7 +359,7 @@ describe("layout editor store", () => {
 // ---------------------------------------------------------------- materials and countertops
 describe("materials and countertops", () => {
   it("searches and filters the catalog and checks references", () => {
-    expect(searchMaterials(PREVIEW_CATALOG, "oak", null).map((m) => m.id)).toEqual(["preview:oak"]);
+    expect(searchMaterials(PREVIEW_CATALOG, "lisi", null).map((m) => m.id)).toEqual(["preview:oak"]);
     expect(searchMaterials(PREVIEW_CATALOG, "", "mdf")).toHaveLength(4);
     expect(unknownMaterialIds(PREVIEW_CATALOG, ["preview:oak", null, "fake"])).toEqual(["fake"]);
   });
@@ -479,11 +479,11 @@ describe("saveFurnitureLayout", () => {
   it("never saves invalid placements, configurations or material references", async () => {
     const rpc = mockRpc({});
     const blocking = base(2100); // in front of the door
-    expect(await saveFurnitureLayout(input([blocking]))).toMatchObject({ error: expect.stringMatching(/blocks a door/) });
+    expect(await saveFurnitureLayout(input([blocking]))).toMatchObject({ error: expect.stringMatching(/bllokon një derë/) });
     const bad = base(0);
-    expect(await saveFurnitureLayout(input([{ ...bad, config: { ...bad.config, width: 20 } }]))).toMatchObject({ error: expect.stringMatching(/invalid configuration/) });
+    expect(await saveFurnitureLayout(input([{ ...bad, config: { ...bad.config, width: 20 } }]))).toMatchObject({ error: expect.stringMatching(/konfigurim të pavlefshëm/) });
     const fake = base(0);
-    expect(await saveFurnitureLayout(input([{ ...fake, config: { ...fake.config, materials: { ...fake.config.materials, body: "made-up" } } }]))).toMatchObject({ error: expect.stringMatching(/unknown material/) });
+    expect(await saveFurnitureLayout(input([{ ...fake, config: { ...fake.config, materials: { ...fake.config.materials, body: "made-up" } } }]))).toMatchObject({ error: expect.stringMatching(/material i panjohur/) });
     expect(rpc).not.toHaveBeenCalled();
   });
 
@@ -491,7 +491,7 @@ describe("saveFurnitureLayout", () => {
     mockRpc({ error: { code: "40001" } });
     expect(await saveFurnitureLayout(input([base(0)]))).toMatchObject({ conflict: true });
     session.getCurrentUser.mockResolvedValue({ id: "c", email: "c@x.io", fullName: null, isActive: true, roles: ["client"] });
-    expect(await saveFurnitureLayout(input([base(0)]))).toMatchObject({ error: expect.stringMatching(/permission/) });
+    expect(await saveFurnitureLayout(input([base(0)]))).toMatchObject({ error: expect.stringMatching(/Nuk ke leje/) });
   });
 
   it("duplicates get their own configuration id", () => {

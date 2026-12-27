@@ -78,13 +78,13 @@ function ToolButton({ icon: Icon, label, onClick, pressed }: { icon: LucideIcon;
 class WebGLBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
   state = { error: null as string | null };
   static getDerivedStateFromError(error: unknown) {
-    return { error: error instanceof Error ? error.message : "Unknown error" };
+    return { error: error instanceof Error ? error.message : "Gabim i panjohur" };
   }
   render() {
     if (this.state.error) {
       return (
         <div role="alert" className="flex h-full items-center justify-center p-6 text-center text-sm text-destructive">
-          The 3D view could not start ({this.state.error}). Check that hardware acceleration / WebGL is enabled in the browser.
+          Pamja 3D nuk u hap. Kontrollo që përshpejtimi i harduerit (WebGL) të jetë i aktivizuar në shfletues.
         </div>
       );
     }
@@ -153,28 +153,28 @@ export default function RoomViewer3D() {
 
   return (
     <div ref={container} className="relative flex h-full min-h-0 flex-col bg-slate-100 dark:bg-slate-900">
-      <div role="toolbar" aria-label="3D view" className="flex flex-wrap items-center gap-0.5 border-b bg-background px-2 py-1">
-        <ToolButton icon={Rotate3d} label="Orbit (left drag rotates)" pressed={mode === "orbit"} onClick={() => setMode("orbit")} />
-        <ToolButton icon={Hand} label="Pan (left drag moves)" pressed={mode === "pan"} onClick={() => setMode("pan")} />
+      <div role="toolbar" aria-label="Pamja 3D" className="flex flex-wrap items-center gap-0.5 border-b bg-background px-2 py-1">
+        <ToolButton icon={Rotate3d} label="Rrotullo (tërhiq me butonin e majtë)" pressed={mode === "orbit"} onClick={() => setMode("orbit")} />
+        <ToolButton icon={Hand} label="Zhvendos (tërhiq me butonin e majtë)" pressed={mode === "pan"} onClick={() => setMode("pan")} />
         <Separator orientation="vertical" className="mx-1 h-5" />
-        <ToolButton icon={ZoomOut} label="Zoom out" onClick={() => commands.current?.zoom(1 / ZOOM_FACTOR)} />
-        <ToolButton icon={ZoomIn} label="Zoom in" onClick={() => commands.current?.zoom(ZOOM_FACTOR)} />
-        <ToolButton icon={RotateCcw} label="Reset camera" onClick={() => commands.current?.reset()} />
-        <ToolButton icon={Scan} label="Fit room to screen" onClick={() => commands.current?.fit()} />
+        <ToolButton icon={ZoomOut} label="Zvogëlo" onClick={() => commands.current?.zoom(1 / ZOOM_FACTOR)} />
+        <ToolButton icon={ZoomIn} label="Zmadho" onClick={() => commands.current?.zoom(ZOOM_FACTOR)} />
+        <ToolButton icon={RotateCcw} label="Rivendos kamerën" onClick={() => commands.current?.reset()} />
+        <ToolButton icon={Scan} label="Përshtat dhomën në ekran" onClick={() => commands.current?.fit()} />
         <Separator orientation="vertical" className="mx-1 h-5" />
-        <ToolButton icon={Box} label="Perspective view" pressed={projection === "perspective"} onClick={() => setProjection("perspective")} />
-        <ToolButton icon={Square} label="Orthographic view" pressed={projection === "orthographic"} onClick={() => setProjection("orthographic")} />
+        <ToolButton icon={Box} label="Pamje perspektive" pressed={projection === "perspective"} onClick={() => setProjection("perspective")} />
+        <ToolButton icon={Square} label="Pamje ortografike" pressed={projection === "orthographic"} onClick={() => setProjection("orthographic")} />
         <Separator orientation="vertical" className="mx-1 h-5" />
-        <ToolButton icon={PanelTop} label="Show ceiling" pressed={visibility.ceiling} onClick={() => setVisibility((v) => ({ ...v, ceiling: !v.ceiling }))} />
-        <ToolButton icon={BrickWall} label="Show walls" pressed={visibility.walls} onClick={() => setVisibility((v) => ({ ...v, walls: !v.walls }))} />
-        <ToolButton icon={Ruler} label="Show dimensions" pressed={showDimensions} onClick={() => setShowDimensions((v) => !v)} />
+        <ToolButton icon={PanelTop} label="Shfaq tavanin" pressed={visibility.ceiling} onClick={() => setVisibility((v) => ({ ...v, ceiling: !v.ceiling }))} />
+        <ToolButton icon={BrickWall} label="Shfaq muret" pressed={visibility.walls} onClick={() => setVisibility((v) => ({ ...v, walls: !v.walls }))} />
+        <ToolButton icon={Ruler} label="Shfaq masat" pressed={showDimensions} onClick={() => setShowDimensions((v) => !v)} />
         {hiddenCount > 0 && (
           <Button type="button" size="sm" variant="ghost" onClick={() => setVisibility((v) => ({ ...v, hiddenWallIds: [] }))}>
-            <Eye aria-hidden /> Show {hiddenCount} hidden wall{hiddenCount === 1 ? "" : "s"}
+            <Eye aria-hidden /> Shfaq {hiddenCount} {hiddenCount === 1 ? "mur të fshehur" : "mure të fshehura"}
           </Button>
         )}
         <div className="ml-auto">
-          <ToolButton icon={fullscreen ? Minimize : Maximize} label={fullscreen ? "Exit full screen" : "Full screen"} onClick={toggleFullscreen} />
+          <ToolButton icon={fullscreen ? Minimize : Maximize} label={fullscreen ? "Dil nga ekrani i plotë" : "Ekran i plotë"} onClick={toggleFullscreen} />
         </div>
       </div>
 
@@ -216,8 +216,8 @@ export default function RoomViewer3D() {
           )}
         </div>
         <div className="pointer-events-none absolute bottom-2 left-2 z-30">
-          {!result.ok && <RoomProblems title="The 3D room was not generated" issues={result.errors} />}
-          {model && model.warnings.length > 0 && <RoomProblems title="Some elements are not shown or may be wrong" issues={model.warnings} />}
+          {!result.ok && <RoomProblems title="Dhoma 3D nuk u krijua" issues={result.errors} />}
+          {model && model.warnings.length > 0 && <RoomProblems title="Disa elemente nuk shfaqen ose mund të jenë gabim" issues={model.warnings} />}
         </div>
       </div>
     </div>

@@ -32,17 +32,17 @@ export const OBSTACLE_COLORS: Record<ObstacleType, string> = {
 };
 
 export const OBSTACLE_SHORT: Record<ObstacleType, string> = {
-  column: "COL",
-  beam: "BEAM",
-  pipe: "P",
+  column: "KOL",
+  beam: "TRA",
+  pipe: "G",
   radiator: "RAD",
-  socket: "S",
-  switch: "SW",
+  socket: "P",
+  switch: "Ç",
   vent: "V",
-  window_sill: "SILL",
-  water_connection: "W",
-  drainage: "D",
-  other: "OBJ",
+  window_sill: "PRAG",
+  water_connection: "U",
+  drainage: "SH",
+  other: "PEN",
 };
 
 export const FONT = "ui-sans-serif, system-ui, sans-serif";

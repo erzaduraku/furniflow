@@ -8,11 +8,12 @@ import { wallLength } from "../calculations/geometry";
 import { wallLabel } from "../calculations/walls";
 import { updateOpening } from "../editor/document-ops";
 import { formatMm } from "../format";
+import { OPENING_LABELS } from "../labels";
 import { DOOR_KINDS, openingPropertiesSchema, type DoorKind, type OpeningPropertiesInput, type OpeningPropertiesValues } from "../schemas/room-forms";
 import type { Opening, OpeningSwing, RoomDocument } from "../types";
 import { applyEdit, Field, FormError, ItemActions, mmInput, PanelSection, SelectField } from "./fields";
 
-const DOOR_KIND_LABELS: Record<DoorKind, string> = { single: "Single swing", double: "Double swing", sliding: "Sliding", passage: "Open passage" };
+const DOOR_KIND_LABELS: Record<DoorKind, string> = { single: "Me një krah", double: "Me dy krahë", sliding: "Rrëshqitëse", passage: "Kalim i hapur" };
 
 function doorKindOf(swing: OpeningSwing | null): DoorKind {
   if (swing === "double") return "double";
@@ -62,19 +63,19 @@ export function OpeningProperties({ doc, opening }: { doc: RoomDocument; opening
 
   const wallItems = doc.walls.map((w) => ({ value: w.id, label: `${wallLabel(doc.walls, w.id)} (${formatMm(wallLength(w))})` }));
   const len = wall ? Math.round(wallLength(wall)) : 0;
-  const title = isDoor ? "Door" : opening.type === "window" ? "Window" : "Opening";
+  const title = OPENING_LABELS[opening.type];
 
   return (
     <form onSubmit={commit} onBlur={commit} noValidate className="space-y-5">
       <PanelSection title={title}>
         <FormError message={errors.root?.message} />
-        <SelectField control={form.control} name="wallId" id="opening-wall" label="Wall" items={wallItems} onCommit={commit} />
+        <SelectField control={form.control} name="wallId" id="opening-wall" label="Muri" items={wallItems} onCommit={commit} />
         {isDoor && (
           <SelectField
             control={form.control}
             name="doorKind"
             id="opening-kind"
-            label="Type"
+            label="Lloji"
             items={DOOR_KINDS.map((k) => ({ value: k, label: DOOR_KIND_LABELS[k] }))}
             onCommit={commit}
           />
@@ -86,10 +87,10 @@ export function OpeningProperties({ doc, opening }: { doc: RoomDocument; opening
                 control={form.control}
                 name="hinge"
                 id="opening-hinge"
-                label="Hinge side"
+                label="Ana e menteshave"
                 items={[
-                  { value: "left", label: "Wall start side" },
-                  { value: "right", label: "Wall end side" },
+                  { value: "left", label: "Nga fillimi i murit" },
+                  { value: "right", label: "Nga fundi i murit" },
                 ]}
                 onCommit={commit}
               />
@@ -98,10 +99,10 @@ export function OpeningProperties({ doc, opening }: { doc: RoomDocument; opening
               control={form.control}
               name="opens"
               id="opening-direction"
-              label="Opens"
+              label="Hapet"
               items={[
-                { value: "inward", label: "Into the room" },
-                { value: "outward", label: "Outwards" },
+                { value: "inward", label: "Brenda në dhomë" },
+                { value: "outward", label: "Jashtë" },
               ]}
               onCommit={commit}
             />
@@ -109,27 +110,27 @@ export function OpeningProperties({ doc, opening }: { doc: RoomDocument; opening
         )}
       </PanelSection>
 
-      <PanelSection title="Dimensions">
+      <PanelSection title="Masat">
         <div className="grid grid-cols-2 gap-2">
-          <Field id="opening-width" label="Width" {...mmInput} register={form.register("widthMm", { valueAsNumber: true })} error={errors.widthMm} />
-          <Field id="opening-height" label="Height" {...mmInput} register={form.register("heightMm", { valueAsNumber: true })} error={errors.heightMm} />
+          <Field id="opening-width" label="Gjerësia" {...mmInput} register={form.register("widthMm", { valueAsNumber: true })} error={errors.widthMm} />
+          <Field id="opening-height" label="Lartësia" {...mmInput} register={form.register("heightMm", { valueAsNumber: true })} error={errors.heightMm} />
         </div>
         {!isDoor && (
-          <Field id="opening-sill" label="Sill height" {...mmInput} register={form.register("sillHeightMm", { valueAsNumber: true })} error={errors.sillHeightMm} />
+          <Field id="opening-sill" label="Lartësia e parapetit" {...mmInput} register={form.register("sillHeightMm", { valueAsNumber: true })} error={errors.sillHeightMm} />
         )}
       </PanelSection>
 
-      <PanelSection title="Position">
+      <PanelSection title="Pozicioni">
         <Field
           id="opening-offset"
-          label="Distance from wall start"
+          label="Largësia nga fillimi i murit"
           {...mmInput}
           register={form.register("offsetMm", { valueAsNumber: true })}
           error={errors.offsetMm}
         />
         {wall && (
           <p className="text-xs text-muted-foreground">
-            Distance to wall end: <span className="tabular-nums">{formatMm(len - opening.offsetMm - opening.widthMm)}</span>
+            Largësia deri te fundi i murit: <span className="tabular-nums">{formatMm(len - opening.offsetMm - opening.widthMm)}</span>
           </p>
         )}
       </PanelSection>

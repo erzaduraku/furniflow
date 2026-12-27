@@ -1,5 +1,6 @@
 import { isFiller } from "@/engines/cabinet";
 import { dot, normalizeDegrees } from "@/features/rooms/calculations/geometry";
+import { KITCHEN_WORDS } from "@/lib/kitchen/labels";
 
 import { objectBox, objectsOf } from "./objects";
 import { cabinetBox, categoryOf, frame, localToPlan, roundPlacement } from "./placement";
@@ -90,7 +91,7 @@ export function generateCountertops(layout: LayoutDocument, makeId: () => string
     const origin = localToPlan(cabinets[0].placement, start - dot(first.origin, u), 0);
     return {
       id: previous?.id ?? makeId(),
-      name: previous?.name ?? `Countertop ${i + 1}`,
+      name: previous?.name ?? KITCHEN_WORDS.worktop(i + 1),
       placement: roundPlacement({ xMm: origin.x, yMm: origin.y, elevationMm: first.topMm, rotationDeg: first.rotationDeg }),
       lengthMm: Math.round(length),
       depthMm: Math.round(depth),

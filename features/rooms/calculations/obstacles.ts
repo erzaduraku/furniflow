@@ -14,17 +14,17 @@ export type ObstacleSpec = {
 
 /** Defaults per type. Wall-mounted types need a wall; `either` attaches when placed near a wall. */
 export const OBSTACLE_SPECS: Record<ObstacleType, ObstacleSpec> = {
-  column: { label: "Column", mounting: "floor", widthMm: 300, depthMm: 300, heightMm: 2600, zMm: 0 },
-  beam: { label: "Beam", mounting: "either", widthMm: 1000, depthMm: 200, heightMm: 300, zMm: 2300 },
-  pipe: { label: "Pipe", mounting: "either", widthMm: 60, depthMm: 60, heightMm: 2600, zMm: 0 },
+  column: { label: "Kolonë", mounting: "floor", widthMm: 300, depthMm: 300, heightMm: 2600, zMm: 0 },
+  beam: { label: "Tra", mounting: "either", widthMm: 1000, depthMm: 200, heightMm: 300, zMm: 2300 },
+  pipe: { label: "Gyp", mounting: "either", widthMm: 60, depthMm: 60, heightMm: 2600, zMm: 0 },
   radiator: { label: "Radiator", mounting: "wall", widthMm: 800, depthMm: 100, heightMm: 600, zMm: 150 },
-  socket: { label: "Electrical outlet", mounting: "wall", widthMm: 80, depthMm: 40, heightMm: 80, zMm: 300 },
-  switch: { label: "Light switch", mounting: "wall", widthMm: 80, depthMm: 40, heightMm: 80, zMm: 1050 },
-  vent: { label: "Ventilation", mounting: "wall", widthMm: 150, depthMm: 50, heightMm: 150, zMm: 2200 },
-  window_sill: { label: "Window sill", mounting: "wall", widthMm: 1000, depthMm: 250, heightMm: 40, zMm: 900 },
-  water_connection: { label: "Water connection", mounting: "wall", widthMm: 100, depthMm: 60, heightMm: 100, zMm: 500 },
-  drainage: { label: "Drainage", mounting: "either", widthMm: 110, depthMm: 110, heightMm: 110, zMm: 0 },
-  other: { label: "Custom obstacle", mounting: "floor", widthMm: 500, depthMm: 500, heightMm: 1000, zMm: 0 },
+  socket: { label: "Prizë", mounting: "wall", widthMm: 80, depthMm: 40, heightMm: 80, zMm: 300 },
+  switch: { label: "Çelës drite", mounting: "wall", widthMm: 80, depthMm: 40, heightMm: 80, zMm: 1050 },
+  vent: { label: "Ventilim", mounting: "wall", widthMm: 150, depthMm: 50, heightMm: 150, zMm: 2200 },
+  window_sill: { label: "Prag dritareje", mounting: "wall", widthMm: 1000, depthMm: 250, heightMm: 40, zMm: 900 },
+  water_connection: { label: "Lidhje uji", mounting: "wall", widthMm: 100, depthMm: 60, heightMm: 100, zMm: 500 },
+  drainage: { label: "Shkarkim", mounting: "either", widthMm: 110, depthMm: 110, heightMm: 110, zMm: 0 },
+  other: { label: "Pengesë tjetër", mounting: "floor", widthMm: 500, depthMm: 500, heightMm: 1000, zMm: 0 },
 };
 
 /** Placement in room coordinates: centre, clockwise rotation and footprint. */

@@ -12,7 +12,7 @@ import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Rooms" };
+export const metadata: Metadata = { title: "Dhomat" };
 
 export default async function ProjectRoomsPage({ params }: PageProps<"/projects/[id]/rooms">) {
   const user = await requireUser(STAFF_ROLES);
@@ -31,9 +31,9 @@ export default async function ProjectRoomsPage({ params }: PageProps<"/projects/
         {project.name}
       </Link>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Rooms</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Dhomat</h1>
         <p className="text-sm text-muted-foreground">
-          {project.code} · Room layouts with walls, openings and obstacles, in millimeters.
+          {project.code} · Planet e dhomave me mure, hapje dhe pengesa, në milimetra.
         </p>
       </div>
 
@@ -41,8 +41,8 @@ export default async function ProjectRoomsPage({ params }: PageProps<"/projects/
         <Card>
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
             <LayoutTemplate className="size-8 text-muted-foreground" aria-hidden />
-            <p className="font-medium">No rooms yet</p>
-            <p className="text-sm text-muted-foreground">{canEdit ? "Create the first room below." : "Rooms appear here once a designer adds them."}</p>
+            <p className="font-medium">Ende nuk ka dhoma</p>
+            <p className="text-sm text-muted-foreground">{canEdit ? "Krijo dhomën e parë më poshtë." : "Dhomat shfaqen këtu pasi t’i shtojë projektuesi."}</p>
           </CardContent>
         </Card>
       ) : (
@@ -54,7 +54,7 @@ export default async function ProjectRoomsPage({ params }: PageProps<"/projects/
                   <CardHeader>
                     <CardTitle className="text-base">{room.name}</CardTitle>
                     <CardDescription>
-                      {ROOM_TYPE_LABELS[room.roomType]} · {room.wallCount} walls · height {formatMm(room.ceilingHeightMm)}
+                      {ROOM_TYPE_LABELS[room.roomType]} · {room.wallCount} mure · lartësia {formatMm(room.ceilingHeightMm)}
                     </CardDescription>
                   </CardHeader>
                 </Card>
@@ -67,8 +67,8 @@ export default async function ProjectRoomsPage({ params }: PageProps<"/projects/
       {canEdit && (
         <Card>
           <CardHeader>
-            <CardTitle>New room</CardTitle>
-            <CardDescription>Enter the inside dimensions; walls, doors, windows and obstacles are edited in the room editor.</CardDescription>
+            <CardTitle>Dhomë e re</CardTitle>
+            <CardDescription>Shkruaj masat e brendshme. Muret, dyert, dritaret dhe pengesat ndryshohen te editori i dhomës.</CardDescription>
           </CardHeader>
           <CardContent>
             <CreateRoomForm projectId={project.id} />
