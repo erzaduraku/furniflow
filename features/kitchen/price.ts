@@ -22,6 +22,8 @@ export type KitchenPricing = {
   fillers?: FillerRules;
   /** Set when automatic pricing is off: no estimate is shown anywhere; admins still get the way to the offer. */
   manual?: { canQuote: boolean };
+  /** The project's offer, or the form that creates it. Admins only. */
+  offerHref?: string;
   offer: { prices: CatalogPrice[]; config: PricingConfig; taxRate: string | null; validityDays: number; quotationId: string | null; quotedAt: string | null } | null;
 };
 

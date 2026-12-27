@@ -8,6 +8,7 @@ import { getRoomFurnitureLayout } from "@/features/furniture/queries/furniture-q
 import { loadManufacturingCatalog } from "@/features/manufacturing/queries/manufacturing-queries";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { isAutoPricing } from "@/features/quotations/auto-pricing";
+import { offerHrefForProject } from "@/features/quotations/offer-href";
 import { defaultPricingConfig, getWorkshopSettings, listCatalogPrices } from "@/features/quotations/queries/quotation-queries";
 import { getRoomDocument, listRooms } from "@/features/rooms/queries/room-queries";
 import { STAFF_ROLES } from "@/lib/auth/roles";
@@ -61,8 +62,13 @@ export type KitchenData = Awaited<ReturnType<typeof loadKitchen>>;
 
 /** Everything the estimate needs, computed with in the browser. Prices and the quotation are admin data. */
 export async function loadPricing(supabase: Awaited<ReturnType<typeof createClient>>, project: { id: string; isAdmin: boolean }): Promise<KitchenPricing> {
-  const [{ catalog }, list, rules] = await Promise.all([loadManufacturingCatalog(supabase), loadActivePriceList(supabase), loadHardwareRules(supabase)]);
-  const base = { catalog, ...(rules?.fillers ? { fillers: rules.fillers } : {}), ...(list && rules ? { priceList: project.isAdmin ? list.items : list.items.map((i) => ({ ...i, price: null })), choice: rules.choice, ...(rules.hinges ? { hinges: rules.hinges } : {}) } : {}) };
+  const [{ catalog }, list, rules, offerHref] = await Promise.all([
+    loadManufacturingCatalog(supabase),
+    loadActivePriceList(supabase),
+    loadHardwareRules(supabase),
+    project.isAdmin ? offerHrefForProject(supabase, project.id) : undefined,
+  ]);
+  const base = { catalog, offerHref, ...(rules?.fillers ? { fillers: rules.fillers } : {}), ...(list && rules ? { priceList: project.isAdmin ? list.items : list.items.map((i) => ({ ...i, price: null })), choice: rules.choice, ...(rules.hinges ? { hinges: rules.hinges } : {}) } : {}) };
   if (!(await isAutoPricing(supabase))) return { ...base, offer: null, manual: { canQuote: project.isAdmin } };
   if (!project.isAdmin) return { ...base, offer: null };
   const [settings, prices, quotation] = await Promise.all([

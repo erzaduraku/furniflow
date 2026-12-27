@@ -11,6 +11,7 @@ import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { QuotationFilters } from "@/features/quotations/components/quotation-filters";
 import { QuotationTable } from "@/features/quotations/components/quotation-list";
 import { LIST_LABELS as L } from "@/features/quotations/labels";
+import { newQuotationHref } from "@/features/quotations/offer-href";
 import { listQuotations } from "@/features/quotations/queries/quotation-queries";
 import { parseQuotationSearch, QUOTATION_PAGE_SIZE, quotationListHref, type QuotationSearchParams } from "@/features/quotations/schemas";
 import { requireUser } from "@/lib/auth/session";
@@ -28,7 +29,7 @@ export default async function QuotationsPage({ searchParams }: PageProps<"/quota
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-2xl font-semibold tracking-tight">{L.title}</h2>
-          <p className="text-sm text-muted-foreground">Ofertat për klientët.</p>
+          <p className="text-sm text-muted-foreground">{L.hint}</p>
         </div>
         <div className="flex gap-2">
           {auto && (
@@ -37,7 +38,7 @@ export default async function QuotationsPage({ searchParams }: PageProps<"/quota
               Materialet & çmimet
             </Link>
           )}
-          <Link href={params.project ? `/quotations/new?project=${params.project}` : "/quotations/new"} className={buttonVariants()}>
+          <Link href={params.project ? newQuotationHref(params.project) : "/quotations/new"} className={buttonVariants()}>
             <Plus aria-hidden />
             {L.new}
           </Link>
@@ -70,7 +71,7 @@ async function QuotationResults({ params }: { params: QuotationSearchParams }) {
   }
   return (
     <div className="space-y-4">
-      <QuotationTable rows={result.rows} filtered={Boolean(params.q || params.status || params.project || params.view !== "latest")} />
+      <QuotationTable rows={result.rows} filtered={Boolean(params.q || params.status || params.project || params.view !== "latest")} emptyProjectId={params.q || params.status || params.view === "archived" ? undefined : params.project || undefined} />
       <ListPagination page={params.page} pageSize={QUOTATION_PAGE_SIZE} total={result.total} pageCount={result.pageCount} hrefFor={(page) => quotationListHref({ ...params, page })} />
     </div>
   );

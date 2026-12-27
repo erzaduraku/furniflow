@@ -6,6 +6,7 @@ import { loadMaterialCatalog } from "@/features/furniture/materials/load-catalog
 import { getRoomFurnitureLayout } from "@/features/furniture/queries/furniture-queries";
 import { isUnpublished, loadPricing } from "@/features/kitchen/queries";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
+import { newQuotationHref } from "@/features/quotations/offer-href";
 import { getRoomDocument } from "@/features/rooms/queries/room-queries";
 import { CreateFilmButton } from "@/features/walkin/components/create-film-button";
 import { getWalkinStatus } from "@/features/walkin/queries";
@@ -49,8 +50,7 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
       title={`${project.name} / ${room.doc.name} / Mobiliet`}
       pricing={pricing}
       upgradeFillers={upgradeFillers}
-      // With typed prices the estimate knows no quotation: go to the project's list, which also creates one.
-      offerHref={pricing.manual ? `/quotations?project=${project.id}&view=all` : pricing.offer?.quotationId ? `/quotations/${pricing.offer.quotationId}` : `/quotations/new?project=${project.id}`}
+      offerHref={pricing.offerHref ?? newQuotationHref(project.id)}
     />
   );
 }

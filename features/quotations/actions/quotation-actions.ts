@@ -58,6 +58,12 @@ function toError(error: PostgrestError): string {
   }
 }
 
+/** The raw text (constraint names and the like) is for the server log only. */
+function createFailed(error: PostgrestError): { ok: false; error: string } {
+  console.error("create_quotation failed", error);
+  return { ok: false, error: E.createFailed };
+}
+
 const today = () => new Date().toISOString().slice(0, 10);
 function addDays(isoDate: string, days: number) {
   const date = new Date(`${isoDate}T00:00:00Z`);
@@ -158,7 +164,7 @@ export async function createQuotation(projectId: string, fromManufacturing: bool
     p_items: payload.items,
     p_internal: payload.internal,
   });
-  if (error) return { ok: false, error: toError(error) };
+  if (error) return createFailed(error);
   revalidate();
   return { ok: true, id: data, issues };
 }
@@ -310,7 +316,7 @@ export async function createQuotationRevision(id: string, reason: string): Promi
     p_internal: payload.internal,
     p_previous_version_id: q.id,
   });
-  if (error) return { ok: false, error: toError(error) };
+  if (error) return createFailed(error);
   revalidate(q.id);
   return { ok: true, id: data };
 }
@@ -336,7 +342,7 @@ export async function duplicateQuotation(id: string): Promise<QuotationActionRes
     p_items: payload.items,
     p_internal: payload.internal,
   });
-  if (error) return { ok: false, error: toError(error) };
+  if (error) return createFailed(error);
   revalidate();
   return { ok: true, id: data };
 }

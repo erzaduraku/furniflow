@@ -67,6 +67,16 @@ begin
   if (select count(*) from public.quotation_items where quotation_id = q1) <> 2 or (select count(*) from public.quotation_item_costs where quotation_id = q1) <> 2 then
     failures := failures || 'items or internal costs not stored'::text;
   end if;
+  -- The app leaves change_summary out when there is none.
+  checks := checks + 1;
+  if header ? 'change_summary' or (select change_summary from public.quotations where id = q1) is not null then
+    failures := failures || 'quotation without change_summary not created with SQL NULL'::text;
+  end if;
+  -- The same for the cost source of a line without a known cost.
+  checks := checks + 1;
+  if exists (select 1 from public.quotation_item_costs where quotation_id = q1 and cost_source is not null) then
+    failures := failures || 'line without cost_source not stored with SQL NULL'::text;
+  end if;
 
   checks := checks + 1;
   begin
