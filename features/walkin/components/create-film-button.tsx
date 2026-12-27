@@ -7,8 +7,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 import { getFilmSource, saveWalkinFilm, type FilmSource } from "../actions";
-import { buildStopLabels, WALKIN_TEXT } from "../labels";
+import { WALKIN_TEXT } from "../labels";
 import type { WalkinStatus } from "../queries";
+import { buildStopLabels } from "../stop-lines";
 import { buildStopScene, computeStops } from "../stops";
 
 import type { DrawPose } from "./film-scene";
@@ -75,7 +76,7 @@ export function CreateFilmButton({ projectId, status }: { projectId: string; sta
         controller.signal.throwIfAborted();
         setPhase({ step: "uploading" });
         await uploadFilm(projectId, source.reviewId, film.files);
-        const labels = buildStopLabels(source.room.layout, source.catalog);
+        const labels = buildStopLabels(source.room.doc, source.room.layout, source.catalog);
         const saved = await saveWalkinFilm({
           projectId,
           reviewId: source.reviewId,

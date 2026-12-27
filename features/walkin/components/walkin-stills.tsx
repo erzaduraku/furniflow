@@ -1,29 +1,42 @@
+"use client";
+
+import { useRef } from "react";
+
+import { cn } from "@/lib/utils";
+
 import { STOP_TITLES } from "../labels";
-import type { PortalWalkin } from "../queries";
+import { swipedStop } from "../walk";
 
-import { ApproveLink } from "./walkin-player";
+import { WALK_FRAME } from "./walk-header";
+import { WalkOverlay, type WalkProps } from "./walk-overlay";
 
-/** Reduced motion (or no video decoder): the five stops as pictures with their labels. */
-export function WalkinStills({ walkin, approveHref }: { walkin: PortalWalkin; approveHref: string }) {
+/** Reduced motion, an old browser or no film file: the five stops as pictures, one at a time. */
+export function WalkinStills(props: WalkProps) {
+  const { walkin, walk, send } = props;
+  const from = useRef<number | null>(null);
   return (
-    <div className="absolute inset-0 overflow-y-auto bg-neutral-950 px-4 pt-16 pb-10 text-white">
-      <ol className="mx-auto max-w-sm space-y-8">
+    <div className="absolute inset-0">
+      <div
+        className={cn(WALK_FRAME, "touch-none")}
+        onTouchStart={(e) => {
+          from.current = e.touches[0].clientY;
+        }}
+        onTouchEnd={(e) => {
+          const to = from.current === null ? null : swipedStop(walk.stop, from.current, e.changedTouches[0].clientY);
+          if (to !== null) send({ type: "jump", stop: to });
+        }}
+      >
         {walkin.data.stops.map((stop, i) => (
-          <li key={stop.key} className="space-y-2">
-            {/* Signed, short-lived storage URL: plain <img> (next/image would cache it beyond its validity). */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={walkin.stillUrls[i]} alt={STOP_TITLES[stop.key]} width={720} height={1280} className="h-auto w-full rounded-lg" />
-            <h2 className="text-xl font-semibold">{STOP_TITLES[stop.key]}</h2>
-            {stop.labels.map((line) => (
-              <p key={line} className="text-sm">
-                {line}
-              </p>
-            ))}
-          </li>
+          // Signed, short-lived storage URL: plain <img> (next/image would cache it beyond its validity).
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={stop.key}
+            src={walkin.stillUrls[i]}
+            alt={i === walk.stop ? STOP_TITLES[stop.key] : ""}
+            className={cn("absolute inset-0 size-full object-cover motion-safe:transition-opacity motion-safe:duration-500", i !== walk.stop && "opacity-0")}
+          />
         ))}
-      </ol>
-      <div className="mt-8 flex justify-center">
-        <ApproveLink walkin={walkin} href={approveHref} />
+        <WalkOverlay {...props} />
       </div>
     </div>
   );

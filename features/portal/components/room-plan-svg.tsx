@@ -10,7 +10,7 @@ const path = (points: Point[]) => `M${points.map((p) => `${p.x.toFixed(1)},${p.y
 export function RoomPlanSvg({ room, layout, compact = false, className }: { room: RoomDocument; layout: StoredLayout; compact?: boolean; className?: string }) {
   const bounds = roomBounds(room.walls);
   if (!bounds || room.walls.length < 3) {
-    return <div className="flex aspect-[4/3] items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">No plan</div>;
+    return <div className="flex aspect-[4/3] items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">Nuk ka plan</div>;
   }
   const orient = orientation(room.walls);
   const margin = compact ? 150 : 700;
@@ -27,7 +27,7 @@ export function RoomPlanSvg({ room, layout, compact = false, className }: { room
       viewBox={`${minX} ${minY} ${width} ${height}`}
       className={className ?? "h-auto w-full"}
       role="img"
-      aria-label={`Floor plan of ${room.name}${compact ? "" : `, ${innerW} by ${innerH} millimetres`}`}
+      aria-label={`Plani: ${room.name}${compact ? "" : `, ${innerW} me ${innerH} milimetra`}`}
     >
       <rect x={minX} y={minY} width={width} height={height} className="fill-muted/40" />
       <path d={path(room.walls.map((w) => w.start))} className="fill-background" />

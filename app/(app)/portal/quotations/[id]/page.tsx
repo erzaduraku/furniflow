@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MarkQuotationViewed, QuotationResponse } from "@/features/portal/components/quotation-response";
+import { portalHref } from "@/features/portal/links";
 import { getClientQuotation } from "@/features/portal/queries/portal-queries";
 import { quotationOpenForDecision } from "@/features/portal/status";
 import { formatDate, formatDateTime } from "@/features/projects/format";
@@ -35,7 +36,7 @@ export default async function ClientQuotationPage({ params }: PageProps<"/portal
     <>
       <MarkQuotationViewed quotationId={q.id} status={q.status} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href={`/portal/projects/${q.projectId}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+        <Link href={portalHref(q.projectId, "detajet")} className={buttonVariants({ variant: "ghost", size: "sm" })}>
           <ArrowLeft aria-hidden /> Project
         </Link>
         <a href={`/portal/quotations/${q.id}/pdf`} className={buttonVariants({ variant: "outline", size: "sm" })}>
