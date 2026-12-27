@@ -75,7 +75,7 @@ export const OFFER_LABELS = {
   laborPerCabinet: "Minuta pune për kabinet",
   includeInstallation: "Përfshi montimin",
   perCabinet: (c: string) => `Për kabinet (${c})`,
-  perCountertop: (c: string) => `Për pllakë pune (${c})`,
+  perCountertop: (c: string) => `Për banak (${c})`,
   includeTransport: "Përfshi transportin",
   transportCost: (c: string) => `Kosto e transportit (${c})`,
   extras: "Shpenzime shtesë (kosto)",
@@ -146,7 +146,7 @@ export const ACTION_LABELS = {
   revisionTitle: "Të krijojmë version të ri?",
   revisionBody: "Versioni aktual mbetet i pandryshuar me çmimet e tij. Versioni i ri fillon si draft me të njëjtat rreshta.",
   revisionReason: "Arsyeja e versionit të ri",
-  revisionPlaceholder: "Arsyeja (opsionale), p.sh. klienti kërkoi pllakë tjetër pune",
+  revisionPlaceholder: "Arsyeja (opsionale), p.sh. klienti kërkoi banak tjetër",
   cancel: "Anulo",
   createVersion: "Krijo versionin",
 } as const;
@@ -160,6 +160,7 @@ export const HISTORY_LABELS = {
   added: (d: string) => `+ Shtuar: ${d}`,
   removed: (d: string) => `− Hequr: ${d}`,
   noHistory: "Ende nuk ka histori.",
+  fields: { quantity: "sasia", "unit price": "çmimi për njësi" },
   totalChange: (from: string, to: string) => ` (totali ${from} → ${to})`,
   events: {
     created: "U krijua",
@@ -193,6 +194,37 @@ export function moneySq(value: string | null | undefined, currency: string): str
   const symbol = currency === "EUR" ? "€" : currency;
   return `${negative ? "-" : ""}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${fraction} ${symbol}`;
 }
+
+/** Errors of the quotation actions and the PDF download. */
+export const ACTION_ERRORS = {
+  notAllowed: "Vetëm administratori mund t’i menaxhojë ofertat.",
+  notFound: "Kjo ofertë nuk ekziston më.",
+  conflict: "Ofertën e ndryshoi dikush tjetër. Rifresko faqen për të parë versionin e fundit.",
+  totals: "Totalet nuk u vërtetuan. Rifresko faqen dhe provo përsëri.",
+  invalid: "Disa vlera nuk janë të vlefshme.",
+  saveFailed: "Oferta nuk u ruajt. Provo përsëri.",
+  unknownProject: "Projekti nuk u gjet.",
+  archived: "Projekti është i arkivuar.",
+  noSettings: "Mungojnë cilësimet e çmimeve të punëtorisë.",
+  noManufacturing: "Të dhënat e prodhimit mungojnë.",
+  checkQuotation: "Kontrollo ofertën.",
+  onlyDrafts: "Vetëm draftet mund të ndryshohen. Krijo një version të ri.",
+  checkPricing: "Kontrollo cilësimet e llogaritjes.",
+  unknownStatus: "Status i panjohur.",
+  statusNotAllowed: "Ky ndryshim i statusit nuk lejohet.",
+  pricesMissing: "Çdo rresht duhet të ketë çmim para se të dërgohet oferta.",
+  validity: "Cakto fillimisht një afat vlefshmërie në të ardhmen.",
+  outdated: (reason: string | null) => `Të dhënat e prodhimit janë të vjetruara: ${reason ?? ""} Rillogarit rreshtat fillimisht.`,
+  notShareable: "Me klientin mund të ndahen vetëm ofertat e dërguara ose të vendosura.",
+  newerVersion: "Ka tashmë një version më të ri.",
+  draftsDirect: "Drafti ndryshohet drejtpërdrejt.",
+  pdfPrices: "Çdo rresht duhet të ketë çmim para se të krijohet PDF-ja.",
+} as const;
+
+export const LIST_LABELS = {
+  title: "Ofertat",
+  new: "Ofertë e re",
+} as const;
 
 /** Prices and rates in Cilësimet. */
 export const PRICING_LABELS = {

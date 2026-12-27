@@ -6,38 +6,38 @@ import { INSTALLATION_STATUS_LABELS, PRODUCTION_STATUS_LABELS, TASK_STATUS_LABEL
 const label = (map: Record<string, string>, value: string | null) => (value ? (map[value] ?? value) : "—");
 
 function describe(e: ProductionEvent, names: Map<string, string>): string {
-  const person = (id: string | null) => (id ? (names.get(id) ?? "a staff member") : "nobody");
-  const title = typeof e.details.title === "string" ? `“${e.details.title}”` : "a task";
+  const person = (id: string | null) => (id ? (names.get(id) ?? "një punëtor") : "askush");
+  const title = typeof e.details.title === "string" ? `“${e.details.title}”` : "pa titull";
   switch (e.event_type) {
     case "order_created":
-      return `Production order created${e.details.source_project_version ? ` from project version ${String(e.details.source_project_version)}` : ""}`;
+      return `Porosia e prodhimit u krijua${e.details.source_project_version ? ` nga versioni i projektit ${String(e.details.source_project_version)}` : ""}`;
     case "status_changed":
-      return `Stage: ${label(PRODUCTION_STATUS_LABELS, e.from_value)} → ${label(PRODUCTION_STATUS_LABELS, e.to_value)}`;
+      return `Faza: ${label(PRODUCTION_STATUS_LABELS, e.from_value)} → ${label(PRODUCTION_STATUS_LABELS, e.to_value)}`;
     case "order_assigned":
-      return `Order assigned to ${person(e.to_value)}`;
+      return `Përgjegjësi i porosisë: ${person(e.to_value)}`;
     case "task_created":
-      return `Task ${title} created`;
+      return `Detyra ${title} u krijua`;
     case "task_assigned":
-      return `Task ${title} assigned to ${person(e.to_value)}`;
+      return `Përgjegjësi i detyrës ${title}: ${person(e.to_value)}`;
     case "task_status_changed":
-      return `Task ${title}: ${label(TASK_STATUS_LABELS, e.from_value)} → ${label(TASK_STATUS_LABELS, e.to_value)}`;
+      return `Detyra ${title}: ${label(TASK_STATUS_LABELS, e.from_value)} → ${label(TASK_STATUS_LABELS, e.to_value)}`;
     case "task_completed":
-      return `Task ${title} completed`;
+      return `Detyra ${title} u krye`;
     case "installation_scheduled":
-      return "Installation scheduled";
+      return "Montimi u caktua";
     case "installation_rescheduled":
-      return "Installation rescheduled";
+      return "Montimi u zhvendos";
     case "installation_status_changed":
-      return `Installation: ${label(INSTALLATION_STATUS_LABELS, e.from_value)} → ${label(INSTALLATION_STATUS_LABELS, e.to_value)}`;
+      return `Montimi: ${label(INSTALLATION_STATUS_LABELS, e.from_value)} → ${label(INSTALLATION_STATUS_LABELS, e.to_value)}`;
     case "installation_team_changed":
-      return typeof e.details.added === "string" ? `${person(e.details.added)} added to the installation team` : `${person(String(e.details.removed))} removed from the installation team`;
+      return typeof e.details.added === "string" ? `${person(e.details.added)} u shtua në ekipin e montimit` : `${person(String(e.details.removed))} u hoq nga ekipi i montimit`;
     default:
-      return e.event_type;
+      return "Ndryshim në porosi";
   }
 }
 
 export function ProductionHistory({ events, names }: { events: ProductionEvent[]; names: Map<string, string> }) {
-  if (events.length === 0) return <p className="text-sm text-muted-foreground">No history yet.</p>;
+  if (events.length === 0) return <p className="text-sm text-muted-foreground">Ende nuk ka histori.</p>;
   return (
     <ul className="space-y-2 text-sm">
       {events.map((e) => (

@@ -12,11 +12,11 @@ import { quotationListHref, type QuotationSearchParams } from "../schemas";
 import { QUOTATION_STATUS_LABELS, QUOTATION_STATUSES } from "../status";
 
 const SORT_LABELS: Record<QuotationSearchParams["sort"], string> = {
-  newest: "Newest first",
-  oldest: "Oldest first",
-  total_desc: "Highest total",
-  total_asc: "Lowest total",
-  valid_until: "Expiring first",
+  newest: "Më të rejat",
+  oldest: "Më të vjetrat",
+  total_desc: "Totali më i lartë",
+  total_asc: "Totali më i ulët",
+  valid_until: "Skadojnë së pari",
 };
 
 export function QuotationFilters({ params }: { params: QuotationSearchParams }) {
@@ -35,35 +35,35 @@ export function QuotationFilters({ params }: { params: QuotationSearchParams }) 
           type="search"
           value={search}
           maxLength={100}
-          placeholder="Number, customer or project"
-          aria-label="Search quotations"
+          placeholder="Numri, klienti ose projekti"
+          aria-label="Kërko oferta"
           className="pl-8"
           onChange={(e) => {
             setSearch(e.target.value);
             debounced(e.target.value);
           }}
         />
-        {pending && <Loader2 className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label="Loading" />}
+        {pending && <Loader2 className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label="Po ngarkohet" />}
       </div>
       <FilterSelect
-        label="Filter by status"
-        items={[{ value: ALL, label: "All statuses" }, ...QUOTATION_STATUSES.map((s) => ({ value: s, label: QUOTATION_STATUS_LABELS[s] }))]}
+        label="Filtro sipas statusit"
+        items={[{ value: ALL, label: "Të gjitha statuset" }, ...QUOTATION_STATUSES.map((s) => ({ value: s, label: QUOTATION_STATUS_LABELS[s] }))]}
         value={params.status || ALL}
         onChange={(status) => navigate({ status: status as QuotationSearchParams["status"] })}
       />
       <FilterSelect
-        label="Versions"
+        label="Versionet"
         items={[
-          { value: "latest", label: "Latest versions" },
-          { value: "all", label: "All versions" },
-          { value: "archived", label: "Archived" },
+          { value: "latest", label: "Versionet e fundit" },
+          { value: "all", label: "Të gjitha versionet" },
+          { value: "archived", label: "Të arkivuara" },
         ]}
         value={params.view}
         onChange={(view) => view && navigate({ view: view as QuotationSearchParams["view"] })}
         className="w-full sm:w-40"
       />
       <FilterSelect
-        label="Sort quotations"
+        label="Rendit ofertat"
         items={Object.entries(SORT_LABELS).map(([value, label]) => ({ value, label }))}
         value={params.sort}
         onChange={(sort) => sort && navigate({ sort: sort as QuotationSearchParams["sort"] })}

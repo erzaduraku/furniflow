@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness";
 import { getProject } from "@/features/projects/queries/project-queries";
 import { getCurrentUser } from "@/lib/auth/session";
+import { dbMessageSq } from "@/lib/i18n/db-messages";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 import type { Json } from "@/types/database";
@@ -13,7 +14,7 @@ import type { Json } from "@/types/database";
 import { loadManufacturingInput, type ManufacturingSnapshot } from "@/features/manufacturing/queries/manufacturing-queries";
 
 import { isAutoPricing } from "../auto-pricing";
-import { MANUAL_LABELS } from "../labels";
+import { ACTION_ERRORS as E, MANUAL_LABELS } from "../labels";
 import { hasManualTotal, includedItems, includedLines, totalItem } from "../manual";
 import { buildQuotationPayload, lineToItem } from "../payload";
 import { generateQuotationLines, type PricingIssue } from "../pricing/engine";
@@ -29,9 +30,9 @@ import { canTransitionQuotation, QUOTATION_STATUSES, RELEASE_STATUSES, type Quot
 
 export type QuotationActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
-const NOT_ALLOWED = "Only administrators can manage quotations.";
-const NOT_FOUND = "This quotation no longer exists.";
-const CONFLICT = "The quotation was changed by someone else. Reload the page to see the latest version.";
+const NOT_ALLOWED = E.notAllowed;
+const NOT_FOUND = E.notFound;
+const CONFLICT = E.conflict;
 
 /** Quotations hold prices and internal costs: admins only (RLS enforces the same). */
 async function requireAdmin() {
@@ -48,12 +49,12 @@ function toError(error: PostgrestError): string {
     case "P0002":
       return NOT_FOUND;
     case "22000":
-      return "The totals could not be verified. Reload the page and try again.";
+      return E.totals;
     case "23514":
     case "23503":
-      return error.message.length < 200 ? error.message : "Some values are not valid.";
+      return dbMessageSq(error.message, E.invalid);
     default:
-      return "The quotation could not be saved. Please try again.";
+      return E.saveFailed;
   }
 }
 
@@ -109,14 +110,14 @@ async function includedFrom(supabase: Awaited<ReturnType<typeof createClient>>, 
  */
 export async function createQuotation(projectId: string, fromManufacturing: boolean): Promise<QuotationActionResult<{ id: string; issues: PricingIssue[] }>> {
   if (!(await requireAdmin())) return { ok: false, error: NOT_ALLOWED };
-  if (!uuidSchema.safeParse(projectId).success) return { ok: false, error: "Unknown project." };
+  if (!uuidSchema.safeParse(projectId).success) return { ok: false, error: E.unknownProject };
   const supabase = await createClient();
   const project = await getProject(supabase, projectId);
-  if (!project) return { ok: false, error: "Unknown project." };
-  if (project.deleted_at) return { ok: false, error: "The project is archived." };
+  if (!project) return { ok: false, error: E.unknownProject };
+  if (project.deleted_at) return { ok: false, error: E.archived };
 
   const settings = await getWorkshopSettings(supabase);
-  if (!settings) return { ok: false, error: "Workshop pricing settings are missing." };
+  if (!settings) return { ok: false, error: E.noSettings };
   const pricing = defaultPricingConfig(settings);
   const auto = await isAutoPricing(supabase);
 
@@ -126,7 +127,7 @@ export async function createQuotation(projectId: string, fromManufacturing: bool
   let projectVersion: number | null = null;
   if (fromManufacturing) {
     const freshness = await getSnapshotFreshness(supabase, project);
-    if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? "Manufacturing data is not available." };
+    if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? E.noManufacturing };
     if (auto) {
       const generated = generateQuotationLines(freshness.snapshot.result, await listCatalogPrices(supabase), pricing);
       items = generated.lines.map((line) => lineToItem(line, crypto.randomUUID()));
@@ -167,11 +168,11 @@ export async function createQuotation(projectId: string, fromManufacturing: bool
 export async function saveQuotationDraft(id: string, expectedUpdatedAt: string, input: unknown, manufacturingSnapshotId?: string | null): Promise<QuotationActionResult<{ updatedAt: string }>> {
   if (!(await requireAdmin())) return { ok: false, error: NOT_ALLOWED };
   const parsed = quotationDraftSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please correct the quotation." };
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? E.checkQuotation };
   const supabase = await createClient();
   const q = await getQuotation(supabase, id);
   if (!q) return { ok: false, error: NOT_FOUND };
-  if (q.status !== "draft") return { ok: false, error: "Only drafts can be edited. Create a new version instead." };
+  if (q.status !== "draft") return { ok: false, error: E.onlyDrafts };
 
   // A changed manufacturing source must be the project's current, usable snapshot.
   let snapshotId = q.manufacturingSnapshotId;
@@ -180,7 +181,7 @@ export async function saveQuotationDraft(id: string, expectedUpdatedAt: string, 
     if (manufacturingSnapshotId === null) snapshotId = null;
     else {
       const freshness = await getSnapshotFreshness(supabase, q.project, manufacturingSnapshotId);
-      if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? "Manufacturing data is not available." };
+      if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? E.noManufacturing };
       snapshotId = freshness.snapshot.id;
       projectVersion = freshness.snapshot.projectVersion;
     }
@@ -204,12 +205,12 @@ export async function saveQuotationDraft(id: string, expectedUpdatedAt: string, 
 export async function previewGeneratedLines(id: string, pricingInput: unknown): Promise<QuotationActionResult<{ items: QuotationItemInput[]; issues: PricingIssue[]; snapshotId: string }>> {
   if (!(await requireAdmin())) return { ok: false, error: NOT_ALLOWED };
   const pricing = pricingConfigSchema.safeParse(pricingInput);
-  if (!pricing.success) return { ok: false, error: pricing.error.issues[0]?.message ?? "Please correct the pricing settings." };
+  if (!pricing.success) return { ok: false, error: pricing.error.issues[0]?.message ?? E.checkPricing };
   const supabase = await createClient();
   const q = await getQuotation(supabase, id);
   if (!q) return { ok: false, error: NOT_FOUND };
   const freshness = await getSnapshotFreshness(supabase, q.project);
-  if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? "Manufacturing data is not available." };
+  if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? E.noManufacturing };
   const generated = generateQuotationLines(freshness.snapshot.result, await listCatalogPrices(supabase), pricing.data);
   return { ok: true, items: generated.lines.map((line) => lineToItem(line, crypto.randomUUID())), issues: generated.issues, snapshotId: freshness.snapshot.id };
 }
@@ -221,7 +222,7 @@ export async function previewIncludedLines(id: string): Promise<QuotationActionR
   const q = await getQuotation(supabase, id);
   if (!q) return { ok: false, error: NOT_FOUND };
   const freshness = await getSnapshotFreshness(supabase, q.project);
-  if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? "Manufacturing data is not available." };
+  if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? E.noManufacturing };
   return { ok: true, items: await includedFrom(supabase, q.project, freshness.snapshot), snapshotId: freshness.snapshot.id };
 }
 
@@ -230,20 +231,20 @@ export async function previewIncludedLines(id: string): Promise<QuotationActionR
 export async function changeQuotationStatus(id: string, expectedUpdatedAt: string, to: string): Promise<QuotationActionResult> {
   if (!(await requireAdmin())) return { ok: false, error: NOT_ALLOWED };
   const status = QUOTATION_STATUSES.find((s) => s === to);
-  if (!status) return { ok: false, error: "Unknown status." };
+  if (!status) return { ok: false, error: E.unknownStatus };
   const supabase = await createClient();
   const q = await getQuotation(supabase, id);
   if (!q) return { ok: false, error: NOT_FOUND };
-  if (!canTransitionQuotation(q.status, status)) return { ok: false, error: "This status change is not allowed." };
+  if (!canTransitionQuotation(q.status, status)) return { ok: false, error: E.statusNotAllowed };
 
   if (RELEASE_STATUSES.includes(status) && q.status !== status) {
     if (!(await isAutoPricing(supabase))) {
       if (!q.pricingComplete || !hasManualTotal(q.items)) return { ok: false, error: MANUAL_LABELS.totalRequired };
-    } else if (!q.pricingComplete || q.items.length === 0) return { ok: false, error: "Every item needs a price before the quotation can be released." };
-    if (!q.validUntil || q.validUntil < today()) return { ok: false, error: "Set a validity date in the future first." };
+    } else if (!q.pricingComplete || q.items.length === 0) return { ok: false, error: E.pricesMissing };
+    if (!q.validUntil || q.validUntil < today()) return { ok: false, error: E.validity };
     if (q.manufacturingSnapshotId) {
       const freshness = await getSnapshotFreshness(supabase, q.project, q.manufacturingSnapshotId);
-      if (!freshness.usable) return { ok: false, error: `Manufacturing data is outdated: ${freshness.reason} Recalculate the items first.` };
+      if (!freshness.usable) return { ok: false, error: E.outdated(freshness.reason) };
     }
   }
 
@@ -265,7 +266,7 @@ export async function setQuotationShared(id: string, shared: boolean): Promise<Q
   if (!uuidSchema.safeParse(id).success) return { ok: false, error: NOT_FOUND };
   const supabase = await createClient();
   const { error } = await supabase.from("quotations").update({ shared_with_client: shared }).eq("id", id);
-  if (error) return { ok: false, error: error.code === "23514" ? "Only sent or decided quotations can be shared with the client." : toError(error) };
+  if (error) return { ok: false, error: error.code === "23514" ? E.notShareable : toError(error) };
   revalidate(id);
   return { ok: true };
 }
@@ -291,9 +292,9 @@ export async function createQuotationRevision(id: string, reason: string): Promi
   const supabase = await createClient();
   const q = await getQuotation(supabase, id);
   if (!q) return { ok: false, error: NOT_FOUND };
-  if (q.supersededAt) return { ok: false, error: "A newer version already exists." };
-  if (q.status === "draft") return { ok: false, error: "Drafts are edited directly." };
-  if (q.project.deleted_at) return { ok: false, error: "The project is archived." };
+  if (q.supersededAt) return { ok: false, error: E.newerVersion };
+  if (q.status === "draft") return { ok: false, error: E.draftsDirect };
+  if (q.project.deleted_at) return { ok: false, error: E.archived };
 
   const validUntil = q.validUntil && q.validUntil >= today() ? q.validUntil : null;
   const draft = quotationDraftSchema.parse(toDraft(q, copyItems(q), { validUntil }));
@@ -320,7 +321,7 @@ export async function duplicateQuotation(id: string): Promise<QuotationActionRes
   const supabase = await createClient();
   const q = await getQuotation(supabase, id);
   if (!q) return { ok: false, error: NOT_FOUND };
-  if (q.project.deleted_at) return { ok: false, error: "The project is archived." };
+  if (q.project.deleted_at) return { ok: false, error: E.archived };
 
   const validUntil = q.validUntil && q.validUntil >= today() ? q.validUntil : null;
   const draft = quotationDraftSchema.parse(toDraft(q, copyItems(q), { validUntil }));

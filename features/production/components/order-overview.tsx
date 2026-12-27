@@ -2,6 +2,7 @@ import { Check, Printer } from "lucide-react";
 import Link from "next/link";
 
 import type { ManufacturingResult } from "@/engines/manufacturing";
+import { itemName } from "@/features/manufacturing/engine-text";
 import { cn } from "@/lib/utils";
 
 import { ORDER_CARDS, ORDER_LABELS as L } from "../labels";
@@ -84,8 +85,8 @@ export function OrderContents({ result }: { result: ManufacturingResult }) {
   const hardware = result.bom.filter((b) => b.kind === "hardware");
   const groups = [
     { title: L.components, rows: [...components].map(([id, c]) => ({ key: id, name: c.name, value: L.parts(c.parts) })) },
-    { title: L.materials, rows: materials.map((m) => ({ key: m.key, name: m.thicknessMm ? `${m.name} ${m.thicknessMm}` : m.name, value: `${m.quantity} ${m.unit === "sheet" ? "pllaka" : m.unit}` })) },
-    { title: L.hardware, rows: hardware.map((h) => ({ key: h.key, name: h.name, value: `${h.quantity} ${h.unit === "pair" ? "palë" : h.unit === "pcs" ? "copë" : h.unit}` })) },
+    { title: L.materials, rows: materials.map((m) => ({ key: m.key, name: m.thicknessMm ? `${itemName(m.name)} ${m.thicknessMm}` : itemName(m.name), value: `${m.quantity} ${m.unit === "sheet" ? "pllaka" : m.unit}` })) },
+    { title: L.hardware, rows: hardware.map((h) => ({ key: h.key, name: itemName(h.name), value: `${h.quantity} ${h.unit === "pair" ? "palë" : h.unit === "pcs" ? "copë" : h.unit}` })) },
   ];
   return (
     <>

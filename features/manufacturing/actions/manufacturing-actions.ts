@@ -9,12 +9,14 @@ import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 import type { Json } from "@/types/database";
 
+import { MANUFACTURING_LABELS } from "../labels";
 import { insertSnapshot, loadManufacturingInput } from "../queries/manufacturing-queries";
 import { manufacturingSettingsSchema, toEngineSettings } from "../schemas";
 
 export type GenerateManufacturingResult = { ok: true; snapshotId: string } | { ok: false; error: string };
 
-const NOT_ALLOWED = "You do not have permission to generate manufacturing data for this project.";
+const E = MANUFACTURING_LABELS.errors;
+const NOT_ALLOWED = E.notAllowed;
 
 /**
  * Intentional regeneration: loads the current project data with the caller's session, runs the deterministic
@@ -23,14 +25,14 @@ const NOT_ALLOWED = "You do not have permission to generate manufacturing data f
 export async function generateManufacturingSnapshot(projectId: string, settingsInput: unknown): Promise<GenerateManufacturingResult> {
   const user = await getCurrentUser();
   if (!user?.isActive || !(user.roles.includes("admin") || user.roles.includes("employee"))) return { ok: false, error: NOT_ALLOWED };
-  if (!uuidSchema.safeParse(projectId).success) return { ok: false, error: "Unknown project." };
+  if (!uuidSchema.safeParse(projectId).success) return { ok: false, error: E.unknownProject };
   const parsed = manufacturingSettingsSchema.safeParse(settingsInput);
-  if (!parsed.success) return { ok: false, error: "Please correct the saw settings." };
+  if (!parsed.success) return { ok: false, error: E.sawSettings };
 
   const supabase = await createClient();
   const project = await getProject(supabase, projectId);
-  if (!project) return { ok: false, error: "Unknown project." };
-  if (project.deleted_at) return { ok: false, error: "The project is archived." };
+  if (!project) return { ok: false, error: E.unknownProject };
+  if (project.deleted_at) return { ok: false, error: E.archived };
 
   const { input } = await loadManufacturingInput(supabase, project, toEngineSettings(parsed.data));
   const result = generateManufacturing(input);
@@ -49,8 +51,8 @@ export async function generateManufacturingSnapshot(projectId: string, settingsI
   });
   if (error) {
     if (error.code === "42501") return { ok: false, error: NOT_ALLOWED };
-    if (error.code === "PGRST205" || error.code === "42P01") return { ok: false, error: "Manufacturing storage is not set up yet (database migration pending)." };
-    return { ok: false, error: "The manufacturing result could not be saved. Please try again." };
+    if (error.code === "PGRST205" || error.code === "42P01") return { ok: false, error: E.notSetUp };
+    return { ok: false, error: E.saveFailed };
   }
 
   revalidatePath(`/projects/${project.id}/manufacturing`);

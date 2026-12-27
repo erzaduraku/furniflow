@@ -19,6 +19,7 @@ import {
   StatusBadge,
   SummaryReport,
 } from "@/features/manufacturing/components/reports";
+import { CSV_LABELS, MANUFACTURING_LABELS as M, STATUS_LABELS } from "@/features/manufacturing/labels";
 import { listSnapshots } from "@/features/manufacturing/queries/manufacturing-queries";
 import { loadManufacturingView } from "@/features/manufacturing/queries/view";
 import { fromEngineSettings } from "@/features/manufacturing/schemas";
@@ -28,16 +29,16 @@ import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Manufacturing" };
+export const metadata: Metadata = { title: M.title };
 
 const TABS = [
-  ["summary", "Summary"],
-  ["bom", "Bill of materials"],
-  ["cutting", "Cutting list"],
-  ["edging", "Edge banding"],
-  ["hardware", "Hardware"],
-  ["layouts", "Cutting layouts"],
-  ["issues", "Validation"],
+  ["summary", "Përmbledhja"],
+  ["bom", M.bom],
+  ["cutting", M.cuttingList],
+  ["edging", M.edgeBanding],
+  ["hardware", M.hardware],
+  ["layouts", M.layouts],
+  ["issues", M.validation],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -63,32 +64,31 @@ export default async function ManufacturingPage({ params, searchParams }: PagePr
         {project.name}
       </Link>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Manufacturing</h1>
-        <p className="text-sm text-muted-foreground">{project.code} · Bill of materials, cutting lists, edge banding, hardware and cutting layouts (mm).</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{M.title}</h1>
+        <p className="text-sm text-muted-foreground">{project.code} · Materialet, listat e prerjes, kantimi, hekurishtet dhe planet e prerjes (mm).</p>
       </div>
 
       {view.tableMissing && (
         <Alert variant="destructive">
-          <AlertTitle>Database migration pending</AlertTitle>
-          <AlertDescription>Manufacturing results cannot be stored until migration 20261216180000_manufacturing is applied.</AlertDescription>
+          <AlertTitle>Mungon migrimi i bazës së të dhënave</AlertTitle>
+          <AlertDescription>Të dhënat e prodhimit nuk mund të ruhen derisa të zbatohet migrimi 20261216180000_manufacturing.</AlertDescription>
         </Alert>
       )}
       {!view.catalogAvailable && !view.tableMissing && (
         <Alert>
-          <AlertTitle>No material catalog</AlertTitle>
-          <AlertDescription>Materials and hardware tables are not available; all materials count as preview finishes without manufacturing data.</AlertDescription>
+          <AlertTitle>Nuk ka katalog materialesh</AlertTitle>
+          <AlertDescription>Tabelat e materialeve dhe hekurishteve mungojnë; të gjitha materialet llogariten si sipërfaqe për pamje, pa të dhëna prodhimi.</AlertDescription>
         </Alert>
       )}
 
       {view.canEdit && !view.tableMissing && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">{snapshot ? "Regenerate" : "Generate"}</CardTitle>
+            <CardTitle className="text-base">{snapshot ? M.regenerate : "Krijo"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              Calculated on the server from the current cabinets ({view.furnitureCount} items incl. countertops). Every run is stored as a new snapshot; earlier
-              results stay available.
+              Llogariten nga kutitë e tanishme ({view.furnitureCount} elemente bashkë me banakët). Çdo llogaritje ruhet si rezultat i ri; të mëparshmet mbeten.
             </p>
             <RegeneratePanel projectId={project.id} defaults={fromEngineSettings(view.settings)} hasSnapshot={!!snapshot} />
           </CardContent>
@@ -97,8 +97,8 @@ export default async function ManufacturingPage({ params, searchParams }: PagePr
 
       {view.snapshotNotFound && (
         <Alert variant="destructive">
-          <AlertTitle>Snapshot not found</AlertTitle>
-          <AlertDescription>Showing the latest result instead.</AlertDescription>
+          <AlertTitle>Rezultati nuk u gjet</AlertTitle>
+          <AlertDescription>Shfaqet rezultati i fundit.</AlertDescription>
         </Alert>
       )}
 
@@ -106,7 +106,7 @@ export default async function ManufacturingPage({ params, searchParams }: PagePr
         !view.tableMissing && (
           <Card>
             <CardContent className="py-10 text-center text-sm text-muted-foreground">
-              No manufacturing data yet.{view.canEdit ? " Generate it above." : " A designer can generate it."}
+              Ende nuk ka të dhëna prodhimi.{view.canEdit ? " Krijoji më sipër." : " Mund t’i krijojë projektuesi."}
             </CardContent>
           </Card>
         )
@@ -114,20 +114,20 @@ export default async function ManufacturingPage({ params, searchParams }: PagePr
         <>
           {view.outdated && (
             <Alert variant="destructive">
-              <AlertTitle>{view.isLatest ? "Outdated: the project changed" : "Older snapshot"}</AlertTitle>
+              <AlertTitle>{view.isLatest ? "E vjetruar: projekti ndryshoi" : "Rezultat më i vjetër"}</AlertTitle>
               <AlertDescription>
                 {view.isLatest
-                  ? "Cabinets, countertops, materials, hardware or calculation rules changed since this result was generated. Regenerate before using it for production."
-                  : "This is not the latest manufacturing result. It is kept for reference only."}
+                  ? "Kutitë, banaku, materialet, hekurishtet ose rregullat e llogaritjes ndryshuan pas këtij rezultati. Krijoje përsëri para se ta përdorësh për prodhim."
+                  : "Ky nuk është rezultati i fundit. Ruhet vetëm për referencë."}
               </AlertDescription>
             </Alert>
           )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             <StatusBadge status={result.status} />
-            {view.outdated && <Badge variant="destructive">Outdated</Badge>}
+            {view.outdated && <Badge variant="destructive">E vjetruar</Badge>}
             <span className="text-muted-foreground">
-              Generated {formatDateTime(snapshot.createdAt)} · project version {snapshot.projectVersion ?? "–"} · calculation v{snapshot.calculationVersion} ·
-              cabinet engine v{snapshot.engineVersion}
+              Krijuar më {formatDateTime(snapshot.createdAt)} · versioni i projektit {snapshot.projectVersion ?? "–"} · llogaritja v{snapshot.calculationVersion} ·
+              kutitë v{snapshot.engineVersion}
             </span>
             <span className="ml-auto flex flex-wrap gap-2">
               <Link
@@ -135,7 +135,7 @@ export default async function ManufacturingPage({ params, searchParams }: PagePr
                 target="_blank"
                 className={buttonVariants({ variant: "outline", size: "sm" })}
               >
-                <Printer className="size-4" aria-hidden /> Print / PDF
+                <Printer className="size-4" aria-hidden /> Printo / PDF
               </Link>
               {CSV_DOCUMENTS.map((doc) => (
                 <a
@@ -144,13 +144,13 @@ export default async function ManufacturingPage({ params, searchParams }: PagePr
                   className={buttonVariants({ variant: "ghost", size: "sm" })}
                   download
                 >
-                  <Download className="size-4" aria-hidden /> {doc}.csv
+                  <Download className="size-4" aria-hidden /> {CSV_LABELS[doc]} (CSV)
                 </a>
               ))}
             </span>
           </div>
 
-          <nav className="flex flex-wrap gap-1 border-b" aria-label="Reports">
+          <nav className="flex flex-wrap gap-1 border-b" aria-label="Raportet">
             {TABS.map(([t, label]) => (
               <Link
                 key={t}
@@ -180,7 +180,7 @@ export default async function ManufacturingPage({ params, searchParams }: PagePr
       {history.length > 1 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Earlier results</CardTitle>
+            <CardTitle className="text-base">Rezultatet e mëparshme</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-1 text-sm">
@@ -190,8 +190,8 @@ export default async function ManufacturingPage({ params, searchParams }: PagePr
                     {formatDateTime(h.created_at)}
                   </Link>{" "}
                   <span className="text-muted-foreground">
-                    · {h.status} · {h.error_count} errors, {h.warning_count} warnings · project v{h.project_version ?? "–"}
-                    {i === 0 ? " · latest" : ""}
+                    · {STATUS_LABELS[h.status as keyof typeof STATUS_LABELS] ?? h.status} · {M.issues(h.error_count, h.warning_count)} · projekti v{h.project_version ?? "–"}
+                    {i === 0 ? " · i fundit" : ""}
                   </span>
                 </li>
               ))}

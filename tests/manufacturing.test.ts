@@ -383,11 +383,11 @@ describe("BOM and cutting list", () => {
 
   it("exports CSV with project metadata and escaped values", () => {
     const csv = toCsv("cutting-list", result, "2026-12-16T10:00:00Z");
-    expect(csv.split("\r\n")[0]).toBe("Project,Kitchen");
-    expect(csv).toContain("Project ID,p-1");
-    expect(csv).toContain("Part ID,Project ID,Instance ID");
+    expect(csv.split("\r\n")[0]).toBe("Projekti,Kitchen");
+    expect(csv).toContain("ID e projektit,p-1");
+    expect(csv).toContain("ID e pjesës,ID e projektit,ID e kutisë");
     const quoted = toCsv("summary", { ...result, project: { ...result.project, name: 'Ann "A", kitchen' } }, "x");
-    expect(quoted.split("\r\n")[0]).toBe('Project,"Ann ""A"", kitchen"');
+    expect(quoted.split("\r\n")[0]).toBe('Projekti,"Ann ""A"", kitchen"');
   });
 });
 

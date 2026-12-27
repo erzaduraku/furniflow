@@ -7,11 +7,12 @@ import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness
 import { getProject } from "@/features/projects/queries/project-queries";
 import { CreateQuotationForm } from "@/features/quotations/components/create-quotation-form";
 import { isAutoPricing } from "@/features/quotations/auto-pricing";
+import { LIST_LABELS as L } from "@/features/quotations/labels";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 
-export const metadata: Metadata = { title: "New quotation" };
+export const metadata: Metadata = { title: L.new };
 
 export default async function NewQuotationPage({ searchParams }: PageProps<"/quotations/new">) {
   await requireUser(["admin"]);
@@ -38,15 +39,15 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
   return (
     <>
       <Link href="/quotations" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
-        <ArrowLeft className="size-4" aria-hidden /> Quotations
+        <ArrowLeft className="size-4" aria-hidden /> {L.title}
       </Link>
       <Card className="max-w-2xl">
         <CardHeader>
-          <CardTitle>New quotation</CardTitle>
+          <CardTitle>{L.new}</CardTitle>
           <CardDescription>
             {auto
-              ? "Items are priced from the project's current manufacturing data and the workshop price list. Outdated or blocked manufacturing data is never used."
-              : "What is included comes from the project's current manufacturing data. You type the total price."}
+              ? "Çmimet e rreshtave dalin nga të dhënat e tanishme të prodhimit dhe lista e çmimeve të punëtorisë. Të dhënat e vjetruara ose të bllokuara nuk përdoren kurrë."
+              : "Çka përfshihet vjen nga të dhënat e tanishme të prodhimit. Çmimin total e shkruan ti."}
           </CardDescription>
         </CardHeader>
         <CardContent>

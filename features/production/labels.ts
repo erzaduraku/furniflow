@@ -1,5 +1,6 @@
 // User-facing strings of "J · Porosia e prodhimit" and "N3 · Kontrolli para prodhimit" (docs/design).
 
+import type { CsvDocument } from "@/engines/manufacturing";
 import { TERMS } from "@/lib/i18n/terms";
 
 import type { CheckItem, ManualCheckItem, PaymentKind, PaymentMethod } from "./preproduction";
@@ -59,6 +60,29 @@ export const ORDER_LABELS = {
   history: "Historia",
   materialList: "Lista e materialeve",
   cuttingList: "Lista e prerjes",
+} as const;
+
+export const DOCUMENT_LABELS: Record<CsvDocument, string> = {
+  summary: "Përmbledhja",
+  bom: "Lista e materialeve",
+  "cutting-list": "Lista e prerjes",
+  "edge-banding": "Kantimi",
+  hardware: TERMS.hardware,
+  "cutting-layouts": "Plani i prerjes",
+};
+
+/** Fields shared by the order, task and installation forms. */
+export const FORM_LABELS = {
+  priority: "Përparësia",
+  stage: "Faza",
+  notes: "Shënime",
+  plannedStart: "Fillimi i planifikuar",
+  plannedCompletion: "Përfundimi i planifikuar",
+  responsible: "Përgjegjës",
+  unassigned: "Pa përgjegjës",
+  save: "Ruaj",
+  saving: "Po ruhet",
+  cancel: "Anulo",
 } as const;
 
 /** The five cards of the order, two stages each, with the design's item texts. */

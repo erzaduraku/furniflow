@@ -1,4 +1,5 @@
 import { FILLER_SCREWS_ID, type BomItem, type ManufacturingResult } from "@/engines/manufacturing";
+import { itemName } from "@/features/manufacturing/engine-text";
 import {
   add,
   compare,
@@ -15,7 +16,7 @@ import {
   type Decimal,
 } from "@/lib/money/decimal";
 
-import type { DiscountType, QuotationCategory, QuotationUnit } from "../status";
+import { UNIT_LABELS, type DiscountType, type QuotationCategory, type QuotationUnit } from "../status";
 
 /*
  * Deterministic quotation pricing. Pure: no database, no React.
@@ -135,36 +136,37 @@ function bomLine(item: BomItem, prices: readonly CatalogPrice[], currency: strin
   const base = { sourceReference, costSource: null, missingReason: null };
 
   if (item.kind === "board") {
-    const description = `${item.name}${item.thicknessMm ? ` ${item.thicknessMm} mm` : ""}`;
+    const description = `${itemName(item.name)}${item.thicknessMm ? ` ${item.thicknessMm} mm` : ""}`;
     const category = boardCategory(item.category);
     const sheet = item.unit === "sheet" ? findPrice(prices, "material", item.itemId, "sheet") : undefined;
     const area = findPrice(prices, "material", item.itemId, "m2");
     const areaQty = item.unit === "sheet" ? item.requiredWithWaste : item.quantity;
     const chosen = sheet ? { price: sheet, quantity: dec(item.quantity), unit: "sheet" as const } : area && areaQty !== null ? { price: area, quantity: dec(areaQty), unit: "m2" as const } : null;
     if (!chosen) {
-      return { ...base, description, category, quantity: dec(item.quantity), unit: item.unit === "sheet" ? "sheet" : "m2", unitCost: null, missingReason: item.itemId ? `No ${item.unit === "sheet" ? "sheet or m²" : "m²"} price for ${item.itemId}` : "Material not assigned" };
+      return { ...base, description, category, quantity: dec(item.quantity), unit: item.unit === "sheet" ? "sheet" : "m2", unitCost: null, missingReason: item.itemId ? `Pa çmim për ${item.unit === "sheet" ? "fletë ose m²" : "m²"}: ${item.itemId}` : "Materiali nuk është caktuar" };
     }
     return withCatalogPrice({ ...base, description, category, quantity: chosen.quantity, unit: chosen.unit, unitCost: null }, chosen.price, currency);
   }
 
   if (item.kind === "edge_banding") {
-    const description = `Edge banding ${item.name}${item.thicknessMm ? ` ${item.thicknessMm} mm` : ""}`;
+    const name = itemName(item.name);
+    const description = `${name.startsWith("Kantim") ? "" : "Kantim "}${name}${item.thicknessMm ? ` ${item.thicknessMm} mm` : ""}`;
     const price = findPrice(prices, "material", item.itemId, "m");
     const draft: Draft = { ...base, description, category: "edge_banding", quantity: dec(item.requiredWithWaste ?? item.quantity), unit: "m", unitCost: null };
-    if (!price) return { ...draft, missingReason: item.itemId ? `No price per m for ${item.itemId}` : "Edge banding material not assigned" };
+    if (!price) return { ...draft, missingReason: item.itemId ? `Pa çmim për metër: ${item.itemId}` : "Materiali i kantimit nuk është caktuar" };
     return withCatalogPrice(draft, price, currency);
   }
 
   const unit = (item.unit === "pair" || item.unit === "set" || item.unit === "m" ? item.unit : "pcs") satisfies PriceUnit;
-  const draft: Draft = { ...base, description: item.name, category: HARDWARE_CATEGORY[item.category] ?? "accessories", quantity: dec(item.quantity), unit, unitCost: null };
+  const draft: Draft = { ...base, description: itemName(item.name), category: HARDWARE_CATEGORY[item.category] ?? "accessories", quantity: dec(item.quantity), unit, unitCost: null };
   const price = findPrice(prices, "hardware", item.itemId, unit);
   if (!price && item.itemId?.startsWith("list:")) return { ...draft, missingReason: "Pa çmim në listën aktive të furnitorit" };
-  if (!price) return { ...draft, missingReason: item.itemId ? `No price per ${unit} for ${item.itemId}` : "Hardware product not assigned" };
+  if (!price) return { ...draft, missingReason: item.itemId ? `Pa çmim për ${UNIT_LABELS[unit]}: ${item.itemId}` : "Produkti i hekurishtes nuk është caktuar" };
   return withCatalogPrice(draft, price, currency);
 }
 
 function withCatalogPrice(draft: Draft, price: CatalogPrice, currency: string): Draft {
-  if (price.currency !== currency) return { ...draft, missingReason: `Price for ${price.materialId ?? price.hardwareId} is in ${price.currency}, quotation is in ${currency}` };
+  if (price.currency !== currency) return { ...draft, missingReason: `Çmimi për ${price.materialId ?? price.hardwareId} është në ${price.currency}, oferta është në ${currency}` };
   return {
     ...draft,
     unitCost: toFixed(dec(price.unitCost), 4),
@@ -211,36 +213,36 @@ export function generateQuotationLines(
   if (parts + cabinets > 0) {
     const { laborHourlyRate: rate, laborMinutesPerPart: perPart, laborMinutesPerCabinet: perCabinet } = config;
     if (perPart === null || perCabinet === null) {
-      drafts.push(fixedCostLine("Workshop labor", "labor", dec(1), "lump", null, "labor:workshop", "labor", "Labor minutes per part/cabinet not configured"));
+      drafts.push(fixedCostLine("Puna në punëtori", "labor", dec(1), "lump", null, "labor:workshop", "labor", "Minutat e punës për pjesë/kuti nuk janë caktuar"));
     } else {
       const minutes = add(mul(dec(parts), dec(perPart)), mul(dec(cabinets), dec(perCabinet)));
       const hours = round(div(minutes, dec(60)), 2);
       if (compare(hours, ZERO) > 0)
-        drafts.push(fixedCostLine(`Workshop labor (${parts} parts, ${cabinets} cabinets)`, "labor", hours, "h", rate, "labor:workshop", "labor", "Labor hourly rate not configured"));
+        drafts.push(fixedCostLine(`Puna në punëtori (${parts} pjesë, ${cabinets} kuti)`, "labor", hours, "h", rate, "labor:workshop", "labor", "Çmimi i punës për orë nuk është caktuar"));
     }
   }
 
   if (config.includeInstallation) {
     if (cabinets > 0)
-      drafts.push(fixedCostLine("Installation per cabinet", "installation", dec(cabinets), "pcs", config.installationPerCabinet, "installation:cabinets", "installation", "Installation rate per cabinet not configured"));
+      drafts.push(fixedCostLine("Montimi i kutive", "installation", dec(cabinets), "pcs", config.installationPerCabinet, "installation:cabinets", "installation", "Çmimi i montimit për kuti nuk është caktuar"));
     if (countertops > 0)
-      drafts.push(fixedCostLine("Installation per countertop", "installation", dec(countertops), "pcs", config.installationPerCountertop, "installation:countertops", "installation", "Installation rate per countertop not configured"));
+      drafts.push(fixedCostLine("Montimi i banakut", "installation", dec(countertops), "pcs", config.installationPerCountertop, "installation:countertops", "installation", "Çmimi i montimit për banak nuk është caktuar"));
   }
 
-  if (config.includeTransport) drafts.push(fixedCostLine("Transport", "transport", dec(1), "lump", config.transportCost, "transport", "transport", "Transport cost not configured"));
+  if (config.includeTransport) drafts.push(fixedCostLine("Transporti", "transport", dec(1), "lump", config.transportCost, "transport", "transport", "Kosto e transportit nuk është caktuar"));
 
-  config.extras.forEach((extra, index) => drafts.push(fixedCostLine(extra.description, "other", dec(1), "lump", extra.amount, `extra:${index}`, "extra", "Amount missing")));
+  config.extras.forEach((extra, index) => drafts.push(fixedCostLine(extra.description, "other", dec(1), "lump", extra.amount, `extra:${index}`, "extra", "Mungon shuma")));
 
-  if (config.marginPct === null) issues.push({ severity: "error", code: "margin_missing", message: "Profit margin is not configured: customer prices cannot be calculated." });
+  if (config.marginPct === null) issues.push({ severity: "error", code: "margin_missing", message: "Fitimi nuk është caktuar: çmimet për klientin nuk mund të llogariten." });
 
   const lines: PricedLine[] = [];
   for (const draft of drafts) {
     const quantity = qty3(draft.quantity);
     if (compare(quantity, ZERO) <= 0) {
-      issues.push({ severity: "warning", code: "zero_quantity", message: `${draft.description}: quantity rounds to 0 and was skipped.`, sourceReference: draft.sourceReference });
+      issues.push({ severity: "warning", code: "zero_quantity", message: `${draft.description}: sasia rrumbullakohet në 0 dhe rreshti u la jashtë.`, sourceReference: draft.sourceReference });
       continue;
     }
-    const missingReason = draft.missingReason ?? (config.marginPct === null && draft.unitCost !== null ? "Profit margin not configured" : null);
+    const missingReason = draft.missingReason ?? (config.marginPct === null && draft.unitCost !== null ? "Fitimi nuk është caktuar" : null);
     const unitPrice = draft.unitCost !== null && config.marginPct !== null ? customerUnitPrice(draft.unitCost, config.marginPct) : null;
     if (draft.missingReason) issues.push({ severity: "error", code: "price_missing", message: `${draft.description}: ${draft.missingReason}.`, sourceReference: draft.sourceReference });
     lines.push({ ...draft, quantity: toFixed(quantity, 3), unitPrice, missingReason });
@@ -282,13 +284,13 @@ export function calculateTotals(input: TotalsInput): QuotationTotals {
   const value = dec(input.discountValue);
   let discount = ZERO;
   if (input.discountType === "percent") {
-    if (compare(value, dec(100)) > 0) errors.push("A percentage discount cannot exceed 100 %.");
+    if (compare(value, dec(100)) > 0) errors.push("Zbritja në përqindje nuk mund të kalojë 100 %.");
     discount = round2(percentOf(subtotal, value));
   } else if (input.discountType === "amount") {
     discount = round2(value);
   }
   if (compare(discount, subtotal) > 0) {
-    errors.push("The discount cannot exceed the subtotal.");
+    errors.push("Zbritja nuk mund ta kalojë nëntotalin.");
     discount = subtotal;
   }
 

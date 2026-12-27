@@ -1,5 +1,5 @@
 import { isAutoPricing } from "@/features/quotations/auto-pricing";
-import { MANUAL_LABELS } from "@/features/quotations/labels";
+import { ACTION_ERRORS, MANUAL_LABELS } from "@/features/quotations/labels";
 import { isManualQuotation } from "@/features/quotations/manual";
 import { IncompletePricingError, quotationFileName, renderQuotationPdf, toCustomerDocument } from "@/features/quotations/pdf/quotation-pdf";
 import { getQuotation, getWorkshopSettings } from "@/features/quotations/queries/quotation-queries";
@@ -9,12 +9,12 @@ import { createClient } from "@/lib/supabase/server";
 /** Customer-facing PDF download (admins; RLS applies). Nothing is sent anywhere: the file is only returned. */
 export async function GET(_request: Request, ctx: RouteContext<"/quotations/[id]/pdf">) {
   const user = await getCurrentUser();
-  if (!user?.isActive || !user.roles.includes("admin")) return new Response("Forbidden", { status: 403 });
+  if (!user?.isActive || !user.roles.includes("admin")) return new Response(ACTION_ERRORS.notAllowed, { status: 403 });
 
   const { id } = await ctx.params;
   const supabase = await createClient();
   const quotation = await getQuotation(supabase, id);
-  if (!quotation) return new Response("Not found", { status: 404 });
+  if (!quotation) return new Response(ACTION_ERRORS.notFound, { status: 404 });
   // An unreleased draft from the automatic-pricing days has no typed total: its line prices must not leave.
   if ((quotation.status === "draft" || quotation.status === "pending_approval") && !isManualQuotation(quotation.items) && !(await isAutoPricing(supabase))) {
     return new Response(MANUAL_LABELS.totalRequired, { status: 409 });
@@ -30,7 +30,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/quotations/[id]
       },
     });
   } catch (error) {
-    if (error instanceof IncompletePricingError) return new Response("Every item needs a price before the PDF can be created.", { status: 409 });
+    if (error instanceof IncompletePricingError) return new Response(ACTION_ERRORS.pdfPrices, { status: 409 });
     throw error;
   }
 }

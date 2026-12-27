@@ -18,7 +18,7 @@ import { formatMoney } from "@/lib/money/decimal";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 
-export const metadata: Metadata = { title: "New production order" };
+export const metadata: Metadata = { title: "Porosi e re prodhimi" };
 
 export default async function NewProductionOrderPage({ searchParams }: PageProps<"/production/new">) {
   const user = await requireUser(STAFF_ROLES);
@@ -45,8 +45,8 @@ export default async function NewProductionOrderPage({ searchParams }: PageProps
       listAcceptedQuotations(supabase, project.id),
     ]);
     const problems = [
-      !permissions.isAdmin && !permissions.canEdit ? "Only administrators and the project's lead or designers can start production." : null,
-      project.status !== "approved" && project.status !== "in_production" ? "The project must be approved first." : null,
+      !permissions.isAdmin && !permissions.canEdit ? "Prodhimin mund ta nisin vetëm administratorët, drejtuesi ose projektuesit e projektit." : null,
+      project.status !== "approved" && project.status !== "in_production" ? "Projekti duhet të miratohet më parë." : null,
       freshness.usable ? null : freshness.reason,
     ].filter((p): p is string => !!p);
 
@@ -54,11 +54,11 @@ export default async function NewProductionOrderPage({ searchParams }: PageProps
       <div className="space-y-4">
         {freshness.snapshot && (
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            Manufacturing snapshot of {formatDateTime(freshness.snapshot.createdAt)}
-            {freshness.snapshot.projectVersion !== null && ` · project version ${freshness.snapshot.projectVersion}`}
+            Të dhënat e prodhimit të datës {formatDateTime(freshness.snapshot.createdAt)}
+            {freshness.snapshot.projectVersion !== null && ` · versioni i projektit ${freshness.snapshot.projectVersion}`}
             <StatusBadge status={freshness.snapshot.status} />
             <Link href={`/projects/${project.id}/manufacturing`} className="underline">
-              Open manufacturing
+              Hap të dhënat e prodhimit
             </Link>
           </p>
         )}
@@ -87,19 +87,19 @@ export default async function NewProductionOrderPage({ searchParams }: PageProps
   return (
     <>
       <Link href="/production" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
-        <ArrowLeft className="size-4" aria-hidden /> Production
+        <ArrowLeft className="size-4" aria-hidden /> Punëtoria
       </Link>
       <Card className="max-w-3xl">
         <CardHeader>
-          <CardTitle>New production order</CardTitle>
+          <CardTitle>Porosi e re prodhimi</CardTitle>
           <CardDescription>
-            The order is tied to the project&apos;s current manufacturing snapshot (BOM, cutting list, hardware). Later design changes
-            never replace it; the order shows a warning instead.
+            Porosia lidhet me të dhënat aktuale të prodhimit (materialet, lista e prerjes, hekurishtet). Ndryshimet e mëvonshme të
+            dizajnit nuk i zëvendësojnë; porosia vetëm të paralajmëron.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <ProjectPicker projects={(projects ?? []).map((p) => ({ id: p.id, label: `${p.code} · ${p.name}` }))} value={project?.id ?? ""} />
-          {projectId && !project && <p className="text-sm text-destructive">Unknown project.</p>}
+          {projectId && !project && <p className="text-sm text-destructive">Projekti nuk u gjet.</p>}
           {body}
         </CardContent>
       </Card>

@@ -129,7 +129,7 @@ describe("production order creation", () => {
   it("requires an approved project, current manufacturing data and permission", async () => {
     mockSupabase();
     projects.getProject.mockResolvedValue({ id: PROJECT, name: "Kitchen", code: "P26-0001", status: "designing", deleted_at: null });
-    expect(await createProductionOrder(input)).toMatchObject({ ok: false, error: expect.stringMatching(/approved/) });
+    expect(await createProductionOrder(input)).toMatchObject({ ok: false, error: expect.stringMatching(/miratohet/) });
 
     projects.getProject.mockResolvedValue({ id: PROJECT, name: "Kitchen", code: "P26-0001", status: "approved", deleted_at: null });
     freshness.getSnapshotFreshness.mockResolvedValue({ snapshot: null, usable: false, reason: "The manufacturing data has blocking errors." });
@@ -137,34 +137,34 @@ describe("production order creation", () => {
 
     session.getCurrentUser.mockResolvedValue(employee);
     projects.getProjectPermissions.mockResolvedValue({ isAdmin: false, canEdit: false });
-    expect(await createProductionOrder(input)).toMatchObject({ ok: false, error: expect.stringMatching(/permission/) });
+    expect(await createProductionOrder(input)).toMatchObject({ ok: false, error: expect.stringMatching(/Nuk ke leje/) });
 
     session.getCurrentUser.mockResolvedValue(client);
-    expect(await createProductionOrder(input)).toMatchObject({ ok: false, error: expect.stringMatching(/permission/) });
+    expect(await createProductionOrder(input)).toMatchObject({ ok: false, error: expect.stringMatching(/Nuk ke leje/) });
     expect(await createProductionOrder({ ...input, plannedCompletionDate: "2027-01-01" })).toMatchObject({ ok: false });
   });
 
   it("surfaces database rejections of unauthorized assignees", async () => {
     mockSupabase({ error: { code: "23514", message: "The assignee has no access to this project" } });
-    expect(await createProductionOrder(input)).toMatchObject({ ok: false, error: "The assignee has no access to this project" });
+    expect(await createProductionOrder(input)).toMatchObject({ ok: false, error: "Personi i caktuar nuk ka qasje në këtë projekt." });
   });
 });
 
 describe("production status, tasks and installation", () => {
   it("rejects invalid stage changes and completing with open tasks", async () => {
     const { calls } = mockSupabase();
-    expect(await changeProductionStatus(ORDER, "t", "assembly")).toMatchObject({ ok: false, error: expect.stringMatching(/not allowed/) });
+    expect(await changeProductionStatus(ORDER, "t", "assembly")).toMatchObject({ ok: false, error: expect.stringMatching(/nuk lejohet/) });
     expect(await changeProductionStatus(ORDER, "t", "edge_banding")).toEqual({ ok: true });
     expect(calls).toEqual([{ table: "production_orders", op: "update", row: { status: "edge_banding" } }]);
     prodQueries.getProductionOrder.mockResolvedValue(order({ status: "installation" }));
-    expect(await changeProductionStatus(ORDER, "t", "completed")).toMatchObject({ ok: false, error: expect.stringMatching(/tasks/) });
+    expect(await changeProductionStatus(ORDER, "t", "completed")).toMatchObject({ ok: false, error: expect.stringMatching(/detyrat/) });
   });
 
   it("lets the assigned employee move the stage but not other employees", async () => {
     mockSupabase();
     session.getCurrentUser.mockResolvedValue(employee);
     projects.getProjectPermissions.mockResolvedValue({ isAdmin: false, canEdit: false });
-    expect(await changeProductionStatus(ORDER, "t", "edge_banding")).toMatchObject({ ok: false, error: expect.stringMatching(/permission/) });
+    expect(await changeProductionStatus(ORDER, "t", "edge_banding")).toMatchObject({ ok: false, error: expect.stringMatching(/Nuk ke leje/) });
     prodQueries.getProductionOrder.mockResolvedValue(order({ assigned_to: EMP }));
     expect(await changeProductionStatus(ORDER, "t", "edge_banding")).toEqual({ ok: true });
   });
@@ -189,10 +189,10 @@ describe("production status, tasks and installation", () => {
     expect(rpc).toHaveBeenCalledWith("schedule_installation", expect.objectContaining({ p_production_order_id: ORDER, p_team: [EMP] }));
 
     mockSupabase({ error: { code: "23P01", message: "booked" } });
-    expect(await scheduleInstallation(ORDER, input)).toMatchObject({ ok: false, error: expect.stringMatching(/already booked/) });
+    expect(await scheduleInstallation(ORDER, input)).toMatchObject({ ok: false, error: expect.stringMatching(/i zënë/) });
 
     session.getCurrentUser.mockResolvedValue(employee);
     projects.getProjectPermissions.mockResolvedValue({ isAdmin: false, canEdit: false });
-    expect(await scheduleInstallation(ORDER, input)).toMatchObject({ ok: false, error: expect.stringMatching(/permission/) });
+    expect(await scheduleInstallation(ORDER, input)).toMatchObject({ ok: false, error: expect.stringMatching(/Nuk ke leje/) });
   });
 });
