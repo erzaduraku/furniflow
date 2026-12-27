@@ -434,9 +434,28 @@ describe("quotation actions", () => {
     const [name, args] = rpc.mock.calls[0] as unknown as [string, { p_header: Record<string, unknown>; p_items: Record<string, unknown>[] }];
     expect(name).toBe("create_quotation");
     expect(args.p_header).toMatchObject({ manufacturing_snapshot_id: SNAP, source_project_version: 3, tax_rate: "18", pricing_complete: true, currency: "EUR" });
+    expect(args.p_header).not.toHaveProperty("change_summary");
     expect(args.p_items).toHaveLength(BOM.length + 5);
     const subtotal = args.p_items.reduce((s, i) => add(s, dec(i.total_price as string)), dec(0));
     expect(args.p_header.subtotal).toBe(toFixed(subtotal, 2));
+  });
+
+  it("leaves out an unknown cost source instead of sending JSON null", async () => {
+    const { rpc } = mockSupabase();
+    queries.listCatalogPrices.mockResolvedValue([]);
+    expect(await createQuotation(PROJECT, true)).toMatchObject({ ok: true });
+    const { p_items: items } = (rpc.mock.calls[0] as unknown as [string, { p_items: Record<string, unknown>[] }])[1];
+    expect(items.some((i) => !("cost_source" in i))).toBe(true);
+    expect(items.every((i) => !("cost_source" in i) || i.cost_source !== null)).toBe(true);
+  });
+
+  it("hides the database error of a failed creation and logs it", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = { code: "23514", message: 'new row for relation "quotations" violates check constraint "quotations_change_summary_check"' };
+    mockSupabase({ error });
+    expect(await createQuotation(PROJECT, true)).toEqual({ ok: false, error: "Oferta nuk u krijua. Provo prapë." });
+    expect(log).toHaveBeenCalledWith(expect.any(String), error);
+    log.mockRestore();
   });
 
   it("refuses outdated or blocked manufacturing results", async () => {

@@ -8,16 +8,11 @@ import { ALL, FilterSelect } from "@/components/layout/filter-select";
 import { Input } from "@/components/ui/input";
 import { useDebouncedCallback } from "@/features/customers/hooks/use-debounced-callback";
 
+import { LIST_LABELS as L } from "../labels";
 import { quotationListHref, type QuotationSearchParams } from "../schemas";
 import { QUOTATION_STATUS_LABELS, QUOTATION_STATUSES } from "../status";
 
-const SORT_LABELS: Record<QuotationSearchParams["sort"], string> = {
-  newest: "Më të rejat",
-  oldest: "Më të vjetrat",
-  total_desc: "Totali më i lartë",
-  total_asc: "Totali më i ulët",
-  valid_until: "Skadojnë së pari",
-};
+const SORT_LABELS: Record<QuotationSearchParams["sort"], string> = L.sort;
 
 export function QuotationFilters({ params }: { params: QuotationSearchParams }) {
   const router = useRouter();
@@ -35,7 +30,7 @@ export function QuotationFilters({ params }: { params: QuotationSearchParams }) 
           type="search"
           value={search}
           maxLength={100}
-          placeholder="Numri, klienti ose projekti"
+          placeholder={L.search}
           aria-label="Kërko oferta"
           className="pl-8"
           onChange={(e) => {
@@ -47,7 +42,7 @@ export function QuotationFilters({ params }: { params: QuotationSearchParams }) 
       </div>
       <FilterSelect
         label="Filtro sipas statusit"
-        items={[{ value: ALL, label: "Të gjitha statuset" }, ...QUOTATION_STATUSES.map((s) => ({ value: s, label: QUOTATION_STATUS_LABELS[s] }))]}
+        items={[{ value: ALL, label: L.allStatuses }, ...QUOTATION_STATUSES.map((s) => ({ value: s, label: QUOTATION_STATUS_LABELS[s] }))]}
         value={params.status || ALL}
         onChange={(status) => navigate({ status: status as QuotationSearchParams["status"] })}
       />
@@ -55,7 +50,7 @@ export function QuotationFilters({ params }: { params: QuotationSearchParams }) 
         label="Versionet"
         items={[
           { value: "latest", label: "Versionet e fundit" },
-          { value: "all", label: "Të gjitha versionet" },
+          { value: "all", label: L.allVersions },
           { value: "archived", label: "Të arkivuara" },
         ]}
         value={params.view}

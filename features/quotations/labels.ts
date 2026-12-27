@@ -203,6 +203,7 @@ export const ACTION_ERRORS = {
   totals: "Totalet nuk u vërtetuan. Rifresko faqen dhe provo përsëri.",
   invalid: "Disa vlera nuk janë të vlefshme.",
   saveFailed: "Oferta nuk u ruajt. Provo përsëri.",
+  createFailed: "Oferta nuk u krijua. Provo prapë.",
   unknownProject: "Projekti nuk u gjet.",
   archived: "Projekti është i arkivuar.",
   noSettings: "Mungojnë cilësimet e çmimeve të punëtorisë.",
@@ -223,7 +224,29 @@ export const ACTION_ERRORS = {
 
 export const LIST_LABELS = {
   title: "Ofertat",
+  hint: "Ofertat për klientët.",
   new: "Ofertë e re",
+  search: "Numri, klienti ose projekti",
+  allStatuses: "Të gjitha gjendjet",
+  allVersions: "Të gjitha versionet",
+  sort: {
+    newest: "Më të rejat së pari",
+    oldest: "Më të vjetrat së pari",
+    total_desc: "Totali më i lartë",
+    total_asc: "Totali më i ulët",
+    valid_until: "Skadojnë së pari",
+  },
+  empty: { title: "Ende nuk ka oferta", hint: "Krijo një ofertë nga një projekt për të filluar." },
+  noMatch: { title: "Nuk u gjet asnjë ofertë", hint: "Provo një kërkim tjetër ose hiqi filtrat." },
+  projectEmpty: "Ky projekt ende nuk ka ofertë.",
+  createForProject: "Krijo ofertën për këtë projekt",
+
+  project: "Projekti",
+  chooseProject: "Zgjidh një projekt",
+  includeAuto: "Krijo rreshtat nga të dhënat e prodhimit (pllaka, kantim, hekurishte, punë, montim, transport)",
+  include: "Shto çka përfshihet nga të dhënat e prodhimit (pa çmime)",
+  manualPossible: "Mund ta krijosh ofertën edhe pa to dhe t’i shtosh rreshtat vetë.",
+  create: "Krijo ofertën",
 } as const;
 
 /** Prices and rates in Cilësimet. */

@@ -26,6 +26,7 @@ import {
   listProjectVersions,
 } from "@/features/projects/queries/project-queries";
 import { statusLabel, typeLabel } from "@/features/projects/status";
+import { newQuotationHref, offerHrefForProject } from "@/features/quotations/offer-href";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { formatDateSq } from "@/lib/format/date-sq";
@@ -61,12 +62,13 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   const permissions = await getProjectPermissions(supabase, user, project.id);
   const { isAdmin, canEdit } = permissions;
   const archived = Boolean(project.deleted_at);
-  const [hub, versions, actualPrice, history, staff] = await Promise.all([
+  const [hub, versions, actualPrice, history, staff, offerHref] = await Promise.all([
     loadProjectHub(supabase, project.id, project.status, isAdmin),
     listProjectVersions(supabase, project.id),
     isAdmin ? getActualPrice(supabase, project.id) : null,
     isAdmin ? listProjectHistory(supabase, project.id) : [],
     canEdit ? listAssignableStaff(supabase) : [],
+    isAdmin ? offerHrefForProject(supabase, project.id) : null,
   ]);
   const steps = buildHubSteps(hub.journey, hub.facts);
   const savedMessage = typeof saved === "string" ? L.saved[saved] : undefined;
@@ -136,7 +138,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                   { href: `/projects/${project.id}/rooms`, label: L.moduleLinks.rooms },
                   { href: `/projects/${project.id}/furniture`, label: L.moduleLinks.furniture },
                   { href: `/projects/${project.id}/manufacturing`, label: L.moduleLinks.manufacturing },
-                  ...(isAdmin ? [{ href: `/quotations?project=${project.id}&view=all`, label: L.moduleLinks.quotations }] : []),
+                  ...(offerHref && !(archived && offerHref === newQuotationHref(project.id)) ? [{ href: offerHref, label: L.moduleLinks.quotations }] : []),
                   { href: `/production?project=${project.id}&group=all&view=list`, label: L.moduleLinks.production },
                   { href: `/projects/${project.id}/client`, label: L.moduleLinks.client },
                   { href: `/projects/${project.id}/kontrolli`, label: L.moduleLinks.preproduction },

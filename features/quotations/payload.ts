@@ -38,7 +38,8 @@ export function buildQuotationPayload(
       terms: draft.terms ?? null,
       manufacturing_snapshot_id: source.manufacturingSnapshotId,
       source_project_version: source.sourceProjectVersion,
-      change_summary: source.changeSummary ?? null,
+      // JSON null is not SQL NULL: the column's check rejects it, so the key is left out (same for `cost_source` below).
+      ...(source.changeSummary && Object.keys(source.changeSummary).length > 0 ? { change_summary: source.changeSummary } : {}),
     },
     items: draft.items.map((item, position) => ({
       id: item.id,
@@ -52,7 +53,7 @@ export function buildQuotationPayload(
       source_reference: item.sourceReference,
       unit_cost: item.unitCost,
       cost_total: totals.lines[position].costTotal,
-      cost_source: item.costSource,
+      ...(item.costSource ? { cost_source: item.costSource } : {}),
     })),
     internal: {
       pricing: draft.pricing as unknown as Json,

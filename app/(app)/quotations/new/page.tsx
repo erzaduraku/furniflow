@@ -30,7 +30,8 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
 
   let manufacturingProblem: string | null = null;
   const auto = await isAutoPricing(supabase);
-  const project = projectId ? await getProject(supabase, projectId) : null;
+  const found = projectId ? await getProject(supabase, projectId) : null;
+  const project = found?.deleted_at ? null : found;
   if (project) {
     const freshness = await getSnapshotFreshness(supabase, project);
     manufacturingProblem = freshness.usable ? null : freshness.reason;
@@ -52,6 +53,8 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
         </CardHeader>
         <CardContent>
           <CreateQuotationForm
+            // Another project starts fresh: its tick depends on its own manufacturing data.
+            key={project?.id ?? ""}
             projects={(projects ?? []).map((p) => ({ id: p.id, label: `${p.code} · ${p.name}${p.customer ? ` (${p.customer.name})` : ""}` }))}
             projectId={project ? project.id : ""}
             manufacturingProblem={manufacturingProblem}

@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 
 import { createQuotation } from "../actions/quotation-actions";
+import { LIST_LABELS as L } from "../labels";
+import { newQuotationHref } from "../offer-href";
 
 type Props = {
   projects: { id: string; label: string }[];
@@ -36,13 +38,13 @@ export function CreateQuotationForm({ projects, projectId, manufacturingProblem,
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <Label>Projekti</Label>
+        <Label>{L.project}</Label>
         <FilterSelect
-          label="Projekti"
-          items={[{ value: "", label: "Zgjidh një projekt" }, ...projects.map((p) => ({ value: p.id, label: p.label }))]}
+          label={L.project}
+          items={[{ value: "", label: L.chooseProject }, ...projects.map((p) => ({ value: p.id, label: p.label }))]}
           value={projectId}
           className="w-full sm:w-96"
-          onChange={(id) => router.replace(id ? `/quotations/new?project=${id}` : "/quotations/new")}
+          onChange={(id) => router.replace(id ? newQuotationHref(id) : "/quotations/new")}
         />
       </div>
 
@@ -57,13 +59,13 @@ export function CreateQuotationForm({ projects, projectId, manufacturingProblem,
               onChange={(e) => setFromManufacturing(e.target.checked)}
             />
             <span>
-              {auto ? "Krijo rreshtat nga të dhënat e prodhimit (pllaka, kantim, hekurishte, punë, montim, transport)" : "Merr listën e asaj që përfshihet nga të dhënat e prodhimit (pa çmime)"}
-              {manufacturingProblem && <span className="block text-amber-700">{manufacturingProblem} Mund të fillosh me rreshta manualë.</span>}
+              {auto ? L.includeAuto : L.include}
+              {manufacturingProblem && <span className="block text-amber-700">{manufacturingProblem} {L.manualPossible}</span>}
             </span>
           </label>
           <Button onClick={create} disabled={pending}>
             {pending && <Loader2 className="animate-spin" aria-hidden />}
-            Krijo draftin e ofertës
+            {L.create}
           </Button>
         </>
       )}

@@ -3,19 +3,20 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { newQuotationHref } from "@/features/quotations/offer-href";
 
-const MODULES: { title: string; description: string; icon: LucideIcon; path?: string; href?: (projectId: string) => string; adminOnly?: boolean }[] = [
+const MODULES: { title: string; description: string; icon: LucideIcon; path?: string; href?: (projectId: string, offerHref: string) => string; adminOnly?: boolean }[] = [
   { title: "Dizajni i dhomës", description: "Plani 2D i dhomës, muret, hapjet dhe pengesat.", icon: LayoutTemplate, path: "rooms" },
   { title: "Dizajni i mobilieve", description: "Kutitë dhe mobiliet e vendosura në dhoma.", icon: Box, path: "furniture" },
   { title: "Materialet", description: "Pllakat, kantimi dhe hekurishtet për dizajnin.", icon: Layers },
-  { title: "Ofertat", description: "Çmimet dhe ofertat për klientin.", icon: Receipt, href: (id) => `/quotations?project=${id}&view=all`, adminOnly: true },
+  { title: "Oferta", description: "Çmimi dhe oferta për klientin.", icon: Receipt, href: (_id, offerHref) => offerHref, adminOnly: true },
   { title: "Lista e prerjes", description: "Lista e materialeve, lista e prerjes dhe plani i prerjes.", icon: Calculator, path: "manufacturing" },
   { title: "Prodhimi", description: "Planifikimi dhe ecuria në punëtori.", icon: Factory, href: (id) => `/production?project=${id}&group=all&view=list` },
   { title: "Portali i klientit", description: "Ndarja, miratimi i dizajnit dhe kërkesat e klientit.", icon: UsersRound, path: "client" },
 ];
 
 /** Entry points per module; modules without a `path`/`href` are not implemented yet and are not links. */
-export function ProjectModules({ projectId, isAdmin = false }: { projectId: string; isAdmin?: boolean }) {
+export function ProjectModules({ projectId, offerHref = newQuotationHref(projectId), isAdmin = false }: { projectId: string; /** From `offerHrefForProject`. */ offerHref?: string; isAdmin?: boolean }) {
   return (
     <Card>
       <CardHeader>
@@ -26,7 +27,7 @@ export function ProjectModules({ projectId, isAdmin = false }: { projectId: stri
           path || href ? (
             <Link
               key={title}
-              href={href ? href(projectId) : `/projects/${projectId}/${path}`}
+              href={href ? href(projectId, offerHref) : `/projects/${projectId}/${path}`}
               className="flex gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />

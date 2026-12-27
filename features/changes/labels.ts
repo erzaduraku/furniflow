@@ -30,7 +30,7 @@ export const CHANGE_LABELS = {
   send: "Dërgo për nënshkrim",
   waiting: (v: number) => `Versioni ${v} është dërguar dhe pret nënshkrimin.`,
   newQuotation: "Krijo dhe ndaj me klientin versionin e ri të ofertës, pastaj dërgoje.",
-  openQuotations: "Hap ofertat",
+  openQuotation: "Hap ofertën",
   revert: (v: number) => `Ktheje te versioni ${v}`,
   revertTitle: (v: number) => `Ta kthejmë dizajnin te versioni ${v}?`,
   revertBody: "Dhoma, kabinetet dhe banaku kthehen si ishin kur klienti i miratoi. Ndryshimet e bëra pas miratimit fshihen.",

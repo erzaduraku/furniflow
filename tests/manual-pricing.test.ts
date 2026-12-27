@@ -24,6 +24,8 @@ function client(settings: Record<string, unknown> | null) {
   const chain: Record<string, unknown> = {};
   for (const m of ["select", "eq", "is", "not", "order", "limit"]) chain[m] = () => chain;
   chain.maybeSingle = async () => ({ data: settings, error: null });
+  // A list read (the project's quotations) finds nothing.
+  chain.then = (resolve: (value: unknown) => void) => resolve({ data: [], error: null });
   return { from: () => chain } as never;
 }
 
@@ -38,7 +40,7 @@ describe("automatic pricing switch", () => {
 
   it("gives the design screens no prices when off", async () => {
     const pricing = await loadPricing(client({ auto_pricing: false }), { id: "p", isAdmin: true });
-    expect(pricing).toMatchObject({ offer: null, manual: { canQuote: true } });
+    expect(pricing).toMatchObject({ offer: null, manual: { canQuote: true }, offerHref: "/quotations/new?project=p" });
     expect(quotations.listCatalogPrices).not.toHaveBeenCalled();
   });
 

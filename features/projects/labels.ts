@@ -216,7 +216,7 @@ export const HUB_LABELS = {
     rooms: "Dhomat",
     furniture: "Mobiliet",
     manufacturing: "Prodhimi (lista e prerjes)",
-    quotations: "Ofertat",
+    quotations: "Oferta",
     production: "Porositë e prodhimit",
     client: "Portali i klientit",
     preproduction: "Kontrolli para prodhimit",

@@ -6,6 +6,7 @@ import { designButton } from "@/components/layout/design";
 import { selectIsDirty as layoutIsDirty, useLayoutEditor } from "@/features/furniture/editor/layout-store";
 import { roomContext, validateLayout } from "@/features/furniture/layout/collision";
 import { selectIsDirty as roomIsDirty, useRoomEditor } from "@/features/rooms/store/editor-store";
+import { newQuotationHref } from "@/features/quotations/offer-href";
 import { adviseKitchen } from "@/lib/kitchen/advise";
 import { currentFinishes, FRONT_FINISHES, WORKTOP_FINISHES } from "@/lib/kitchen/finishes";
 import { kitchenShape, kitchenSummary } from "@/lib/kitchen/summary";
@@ -59,7 +60,7 @@ export function DoneStep() {
   const status = estimate?.workshop ?? "blocked";
   const savedAt = [roomVersion, ...[baseline.cabinets, baseline.countertops, baseline.objects ?? {}].flatMap((rows) => Object.values(rows).map((r) => r.updatedAt))];
   const stale = edited || roomEdited || savedAt.some((at) => Date.parse(at) > Date.parse(offer?.quotedAt ?? ""));
-  const quotationsHref = `/quotations?project=${project.id}&view=all`;
+  const quotationsHref = pricing?.offerHref ?? newQuotationHref(project.id);
   const link = (href: string, label: string, variant: "primary" | "secondary" = "secondary") => (
     <a href={href} className={designButton(variant, "h-13 w-full justify-center")}>
       {label}

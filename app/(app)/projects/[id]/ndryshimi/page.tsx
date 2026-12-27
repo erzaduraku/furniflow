@@ -8,6 +8,7 @@ import { CHANGE_LABELS as L } from "@/features/changes/labels";
 import { loadDesignChange } from "@/features/changes/queries";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { moneySq } from "@/features/quotations/labels";
+import { offerHrefForProject } from "@/features/quotations/offer-href";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { formatDateSq } from "@/lib/format/date-sq";
@@ -26,7 +27,10 @@ export default async function DesignChangePage({ params }: PageProps<"/projects/
   const project = await getProject(supabase, id);
   if (!project) notFound();
   const permissions = await getProjectPermissions(supabase, user, project.id);
-  const view = await loadDesignChange(supabase, project, permissions.isAdmin);
+  const [view, offerHref] = await Promise.all([
+    loadDesignChange(supabase, project, permissions.isAdmin),
+    permissions.isAdmin ? offerHrefForProject(supabase, project.id) : null,
+  ]);
 
   const back = (
     <Link href={`/projects/${project.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
@@ -146,11 +150,11 @@ export default async function DesignChangePage({ params }: PageProps<"/projects/
               {L.sendTitle}
             </h2>
             <p className="text-[13px] text-muted-foreground">{view.awaiting ? L.waiting(view.nextNumber) : L.sendHint}</p>
-            {permissions.isAdmin && blocked && (
+            {offerHref && blocked && (
               <p className="text-[13px] text-attention-foreground">
                 {view.manual ? L.askTotal : L.newQuotation}{" "}
-                <Link href={`/quotations?project=${project.id}&view=all`} className="underline">
-                  {L.openQuotations}
+                <Link href={offerHref} className="underline">
+                  {L.openQuotation}
                 </Link>
               </p>
             )}
