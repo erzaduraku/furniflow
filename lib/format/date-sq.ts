@@ -2,31 +2,42 @@
 
 export const APP_TIME_ZONE = "Europe/Belgrade";
 
-const longDay = new Intl.DateTimeFormat("sq-AL", { weekday: "long", day: "numeric", month: "long", timeZone: APP_TIME_ZONE });
-const dateOnly = new Intl.DateTimeFormat("sq-AL", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: APP_TIME_ZONE });
-const shortDay = new Intl.DateTimeFormat("sq-AL", { day: "numeric", month: "short", timeZone: APP_TIME_ZONE });
-const dayMonth = new Intl.DateTimeFormat("sq-AL", { day: "numeric", month: "long", timeZone: APP_TIME_ZONE });
-const timeOnly = new Intl.DateTimeFormat("sq-AL", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: APP_TIME_ZONE });
+// Own names: not every browser ships Albanian data for Intl, and server and browser must print the same text.
+export const MONTHS_SQ = ["janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"] as const;
+const MONTHS_SHORT_SQ = ["jan", "shk", "mar", "pri", "maj", "qer", "korr", "gush", "sht", "tet", "nën", "dhj"] as const;
+const WEEKDAYS_SQ = ["e diel", "e hënë", "e martë", "e mërkurë", "e enjte", "e premte", "e shtunë"] as const;
+
+const timeOnly = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: APP_TIME_ZONE });
 const ymd = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: APP_TIME_ZONE });
+
+/** Year, month (0-11), day and weekday (0 = Sunday) in the workshop time zone. */
+function localParts(value: string | Date) {
+  const [year, month, day] = ymd.format(new Date(value)).split("-").map(Number);
+  return { year, month: month - 1, day, weekday: new Date(Date.UTC(year, month - 1, day)).getUTCDay() };
+}
 
 /** "e enjte, 17 dhjetor" */
 export function formatLongDay(value: string | Date): string {
-  return longDay.format(new Date(value));
+  const { month, day, weekday } = localParts(value);
+  return `${WEEKDAYS_SQ[weekday]}, ${day} ${MONTHS_SQ[month]}`;
 }
 
 /** "17 dhj" */
 export function formatShortDaySq(value: string | Date): string {
-  return shortDay.format(new Date(value));
+  const { month, day } = localParts(value);
+  return `${day} ${MONTHS_SHORT_SQ[month]}`;
 }
 
 /** "17 dhjetor" */
 export function formatDayMonthSq(value: string | Date): string {
-  return dayMonth.format(new Date(value));
+  const { month, day } = localParts(value);
+  return `${day} ${MONTHS_SQ[month]}`;
 }
 
 /** "17.12.2026" */
 export function formatDateSq(value: string | Date): string {
-  return dateOnly.format(new Date(value)).replace(/\//g, ".");
+  const { year, month, day } = localParts(value);
+  return `${String(day).padStart(2, "0")}.${String(month + 1).padStart(2, "0")}.${year}`;
 }
 
 /** "17.12.2026 · 10:00" */

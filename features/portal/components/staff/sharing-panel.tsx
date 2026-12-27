@@ -11,8 +11,10 @@ import { Label } from "@/components/ui/label";
 import { formatDate } from "@/features/projects/format";
 
 import { createInvitation, revokeClientShare, revokeInvitation, shareProjectWithClient } from "../../actions/client-management-actions";
-import { INVITATION_STATUS_LABELS } from "../../invitations";
+import { INVITATION_STATUS_LABELS, STAFF_PORTAL } from "../../labels";
 import type { ClientShare, InvitationListItem } from "../../queries/client-management-queries";
+
+const L = STAFF_PORTAL.access;
 
 type Props = { projectId: string; shares: ClientShare[]; invitations: InvitationListItem[]; isAdmin: boolean };
 
@@ -39,21 +41,21 @@ export function SharingPanel({ projectId, shares, invitations, isAdmin }: Props)
   return (
     <div className="space-y-6">
       <section className="space-y-2">
-        <h3 className="text-sm font-medium">Clients with access</h3>
+        <h3 className="text-sm font-medium">{L.clients}</h3>
         {shares.length === 0 ? (
-          <p className="text-sm text-muted-foreground">The project is not shared with any client.</p>
+          <p className="text-sm text-muted-foreground">{L.none}</p>
         ) : (
           <ul className="divide-y rounded-lg border">
             {shares.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 p-2.5 text-sm">
                 <span className="min-w-0 break-words">
-                  <span className="font-medium">{s.name ?? s.email ?? "Client"}</span>
+                  <span className="font-medium">{s.name ?? s.email ?? STAFF_PORTAL.client}</span>
                   {s.name && s.email && <span className="ml-2 text-muted-foreground">{s.email}</span>}
-                  <span className="ml-2 text-xs text-muted-foreground">since {formatDate(s.createdAt)}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{L.since(formatDate(s.createdAt))}</span>
                 </span>
                 {isAdmin && (
                   <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => revokeClientShare(s.id, projectId))}>
-                    <X aria-hidden /> Revoke access
+                    <X aria-hidden /> {L.revoke}
                   </Button>
                 )}
               </li>
@@ -71,11 +73,11 @@ export function SharingPanel({ projectId, shares, invitations, isAdmin }: Props)
               run(() => shareProjectWithClient({ projectId, email: shareEmail }), () => setShareEmail(""));
             }}
           >
-            <Label htmlFor="share-email">Share with an existing client account</Label>
+            <Label htmlFor="share-email">{L.shareWith}</Label>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Input id="share-email" type="email" required value={shareEmail} onChange={(e) => setShareEmail(e.target.value)} placeholder="client@example.com" />
+              <Input id="share-email" type="email" required value={shareEmail} onChange={(e) => setShareEmail(e.target.value)} placeholder={L.emailPlaceholder} />
               <Button type="submit" disabled={pending}>
-                <UserPlus aria-hidden /> Share
+                <UserPlus aria-hidden /> {L.share}
               </Button>
             </div>
           </form>
@@ -96,35 +98,35 @@ export function SharingPanel({ projectId, shares, invitations, isAdmin }: Props)
               });
             }}
           >
-            <Label htmlFor="invite-email">Invite by email (single-use link)</Label>
+            <Label htmlFor="invite-email">{L.invite}</Label>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Input id="invite-email" type="email" required value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="client@example.com" />
-              <Input aria-label="Valid for days" type="number" min={1} max={30} value={days} onChange={(e) => setDays(e.target.value)} className="sm:w-24" />
+              <Input id="invite-email" type="email" required value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder={L.emailPlaceholder} />
+              <Input aria-label={L.days} title={L.days} type="number" min={1} max={30} value={days} onChange={(e) => setDays(e.target.value)} className="sm:w-24" />
               <Button type="submit" disabled={pending}>
-                <Mail aria-hidden /> Create link
+                <Mail aria-hidden /> {L.createLink}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              The link is shown once. Send it to the client yourself; FurniFlow sends no emails. The client must sign in with this email address.
+              {L.linkHint}
             </p>
           </form>
           {link && (
             <div role="status" className="space-y-2 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-950">
-              <p className="font-medium">Invitation link (valid until {formatDate(link.expiresAt)}):</p>
+              <p className="font-medium">{L.linkReady(formatDate(link.expiresAt))}</p>
               <code className="block break-all">{link.url}</code>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => void navigator.clipboard.writeText(link.url).then(() => setCopied(true))}
               >
-                <Copy aria-hidden /> {copied ? "Copied" : "Copy link"}
+                <Copy aria-hidden /> {copied ? L.copied : L.copy}
               </Button>
             </div>
           )}
 
           {invitations.length > 0 && (
             <section className="space-y-2">
-              <h3 className="text-sm font-medium">Invitations</h3>
+              <h3 className="text-sm font-medium">{L.invitations}</h3>
               <ul className="divide-y rounded-lg border">
                 {invitations.map((inv) => (
                   <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 p-2.5 text-sm">
@@ -132,12 +134,12 @@ export function SharingPanel({ projectId, shares, invitations, isAdmin }: Props)
                       {inv.email}
                       <Badge variant={inv.status === "pending" ? "default" : "outline"}>{INVITATION_STATUS_LABELS[inv.status]}</Badge>
                       <span className="text-xs text-muted-foreground">
-                        created {formatDate(inv.createdAt)} · {inv.status === "accepted" && inv.acceptedAt ? `accepted ${formatDate(inv.acceptedAt)}` : `expires ${formatDate(inv.expiresAt)}`}
+                        {L.created(formatDate(inv.createdAt))} · {inv.status === "accepted" && inv.acceptedAt ? L.accepted(formatDate(inv.acceptedAt)) : L.expires(formatDate(inv.expiresAt))}
                       </span>
                     </span>
                     {inv.status === "pending" && (
                       <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => revokeInvitation(inv.id, projectId))}>
-                        <X aria-hidden /> Revoke
+                        <X aria-hidden /> {L.revokeInvitation}
                       </Button>
                     )}
                   </li>
@@ -147,7 +149,7 @@ export function SharingPanel({ projectId, shares, invitations, isAdmin }: Props)
           )}
         </>
       )}
-      {pending && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Saving" />}
+      {pending && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label={STAFF_PORTAL.saving} />}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}

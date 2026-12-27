@@ -174,10 +174,10 @@ describe("reference images", () => {
 
 describe("portalError", () => {
   it("passes our own messages and hides internals", () => {
-    expect(portalError({ code: "55000", message: "This design version is no longer awaiting a decision" })).toBe("This design version is no longer awaiting a decision");
-    expect(portalError({ code: "42501", message: 'new row violates row-level security policy for table "change_requests"' })).toBe("You are not allowed to do this.");
-    expect(portalError({ code: "23514", message: 'new row for relation "x" violates check constraint "y"' })).toMatch(/Something went wrong/);
-    expect(portalError({ code: "XX000", message: "internal detail" })).toMatch(/Something went wrong/);
+    expect(portalError({ code: "55000", message: "This design version is no longer awaiting a decision" })).toBe("Ky version i dizajnit nuk pret më vendim.");
+    expect(portalError({ code: "42501", message: 'new row violates row-level security policy for table "change_requests"' })).toBe("Ky veprim nuk lejohet.");
+    expect(portalError({ code: "23514", message: 'new row for relation "x" violates check constraint "y"' })).toMatch(/Diçka shkoi keq/);
+    expect(portalError({ code: "XX000", message: "internal detail" })).toMatch(/Diçka shkoi keq/);
   });
 });
 
@@ -278,7 +278,7 @@ describe("client actions", () => {
     expect(await decideDesign({ reviewId: REVIEW, decision: "approved" }, PROJECT)).toMatchObject({ ok: false });
     expect(await respondToQuotation({ quotationId: QUOTE, response: "accepted" }, PROJECT)).toMatchObject({ ok: false });
     session.getCurrentUser.mockResolvedValue(null);
-    expect(await acceptInvitation(generateInvitationToken())).toMatchObject({ ok: false, error: expect.stringMatching(/Sign in/) });
+    expect(await acceptInvitation(generateInvitationToken())).toMatchObject({ ok: false, error: expect.stringMatching(/Hyni në llogari/) });
     expect(rpc).not.toHaveBeenCalled();
     expect(from).not.toHaveBeenCalled();
   });
@@ -294,7 +294,7 @@ describe("client actions", () => {
   it("show the database reason when a version is no longer open", async () => {
     mockSupabase({ error: { code: "55000", message: "This design version is no longer awaiting a decision" } });
     session.getCurrentUser.mockResolvedValue(client);
-    expect(await decideDesign({ reviewId: REVIEW, decision: "approved" }, PROJECT)).toEqual({ ok: false, error: "This design version is no longer awaiting a decision" });
+    expect(await decideDesign({ reviewId: REVIEW, decision: "approved" }, PROJECT)).toEqual({ ok: false, error: "Ky version i dizajnit nuk pret më vendim." });
   });
 
   it("submit change requests with the session user as author and the image under the project folder", async () => {
@@ -349,7 +349,7 @@ describe("client actions", () => {
   it("map expired / reused invitations to their message", async () => {
     mockSupabase({ error: { code: "22023", message: "This invitation was already used" } });
     session.getCurrentUser.mockResolvedValue(client);
-    expect(await acceptInvitation(generateInvitationToken())).toEqual({ ok: false, error: "This invitation was already used" });
+    expect(await acceptInvitation(generateInvitationToken())).toEqual({ ok: false, error: "Kjo ftesë është përdorur tashmë." });
   });
 });
 
@@ -383,7 +383,7 @@ describe("staff actions", () => {
   it("share only with active client accounts", async () => {
     const { calls } = mockSupabase({ maybeSingle: { id: "x", is_active: true, user_roles: [{ roles: { key: "employee" } }] } });
     session.getCurrentUser.mockResolvedValue(admin);
-    expect(await shareProjectWithClient({ projectId: PROJECT, email: "staff@example.com" })).toMatchObject({ ok: false, error: expect.stringMatching(/invitation/) });
+    expect(await shareProjectWithClient({ projectId: PROJECT, email: "staff@example.com" })).toMatchObject({ ok: false, error: expect.stringMatching(/ftesë/) });
     expect(calls.some((c) => c.table === "client_shares")).toBe(false);
   });
 

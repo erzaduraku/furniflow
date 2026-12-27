@@ -13,10 +13,12 @@ import { formatDateTime } from "@/features/projects/format";
 
 import { updateChangeRequest } from "../../actions/client-management-actions";
 import type { Tables } from "@/types/database";
-import { CHANGE_REQUEST_STATUS_LABELS, CHANGE_REQUEST_TRANSITIONS, categoryLabel, changeRequestStatusLabel, isChangeRequestStatus } from "../../status";
+import { CHANGE_REQUEST_STATUS_LABELS, STAFF_PORTAL } from "../../labels";
+import { CHANGE_REQUEST_TRANSITIONS, categoryLabel, changeRequestStatusLabel, isChangeRequestStatus } from "../../status";
 
 type Request = Tables<"change_requests"> & { imageUrl: string | null };
 const NONE = "none";
+const L = STAFF_PORTAL.requests;
 
 function RequestEditor({ request, projectId, reviews, canEdit }: { request: Request; projectId: string; reviews: { id: string; label: string }[]; canEdit: boolean }) {
   const router = useRouter();
@@ -29,7 +31,7 @@ function RequestEditor({ request, projectId, reviews, canEdit }: { request: Requ
   const statusItems = isChangeRequestStatus(request.status)
     ? [request.status, ...CHANGE_REQUEST_TRANSITIONS[request.status].filter((s) => s !== "cancelled")].map((s) => ({ value: s, label: CHANGE_REQUEST_STATUS_LABELS[s] }))
     : [];
-  const reviewItems = [{ value: NONE, label: "Not linked" }, ...reviews.map((r) => ({ value: r.id, label: r.label }))];
+  const reviewItems = [{ value: NONE, label: L.notLinked }, ...reviews.map((r) => ({ value: r.id, label: r.label }))];
   const reviewLabel = (id: string | null) => reviews.find((r) => r.id === id)?.label;
 
   const save = () =>
@@ -49,17 +51,17 @@ function RequestEditor({ request, projectId, reviews, canEdit }: { request: Requ
       </div>
       <p className="text-xs text-muted-foreground">
         {formatDateTime(request.created_at)}
-        {reviewLabel(request.design_review_id) ? ` · about ${reviewLabel(request.design_review_id)}` : ""}
+        {reviewLabel(request.design_review_id) ? L.about(reviewLabel(request.design_review_id)!) : ""}
       </p>
       <p className="text-sm whitespace-pre-wrap break-words">{request.description}</p>
       {request.imageUrl && (
         // Signed, short-lived storage URL.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={request.imageUrl} alt={`Reference for ${request.title}`} className="max-h-48 rounded-md border object-contain" />
+        <img src={request.imageUrl} alt={L.imageAlt(request.title)} className="max-h-48 rounded-md border object-contain" />
       )}
       {request.client_reply && (
         <div className="rounded-md border p-2 text-sm">
-          <p className="text-xs font-medium text-muted-foreground">Client reply</p>
+          <p className="text-xs font-medium text-muted-foreground">{L.clientReply}</p>
           <p className="whitespace-pre-wrap break-words">{request.client_reply}</p>
         </div>
       )}
@@ -67,9 +69,9 @@ function RequestEditor({ request, projectId, reviews, canEdit }: { request: Requ
         <div className="space-y-3 rounded-md bg-muted/40 p-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Status</Label>
+              <Label>{L.status}</Label>
               <Select items={statusItems} value={status} onValueChange={(v) => v && setStatus(v)}>
-                <SelectTrigger className="w-full" aria-label="Status">
+                <SelectTrigger className="w-full" aria-label={L.status}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -82,9 +84,9 @@ function RequestEditor({ request, projectId, reviews, canEdit }: { request: Requ
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Implemented in design version</Label>
+              <Label>{L.implementedIn}</Label>
               <Select items={reviewItems} value={resolvedIn} onValueChange={(v) => v && setResolvedIn(v)}>
-                <SelectTrigger className="w-full" aria-label="Implemented in design version">
+                <SelectTrigger className="w-full" aria-label={L.implementedIn}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -98,17 +100,17 @@ function RequestEditor({ request, projectId, reviews, canEdit }: { request: Requ
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`response-${request.id}`}>Response to the client (visible to the client)</Label>
+            <Label htmlFor={`response-${request.id}`}>{L.response}</Label>
             <Textarea id={`response-${request.id}`} value={response} onChange={(e) => setResponse(e.target.value)} maxLength={5000} rows={2} />
           </div>
           <Button size="sm" onClick={save} disabled={pending}>
-            {pending && <Loader2 className="animate-spin" aria-hidden />} Save
+            {pending && <Loader2 className="animate-spin" aria-hidden />} {L.save}
           </Button>
         </div>
       ) : (
         request.response && (
           <div className="rounded-md bg-muted p-2 text-sm">
-            <p className="text-xs font-medium text-muted-foreground">Response</p>
+            <p className="text-xs font-medium text-muted-foreground">{L.responseShort}</p>
             <p className="whitespace-pre-wrap break-words">{request.response}</p>
           </div>
         )
@@ -124,7 +126,7 @@ function RequestEditor({ request, projectId, reviews, canEdit }: { request: Requ
 
 /** Review and answer client change requests. Changing the design itself happens in the room and furniture editors. */
 export function StaffChangeRequests({ requests, projectId, reviews, canEdit }: { requests: Request[]; projectId: string; reviews: { id: string; label: string }[]; canEdit: boolean }) {
-  if (requests.length === 0) return <p className="text-sm text-muted-foreground">No change requests.</p>;
+  if (requests.length === 0) return <p className="text-sm text-muted-foreground">{L.empty}</p>;
   return (
     <ul className="divide-y rounded-lg border">
       {requests.map((r) => (

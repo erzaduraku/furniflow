@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import "@/lib/i18n/zod-sq";
+
 // Mirrors the database CHECK constraints. Lengths are integer millimeters.
 
 export const uuidSchema = z.uuid();
@@ -16,12 +18,12 @@ export function optionalText(max: number) {
 }
 
 export function requiredText(max: number) {
-  return z.string().trim().min(1, "Required.").max(max);
+  return z.string().trim().min(1, "Kjo fushë është e detyrueshme.").max(max);
 }
 
 /** Integer millimeters within [min, max]. */
 export function mm(min: number, max: number = 1_000_000) {
-  return z.number().int("Must be a whole number of millimeters.").min(min).max(max);
+  return z.number().int("Shkruaj milimetra të plotë, pa presje.").min(min).max(max);
 }
 
 /** Signed integer millimeter coordinate. */
@@ -47,11 +49,11 @@ export const optionalPhone = optionalText(50)
   .transform((value) => (value == null ? value : normalizePhone(value)))
   .refine(
     (value) => value == null || /^\+?[0-9(][0-9 ()./-]*$/.test(value),
-    "Use digits, spaces and + ( ) - . / only.",
+    "Përdor vetëm shifra, hapësira dhe + ( ) - . /",
   )
   .refine(
     (value) => value == null || value.replace(/\D/g, "").length >= 3,
-    "Phone number is too short.",
+    "Numri i telefonit është shumë i shkurtër.",
   );
 
 /** Flexible JSON object for configuration (`properties`, `snapshot`). */

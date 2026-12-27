@@ -8,6 +8,7 @@ import { uuidSchema } from "@/lib/validation/common";
 
 import { NOT_ALLOWED, portalError, type PortalActionResult } from "../errors";
 import { generateInvitationToken, hashInvitationToken, invitationExpiry, invitationPath } from "../invitations";
+import { STAFF_PORTAL } from "../labels";
 import { changeRequestUpdateSchema, decisionSchema, invitationSchema, publishSchema, shareSchema } from "../schemas";
 
 // Staff actions for the client portal. The database re-checks every permission (RLS, triggers, RPCs).
@@ -21,7 +22,7 @@ async function requireAdmin() {
   return user?.isActive && user.roles.includes("admin") ? user : null;
 }
 
-const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]?.message ?? "Please check the form.";
+const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]?.message ?? STAFF_PORTAL.errors.form;
 
 function refresh(projectId: string) {
   revalidatePath(`/projects/${projectId}`);
@@ -31,7 +32,7 @@ function refresh(projectId: string) {
 
 export async function shareProjectWithClient(input: unknown): Promise<PortalActionResult> {
   const admin = await requireAdmin();
-  if (!admin) return { ok: false, error: "Only administrators can share projects." };
+  if (!admin) return { ok: false, error: STAFF_PORTAL.errors.shareAdmin };
   const parsed = shareSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   const supabase = await createClient();
@@ -40,21 +41,21 @@ export async function shareProjectWithClient(input: unknown): Promise<PortalActi
   if (error) return { ok: false, error: portalError(error) };
   const isClient = profile?.user_roles.some((r) => r.roles?.key === "client");
   if (!profile || !profile.is_active || !isClient) {
-    return { ok: false, error: "There is no active client account with this email. Send an invitation instead." };
+    return { ok: false, error: STAFF_PORTAL.errors.noAccount };
   }
   const { error: insertError } = await supabase.from("client_shares").insert({ project_id: parsed.data.projectId, client_id: profile.id, permission: "comment", shared_by: admin.id });
-  if (insertError) return { ok: false, error: insertError.code === "23505" ? "The project is already shared with this client." : portalError(insertError) };
+  if (insertError) return { ok: false, error: insertError.code === "23505" ? STAFF_PORTAL.errors.alreadyShared : portalError(insertError) };
   refresh(parsed.data.projectId);
   return { ok: true };
 }
 
 export async function revokeClientShare(shareId: string, projectId: string): Promise<PortalActionResult> {
-  if (!(await requireAdmin())) return { ok: false, error: "Only administrators can revoke access." };
-  if (!uuidSchema.safeParse(shareId).success || !uuidSchema.safeParse(projectId).success) return { ok: false, error: "Unknown share." };
+  if (!(await requireAdmin())) return { ok: false, error: STAFF_PORTAL.errors.revokeAdmin };
+  if (!uuidSchema.safeParse(shareId).success || !uuidSchema.safeParse(projectId).success) return { ok: false, error: STAFF_PORTAL.errors.unknownShare };
   const supabase = await createClient();
   const { data, error } = await supabase.from("client_shares").update({ revoked_at: new Date().toISOString() }).eq("id", shareId).eq("project_id", projectId).is("revoked_at", null).select("id");
   if (error) return { ok: false, error: portalError(error) };
-  if (!data?.length) return { ok: false, error: "This access was already revoked." };
+  if (!data?.length) return { ok: false, error: STAFF_PORTAL.errors.alreadyRevoked };
   refresh(projectId);
   return { ok: true };
 }
@@ -62,7 +63,7 @@ export async function revokeClientShare(shareId: string, projectId: string): Pro
 /** Creates an invitation and returns its link path once; only the token's hash is stored. */
 export async function createInvitation(input: unknown): Promise<PortalActionResult<{ path: string; expiresAt: string }>> {
   const admin = await requireAdmin();
-  if (!admin) return { ok: false, error: "Only administrators can invite clients." };
+  if (!admin) return { ok: false, error: STAFF_PORTAL.errors.inviteAdmin };
   const parsed = invitationSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   const token = generateInvitationToken();
@@ -71,14 +72,14 @@ export async function createInvitation(input: unknown): Promise<PortalActionResu
   const { error } = await supabase
     .from("project_invitations")
     .insert({ project_id: parsed.data.projectId, email: parsed.data.email, token_hash: hashInvitationToken(token), expires_at: expiresAt, created_by: admin.id });
-  if (error) return { ok: false, error: portalError(error, "The invitation could not be created.") };
+  if (error) return { ok: false, error: portalError(error, STAFF_PORTAL.errors.inviteFailed) };
   refresh(parsed.data.projectId);
   return { ok: true, path: invitationPath(token), expiresAt };
 }
 
 export async function revokeInvitation(id: string, projectId: string): Promise<PortalActionResult> {
-  if (!(await requireAdmin())) return { ok: false, error: "Only administrators can revoke invitations." };
-  if (!uuidSchema.safeParse(id).success || !uuidSchema.safeParse(projectId).success) return { ok: false, error: "Unknown invitation." };
+  if (!(await requireAdmin())) return { ok: false, error: STAFF_PORTAL.errors.revokeInviteAdmin };
+  if (!uuidSchema.safeParse(id).success || !uuidSchema.safeParse(projectId).success) return { ok: false, error: STAFF_PORTAL.errors.unknownInvitation };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("project_invitations")
@@ -88,7 +89,7 @@ export async function revokeInvitation(id: string, projectId: string): Promise<P
     .is("revoked_at", null)
     .select("id");
   if (error) return { ok: false, error: portalError(error) };
-  if (!data?.length) return { ok: false, error: "This invitation was already used or revoked." };
+  if (!data?.length) return { ok: false, error: STAFF_PORTAL.errors.invitationClosed };
   refresh(projectId);
   return { ok: true };
 }
@@ -103,7 +104,7 @@ export async function publishDesignReview(input: unknown): Promise<PortalActionR
     p_quotation_id: parsed.data.quotationId ?? undefined,
     p_message: parsed.data.message ?? undefined,
   });
-  if (error || !data) return { ok: false, error: error ? portalError(error, "The design could not be published.") : "The design could not be published." };
+  if (error || !data) return { ok: false, error: error ? portalError(error, STAFF_PORTAL.errors.publishFailed) : STAFF_PORTAL.errors.publishFailed };
   refresh(parsed.data.projectId);
   return { ok: true, id: data };
 }
@@ -111,7 +112,7 @@ export async function publishDesignReview(input: unknown): Promise<PortalActionR
 export async function updateChangeRequest(input: unknown, projectId: string): Promise<PortalActionResult> {
   if (!(await requireStaff())) return { ok: false, error: NOT_ALLOWED };
   const parsed = changeRequestUpdateSchema.safeParse(input);
-  if (!parsed.success || !uuidSchema.safeParse(projectId).success) return { ok: false, error: parsed.success ? "Unknown project." : firstIssue(parsed.error) };
+  if (!parsed.success || !uuidSchema.safeParse(projectId).success) return { ok: false, error: parsed.success ? STAFF_PORTAL.errors.unknownProject : firstIssue(parsed.error) };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("change_requests")
@@ -119,8 +120,8 @@ export async function updateChangeRequest(input: unknown, projectId: string): Pr
     .eq("id", parsed.data.id)
     .eq("project_id", projectId)
     .select("id");
-  if (error) return { ok: false, error: portalError(error, "The request could not be updated.") };
-  if (!data?.length) return { ok: false, error: "You cannot update this request." };
+  if (error) return { ok: false, error: portalError(error, STAFF_PORTAL.errors.requestFailed) };
+  if (!data?.length) return { ok: false, error: STAFF_PORTAL.errors.requestDenied };
   refresh(projectId);
   return { ok: true };
 }
@@ -130,8 +131,8 @@ export async function recordDecisionForClient(input: unknown, projectId: string)
   if (!(await requireStaff())) return { ok: false, error: NOT_ALLOWED };
   const parsed = decisionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
-  if (!parsed.data.onBehalfOf) return { ok: false, error: "Choose the client the decision belongs to." };
-  if (!uuidSchema.safeParse(projectId).success) return { ok: false, error: "Unknown project." };
+  if (!parsed.data.onBehalfOf) return { ok: false, error: STAFF_PORTAL.errors.chooseClient };
+  if (!uuidSchema.safeParse(projectId).success) return { ok: false, error: STAFF_PORTAL.errors.unknownProject };
   const supabase = await createClient();
   const { error } = await supabase.rpc("decide_design_review", {
     p_review_id: parsed.data.reviewId,
@@ -139,7 +140,7 @@ export async function recordDecisionForClient(input: unknown, projectId: string)
     p_comment: parsed.data.comment ?? undefined,
     p_on_behalf_of: parsed.data.onBehalfOf ?? undefined,
   });
-  if (error) return { ok: false, error: portalError(error, "The decision could not be recorded.") };
+  if (error) return { ok: false, error: portalError(error, STAFF_PORTAL.errors.decisionFailed) };
   refresh(projectId);
   return { ok: true };
 }

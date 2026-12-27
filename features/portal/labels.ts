@@ -1,7 +1,8 @@
-// User-facing strings of the client portal.
+// User-facing strings of the client portal and of the staff page that manages it.
 
+import type { InvitationStatus } from "./invitations";
 import type { NoteCategory } from "./pins";
-import type { ChangeRequestStatus, DesignDecision, ReviewStatus } from "./status";
+import type { ChangeRequestCategory, ChangeRequestStatus, DesignDecision, QuotationResponse, ReviewStatus } from "./status";
 import type { ProjectStep } from "./steps";
 
 export const PORTAL_APPOINTMENT_LABELS = {
@@ -117,5 +118,242 @@ export const PORTAL = {
     failed: "Vendimi nuk u ruajt. Rifreskoni faqen dhe provoni përsëri.",
     earlier: "Vendimet tuaja",
     decisions: { approved: "Miratuar", changes_requested: "Kërkuat ndryshim", rejected: "Nuk u pranua" } satisfies Record<DesignDecision, string>,
+  },
+} as const;
+
+export const CATEGORY_LABELS: Record<ChangeRequestCategory, string> = {
+  room_dimensions: "Masat e dhomës",
+  furniture_dimensions: "Masat e mobilieve",
+  cabinet_configuration: "Ndërtimi i kutive",
+  materials: "Materialet",
+  colors: "Ngjyra",
+  handles_accessories: "Dorezat dhe aksesorët",
+  furniture_placement: "Vendosja e mobilieve",
+  other: "Tjetër",
+};
+
+export const CHANGE_REQUEST_STATUS_LABELS: Record<ChangeRequestStatus, string> = {
+  submitted: "E re",
+  under_review: "Në shqyrtim",
+  in_progress: "Në punë",
+  waiting_for_client: "Pret klientin",
+  resolved: "Zbatuar",
+  rejected: "Refuzuar",
+  cancelled: "Tërhequr",
+};
+
+export const DECISION_LABELS: Record<DesignDecision, string> = {
+  approved: "Miratuar",
+  changes_requested: "Kërkohen ndryshime",
+  rejected: "Refuzuar",
+};
+
+export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
+  awaiting_approval: "Pret miratimin",
+  approved: "Miratuar",
+  changes_requested: "Kërkohen ndryshime",
+  rejected: "Refuzuar",
+  superseded: "Zëvendësuar",
+};
+
+export const INVITATION_STATUS_LABELS: Record<InvitationStatus, string> = {
+  pending: "Në pritje",
+  accepted: "Pranuar",
+  revoked: "Qasja u hoq",
+  expired: "Skaduar",
+};
+
+export const QUOTATION_RESPONSE_LABELS: Record<QuotationResponse, string> = { accepted: "Pranuar", rejected: "Refuzuar", comment: "Koment" };
+
+/** The staff page "Portali i klientit" of a project. */
+export const STAFF_PORTAL = {
+  title: "Portali i klientit",
+  intro: "Ndaje projektin me klientin, dërgoji versionet për miratim dhe përgjigju kërkesave të tij. Klienti sheh vetëm versionet e dërguara.",
+  client: "Klient",
+  project: "Projekt",
+  quotation: "Ofertë",
+  version: (n: number) => `Versioni ${n}`,
+  saving: "Po ruhet",
+
+  awaiting: (n: number) => `Pret miratimin e klientit (versioni ${n})`,
+  approvedCurrent: "Dizajni është miratuar dhe është aktual",
+  changedAfterApproval: "Dizajni ndryshoi pas miratimit: duhet miratim i ri",
+  openRequests: (n: number) => (n === 1 ? "1 kërkesë e hapur" : `${n} kërkesa të hapura`),
+
+  versions: "Versionet e dizajnit",
+  versionsHint: "Dërgimi ruan një kopje që nuk ndryshon të dhomave dhe mobilieve si version i ri.",
+  designChanged: (n: number) => `Dizajni ka ndryshuar që kur u dërgua versioni ${n}. Dërgo një version të ri, që klienti të shohë atë që do të prodhohet.`,
+  designMatches: (n: number) => `Dizajni aktual është i njëjtë me versionin ${n}.`,
+  projectVersion: (n: number) => `versioni i projektit ${n}`,
+  withQuotation: (label: string | null) => (label ? `me ofertën ${label}` : "me ofertë"),
+  sentOn: (when: string) => `Dërguar më ${when}`,
+  from: "nga",
+  recordedByStaff: " (regjistruar nga punëtoria)",
+  cannotPublish: {
+    role: "Vetëm drejtuesit e projektit, projektuesit dhe administratorët mund të dërgojnë versione.",
+    archived: "Projektet e arkivuara nuk mund t’i dërgohen klientit.",
+    stage: "Projekti e ka kaluar fazën e dizajnit.",
+  },
+
+  publish: {
+    quotation: "Oferta për këtë version",
+    none: "Pa ofertë",
+    quotationHint: "Shfaqen vetëm ofertat që i janë dërguar klientit.",
+    message: "Mesazh për klientin (opsional)",
+    submit: "Dërgoja klientit për miratim",
+  },
+
+  record: {
+    title: (n: number) => `Regjistro vendimin për versionin ${n}`,
+    noClients: "Ndaje projektin me një klient që të regjistrosh vendime në emër të tij.",
+    decision: "Vendimi",
+    how: (optional: boolean) => `Si u dha vendimi? ${optional ? "(opsional)" : "(i detyrueshëm)"}`,
+    placeholder: "p.sh. U miratua në takimin në sallon më 12 maj",
+    submit: "Regjistro vendimin",
+  },
+
+  requests: {
+    title: "Kërkesat e klientit",
+    hint: "Kërkesat nuk e ndryshojnë vetë dizajnin. Zbatoji te dhoma dhe mobiliet, pastaj dërgo një version të ri.",
+    empty: "Nuk ka kërkesa për ndryshim.",
+    about: (version: string) => ` · për ${version.toLowerCase()}`,
+    imageAlt: (title: string) => `Foto për kërkesën: ${title}`,
+    clientReply: "Përgjigjja e klientit",
+    status: "Statusi",
+    implementedIn: "Zbatuar në versionin e dizajnit",
+    notLinked: "Pa lidhje",
+    response: "Përgjigjja për klientin (e sheh klienti)",
+    responseShort: "Përgjigjja",
+    save: "Ruaj",
+  },
+
+  quotationResponses: "Përgjigjet e klientit për ofertat",
+  timeline: "Ecuria",
+  noEvents: "Ende nuk ka ngjarje.",
+
+  access: {
+    title: "Qasja",
+    clients: "Klientët me qasje",
+    none: "Projekti nuk është ndarë me asnjë klient.",
+    since: (day: string) => `nga ${day}`,
+    revoke: "Hiqe qasjen",
+    shareWith: "Ndaje me një klient që ka llogari",
+    share: "Ndaje",
+    emailPlaceholder: "klienti@shembull.com",
+    invite: "Fto me link njëpërdorimësh",
+    days: "Vlen (ditë)",
+    createLink: "Krijo linkun",
+    linkHint: "Linku shfaqet vetëm një herë. Dërgoja vetë klientit; FurniFlow nuk dërgon email. Klienti duhet të hyjë me këtë adresë emaili.",
+    linkReady: (day: string) => `Linku i ftesës (vlen deri më ${day}):`,
+    copy: "Kopjo linkun",
+    copied: "Linku u kopjua",
+    invitations: "Ftesat",
+    created: (day: string) => `krijuar më ${day}`,
+    accepted: (day: string) => `pranuar më ${day}`,
+    expires: (day: string) => `skadon më ${day}`,
+    revokeInvitation: "Hiqe ftesën",
+  },
+
+  activity: {
+    title: "Aktiviteti i klientëve",
+    hint: "Në projektet ku ke qasje.",
+    awaiting: "Presin miratimin e klientit",
+    awaitingEmpty: "Asnjë dizajn nuk pret vendim nga klienti.",
+    newRequests: "Kërkesa të reja për ndryshim",
+    newRequestsEmpty: "Nuk ka kërkesa të reja.",
+    needApproval: "Projekte që duan miratim të ri",
+    needApprovalEmpty: "Çdo dizajn i miratuar është ende aktual.",
+    changed: "Dizajni ndryshoi pas miratimit",
+    expired: "Oferta të skaduara",
+    expiredEmpty: "Nuk ka oferta të skaduara.",
+    validUntil: (day: string) => ` · vlente deri më ${day}`,
+    stats: { awaiting: "Presin miratimin", feedback: "Kërkesa të reja", open: "Kërkesa të hapura", approved: "Dizajne të miratuara", needApproval: "Duan miratim të ri" },
+  },
+
+  errors: {
+    form: "Kontrollo formularin.",
+    shareAdmin: "Vetëm administratorët mund t’i ndajnë projektet.",
+    noAccount: "Nuk ka llogari aktive klienti me këtë email. Dërgo një ftesë.",
+    alreadyShared: "Projekti është ndarë tashmë me këtë klient.",
+    revokeAdmin: "Vetëm administratorët mund ta heqin qasjen.",
+    unknownShare: "Qasja nuk u gjet.",
+    alreadyRevoked: "Kjo qasje është hequr tashmë.",
+    inviteAdmin: "Vetëm administratorët mund të ftojnë klientë.",
+    inviteFailed: "Ftesa nuk u krijua.",
+    revokeInviteAdmin: "Vetëm administratorët mund t’i heqin ftesat.",
+    unknownInvitation: "Ftesa nuk u gjet.",
+    invitationClosed: "Kjo ftesë është përdorur ose është hequr tashmë.",
+    publishFailed: "Dizajni nuk u dërgua.",
+    unknownProject: "Projekti nuk u gjet.",
+    requestFailed: "Kërkesa nuk u ruajt.",
+    requestDenied: "Nuk mund ta ndryshosh këtë kërkesë.",
+    chooseClient: "Zgjidh klientin që e mori vendimin.",
+    decisionFailed: "Vendimi nuk u regjistrua.",
+  },
+} as const;
+
+/** The quotation page, the invitation page and the errors a client can see. */
+export const CLIENT_PORTAL = {
+  quotation: {
+    page: "Oferta",
+    project: "Projekti",
+    pdf: "Shkarko PDF",
+    title: (number: string, version: number) => `Oferta ${number} · versioni ${version}`,
+    issued: (day: string) => `Lëshuar më ${day}`,
+    validUntil: (day: string) => ` · vlen deri më ${day}`,
+    newer: "Ka një version më të ri të kësaj oferte. Vendimi jepet vetëm për versionin e fundit.",
+    expired: "Kjo ofertë ka skaduar. Kërkojini punëtorisë një version të ri.",
+    included: "Çfarë përfshihet",
+    total: "Totali",
+    description: "Përshkrimi",
+    quantity: "Sasia",
+    unitPrice: "Çmimi për njësi",
+    subtotal: "Nëntotali",
+    discount: "Zbritje",
+    vat: "TVSH",
+    terms: "Kushtet",
+    response: "Përgjigjja juaj",
+    responseHint: "Me pranimin konfirmoni çmimin e këtij versioni. Prodhimi fillon vetëm pasi ta konfirmojë punëtoria.",
+    versions: "Versionet",
+    version: (n: number) => `Versioni ${n}`,
+    shown: "(ky)",
+    comment: "Komenti",
+    commentOptional: "(jo i detyrueshëm)",
+    accept: "Prano ofertën",
+    reject: "Refuzo ofertën",
+    sendComment: "Dërgo komentin",
+    saving: "Po ruhet",
+    confirm: "Konfirmo",
+    confirmAccept: "Ta pranoni këtë version të ofertës? Datat e prodhimit dhe të montimit i konfirmon punëtoria veçmas.",
+    confirmReject: "Ta refuzoni këtë version të ofertës? Mund të komentoni ose të prisni një version të ri.",
+    cancel: "Anulo",
+    pdfDenied: "Nuk keni qasje në këtë ofertë.",
+    pdfMissing: "Oferta nuk u gjet.",
+    pdfNotReady: "Kjo ofertë ende nuk mund të shkarkohet.",
+  },
+  invitation: {
+    signedInAs: "Keni hyrë si",
+    sameEmail: "Ftesa duhet të jetë dërguar në këtë adresë.",
+    accept: "Prano ftesën",
+  },
+  errors: {
+    notAllowed: "Ky veprim nuk lejohet.",
+    generic: "Diçka shkoi keq dhe veprimi nuk u krye.",
+    exists: "Kjo ekziston tashmë.",
+    form: "Kontrolloni formularin.",
+    signIn: "Hyni në llogari për ta pranuar ftesën.",
+    invalidLink: "Linku i ftesës nuk është i vlefshëm.",
+    inviteFailed: "Ftesa nuk u pranua.",
+    imageType: "Fotoja duhet të jetë PNG, JPEG ose WebP.",
+    imageSize: "Fotoja duhet të jetë më e vogël se 5 MB.",
+    imageUpload: "Fotoja nuk u ngarkua.",
+    requestFailed: "Kërkesa nuk u dërgua.",
+    unknownRequest: "Kërkesa nuk u gjet.",
+    cannotCancel: "Kjo kërkesë nuk mund të tërhiqet më.",
+    noReplyNeeded: "Punëtoria nuk pret përgjigje për këtë kërkesë.",
+    decisionFailed: "Vendimi nuk u ruajt.",
+    responseFailed: "Përgjigjja nuk u ruajt.",
+    describeChange: "Duhet të shënohet çfarë do të ndryshojë.",
+    writeComment: "Shkruani një koment.",
   },
 } as const;

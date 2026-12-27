@@ -23,13 +23,6 @@ export function invitationStatus(inv: { accepted_at: string | null; revoked_at: 
   return "pending";
 }
 
-export const INVITATION_STATUS_LABELS: Record<InvitationStatus, string> = {
-  pending: "Pending",
-  accepted: "Accepted",
-  revoked: "Revoked",
-  expired: "Expired",
-};
-
 export function invitationExpiry(days: number, now: Date = new Date()): string {
   const clamped = Math.min(Math.max(Math.round(days), 1), MAX_INVITATION_TTL_DAYS);
   return new Date(now.getTime() + clamped * 86_400_000).toISOString();

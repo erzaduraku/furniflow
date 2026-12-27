@@ -4,7 +4,10 @@ import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/features/projects/format";
 
+import { STAFF_PORTAL } from "../../labels";
 import type { ClientActivitySummary } from "../../queries/client-management-queries";
+
+const L = STAFF_PORTAL.activity;
 
 function Stat({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: number; tone?: "warn" | "ok" }) {
   return (
@@ -22,43 +25,43 @@ function Stat({ icon, label, value, tone }: { icon: React.ReactNode; label: stri
 export function ClientActivityCard({ summary, showQuotations }: { summary: ClientActivitySummary; showQuotations: boolean }) {
   const lists: { title: string; empty: string; items: { key: string; href: string; label: string; detail: string }[] }[] = [
     {
-      title: "Awaiting client approval",
-      empty: "No design is waiting for a client decision.",
-      items: summary.awaitingApproval.map((a) => ({ key: a.projectId, href: `/projects/${a.projectId}/client`, label: a.projectName, detail: `Version ${a.reviewNumber} · ${formatDate(a.publishedAt)}` })),
+      title: L.awaiting,
+      empty: L.awaitingEmpty,
+      items: summary.awaitingApproval.map((a) => ({ key: a.projectId, href: `/projects/${a.projectId}/client`, label: a.projectName, detail: `${STAFF_PORTAL.version(a.reviewNumber)} · ${formatDate(a.publishedAt)}` })),
     },
     {
-      title: "New change requests",
-      empty: "No new change requests.",
+      title: L.newRequests,
+      empty: L.newRequestsEmpty,
       items: summary.newChangeRequests.map((r) => ({ key: r.id, href: `/projects/${r.projectId}/client#change-requests`, label: r.title, detail: `${r.projectName} · ${formatDate(r.createdAt)}` })),
     },
     {
-      title: "Projects requiring a new approval",
-      empty: "Every approved design is still current.",
-      items: summary.needsNewApproval.map((p) => ({ key: p.projectId, href: `/projects/${p.projectId}/client`, label: p.projectName, detail: "Design changed after approval" })),
+      title: L.needApproval,
+      empty: L.needApprovalEmpty,
+      items: summary.needsNewApproval.map((p) => ({ key: p.projectId, href: `/projects/${p.projectId}/client`, label: p.projectName, detail: L.changed })),
     },
   ];
   if (showQuotations) {
     lists.push({
-      title: "Expired quotations",
-      empty: "No expired quotations.",
-      items: summary.expiredQuotations.map((q) => ({ key: q.id, href: `/quotations/${q.id}`, label: q.label, detail: `${q.projectName}${q.validUntil ? ` · valid until ${formatDate(q.validUntil)}` : ""}` })),
+      title: L.expired,
+      empty: L.expiredEmpty,
+      items: summary.expiredQuotations.map((q) => ({ key: q.id, href: `/quotations/${q.id}`, label: q.label, detail: `${q.projectName}${q.validUntil ? L.validUntil(formatDate(q.validUntil)) : ""}` })),
     });
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Client activity</CardTitle>
-        <CardDescription>Across the projects you can access.</CardDescription>
+        <CardTitle>{L.title}</CardTitle>
+        <CardDescription>{L.hint}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          <Stat icon={<Clock className="size-5" aria-hidden />} label="Awaiting approval" value={summary.awaitingApproval.length} />
-          <Stat icon={<MessageSquareWarning className="size-5" aria-hidden />} label="New feedback" value={summary.newChangeRequests.length} tone="warn" />
-          <Stat icon={<AlertTriangle className="size-5" aria-hidden />} label="Unresolved requests" value={summary.unresolvedChangeRequests} tone="warn" />
-          <Stat icon={<CheckCircle2 className="size-5" aria-hidden />} label="Approved designs" value={summary.approvedDesigns} tone="ok" />
-          <Stat icon={<RefreshCw className="size-5" aria-hidden />} label="Need new approval" value={summary.needsNewApproval.length} tone="warn" />
-          {showQuotations && <Stat icon={<Receipt className="size-5" aria-hidden />} label="Expired quotations" value={summary.expiredQuotations.length} tone="warn" />}
+          <Stat icon={<Clock className="size-5" aria-hidden />} label={L.stats.awaiting} value={summary.awaitingApproval.length} />
+          <Stat icon={<MessageSquareWarning className="size-5" aria-hidden />} label={L.stats.feedback} value={summary.newChangeRequests.length} tone="warn" />
+          <Stat icon={<AlertTriangle className="size-5" aria-hidden />} label={L.stats.open} value={summary.unresolvedChangeRequests} tone="warn" />
+          <Stat icon={<CheckCircle2 className="size-5" aria-hidden />} label={L.stats.approved} value={summary.approvedDesigns} tone="ok" />
+          <Stat icon={<RefreshCw className="size-5" aria-hidden />} label={L.stats.needApproval} value={summary.needsNewApproval.length} tone="warn" />
+          {showQuotations && <Stat icon={<Receipt className="size-5" aria-hidden />} label={L.expired} value={summary.expiredQuotations.length} tone="warn" />}
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           {lists.map((list) => (

@@ -26,16 +26,16 @@ export function ListPagination({ page, pageSize, total, pageCount, hrefFor }: Pr
     );
 
   return (
-    <nav className="flex items-center justify-between gap-2 text-sm" aria-label="Pagination">
+    <nav className="flex items-center justify-between gap-2 text-sm" aria-label="Faqet">
       <p className="text-muted-foreground">
-        {first}–{last} of {total}
+        {first}–{last} nga {total}
       </p>
       <div className="flex items-center gap-2">
-        {pageLink(page - 1, "Previous", <ChevronLeft aria-hidden />, page <= 1)}
+        {pageLink(page - 1, "E mëparshme", <ChevronLeft aria-hidden />, page <= 1)}
         <span className="text-muted-foreground">
-          Page {page} of {pageCount}
+          Faqja {page} nga {pageCount}
         </span>
-        {pageLink(page + 1, "Next", <ChevronRight aria-hidden />, page >= pageCount)}
+        {pageLink(page + 1, "Tjetra", <ChevronRight aria-hidden />, page >= pageCount)}
       </div>
     </nav>
   );

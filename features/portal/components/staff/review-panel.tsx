@@ -13,9 +13,12 @@ import { WALKIN_TEXT } from "@/features/walkin/labels";
 import type { WalkinStatus } from "@/features/walkin/queries";
 
 import { publishDesignReview, recordDecisionForClient } from "../../actions/client-management-actions";
-import { DECISION_LABELS, DESIGN_DECISIONS, type DesignDecision } from "../../status";
+import { DECISION_LABELS, STAFF_PORTAL } from "../../labels";
+import { DESIGN_DECISIONS, type DesignDecision } from "../../status";
 
 const NONE = "none";
+const P = STAFF_PORTAL.publish;
+const R = STAFF_PORTAL.record;
 
 type PublishProps = { projectId: string; quotations: { id: string; label: string }[]; canPublish: boolean; disabledReason: string | null; /** null for staff who may not make the film. */ filmStatus: WalkinStatus | null };
 
@@ -27,7 +30,7 @@ export function PublishReviewForm({ projectId, quotations, canPublish, disabledR
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string>();
   const film = useWalkinFilm(projectId);
-  const items = [{ value: NONE, label: "No quotation" }, ...quotations.map((q) => ({ value: q.id, label: q.label }))];
+  const items = [{ value: NONE, label: P.none }, ...quotations.map((q) => ({ value: q.id, label: q.label }))];
 
   const publish = () =>
     startTransition(async () => {
@@ -43,9 +46,9 @@ export function PublishReviewForm({ projectId, quotations, canPublish, disabledR
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label>Quotation for this version</Label>
+          <Label>{P.quotation}</Label>
           <Select items={items} value={quotationId} onValueChange={(v) => v && setQuotationId(v)} disabled={!canPublish || pending}>
-            <SelectTrigger className="w-full" aria-label="Quotation for this version">
+            <SelectTrigger className="w-full" aria-label={P.quotation}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -56,15 +59,15 @@ export function PublishReviewForm({ projectId, quotations, canPublish, disabledR
               ))}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">Only quotations already sent and shared with the client are listed.</p>
+          <p className="text-xs text-muted-foreground">{P.quotationHint}</p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="publish-message">Message to the client (optional)</Label>
+          <Label htmlFor="publish-message">{P.message}</Label>
           <Textarea id="publish-message" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={2000} rows={3} disabled={!canPublish || pending} />
         </div>
       </div>
       <Button onClick={publish} disabled={!canPublish || pending || film.busy}>
-        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />} Publish for client review
+        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />} {P.submit}
       </Button>
       {filmStatus && filmStatus.reviewNumber !== null && filmStatus.state !== "current" && !film.made && (
         <div className="space-y-2 rounded-lg bg-attention-soft p-3 text-sm text-attention-foreground">
@@ -98,7 +101,7 @@ export function RecordDecisionForm({ projectId, reviewId, clients }: RecordProps
   const clientItems = clients.map((c) => ({ value: c.id, label: c.label }));
   const decisionItems = DESIGN_DECISIONS.map((d) => ({ value: d, label: DECISION_LABELS[d] }));
 
-  if (clients.length === 0) return <p className="text-sm text-muted-foreground">Share the project with a client to record decisions on their behalf.</p>;
+  if (clients.length === 0) return <p className="text-sm text-muted-foreground">{R.noClients}</p>;
 
   const submit = () =>
     startTransition(async () => {
@@ -113,9 +116,9 @@ export function RecordDecisionForm({ projectId, reviewId, clients }: RecordProps
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label>Client</Label>
+          <Label>{STAFF_PORTAL.client}</Label>
           <Select items={clientItems} value={clientId} onValueChange={(v) => v && setClientId(v)}>
-            <SelectTrigger className="w-full" aria-label="Client">
+            <SelectTrigger className="w-full" aria-label={STAFF_PORTAL.client}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -128,9 +131,9 @@ export function RecordDecisionForm({ projectId, reviewId, clients }: RecordProps
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label>Decision</Label>
+          <Label>{R.decision}</Label>
           <Select items={decisionItems} value={decision} onValueChange={(v) => v && setDecision(v as DesignDecision)}>
-            <SelectTrigger className="w-full" aria-label="Decision">
+            <SelectTrigger className="w-full" aria-label={R.decision}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -144,11 +147,11 @@ export function RecordDecisionForm({ projectId, reviewId, clients }: RecordProps
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="record-comment">How was the decision given? {decision === "approved" ? "(optional)" : "(required)"}</Label>
-        <Textarea id="record-comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} rows={2} placeholder="e.g. Approved in the showroom meeting on 12 May" />
+        <Label htmlFor="record-comment">{R.how(decision === "approved")}</Label>
+        <Textarea id="record-comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} rows={2} placeholder={R.placeholder} />
       </div>
       <Button variant="outline" onClick={submit} disabled={pending || !clientId || (decision !== "approved" && !comment.trim())}>
-        {pending && <Loader2 className="animate-spin" aria-hidden />} Record decision
+        {pending && <Loader2 className="animate-spin" aria-hidden />} {R.submit}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">

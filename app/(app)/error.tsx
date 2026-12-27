@@ -9,11 +9,11 @@ export default function AppError({ retry }: { error: unknown; retry: () => void 
   return (
     <Alert variant="destructive" className="max-w-xl">
       <AlertCircle aria-hidden />
-      <AlertTitle>Something went wrong</AlertTitle>
+      <AlertTitle>Diçka shkoi keq</AlertTitle>
       <AlertDescription className="space-y-3">
-        <p>This page could not be loaded. Please try again.</p>
+        <p>Faqja nuk u ngarkua.</p>
         <Button variant="outline" size="sm" onClick={retry}>
-          Try again
+          Provo përsëri
         </Button>
       </AlertDescription>
     </Alert>
