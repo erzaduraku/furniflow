@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import type { CuttingPlan, ManufacturingPart } from "@/engines/manufacturing";
 import { cn } from "@/lib/utils";
 
+import { cuttingText, edgePosition, itemName, partName, partNote, pieceLabel } from "../engine-text";
+import { MANUFACTURING_LABELS as M } from "../labels";
 import { BoardSvg } from "./board-svg";
 
 type PartInfo = Pick<ManufacturingPart, "id" | "instanceName" | "name" | "cutLength" | "cutWidth" | "length" | "width" | "thickness" | "grain" | "edges" | "notes">;
@@ -17,7 +19,7 @@ export function CuttingLayoutViewer({ plans, parts }: { plans: CuttingPlan[]; pa
   const [selected, setSelected] = useState<string | null>(null);
 
   if (!plans.length)
-    return <p className="text-sm text-muted-foreground">No cutting layouts: no material has complete manufacturing data (see Validation).</p>;
+    return <p className="text-sm text-muted-foreground">Nuk ka plane prerjeje: asnjë material nuk ka të dhëna të plota prodhimi (shiko Kontrolli).</p>;
 
   const plan = plans[Math.min(planIndex, plans.length - 1)];
   const board = plan.boards[Math.min(boardIndex, Math.max(0, plan.boards.length - 1))];
@@ -26,7 +28,7 @@ export function CuttingLayoutViewer({ plans, parts }: { plans: CuttingPlan[]; pa
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Material">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Materiali">
         {plans.map((p, i) => (
           <Button
             key={p.key}
@@ -40,19 +42,19 @@ export function CuttingLayoutViewer({ plans, parts }: { plans: CuttingPlan[]; pa
               setSelected(null);
             }}
           >
-            {p.materialName} · {p.thicknessMm} mm ({p.boards.length})
+            {itemName(p.materialName)} · {p.thicknessMm} mm ({p.boards.length})
           </Button>
         ))}
       </div>
 
       <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4 lg:grid-cols-6">
         {[
-          ["Sheet", `${plan.sheet.length} × ${plan.sheet.width} mm`],
-          ["Sheets", plan.boards.length],
-          ["Used", `${plan.usedAreaM2} m²`],
-          ["Waste", `${plan.wasteAreaM2} m²`],
-          ["Utilization", `${plan.utilizationPct} %`],
-          ["Kerf / trim", `${plan.settings.kerfMm} / ${plan.settings.trimMm} mm`],
+          ["Madhësia e pllakës", `${plan.sheet.length} × ${plan.sheet.width} mm`],
+          ["Pllaka", plan.boards.length],
+          ["Përdorur", `${plan.usedAreaM2} m²`],
+          ["Mbetje", `${plan.wasteAreaM2} m²`],
+          ["Shfrytëzimi", `${plan.utilizationPct} %`],
+          ["Sharra / buzët", `${plan.settings.kerfMm} / ${plan.settings.trimMm} mm`],
         ].map(([k, v]) => (
           <div key={k} className="rounded-md border p-2">
             <dt className="text-xs text-muted-foreground">{k}</dt>
@@ -62,7 +64,7 @@ export function CuttingLayoutViewer({ plans, parts }: { plans: CuttingPlan[]; pa
       </dl>
       {plan.warnings.map((w) => (
         <p key={w} className="text-sm text-amber-700 dark:text-amber-400">
-          {w}
+          {cuttingText(w)}
         </p>
       ))}
 
@@ -79,7 +81,7 @@ export function CuttingLayoutViewer({ plans, parts }: { plans: CuttingPlan[]; pa
                 }}
                 className={cn("rounded-md border px-2 py-1 text-xs", b === board ? "border-primary bg-primary/10 font-medium" : "hover:bg-muted")}
               >
-                Board {b.index + 1} · {b.utilizationPct} %
+                Pllaka {b.index + 1} · {b.utilizationPct} %
               </button>
             ))}
           </div>
@@ -87,41 +89,41 @@ export function CuttingLayoutViewer({ plans, parts }: { plans: CuttingPlan[]; pa
             <div className="overflow-auto rounded-md border bg-muted/30 p-2">
               <BoardSvg board={board} trimMm={plan.settings.trimMm} selectedId={selected} onSelect={setSelected} />
               <p className="mt-1 text-xs text-muted-foreground">
-                Board {board.index + 1}: {board.placements.length} parts, used {board.usedAreaM2} m², waste {board.wasteAreaM2} m² ({board.utilizationPct} % used).
-                Hatched = offcut, dashed line = trim, gaps between parts = kerf. Grain runs left → right.
+                Pllaka {board.index + 1}: {board.placements.length} pjesë, përdorur {board.usedAreaM2} m², mbetje {board.wasteAreaM2} m² (shfrytëzimi {board.utilizationPct} %).
+                Me vija = mbetje, vija e ndërprerë = prerja e buzëve, hapësira mes pjesëve = sharra. Fija shkon majtas → djathtas.
               </p>
             </div>
             <aside className="space-y-2 rounded-md border p-3 text-sm">
               {part && placement ? (
                 <>
-                  <p className="font-medium">{part.name}</p>
+                  <p className="font-medium">{partName(part.name)}</p>
                   <p className="text-muted-foreground">{part.instanceName}</p>
                   <dl className="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1">
-                    <dt className="text-muted-foreground">Cut size</dt>
+                    <dt className="text-muted-foreground">Masa e prerjes</dt>
                     <dd>
                       {part.cutLength} × {part.cutWidth} × {part.thickness} mm
                     </dd>
-                    <dt className="text-muted-foreground">Finished</dt>
+                    <dt className="text-muted-foreground">Masa e gatshme</dt>
                     <dd>
                       {part.length} × {part.width} mm
                     </dd>
-                    <dt className="text-muted-foreground">Position</dt>
+                    <dt className="text-muted-foreground">Pozicioni</dt>
                     <dd>
-                      x {placement.x}, y {placement.y} mm{placement.rotated ? " · rotated 90°" : ""}
+                      x {placement.x}, y {placement.y} mm{placement.rotated ? " · e rrotulluar 90°" : ""}
                     </dd>
-                    <dt className="text-muted-foreground">Grain</dt>
-                    <dd>{part.grain === "length" ? "along length" : "none"}</dd>
-                    <dt className="text-muted-foreground">Material</dt>
+                    <dt className="text-muted-foreground">Fija</dt>
+                    <dd>{part.grain === "length" ? M.alongLength : M.noGrain}</dd>
+                    <dt className="text-muted-foreground">Materiali</dt>
                     <dd>
-                      {plan.materialName} ({plan.materialId})
+                      {itemName(plan.materialName)} ({plan.materialId})
                     </dd>
-                    <dt className="text-muted-foreground">Banding</dt>
-                    <dd>{part.edges.map((e) => `${e.edge} ${e.position}`).join(", ") || "–"}</dd>
+                    <dt className="text-muted-foreground">Kantimi</dt>
+                    <dd>{part.edges.map((e) => `${e.edge} ${edgePosition(e.position)}`).join(", ") || "–"}</dd>
                   </dl>
-                  {part.notes.length > 0 && <p className="text-xs text-muted-foreground">{part.notes.join(" ")}</p>}
+                  {part.notes.length > 0 && <p className="text-xs text-muted-foreground">{part.notes.map(partNote).join(" ")}</p>}
                 </>
               ) : (
-                <p className="text-muted-foreground">Select a part on the board to inspect it.</p>
+                <p className="text-muted-foreground">Zgjidh një pjesë në pllakë për ta parë.</p>
               )}
             </aside>
           </div>
@@ -129,11 +131,11 @@ export function CuttingLayoutViewer({ plans, parts }: { plans: CuttingPlan[]; pa
       )}
       {plan.unplaced.length > 0 && (
         <div className="text-sm">
-          <p className="font-medium text-destructive">Unplaced parts</p>
+          <p className="font-medium text-destructive">Pjesë të pavendosura</p>
           <ul className="list-disc pl-5">
             {plan.unplaced.map((u) => (
               <li key={u.pieceId}>
-                {u.label} ({u.length} × {u.width} mm): {u.reason}
+                {pieceLabel(u.label)} ({u.length} × {u.width} mm): {cuttingText(u.reason)}
               </li>
             ))}
           </ul>

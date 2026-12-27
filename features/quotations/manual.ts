@@ -1,4 +1,5 @@
 import type { ManufacturingInput, ManufacturingResult } from "@/engines/manufacturing";
+import { itemName } from "@/features/manufacturing/engine-text";
 import { TERMS } from "@/lib/i18n/terms";
 import { add, compare, dec, isDecimalText, toFixed, ZERO } from "@/lib/money/decimal";
 
@@ -53,7 +54,7 @@ const unique = (values: (string | null | undefined)[]) => [...new Set(values.fil
 
 /** "Çka përfshihet": what the kitchen is made of, without any price. */
 export function includedLines(result: ManufacturingResult, input: Pick<ManufacturingInput, "cabinets">): string[] {
-  const materialName = new Map(result.bom.filter((b) => b.kind === "board" && b.itemId).map((b) => [b.itemId!, b.name]));
+  const materialName = new Map(result.bom.filter((b) => b.kind === "board" && b.itemId).map((b) => [b.itemId!, itemName(b.name)]));
   // The plinth is cut like a body part but has a material of its own.
   const materialsOf = (...slots: string[]) => unique(result.parts.filter((p) => p.type !== "plinth" && slots.includes(p.materialSlot)).map((p) => (p.materialId ? materialName.get(p.materialId) : null)));
   const lines: string[] = [];
@@ -69,7 +70,7 @@ export function includedLines(result: ManufacturingResult, input: Pick<Manufactu
   for (const line of result.bom.filter((b) => b.kind === "hardware")) {
     const group = HARDWARE_GROUPS[line.category];
     if (!group) continue;
-    hardware.set(group, [...(hardware.get(group) ?? []), line.name]);
+    hardware.set(group, [...(hardware.get(group) ?? []), itemName(line.name)]);
   }
   for (const [group, names] of hardware) push(group, unique(names));
 

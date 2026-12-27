@@ -10,8 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { formatDate } from "@/features/projects/format";
 
 import { createProductionTask, deleteProductionTask, updateProductionTask, updateTaskProgress } from "../actions/production-actions";
+import { FORM_LABELS as F } from "../labels";
 import type { ProductionTask } from "../queries/production-queries";
 import {
   isOverdue,
@@ -64,16 +66,16 @@ export function TaskPanel({ orderId, tasks, currentStage, canManage, userId, ass
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {done} of {active} tasks done
+          {done} nga {active} detyra të kryera
         </p>
         {canManage && !finished && !creating && (
           <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
-            <Plus aria-hidden /> Add task
+            <Plus aria-hidden /> Shto detyrë
           </Button>
         )}
       </div>
       {creating && <TaskEditor orderId={orderId} assignees={assignees} initial={emptyForm(currentStage)} onDone={() => setCreating(false)} />}
-      {tasks.length === 0 && !creating && <p className="text-sm text-muted-foreground">No tasks yet.</p>}
+      {tasks.length === 0 && !creating && <p className="text-sm text-muted-foreground">Ende nuk ka detyra.</p>}
       {stages.map((stage) => (
         <section key={stage} className="space-y-2">
           <h4 className="text-sm font-medium">{PRODUCTION_STATUS_LABELS[stage]}</h4>
@@ -135,17 +137,17 @@ function TaskRow({ orderId, task, canManage, canProgress, assignees, today }: { 
         <div>
           <p className={task.status === "done" || task.status === "cancelled" ? "font-medium text-muted-foreground line-through" : "font-medium"}>{task.title}</p>
           <p className="text-xs text-muted-foreground">
-            {task.assignee ? task.assignee.full_name || task.assignee.email : "Unassigned"}
-            {task.planned_start_date && ` · start ${task.planned_start_date}`}
-            {task.due_date && <span className={overdue ? "text-destructive" : undefined}> · due {task.due_date}{overdue && " (overdue)"}</span>}
-            {task.completed_at && ` · completed ${task.completed_at.slice(0, 10)}`}
+            {task.assignee ? task.assignee.full_name || task.assignee.email : F.unassigned}
+            {task.planned_start_date && ` · fillimi ${formatDate(task.planned_start_date)}`}
+            {task.due_date && <span className={overdue ? "text-destructive" : undefined}> · afati {formatDate(task.due_date)}{overdue && " (me vonesë)"}</span>}
+            {task.completed_at && ` · u krye ${formatDate(task.completed_at.slice(0, 10))}`}
           </p>
           {task.description && <p className="mt-1 whitespace-pre-line">{task.description}</p>}
         </div>
         <div className="flex items-center gap-2">
           <PriorityBadge priority={task.priority} />
           {canProgress ? (
-            <select className={SELECT} aria-label={`Status of ${task.title}`} value={task.status} disabled={pending} onChange={(e) => progress(e.target.value as TaskStatus)}>
+            <select className={SELECT} aria-label={`Statusi i detyrës ${task.title}`} value={task.status} disabled={pending} onChange={(e) => progress(e.target.value as TaskStatus)}>
               {TASK_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {TASK_STATUS_LABELS[s]}
@@ -158,12 +160,12 @@ function TaskRow({ orderId, task, canManage, canProgress, assignees, today }: { 
           {canManage && (
             <>
               <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
-                Edit
+                Ndrysho
               </Button>
               <Button
                 size="icon-sm"
                 variant="ghost"
-                aria-label={`Delete ${task.title}`}
+                aria-label={`Fshi ${task.title}`}
                 disabled={pending}
                 onClick={() =>
                   startTransition(async () => {
@@ -177,18 +179,18 @@ function TaskRow({ orderId, task, canManage, canProgress, assignees, today }: { 
               </Button>
             </>
           )}
-          {pending && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Saving" />}
+          {pending && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label={F.saving} />}
         </div>
       </div>
       {canProgress ? (
         <div className="flex gap-2">
-          <Input aria-label={`Notes for ${task.title}`} placeholder="Notes" maxLength={5000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <Input aria-label={`Shënime për ${task.title}`} placeholder={F.notes} maxLength={5000} value={notes} onChange={(e) => setNotes(e.target.value)} />
           <Button size="sm" variant="outline" disabled={pending || notes === (task.notes ?? "")} onClick={() => progress(task.status, true)}>
-            Save note
+            Ruaj shënimin
           </Button>
         </div>
       ) : (
-        task.notes && <p className="text-muted-foreground">Notes: {task.notes}</p>
+        task.notes && <p className="text-muted-foreground">{F.notes}: {task.notes}</p>
       )}
       {error && (
         <p role="alert" className="text-destructive">
@@ -221,43 +223,43 @@ function TaskEditor({ orderId, taskId, updatedAt, initial, assignees, onDone }: 
     <form onSubmit={submit} className="space-y-3 rounded-md border bg-muted/30 p-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1 sm:col-span-2">
-          <Label htmlFor={`t-title-${taskId ?? "new"}`}>Title</Label>
+          <Label htmlFor={`t-title-${taskId ?? "new"}`}>Titulli</Label>
           <Input id={`t-title-${taskId ?? "new"}`} required maxLength={200} value={form.title} onChange={(e) => set("title", e.target.value)} />
         </div>
         <div className="space-y-1">
-          <Label>Stage</Label>
-          <FilterSelect label="Stage" className="w-full" items={PRODUCTION_STAGES.map((s) => ({ value: s, label: PRODUCTION_STATUS_LABELS[s] }))} value={form.stage} onChange={(v) => v && set("stage", v as ProductionStage)} />
+          <Label>{F.stage}</Label>
+          <FilterSelect label={F.stage} className="w-full" items={PRODUCTION_STAGES.map((s) => ({ value: s, label: PRODUCTION_STATUS_LABELS[s] }))} value={form.stage} onChange={(v) => v && set("stage", v as ProductionStage)} />
         </div>
         <div className="space-y-1">
-          <Label>Assignee</Label>
-          <FilterSelect label="Assignee" className="w-full" items={[{ value: NONE, label: "Unassigned" }, ...assignees.map((a) => ({ value: a.id, label: a.name }))]} value={form.assignedTo || NONE} onChange={(v) => set("assignedTo", v === NONE ? "" : v)} />
+          <Label>{F.responsible}</Label>
+          <FilterSelect label={F.responsible} className="w-full" items={[{ value: NONE, label: F.unassigned }, ...assignees.map((a) => ({ value: a.id, label: a.name }))]} value={form.assignedTo || NONE} onChange={(v) => set("assignedTo", v === NONE ? "" : v)} />
         </div>
         <div className="space-y-1">
-          <Label>Priority</Label>
-          <FilterSelect label="Priority" className="w-full" items={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))} value={form.priority} onChange={(v) => v && set("priority", v as Priority)} />
+          <Label>{F.priority}</Label>
+          <FilterSelect label={F.priority} className="w-full" items={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))} value={form.priority} onChange={(v) => v && set("priority", v as Priority)} />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <Label htmlFor={`t-start-${taskId ?? "new"}`}>Planned start</Label>
+            <Label htmlFor={`t-start-${taskId ?? "new"}`}>{F.plannedStart}</Label>
             <Input id={`t-start-${taskId ?? "new"}`} type="date" value={form.plannedStartDate} onChange={(e) => set("plannedStartDate", e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor={`t-due-${taskId ?? "new"}`}>Due</Label>
+            <Label htmlFor={`t-due-${taskId ?? "new"}`}>Afati</Label>
             <Input id={`t-due-${taskId ?? "new"}`} type="date" value={form.dueDate} onChange={(e) => set("dueDate", e.target.value)} />
           </div>
         </div>
         <div className="space-y-1 sm:col-span-2">
-          <Label htmlFor={`t-desc-${taskId ?? "new"}`}>Description</Label>
+          <Label htmlFor={`t-desc-${taskId ?? "new"}`}>Përshkrimi</Label>
           <Textarea id={`t-desc-${taskId ?? "new"}`} maxLength={5000} value={form.description} onChange={(e) => set("description", e.target.value)} />
         </div>
       </div>
       <div className="flex items-center gap-2">
         <Button type="submit" size="sm" disabled={pending}>
           {pending && <Loader2 className="animate-spin" aria-hidden />}
-          {taskId ? "Save task" : "Create task"}
+          {taskId ? "Ruaj detyrën" : "Krijo detyrën"}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-          Cancel
+          {F.cancel}
         </Button>
         {error && (
           <p role="alert" className="text-sm text-destructive">

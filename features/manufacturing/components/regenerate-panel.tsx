@@ -8,12 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { generateManufacturingSnapshot } from "../actions/manufacturing-actions";
+import { MANUFACTURING_LABELS } from "../labels";
 import type { ManufacturingSettingsInput } from "../schemas";
 
 const FIELDS: { key: keyof ManufacturingSettingsInput; label: string; max: number }[] = [
-  { key: "kerfMm", label: "Saw kerf (mm)", max: 20 },
-  { key: "trimMm", label: "Edge trim per side (mm)", max: 100 },
-  { key: "edgeBandingAllowanceMm", label: "Banding allowance per edge (mm)", max: 200 },
+  { key: "kerfMm", label: "Trashësia e sharrës (mm)", max: 20 },
+  { key: "trimMm", label: "Prerja e buzëve për anë (mm)", max: 100 },
+  { key: "edgeBandingAllowanceMm", label: "Shtesa e kantimit për buzë (mm)", max: 200 },
 ];
 
 /** Intentional (re)generation: always creates a new snapshot; earlier ones are kept. */
@@ -55,7 +56,7 @@ export function RegeneratePanel({ projectId, defaults, hasSnapshot }: { projectI
         </div>
       ))}
       <Button type="submit" disabled={pending}>
-        {pending ? "Calculating…" : hasSnapshot ? "Regenerate" : "Generate manufacturing data"}
+        {pending ? "Po llogaritet…" : hasSnapshot ? MANUFACTURING_LABELS.regenerate : "Krijo të dhënat e prodhimit"}
       </Button>
       {error && (
         <p role="alert" className="w-full text-sm text-destructive">

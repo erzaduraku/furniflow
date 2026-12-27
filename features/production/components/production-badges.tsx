@@ -19,7 +19,7 @@ export function ProductionProgress({ status }: { status: ProductionStatus }) {
   const pct = productionProgress(status);
   if (pct === null) return <span className="text-xs text-muted-foreground">—</span>;
   return (
-    <div className="flex items-center gap-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Production progress">
+    <div className="flex items-center gap-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Ecuria e prodhimit">
       <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted">
         <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
       </div>

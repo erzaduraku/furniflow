@@ -44,11 +44,11 @@ export const PRIORITY_LABELS: Record<Priority, string> = { low: "E ulët", norma
 
 export const TASK_STATUSES = ["todo", "in_progress", "blocked", "done", "cancelled"] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
-export const TASK_STATUS_LABELS: Record<TaskStatus, string> = { todo: "To do", in_progress: "In progress", blocked: "Blocked", done: "Done", cancelled: "Cancelled" };
+export const TASK_STATUS_LABELS: Record<TaskStatus, string> = { todo: "Për t’u bërë", in_progress: "Në punë", blocked: "E bllokuar", done: "E kryer", cancelled: "E anuluar" };
 
 export const INSTALLATION_STATUSES = ["planned", "in_progress", "completed", "cancelled"] as const;
 export type InstallationStatus = (typeof INSTALLATION_STATUSES)[number];
-export const INSTALLATION_STATUS_LABELS: Record<InstallationStatus, string> = { planned: "Planned", in_progress: "In progress", completed: "Completed", cancelled: "Cancelled" };
+export const INSTALLATION_STATUS_LABELS: Record<InstallationStatus, string> = { planned: "I planifikuar", in_progress: "Në punë", completed: "I përfunduar", cancelled: "I anuluar" };
 
 export const isFinished = (status: ProductionStatus) => status === "completed" || status === "cancelled";
 

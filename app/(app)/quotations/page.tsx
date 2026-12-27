@@ -10,12 +10,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { QuotationFilters } from "@/features/quotations/components/quotation-filters";
 import { QuotationTable } from "@/features/quotations/components/quotation-list";
+import { LIST_LABELS as L } from "@/features/quotations/labels";
 import { listQuotations } from "@/features/quotations/queries/quotation-queries";
 import { parseQuotationSearch, QUOTATION_PAGE_SIZE, quotationListHref, type QuotationSearchParams } from "@/features/quotations/schemas";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Quotations" };
+export const metadata: Metadata = { title: L.title };
 
 export default async function QuotationsPage({ searchParams }: PageProps<"/quotations">) {
   await requireUser(["admin"]);
@@ -26,8 +27,8 @@ export default async function QuotationsPage({ searchParams }: PageProps<"/quota
     <>
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-semibold tracking-tight">Quotations</h2>
-          <p className="text-sm text-muted-foreground">Offers for customers.</p>
+          <h2 className="text-2xl font-semibold tracking-tight">{L.title}</h2>
+          <p className="text-sm text-muted-foreground">Ofertat për klientët.</p>
         </div>
         <div className="flex gap-2">
           {auto && (
@@ -38,7 +39,7 @@ export default async function QuotationsPage({ searchParams }: PageProps<"/quota
           )}
           <Link href={params.project ? `/quotations/new?project=${params.project}` : "/quotations/new"} className={buttonVariants()}>
             <Plus aria-hidden />
-            New quotation
+            {L.new}
           </Link>
         </div>
       </section>
@@ -59,9 +60,9 @@ async function QuotationResults({ params }: { params: QuotationSearchParams }) {
       <Alert>
         <AlertCircle aria-hidden />
         <AlertDescription>
-          This page does not exist.{" "}
+          Kjo faqe nuk ekziston.{" "}
           <Link href={quotationListHref({ ...params, page: 1 })} className="underline">
-            Go to the first page
+            Shko te faqja e parë
           </Link>
         </AlertDescription>
       </Alert>

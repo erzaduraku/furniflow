@@ -13,18 +13,18 @@ import { productionListHref, type ProductionSearchParams } from "../schemas";
 import { PRIORITIES, PRIORITY_LABELS, PRODUCTION_STATUS_LABELS, PRODUCTION_STATUSES } from "../status";
 
 const GROUP_LABELS: Record<ProductionSearchParams["group"], string> = {
-  active: "Active orders",
-  waiting_for_materials: "Waiting for materials",
-  cutting: "Cutting & machining",
-  assembly: "Assembly",
-  quality_control: "Quality control",
-  ready_for_installation: "Ready for / in installation",
-  completed: "Completed",
-  cancelled: "Cancelled",
-  all: "All orders",
+  active: "Porositë aktive",
+  waiting_for_materials: "Në pritje të materialit",
+  cutting: "Prerja dhe përpunimi",
+  assembly: "Montimi në punëtori",
+  quality_control: "Kontrolli i cilësisë",
+  ready_for_installation: "Gati për montim ose në montim",
+  completed: "Të përfunduara",
+  cancelled: "Të anuluara",
+  all: "Të gjitha porositë",
 };
 
-const SORT_LABELS: Record<ProductionSearchParams["sort"], string> = { newest: "Newest first", oldest: "Oldest first", due: "Due date", priority: "Priority" };
+const SORT_LABELS: Record<ProductionSearchParams["sort"], string> = { newest: "Më të rejat", oldest: "Më të vjetrat", due: "Afati", priority: "Përparësia" };
 
 export function ProductionFilters({ params, staff }: { params: ProductionSearchParams; staff: { id: string; name: string }[] }) {
   const router = useRouter();
@@ -42,44 +42,44 @@ export function ProductionFilters({ params, staff }: { params: ProductionSearchP
           type="search"
           value={search}
           maxLength={100}
-          placeholder="Order number or project"
-          aria-label="Search production orders"
+          placeholder="Numri i porosisë ose projekti"
+          aria-label="Kërko porosi prodhimi"
           className="pl-8"
           onChange={(e) => {
             setSearch(e.target.value);
             debounced(e.target.value);
           }}
         />
-        {pending && <Loader2 className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label="Loading" />}
+        {pending && <Loader2 className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label="Po ngarkohet" />}
       </div>
       {params.view === "list" && (
         <>
-          <FilterSelect label="Order group" items={Object.entries(GROUP_LABELS).map(([value, label]) => ({ value, label }))} value={params.group} onChange={(group) => group && navigate({ group: group as ProductionSearchParams["group"], status: "" })} className="w-full sm:w-52" />
+          <FilterSelect label="Grupi i porosive" items={Object.entries(GROUP_LABELS).map(([value, label]) => ({ value, label }))} value={params.group} onChange={(group) => group && navigate({ group: group as ProductionSearchParams["group"], status: "" })} className="w-full sm:w-52" />
           <FilterSelect
-            label="Filter by stage"
-            items={[{ value: ALL, label: "Any stage" }, ...PRODUCTION_STATUSES.map((s) => ({ value: s, label: PRODUCTION_STATUS_LABELS[s] }))]}
+            label="Filtro sipas fazës"
+            items={[{ value: ALL, label: "Çdo fazë" }, ...PRODUCTION_STATUSES.map((s) => ({ value: s, label: PRODUCTION_STATUS_LABELS[s] }))]}
             value={params.status || ALL}
             onChange={(status) => navigate({ status: status as ProductionSearchParams["status"] })}
           />
         </>
       )}
       <FilterSelect
-        label="Filter by priority"
-        items={[{ value: ALL, label: "Any priority" }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))]}
+        label="Filtro sipas përparësisë"
+        items={[{ value: ALL, label: "Çdo përparësi" }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))]}
         value={params.priority || ALL}
         onChange={(priority) => navigate({ priority: priority as ProductionSearchParams["priority"] })}
         className="w-full sm:w-36"
       />
       <FilterSelect
-        label="Filter by employee"
-        items={[{ value: ALL, label: "Anyone" }, ...staff.map((s) => ({ value: s.id, label: s.name }))]}
+        label="Filtro sipas punëtorit"
+        items={[{ value: ALL, label: "Të gjithë" }, ...staff.map((s) => ({ value: s.id, label: s.name }))]}
         value={staff.some((s) => s.id === params.assignee) ? params.assignee : ALL}
         onChange={(assignee) => navigate({ assignee })}
       />
       {params.view === "list" && (
-        <FilterSelect label="Sort orders" items={Object.entries(SORT_LABELS).map(([value, label]) => ({ value, label }))} value={params.sort} onChange={(sort) => sort && navigate({ sort: sort as ProductionSearchParams["sort"] })} className="w-full sm:w-36" />
+        <FilterSelect label="Rendit porositë" items={Object.entries(SORT_LABELS).map(([value, label]) => ({ value, label }))} value={params.sort} onChange={(sort) => sort && navigate({ sort: sort as ProductionSearchParams["sort"] })} className="w-full sm:w-36" />
       )}
-      <Button variant="outline" size="icon" aria-label={params.view === "list" ? "Show stage board" : "Show list"} onClick={() => navigate({ view: params.view === "list" ? "board" : "list" })}>
+      <Button variant="outline" size="icon" aria-label={params.view === "list" ? "Shfaq tabelën e fazave" : "Shfaq listën"} onClick={() => navigate({ view: params.view === "list" ? "board" : "list" })}>
         {params.view === "list" ? <LayoutGrid aria-hidden /> : <List aria-hidden />}
       </Button>
     </div>

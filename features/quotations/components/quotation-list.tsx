@@ -22,8 +22,8 @@ export function QuotationTable({ rows, filtered }: { rows: QuotationListRow[]; f
       <Card>
         <CardHeader className="items-center text-center">
           <Receipt className="mx-auto size-8 text-muted-foreground" aria-hidden />
-          <CardTitle>{filtered ? "No matching quotations" : "No quotations yet"}</CardTitle>
-          <CardDescription>{filtered ? "Try a different search or clear the filters." : "Create a quotation from a project to get started."}</CardDescription>
+          <CardTitle>{filtered ? "Asnjë ofertë nuk përputhet" : "Ende nuk ka oferta"}</CardTitle>
+          <CardDescription>{filtered ? "Provo një kërkim tjetër ose hiqi filtrat." : "Krijo një ofertë nga një projekt për të filluar."}</CardDescription>
         </CardHeader>
       </Card>
     );
@@ -33,13 +33,13 @@ export function QuotationTable({ rows, filtered }: { rows: QuotationListRow[]; f
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Quotation</TableHead>
-            <TableHead>Customer</TableHead>
-            <TableHead>Project</TableHead>
-            <TableHead>Created</TableHead>
-            <TableHead>Valid until</TableHead>
-            <TableHead className="text-right">Total</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead>Oferta</TableHead>
+            <TableHead>Klienti</TableHead>
+            <TableHead>Projekti</TableHead>
+            <TableHead>Krijuar më</TableHead>
+            <TableHead>Vlen deri më</TableHead>
+            <TableHead className="text-right">Totali</TableHead>
+            <TableHead>Statusi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -50,7 +50,7 @@ export function QuotationTable({ rows, filtered }: { rows: QuotationListRow[]; f
                   {q.quotation_number}
                 </Link>
                 <span className="ml-1 text-xs text-muted-foreground">v{q.version_number}</span>
-                {q.superseded_at && <span className="ml-1 text-xs text-muted-foreground">(superseded)</span>}
+                {q.superseded_at && <span className="ml-1 text-xs text-muted-foreground">(e zëvendësuar)</span>}
               </TableCell>
               <TableCell>{q.customer?.name ?? "—"}</TableCell>
               <TableCell>
@@ -65,7 +65,7 @@ export function QuotationTable({ rows, filtered }: { rows: QuotationListRow[]; f
               <TableCell>{formatDate(q.created_at)}</TableCell>
               <TableCell>{q.valid_until ? formatDate(q.valid_until) : "—"}</TableCell>
               <TableCell className="text-right tabular-nums">
-                {!q.pricing_complete && <AlertTriangle className="mr-1 inline size-3.5 text-amber-600" aria-label="Missing prices" />}
+                {!q.pricing_complete && <AlertTriangle className="mr-1 inline size-3.5 text-amber-600" aria-label="Mungojnë çmime" />}
                 {formatMoney(String(q.total_amount), q.currency)}
               </TableCell>
               <TableCell>

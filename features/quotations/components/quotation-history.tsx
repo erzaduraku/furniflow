@@ -89,7 +89,7 @@ export function QuotationVersions({ versions, currentId, diff }: { versions: Quo
             ))}
             {diff.changed.map((c, i) => (
               <p key={`c-${i}`}>
-                ~ {c.description}: {c.field} {c.from ?? "—"} → {c.to ?? "—"}
+                ~ {c.description}: {H.fields[c.field]} {c.from ?? "—"} → {c.to ?? "—"}
               </p>
             ))}
           </div>

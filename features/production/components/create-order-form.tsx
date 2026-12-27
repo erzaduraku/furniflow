@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import { createProductionOrder } from "../actions/production-actions";
+import { FORM_LABELS as F } from "../labels";
 import { PRIORITIES, PRIORITY_LABELS, type Priority } from "../status";
 
 type Props = {
@@ -41,32 +42,32 @@ export function CreateOrderForm({ projectId, assignees, quotations }: Props) {
     <form onSubmit={submit} className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <Label>Accepted quotation</Label>
+          <Label>Oferta e pranuar</Label>
           <FilterSelect
-            label="Accepted quotation"
-            items={[{ value: NONE, label: "None" }, ...quotations.map((q) => ({ value: q.id, label: q.label }))]}
+            label="Oferta e pranuar"
+            items={[{ value: NONE, label: "Pa ofertë" }, ...quotations.map((q) => ({ value: q.id, label: q.label }))]}
             value={form.quotationId || NONE}
             className="w-full"
             onChange={(v) => setForm((f) => ({ ...f, quotationId: v === NONE ? "" : v }))}
           />
         </div>
         <div className="space-y-1">
-          <Label>Priority</Label>
-          <FilterSelect label="Priority" items={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))} value={form.priority} className="w-full" onChange={(v) => v && setForm((f) => ({ ...f, priority: v as Priority }))} />
+          <Label>{F.priority}</Label>
+          <FilterSelect label={F.priority} items={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))} value={form.priority} className="w-full" onChange={(v) => v && setForm((f) => ({ ...f, priority: v as Priority }))} />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="po-start">Planned start</Label>
+          <Label htmlFor="po-start">{F.plannedStart}</Label>
           <Input id="po-start" type="date" value={form.plannedStartDate} onChange={(e) => setForm((f) => ({ ...f, plannedStartDate: e.target.value }))} />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="po-end">Planned completion</Label>
+          <Label htmlFor="po-end">{F.plannedCompletion}</Label>
           <Input id="po-end" type="date" value={form.plannedCompletionDate} onChange={(e) => setForm((f) => ({ ...f, plannedCompletionDate: e.target.value }))} />
         </div>
         <div className="space-y-1">
-          <Label>Responsible</Label>
+          <Label>{F.responsible}</Label>
           <FilterSelect
-            label="Responsible employee"
-            items={[{ value: NONE, label: "Unassigned" }, ...assignees.map((a) => ({ value: a.id, label: a.name }))]}
+            label={F.responsible}
+            items={[{ value: NONE, label: F.unassigned }, ...assignees.map((a) => ({ value: a.id, label: a.name }))]}
             value={form.assignedTo || NONE}
             className="w-full"
             onChange={(v) => setForm((f) => ({ ...f, assignedTo: v === NONE ? "" : v }))}
@@ -74,12 +75,12 @@ export function CreateOrderForm({ projectId, assignees, quotations }: Props) {
         </div>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="po-notes">Notes</Label>
+        <Label htmlFor="po-notes">{F.notes}</Label>
         <Textarea id="po-notes" maxLength={5000} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
       </div>
       <Button type="submit" disabled={pending}>
         {pending && <Loader2 className="animate-spin" aria-hidden />}
-        Create production order
+        Krijo porosinë e prodhimit
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">
