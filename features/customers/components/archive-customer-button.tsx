@@ -41,14 +41,14 @@ export function ArchiveCustomerButton({ customerId, name }: { customerId: string
     >
       <AlertDialogTrigger render={<Button variant="outline" />}>
         <Archive aria-hidden />
-        Archive
+        Arkivo
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Archive {name}?</AlertDialogTitle>
+          <AlertDialogTitle>Arkivo {name}?</AlertDialogTitle>
           <AlertDialogDescription>
-            The customer is hidden from the customer list. Their projects and history are kept.
-            Customers with open projects cannot be archived.
+            Klienti nuk duket më në listën e klientëve. Projektet dhe historiku ruhen.
+            Klientët me projekte të hapura nuk mund të arkivohen.
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
@@ -57,10 +57,10 @@ export function ArchiveCustomerButton({ customerId, name }: { customerId: string
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>Anulo</AlertDialogCancel>
           <Button variant="destructive" onClick={onConfirm} disabled={pending}>
             {pending && <Loader2 className="animate-spin" aria-hidden />}
-            Archive customer
+            Arkivo klientin
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

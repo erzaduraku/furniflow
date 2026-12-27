@@ -12,8 +12,8 @@ import { uuidSchema } from "@/lib/validation/common";
 import { customerFormSchema, toCustomerInsert, type CustomerFormField } from "../schemas/customer-form";
 import type { CustomerActionResult } from "../types";
 
-const NOT_ALLOWED: CustomerActionResult = { error: "You do not have permission to manage customers." };
-const NOT_FOUND: CustomerActionResult = { error: "This customer no longer exists or has been archived." };
+const NOT_ALLOWED: CustomerActionResult = { error: "Nuk ke leje t'i menaxhosh klientët." };
+const NOT_FOUND: CustomerActionResult = { error: "Ky klient nuk ekziston më ose është arkivuar." };
 
 /** Server-side authorization; RLS enforces the same rule in the database. */
 async function isAdmin(): Promise<boolean> {
@@ -30,21 +30,21 @@ function validate(input: unknown) {
     const field = issue.path[0] as CustomerFormField;
     fieldErrors[field] ??= issue.message;
   }
-  return { result: { error: "Please correct the highlighted fields.", fieldErrors } } as const;
+  return { result: { error: "Korrigjo fushat e shënuara.", fieldErrors } } as const;
 }
 
 function toActionError(error: PostgrestError): CustomerActionResult {
   switch (error.code) {
     case "23505":
-      return { fieldErrors: { email: "Another customer already uses this email address." } };
+      return { fieldErrors: { email: "Këtë email e përdor një klient tjetër." } };
     case "23514":
-      return { error: "Some values are not valid. Please check the form." };
+      return { error: "Disa vlera nuk janë të vlefshme. Kontrollo formularin." };
     case "42501":
       return NOT_ALLOWED;
     case "PGRST116":
       return NOT_FOUND;
     default:
-      return { error: "The customer could not be saved. Please try again." };
+      return { error: "Klienti nuk u ruajt. Provo përsëri." };
   }
 }
 
@@ -97,10 +97,10 @@ export async function archiveCustomer(id: string): Promise<CustomerActionResult>
     .eq("customer_id", id)
     .is("deleted_at", null)
     .in("status", OPEN_PROJECT_STATUSES);
-  if (countError) return { error: "The customer could not be archived. Please try again." };
+  if (countError) return { error: "Klienti nuk u arkivua. Provo përsëri." };
   if (count) {
     return {
-      error: `This customer has ${count} open project${count === 1 ? "" : "s"}. Complete or cancel them before archiving.`,
+      error: `Ky klient ka ${count === 1 ? "1 projekt të hapur" : `${count} projekte të hapura`}. Përfundoji ose anuloji para se ta arkivosh.`,
     };
   }
 

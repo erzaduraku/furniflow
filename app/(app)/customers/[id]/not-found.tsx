@@ -7,14 +7,14 @@ export default function CustomerNotFound() {
   return (
     <Card className="max-w-xl">
       <CardHeader>
-        <CardTitle>Customer not found</CardTitle>
+        <CardTitle>Klienti nuk u gjet</CardTitle>
         <CardDescription>
-          This customer does not exist, has been archived, or you do not have access to it.
+          Ky klient nuk ekziston, është arkivuar ose nuk ke qasje.
         </CardDescription>
       </CardHeader>
       <CardFooter>
         <Link href="/customers" className={buttonVariants({ variant: "outline" })}>
-          Back to customers
+          Kthehu te klientët
         </Link>
       </CardFooter>
     </Card>

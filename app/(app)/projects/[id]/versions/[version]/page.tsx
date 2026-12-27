@@ -7,12 +7,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateTime, personName } from "@/features/projects/format";
 import { getProject, getProjectVersion } from "@/features/projects/queries/project-queries";
-import { statusLabel, typeLabel } from "@/features/projects/status";
+import { statusLabel, typeLabel, versionLabelSq } from "@/features/projects/status";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Project version" };
+export const metadata: Metadata = { title: "Versioni i projektit" };
 
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
   return (
@@ -45,10 +45,10 @@ export default async function ProjectVersionPage({ params }: PageProps<"/project
       : {};
   const assignedTo = text(snapshot, "assigned_to");
   const assigneeLabel = !assignedTo
-    ? "Unassigned"
+    ? "Pa përgjegjës"
     : assignedTo === project.assignee?.id
       ? personName(project.assignee)
-      : "Another staff member";
+      : "Një punëtor tjetër";
 
   return (
     <>
@@ -60,29 +60,29 @@ export default async function ProjectVersionPage({ params }: PageProps<"/project
       <Alert>
         <Info aria-hidden />
         <AlertDescription>
-          You are viewing a saved version. It is read-only; the current project is not changed.
+          Po shikon një version të ruajtur. Nuk mund të ndryshohet dhe nuk e ndikon projektin aktual.
         </AlertDescription>
       </Alert>
 
       <Card className="max-w-3xl">
         <CardHeader>
-          <CardTitle>Version {version.version_number}</CardTitle>
+          <CardTitle>Versioni {version.version_number}</CardTitle>
           <CardDescription>
-            {version.label ?? "—"} · {formatDateTime(version.created_at)} ·{" "}
-            {version.author ? personName(version.author) : "System"}
+            {version.label ? versionLabelSq(version.label) : "—"} · {formatDateTime(version.created_at)} ·{" "}
+            {version.author ? personName(version.author) : "Sistemi"}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {version.notes && <p className="text-sm">“{version.notes}”</p>}
           <dl className="grid gap-4 sm:grid-cols-2">
-            <Field label="Project name" value={text(snapshot, "name")} />
-            <Field label="Code" value={text(snapshot, "code")} />
-            <Field label="Project type" value={typeLabel(text(snapshot, "project_type") ?? "")} />
-            <Field label="Status" value={statusLabel(text(snapshot, "status") ?? "")} />
-            <Field label="Assigned to" value={assigneeLabel} />
-            <Field label="Customer" value={text(snapshot, "customer_id") === project.customer.id ? project.customer.name : "Another customer"} />
+            <Field label="Emri i projektit" value={text(snapshot, "name")} />
+            <Field label="Kodi" value={text(snapshot, "code")} />
+            <Field label="Lloji i projektit" value={typeLabel(text(snapshot, "project_type") ?? "")} />
+            <Field label="Statusi" value={statusLabel(text(snapshot, "status") ?? "")} />
+            <Field label="Përgjegjës" value={assigneeLabel} />
+            <Field label="Klienti" value={text(snapshot, "customer_id") === project.customer.id ? project.customer.name : "Një klient tjetër"} />
             <div className="sm:col-span-2">
-              <Field label="Description" value={text(snapshot, "description")} />
+              <Field label="Përshkrimi" value={text(snapshot, "description")} />
             </div>
           </dl>
         </CardContent>

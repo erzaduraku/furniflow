@@ -32,13 +32,13 @@ type FieldConfig = {
 };
 
 const FIELDS: FieldConfig[] = [
-  { name: "first_name", label: "First name", autoComplete: "given-name", required: true },
-  { name: "last_name", label: "Last name", autoComplete: "family-name", required: true },
+  { name: "first_name", label: "Emri", autoComplete: "given-name", required: true },
+  { name: "last_name", label: "Mbiemri", autoComplete: "family-name", required: true },
   { name: "email", label: "Email", type: "email", autoComplete: "email" },
-  { name: "phone", label: "Phone", type: "tel", autoComplete: "tel" },
-  { name: "address_line1", label: "Address", autoComplete: "street-address" },
-  { name: "city", label: "City", autoComplete: "address-level2" },
-  { name: "internal_notes", label: "Notes", multiline: true, wide: true },
+  { name: "phone", label: "Telefoni", type: "tel", autoComplete: "tel" },
+  { name: "address_line1", label: "Adresa", autoComplete: "street-address" },
+  { name: "city", label: "Qyteti", autoComplete: "address-level2" },
+  { name: "internal_notes", label: "Shënime", multiline: true, wide: true },
 ];
 
 type Props = {
@@ -91,7 +91,7 @@ export function CustomerForm({ customerId, defaultValues }: Props) {
           <div key={field.name} className={field.wide ? "grid gap-2 sm:col-span-2" : "grid gap-2"}>
             <Label htmlFor={id}>
               {field.label}
-              {field.required ? <span className="text-destructive"> *</span> : <span className="text-muted-foreground font-normal"> (optional)</span>}
+              {field.required ? <span className="text-destructive"> *</span> : <span className="text-muted-foreground font-normal"> (opsional)</span>}
             </Label>
             {field.multiline ? (
               <Textarea rows={5} {...inputProps} />
@@ -109,11 +109,11 @@ export function CustomerForm({ customerId, defaultValues }: Props) {
 
       <div className="flex justify-end gap-2 sm:col-span-2">
         <Link href={customerId ? `/customers/${customerId}` : "/customers"} className={buttonVariants({ variant: "outline" })}>
-          Cancel
+          Anulo
         </Link>
         <Button type="submit" disabled={pending}>
           {pending && <Loader2 className="animate-spin" aria-hidden />}
-          {customerId ? "Save changes" : "Create customer"}
+          {customerId ? "Ruaj ndryshimet" : "Krijo klientin"}
         </Button>
       </div>
     </form>
