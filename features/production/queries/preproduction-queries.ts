@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { personName } from "@/features/projects/format";
 import type { Database } from "@/types/database";
 
-import type { ApprovalState, CheckRow, ManualCheckItem, PaymentKind, PaymentMethod, PaymentRow } from "../preproduction";
+import { canStartProduction, type ApprovalState, type CheckRow, type ManualCheckItem, type PaymentKind, type PaymentMethod, type PaymentRow } from "../preproduction";
 import { isMissingSchema } from "./preproduction-db";
 
 type Client = SupabaseClient<Database>;
@@ -43,6 +43,25 @@ export async function getApprovalInfo(supabase: Client, projectId: string): Prom
     approvedQuotationId: approved?.quotation_id ?? null,
     byClient: !!decision && decision.client_id === decision.recorded_by,
   };
+}
+
+/** Why the project cannot get a production order yet; null when it can. The database refuses the same cases. */
+export type OrderBlock = "changePending" | "notReady" | null;
+
+export async function loadOrderBlock(supabase: Client, projectId: string): Promise<OrderBlock> {
+  const [checks, deposit, approval] = await Promise.all([
+    supabase.from("preproduction_checks").select("item, done_at").eq("project_id", projectId),
+    supabase.rpc("project_deposit_paid_on", { p_project_id: projectId }),
+    getApprovalInfo(supabase, projectId),
+  ]);
+  if (isMissingSchema(checks.error?.code)) return null;
+  if (checks.error || deposit.error) throw new Error("Failed to load the pre-production check", { cause: checks.error ?? deposit.error });
+  const start = canStartProduction(
+    checks.data.map((c) => ({ item: c.item as CheckRow["item"], doneAt: c.done_at })),
+    [{ kind: "deposit", paidDate: deposit.data ?? null }],
+    approval,
+  );
+  return start.pendingChange ? "changePending" : start.ok ? null : "notReady";
 }
 
 export type CheckState = CheckRow & { doneBy: string | null; note: string | null; requestedAt: string | null };

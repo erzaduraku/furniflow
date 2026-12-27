@@ -9,7 +9,7 @@ import { roomContext } from "@/features/furniture/layout/collision";
 import { useRoomEditor } from "@/features/rooms/store/editor-store";
 import { fitTemplateToRoom } from "@/lib/kitchen/fit";
 import { currentFinishes, FRONT_FINISHES, keptFinishes, WORKTOP_FINISHES, type SwatchId, type WorktopId } from "@/lib/kitchen/finishes";
-import { wallName } from "@/lib/kitchen/room-shapes";
+import { wallName, wallsByName } from "@/lib/kitchen/room-shapes";
 import { kitchenShape, kitchenSummary } from "@/lib/kitchen/summary";
 import type { PinnedRole, Pins } from "@/lib/kitchen/wall-sets";
 import { KITCHEN_TEMPLATES } from "@/lib/templates";
@@ -99,7 +99,7 @@ export function KitchenStep() {
                     className="h-11 bg-transparent text-right text-[13px] text-muted-foreground"
                   >
                     <option value="">{role === "sink" ? L.autoWater : L.auto}</option>
-                    {room.walls.map((w) => (
+                    {wallsByName(room.walls).map((w) => (
                       <option key={w.id} value={w.id}>
                         {wallName(room.walls, w.id)}
                       </option>
@@ -137,7 +137,7 @@ export function KitchenStep() {
           </div>
           <button type="button" onClick={fill} disabled={disabled} className={designButton("primary", "h-13 gap-2")}>
             <Sparkles aria-hidden className="size-4" />
-            {filled ? L.refill : L.fill}
+            {L.fill}
           </button>
           {failure && (
             <p role="alert" className="rounded-lg bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">

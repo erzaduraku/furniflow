@@ -6,6 +6,7 @@ import type { RoomContext } from "@/features/furniture/layout/collision";
 import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 import { kindOf } from "@/lib/kitchen/cabinets";
+import { wallName } from "@/lib/kitchen/room-shapes";
 import { alongOf, sameDirection, type RunFrame } from "@/lib/kitchen/run-frame";
 import { gapsOf, type KitchenRun, type Unit } from "@/lib/kitchen/units";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,7 @@ export function WallElevation({ ctx, layout, runs, frame, selectedId, onSelect, 
   const extra = allSizes && fillers.some((f) => f.run.level === "base") ? FILLER_LINE : 0;
 
   return (
-    <svg viewBox={`${-PAD} ${-PAD} ${length + PAD * 2} ${ceiling + PAD + DIMENSION_ROOM + extra}`} className="max-h-[52vh] w-full" role="group" aria-label={wall?.name ?? L.island}>
+    <svg viewBox={`${-PAD} ${-PAD} ${length + PAD * 2} ${ceiling + PAD + DIMENSION_ROOM + extra}`} className="max-h-[52vh] w-full" role="group" aria-label={wall ? wallName(room.walls, wall.id) : L.island}>
       <line x1={-PAD / 2} x2={length + PAD / 2} y1={y(ceiling)} y2={y(ceiling)} strokeDasharray="60 45" strokeWidth={8} className="stroke-muted-2" />
       <text x={length + PAD / 2} y={y(ceiling) - 30} textAnchor="end" fontSize={90} className="fill-muted-2">
         {L.ceiling}

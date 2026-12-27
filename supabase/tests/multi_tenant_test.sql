@@ -134,7 +134,8 @@ begin
   if (select count(*) from private.starter_materials) = 0
      or exists (select 1 from (values (org_a), (org_b)) o(id) cross join private.starter_materials s
                 left join public.materials m on m.organization_id = o.id and m.id = s.id
-                where m.id is null or not m.is_active or (m.name, m.category, m.thickness_mm, m.texture_url) is distinct from (s.name, s.category, s.thickness_mm, s.texture_url))
+                where m.id is null or not m.is_active or (m.name, m.category, m.thickness_mm, m.texture_url, m.sheet_length_mm, m.sheet_width_mm, m.color) is distinct from
+                  (s.name, s.category, s.thickness_mm, s.texture_url, s.sheet_length_mm, s.sheet_width_mm, s.color))
      or exists (select 1 from public.catalog_prices where organization_id in (org_a, org_b) and material_id <> 'mt:board') then
     failures := failures || 'a new firm does not get exactly the starting materials'::text;
   end if;

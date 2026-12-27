@@ -18,7 +18,7 @@ export type Advice = { id: string; severity: AdviceSeverity; message: string; it
 const MAX_TRIES = 24;
 const CEILING_CLEARANCE_MM = 50;
 const CEILING_WORTH_MM = 100;
-const ORDER: Record<AdviceSeverity, number> = { warning: 0, idea: 1, good: 2 };
+const ORDER: Record<AdviceSeverity, number> = { good: 0, warning: 1, idea: 2 };
 
 const open = (list: readonly Finding[]) => list.filter((f) => f.severity !== "good");
 const warnings = (list: readonly Finding[]) => list.filter((f) => f.severity === "warning").length;

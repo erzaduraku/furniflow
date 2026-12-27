@@ -5,9 +5,9 @@ import { newId, wallsFromPoints, type IdFactory } from "@/features/rooms/calcula
 import type { Point, RoomDocument, Wall } from "@/features/rooms/types";
 
 /*
- * Room shapes the wizard offers. Muri A is on top, B on the left, C on the right, D at the bottom; L and U rooms add
- * the inner walls. The first wall is always A and the last one B, so the two main walls keep their ids (and what
- * stands on them) when the shape changes.
+ * Room shapes the wizard offers. Muri A is on top, B on the left, C at the bottom, D on the right; the inner walls of L
+ * and U rooms are E to H, clockwise. The letter is computed and never saved. The first wall is always A and the last
+ * one B, so the two main walls keep their ids (and what stands on them) when the shape changes.
  */
 
 export type RoomShape = "rectangle" | "l" | "u";
@@ -16,14 +16,14 @@ export type DimKey = keyof RoomDims;
 
 export const SHAPE_DIMS: Record<RoomShape, readonly DimKey[]> = {
   rectangle: ["a", "b"],
-  l: ["a", "b", "c", "d"],
-  u: ["a", "b", "c", "d", "e", "f"],
+  l: ["a", "b", "d", "c"],
+  u: ["a", "b", "d", "c", "e", "f"],
 };
 
 const LETTERS: Record<RoomShape, readonly string[]> = {
-  rectangle: ["A", "C", "D", "B"],
-  l: ["A", "C", "E", "F", "D", "B"],
-  u: ["A", "C", "E", "G", "H", "F", "D", "B"],
+  rectangle: ["A", "D", "C", "B"],
+  l: ["A", "D", "E", "F", "C", "B"],
+  u: ["A", "D", "E", "F", "G", "H", "C", "B"],
 };
 
 export const DEFAULT_ROOM = { shape: "rectangle" as RoomShape, a: 3200, b: 2450, heightMm: 2600, thicknessMm: 100 };
@@ -74,6 +74,7 @@ export function detectRoomShape(walls: Wall[]): { shape: RoomShape; dims: RoomDi
   const at = (i: number) => pts[i] ?? { x: 0, y: 0 };
   const a = at(1).x;
   const b = at(pts.length - 1).y;
+  if (a <= 0 || b <= 0) return null;
   const dims: RoomDims =
     shape === "rectangle"
       ? defaultDims("rectangle", a, b)
@@ -85,7 +86,7 @@ export function detectRoomShape(walls: Wall[]): { shape: RoomShape; dims: RoomDi
 }
 
 export function shapeWalls(shape: RoomShape, dims: RoomDims, thicknessMm: number, makeId: IdFactory = newId): Wall[] {
-  return wallsFromPoints(shapePoints(shape, dims), thicknessMm, makeId).map((w, i) => ({ ...w, name: `Muri ${LETTERS[shape][i]}` }));
+  return wallsFromPoints(shapePoints(shape, dims), thicknessMm, makeId);
 }
 
 /**
@@ -103,7 +104,7 @@ export function reshapeRoom(doc: RoomDocument, shape: RoomShape, dims: RoomDims,
   };
   const walls = fresh.map((w, i) => {
     const old = keep(i);
-    return old ? { ...w, id: old.id, thicknessMm: old.thicknessMm, heightMm: old.heightMm } : w;
+    return old ? { ...w, id: old.id, name: old.name, thicknessMm: old.thicknessMm, heightMm: old.heightMm } : w;
   });
   const lengths = new Map(walls.map((w) => [w.id, Math.round(wallLength(w))]));
 
@@ -124,17 +125,40 @@ export function reshapeRoom(doc: RoomDocument, shape: RoomShape, dims: RoomDims,
   return { ...doc, walls, openings: openings.filter((o) => !clashing.has(o.id)), obstacles };
 }
 
-/** "Muri A"; rooms from the professional editor may have unnamed walls. */
+/** Names the app used to save itself; published designs still have them, with the letters of an older order. */
+const GENERATED_NAME = /^Muri [A-H]$/;
+
+/** Such a name is never shown, so the user can't choose it. */
+export const isGeneratedName = (name: string) => GENERATED_NAME.test(name);
+
+/** The name a user typed for the wall, or null. */
+export const typedWallName = (wall: Pick<Wall, "name">): string | null => (wall.name && !isGeneratedName(wall.name) ? wall.name : null);
+
+/** "Muri A", or the name the user typed. */
 export function wallName(walls: Wall[], id: string): string {
   const i = walls.findIndex((w) => w.id === id);
   if (i < 0) return "";
-  if (walls[i].name) return walls[i].name!;
-  const letters = detectRoomShape(walls) ? Object.values(LETTERS).find((l) => l.length === walls.length) : undefined;
-  return `Muri ${letters?.[i] ?? String.fromCharCode(65 + i)}`;
+  const typed = typedWallName(walls[i]);
+  if (typed) return typed;
+  return `Muri ${wallLetters(walls)[i] ?? String.fromCharCode(65 + i)}`;
+}
+
+/** Four walls are lettered by where they stand, so a room that is not an exact rectangle keeps A on top and D right. */
+function wallLetters(walls: Wall[]): readonly string[] {
+  if (walls.length !== 4) return Object.values(LETTERS).find((l) => l.length === walls.length) ?? [];
+  const middleY = walls.map((w) => w.start.y + w.end.y);
+  const top = middleY.indexOf(Math.min(...middleY));
+  const corners = polygonOf(walls);
+  const clockwise = corners.reduce((s, p, i) => s + p.x * corners[(i + 1) % 4].y - corners[(i + 1) % 4].x * p.y, 0) > 0;
+  const order = clockwise ? LETTERS.rectangle : ["A", "B", "C", "D"];
+  return walls.map((_, i) => order[(i - top + 4) % 4]);
 }
 
 /** "A" for "Muri A", for use inside sentences. */
 export const wallLetter = (walls: Wall[], id: string) => wallName(walls, id).replace(/^Muri\s+/, "");
+
+/** The walls in the order people read them: A, B, C, D, … */
+export const wallsByName = (walls: Wall[]): Wall[] => [...walls].sort((a, b) => wallName(walls, a.id).localeCompare(wallName(walls, b.id)));
 
 /** Floor area in m² (shoelace), for display. */
 export function floorAreaM2(walls: Wall[]): number {

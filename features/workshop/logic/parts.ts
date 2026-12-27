@@ -1,7 +1,7 @@
 import type { CuttingListRow, EdgeBandingGroup, HardwareLine, ManufacturingResult } from "@/engines/manufacturing";
 import type { CabinetCategory, EdgeName, EdgePosition } from "@/engines/cabinet";
 
-import { hardwareName, PART_NAMES } from "../labels";
+import { cabinetName, hardwareName, PART_NAMES } from "../labels";
 
 /*
  * The workshop's view of the order's manufacturing snapshot. Sizes, quantities and banding are the rows of the cutting
@@ -124,7 +124,8 @@ export function buildComponents(result: Pick<ManufacturingResult, "cuttingList">
     const n = (counters.get(letter) ?? 0) + 1;
     counters.set(letter, n);
     const parts = buildParts(`${letter}${n}`, rows);
-    return { id, code: `${letter}${n}`, name, parts, pieces: parts.reduce((s, p) => s + p.quantity, 0) };
+    const group = letter === "K" ? "base" : letter === "W" ? "wall" : letter === "T" ? "tall" : null;
+    return { id, code: `${letter}${n}`, name: group ? cabinetName(name, group) : name, parts, pieces: parts.reduce((s, p) => s + p.quantity, 0) };
   });
 }
 

@@ -2,6 +2,8 @@
 
 import { formatDateSq, formatDateTimeSq } from "@/lib/format/date-sq";
 
+import type { KitchenShape } from "@/lib/templates/types";
+
 import { stepState, type Journey, type StepState } from "./journey";
 import { HUB_LABELS as L, JOURNEY_STEP_LABELS } from "./labels";
 
@@ -14,6 +16,7 @@ export type HubFacts = {
   isKitchen?: boolean;
   rooms: HubRoom[];
   furnitureCount: number;
+  kitchenShape?: KitchenShape | null;
   measurementAt: string | null;
   quotation: { id: string; number: string; version: number; total: string } | null;
   latestReview: { number: number; status: string; publishedAt: string; decidedAt: string | null } | null;
@@ -31,6 +34,15 @@ export function roomSize(walls: readonly { start_x_mm: number; start_y_mm: numbe
   const xs = walls.flatMap((wall) => [wall.start_x_mm, wall.end_x_mm]);
   const ys = walls.flatMap((wall) => [wall.start_y_mm, wall.end_y_mm]);
   return { widthMm: Math.max(...xs) - Math.min(...xs), depthMm: Math.max(...ys) - Math.min(...ys) };
+}
+
+/** Shape of a kitchen from the directions its floor cabinets face; opposite rows are an island and its wall row. */
+export function kitchenShapeOf(rotations: readonly number[]): KitchenShape | null {
+  const facing = [...new Set(rotations.map((deg) => ((Math.round(deg / 90) % 4) + 4) % 4))];
+  if (facing.length === 0) return null;
+  if (facing.length === 1) return "row";
+  if (facing.length > 2) return "u";
+  return Math.abs(facing[0] - facing[1]) === 2 ? "island" : "l";
 }
 
 export function measureHref(facts: Pick<HubFacts, "projectId" | "isKitchen">): string {
@@ -54,7 +66,7 @@ export function buildHubSteps(journey: Journey, facts: HubFacts): HubStep[] {
       : facts.measurementAt
         ? s.measurementAt(formatDateTimeSq(facts.measurementAt))
         : s.noMeasurement,
-    facts.furnitureCount > 0 ? s.units(facts.furnitureCount) : s.noFurniture,
+    facts.furnitureCount > 0 ? [facts.kitchenShape && s.shapes[facts.kitchenShape], s.units(facts.furnitureCount)].filter(Boolean).join(" · ") : s.noFurniture,
     facts.quotation ? s.quotation(facts.quotation.number, facts.quotation.version, facts.quotation.total) : L.notYet,
     review?.status === "approved"
       ? s.approved(formatDateSq(review.decidedAt ?? review.publishedAt))

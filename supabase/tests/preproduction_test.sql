@@ -46,8 +46,6 @@ begin
 
   insert into public.manufacturing_snapshots (project_id, project_version, input_hash, calculation_version, engine_version, status, settings, result, created_by)
     values (proj_id, 1, 'hash-prep-1', 1, 1, 'ready', '{}', '{}', admin_id) returning id into snap_id;
-  insert into public.production_orders (project_id, manufacturing_snapshot_id, source_input_hash, created_by)
-    values (proj_id, snap_id, 'hash-prep-1', admin_id) returning id into order_id;
 
   -- ---------------------------------------------------------------- employee (designer)
   perform set_config('request.jwt.claims', json_build_object('sub', emp_id, 'role', 'authenticated')::text, true);
@@ -55,9 +53,12 @@ begin
 
   checks := checks + 1;
   begin
-    update public.production_orders set status = 'materials_preparation' where id = order_id;
-    failures := failures || 'production started without the checklist'::text;
-  exception when check_violation then null; end;
+    insert into public.production_orders (project_id, manufacturing_snapshot_id, source_input_hash, created_by)
+      values (proj_id, snap_id, 'hash-prep-1', emp_id);
+    failures := failures || 'order created without the checklist'::text;
+  exception when check_violation then
+    if sqlerrm <> 'The pre-production check is not complete' then failures := failures || format('order refused for another reason: %s', sqlerrm); end if;
+  end;
 
   insert into public.preproduction_checks (project_id, item, done_at) values
     (proj_id, 'measured', now()), (proj_id, 'appliances', now()), (proj_id, 'installer_plan', now()), (proj_id, 'materials', now());
@@ -72,9 +73,12 @@ begin
   exception when insufficient_privilege then null; end;
   checks := checks + 1;
   begin
-    update public.production_orders set status = 'materials_preparation' where id = order_id;
-    failures := failures || 'production started without the deposit'::text;
-  exception when check_violation then null; end;
+    insert into public.production_orders (project_id, manufacturing_snapshot_id, source_input_hash, created_by)
+      values (proj_id, snap_id, 'hash-prep-1', emp_id);
+    failures := failures || 'order created without the deposit'::text;
+  exception when check_violation then
+    if sqlerrm <> 'The pre-production check is not complete' then failures := failures || format('order refused for another reason: %s', sqlerrm); end if;
+  end;
   checks := checks + 1;
   begin
     insert into public.project_payments (project_id, kind, percent, amount, paid_date, method)
@@ -89,6 +93,16 @@ begin
   execute 'reset role';
   perform set_config('request.jwt.claims', json_build_object('sub', emp_id, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
+  insert into public.production_orders (project_id, manufacturing_snapshot_id, source_input_hash, created_by)
+    values (proj_id, snap_id, 'hash-prep-1', emp_id) returning id into order_id;
+  -- A check that is taken back after the order was created still blocks the start.
+  update public.preproduction_checks set done_at = null where project_id = proj_id and item = 'materials';
+  checks := checks + 1;
+  begin
+    update public.production_orders set status = 'materials_preparation' where id = order_id;
+    failures := failures || 'production started without the checklist'::text;
+  exception when check_violation then null; end;
+  update public.preproduction_checks set done_at = now() where project_id = proj_id and item = 'materials';
   checks := checks + 1;
   if (select count(*) from public.project_payments) <> 0 then failures := failures || 'employee reads payments'::text; end if;
   checks := checks + 1;
@@ -128,6 +142,12 @@ begin
     update public.production_orders set status = 'materials_preparation' where id = order_id;
     failures := failures || 'production started with a pending change'::text;
   exception when check_violation then null; end;
+  checks := checks + 1;
+  begin
+    insert into public.production_orders (project_id, manufacturing_snapshot_id, source_input_hash, created_by)
+      values (proj_id, snap_id, 'hash-prep-1', emp_id);
+    failures := failures || 'order created with a pending change'::text;
+  exception when check_violation then null; end;
   perform public.publish_design_review(proj_id);
 
   perform public.restore_approved_design(review1);
@@ -142,6 +162,10 @@ begin
     failures := failures || 'complete checklist did not allow the start'::text;
   end if;
   execute 'reset role';
+  checks := checks + 1;
+  if has_function_privilege('authenticated', 'private.assert_production_ready(uuid)', 'execute') then
+    failures := failures || 'users can call the gate directly'::text;
+  end if;
 
   if cardinality(failures) = 0 then
     raise exception 'PREPRODUCTION TEST PASSED (% checks)', checks;

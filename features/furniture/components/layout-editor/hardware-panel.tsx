@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { Chip, designButton, Hint } from "@/components/layout/design";
 import { estimateKitchen, type KitchenPricing } from "@/features/kitchen/price";
+import { itemName } from "@/features/manufacturing/engine-text";
 import { applyHardware, choicesOf, type HardwarePatch } from "@/lib/hardware/apply";
 import { handleChoiceOf } from "@/lib/hardware/choose";
 import {
@@ -83,7 +84,7 @@ export function HardwareHeader({ onlyPicked, setOnlyPicked, onClose }: { onlyPic
       </div>
       <div role="group" aria-label="Ku vlen" className="flex flex-wrap gap-2">
         <Pill on={!onlyPicked} onClick={() => setOnlyPicked(false)}>Gjithë kuzhina</Pill>
-        <Pill on={onlyPicked} disabled={!picked.size} onClick={() => setOnlyPicked(true)}>Vetëm {picked.size} të zgjedhurat</Pill>
+        <Pill on={onlyPicked} disabled={!picked.size} onClick={() => setOnlyPicked(true)}>{picked.size ? `Vetëm ${picked.size} të zgjedhurat` : "Vetëm të zgjedhurat"}</Pill>
       </div>
       <figure className="rounded-card border bg-card p-3">
         <figcaption className="flex justify-between gap-3 text-sm">
@@ -108,7 +109,7 @@ export function HardwareSummary({ pricing }: { pricing: KitchenPricing }) {
       <ul className="divide-y divide-line-soft">
         {estimate.hardware.map((b) => (
           <li key={b.key} className="flex justify-between gap-3 py-1.5">
-            <span>{b.name}</span>
+            <span>{itemName(b.name)}</span>
             <span className="shrink-0 tabular-nums">{formatQuantity(String(b.quantity))} {UNIT_LABELS[b.unit as PriceUnit] ?? b.unit}</span>
           </li>
         ))}
@@ -170,7 +171,7 @@ export function HardwareAside({ onlyPicked, offerHref }: { onlyPicked: boolean; 
               ))}
             </div>
             <h3 className="text-sm font-bold">Gjatësia dhe vendi</h3>
-            <Hint>Automatike: 160 mm te frontet 40–60 cm, 320 mm te 90 cm e lart. Horizontale te sirtarët, vertikale te dyert, në anën që hapet dera.</Hint>
+            <Hint>Automatike: 128 mm te frontet deri 40 cm, 160 mm deri 60 cm, 192 mm deri 90 cm, 320 mm mbi 90 cm. Horizontale te sirtarët, vertikale te dyert, në anën që hapet dera.</Hint>
           </>
         )}
         {tab === "runner" && (

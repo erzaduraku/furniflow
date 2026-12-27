@@ -13,6 +13,7 @@ import {
   materialQuantities,
   resolveFinishColor,
   resolveMaterial,
+  WORKSHOP_EDGE_BANDING,
   type CabinetPart,
   type MaterialSlot,
 } from "@/engines/cabinet";
@@ -213,7 +214,7 @@ function MaterialsTab({ cabinet, disabled }: { cabinet: PlacedCabinet; disabled:
         <ul className="grid gap-1">
           {targets.map((t) => {
             const s = t === "edgeBanding" ? null : t;
-            const effective = s ? resolveMaterial({ part: s }, cabinet.config, doc?.materialDefaults) : cabinet.config.materials.edgeBanding;
+            const effective = s ? resolveMaterial({ part: s }, cabinet.config, doc?.materialDefaults) : (cabinet.config.materials.edgeBanding ?? WORKSHOP_EDGE_BANDING);
             const color = s ? resolveFinishColor(cabinet.config, s) : null;
             const m = findMaterial(catalog, effective);
             const inherited = s && !cabinet.config.materials[s] && !cabinet.config.colors[s] && MATERIAL_FALLBACK[s];

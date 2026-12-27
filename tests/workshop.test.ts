@@ -6,7 +6,7 @@ import { assemblyMinutes, assemblySteps, stepNeeds } from "@/features/workshop/l
 import { cutSequence } from "@/features/workshop/logic/cut-sequence";
 import { nestSheets, type NestPiece } from "@/features/workshop/logic/nest";
 import { buildComponents, componentBanding, componentHardware, designCategories, labelIndex } from "@/features/workshop/logic/parts";
-import { edgeText, hardwareName } from "@/features/workshop/labels";
+import { cabinetName, edgeText, hardwareName, materialText } from "@/features/workshop/labels";
 import { sheetStrips, stripText } from "@/features/workshop/components/strip-text";
 import { buildSheetGroups, nestGroups, numberSheets, sheetTotals } from "@/features/workshop/logic/sheets";
 import { qrMatrix } from "@/lib/qr/qr";
@@ -62,9 +62,21 @@ describe("buildParts", () => {
   });
 
   it("names hardware without a product in Albanian", () => {
-    expect(hardwareName({ category: "hinge", hardwareId: null, name: "Hinges (not selected)" })).toBe("Mentesha (pa produkt të zgjedhur)");
-    expect(hardwareName({ category: "screw", hardwareId: "x-1", name: "x-1" })).toBe("Vida (pa produkt të zgjedhur)");
+    expect(hardwareName({ category: "hinge", hardwareId: null, name: "Hinges (not selected)" })).toBe("Mentesha");
+    expect(hardwareName({ category: "screw", hardwareId: "x-1", name: "x-1" })).toBe("Vida");
     expect(hardwareName({ category: "hinge", hardwareId: "x-2", name: "Blum 110°" })).toBe("Blum 110°");
+  });
+
+  it("writes the real thickness once", () => {
+    expect(materialText("Iverica e bardhë 18 mm", 16)).toBe("Iverica e bardhë 16 mm");
+    expect(materialText("Mediapan", 18)).toBe("Mediapan 18 mm");
+    expect(materialText(null, 18)).toBe("Pa material");
+  });
+
+  it("writes generated cabinet names in full and keeps typed ones", () => {
+    expect(cabinetName("Dyer 40", "base")).toBe("Kutia poshtë me derë 40");
+    expect(cabinetName("Lart 60", "wall")).toBe("Kutia lart 60");
+    expect(cabinetName("Kutia e gjyshes 40", "base")).toBe("Kutia e gjyshes 40");
   });
 
   it("describes banded edges", () => {

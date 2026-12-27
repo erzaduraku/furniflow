@@ -102,9 +102,12 @@ function materialText(row: Row, name: (id: string) => string): string {
   return id ? name(id) : "Materiali i dhomës";
 }
 
+/** Its own material, else the one chosen for the room. */
+const worktopMaterial = (c: Row) => (c.material_id ?? (c.roomMaterials as Row | null)?.countertop ?? null) as string | null;
+
 function worktopText(list: Row[], name: (id: string) => string): string {
   if (!list.length) return NONE;
-  const names = [...new Set(list.map((c) => (c.material_id ? name(String(c.material_id)) : "pa material")))];
+  const names = [...new Set(list.map(worktopMaterial).map((id) => (id ? name(id) : "pa material")))];
   const metres = list.reduce((sum, c) => sum + Number(c.length_mm ?? 0), 0) / 1000;
   return `${names.join(", ")} · ${metres.toFixed(2)} m`;
 }
@@ -164,9 +167,10 @@ export function diffDesignVersions(previous: DesignSnapshot, next: DesignSnapsho
     if (changed(POSITION_ROW, [])) group({ kind: "moved", part: "Pozicioni", before: NONE, after: "Të zhvendosura", ids: [id], apply: copy(id, POSITION_ROW, []) });
   }
 
-  const tops = (list: Row[]) => list.map((c) => pick(c, WORKTOP_FIELDS)).map(stable).sort();
+  const tops = (list: Row[]) => list.map((c) => ({ ...pick(c, WORKTOP_FIELDS), material_id: worktopMaterial(c) })).map(stable).sort();
+  const [topsBefore, topsAfter] = [worktopText(a.countertops, name), worktopText(b.countertops, name)];
   if (!same(tops(a.countertops), tops(b.countertops)))
-    steps.push({ kind: "worktop", part: TERMS.countertop, before: worktopText(a.countertops, name), after: worktopText(b.countertops, name), ids: [], apply: (d) => void (d.countertops = [...b.countertops]) });
+    steps.push({ kind: "worktop", part: TERMS.countertop, before: topsBefore, after: topsAfter === topsBefore ? "Masat ose vendi ndryshuan" : topsAfter, ids: [], apply: (d) => void (d.countertops = [...b.countertops]) });
 
   const measures = (s: DesignSnapshot) =>
     s.rooms.map((r) => [r.room.id, r.room.ceiling_height_mm, r.walls ?? [], r.openings ?? [], r.obstacles ?? []]);

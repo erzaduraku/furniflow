@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 import { picksOfGroup, type MaterialGroup } from "../../editor/design-changes";
 import { useLayoutEditor } from "../../editor/layout-store";
+import { withExposedSide } from "../../layout/exposed-sides";
 import type { LayoutDocument, MaterialPick } from "../../layout/types";
 import { isMaterialValidFor } from "../../materials/validity";
 import { MaterialChooser } from "./kitchen-materials";
@@ -24,7 +25,7 @@ const GROUPS: { id: MaterialGroup; label: string }[] = [
 
 /** Boards chosen for the whole room at once, not picked in 3D. */
 const BOARD_ROWS = {
-  sides: { label: "Anësoret e dukshme", hint: "Zgjidh materialin e anësoreve të kutive.", role: "body" },
+  sides: { label: "Anësoret e dukshme", hint: "Vetëm kutitë me anë që duket: pa mur dhe pa kuti ngjitur.", role: "body" },
   plinth: { label: "Bazamenti", hint: "Zgjidh materialin e bazamentit.", role: "plinth" },
 } as const;
 
@@ -47,13 +48,15 @@ export function MaterialGroups({ doc, disabled }: { doc: LayoutDocument; disable
   const setRoomMaterial = useLayoutEditor((s) => s.setRoomMaterial);
   const picks = useLayoutEditor((s) => s.materialSelection);
   const [board, setBoard] = useState<keyof typeof BOARD_ROWS | null>(null);
+  const room = useLayoutEditor((s) => s.room);
+  const exposed = useMemo(() => new Set(room ? withExposedSide(room, doc).map((c) => c.id) : []), [room, doc]);
   const row = board ? BOARD_ROWS[board] : null;
   const applyBoard = (materialId: string) => {
     if (board === "plinth") setRoomMaterial("plinth", materialId);
     else
       useLayoutEditor.getState().apply((d) => ({
         ...d,
-        cabinets: d.cabinets.map((c) => ({ ...c, config: { ...c.config, materials: { ...c.config.materials, side: materialId } } })),
+        cabinets: d.cabinets.map((c) => (exposed.has(c.id) ? { ...c, config: { ...c.config, materials: { ...c.config.materials, side: materialId } } } : c)),
       }));
     setBoard(null);
   };
@@ -125,7 +128,7 @@ export function MaterialGroups({ doc, disabled }: { doc: LayoutDocument; disable
               key={board}
               catalog={catalog}
               accepts={(m) => isMaterialValidFor(row.role, m)}
-              value={board === "plinth" ? (doc.materialDefaults?.plinth ?? null) : (doc.cabinets[0]?.config.materials.side ?? null)}
+              value={board === "plinth" ? (doc.materialDefaults?.plinth ?? null) : (doc.cabinets.find((c) => exposed.has(c.id))?.config.materials.side ?? null)}
               onPick={applyBoard}
             />
           )}

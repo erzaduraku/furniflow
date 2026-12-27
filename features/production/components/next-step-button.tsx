@@ -19,7 +19,7 @@ export function NextStepButton({ orderId, updatedAt, next, disabled }: { orderId
     startTransition(async () => {
       setError(undefined);
       const result = await changeProductionStatus(orderId, updatedAt, next);
-      if (!result.ok) return setError(L.nextFailed);
+      if (!result.ok) return setError(result.error);
       router.refresh();
     });
 

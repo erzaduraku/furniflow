@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { isGeneratedName } from "@/lib/kitchen/room-shapes";
 import { OBSTACLE_TYPES, ROOM_TYPES } from "@/lib/validation/room";
 
 // Form schemas (React Hook Form + Zod). Number inputs use `valueAsNumber`, so empty fields arrive as NaN.
@@ -49,7 +50,12 @@ export type RoomPropertiesInput = z.input<typeof roomPropertiesSchema>;
 export type RoomPropertiesValues = z.output<typeof roomPropertiesSchema>;
 
 export const wallPropertiesSchema = z.object({
-  name: z.string().trim().max(100, "Emri është shumë i gjatë.").transform((v) => (v === "" ? null : v)),
+  name: z
+    .string()
+    .trim()
+    .max(100, "Emri është shumë i gjatë.")
+    .refine((v) => !isGeneratedName(v), "Shkronjat e mureve i vendos programi. Shkruaj një emër tjetër.")
+    .transform((v) => (v === "" ? null : v)),
   lengthMm: whole("Gjatësia", 50, 100_000),
   thicknessMm: whole("Trashësia", 10, 2000),
   heightMm: optionalWhole("Lartësia", 100, 10_000),

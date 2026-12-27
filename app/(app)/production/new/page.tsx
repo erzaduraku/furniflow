@@ -7,7 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness";
 import { StatusBadge } from "@/features/manufacturing/components/reports";
 import { CreateOrderForm } from "@/features/production/components/create-order-form";
+import { OrderBlockAlert } from "@/features/production/components/order-block-alert";
 import { ProjectPicker } from "@/features/production/components/project-picker";
+import { loadOrderBlock } from "@/features/production/queries/preproduction-queries";
 import { listProjectAssignees } from "@/features/production/queries/production-queries";
 import { formatDateTime } from "@/features/projects/format";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
@@ -38,11 +40,12 @@ export default async function NewProductionOrderPage({ searchParams }: PageProps
   const project = projectId ? await getProject(supabase, projectId) : null;
   let body: React.ReactNode = null;
   if (project) {
-    const [permissions, freshness, assignees, quotations] = await Promise.all([
+    const [permissions, freshness, assignees, quotations, block] = await Promise.all([
       getProjectPermissions(supabase, user, project.id),
       getSnapshotFreshness(supabase, project),
       listProjectAssignees(supabase, project.id),
       listAcceptedQuotations(supabase, project.id),
+      loadOrderBlock(supabase, project.id),
     ]);
     const problems = [
       !permissions.isAdmin && !permissions.canEdit ? "Prodhimin mund ta nisin vetëm administratorët, drejtuesi ose projektuesit e projektit." : null,
@@ -62,6 +65,7 @@ export default async function NewProductionOrderPage({ searchParams }: PageProps
             </Link>
           </p>
         )}
+        <OrderBlockAlert projectId={project.id} block={block} />
         {problems.length > 0 ? (
           <Alert>
             <AlertTriangle aria-hidden />
@@ -76,6 +80,7 @@ export default async function NewProductionOrderPage({ searchParams }: PageProps
         ) : (
           <CreateOrderForm
             projectId={project.id}
+            blocked={block !== null}
             assignees={assignees}
             quotations={quotations.map((q) => ({ id: q.id, label: `${q.quotation_number} v${q.version_number} · ${formatMoney(String(q.total_amount), q.currency)}` }))}
           />

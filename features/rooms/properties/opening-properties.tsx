@@ -4,8 +4,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
+import { wallName, wallsByName } from "@/lib/kitchen/room-shapes";
+
 import { wallLength } from "../calculations/geometry";
-import { wallLabel } from "../calculations/walls";
 import { updateOpening } from "../editor/document-ops";
 import { formatMm } from "../format";
 import { OPENING_LABELS } from "../labels";
@@ -61,7 +62,7 @@ export function OpeningProperties({ doc, opening }: { doc: RoomDocument; opening
     if (rejected) form.setError("root", { message: rejected });
   });
 
-  const wallItems = doc.walls.map((w) => ({ value: w.id, label: `${wallLabel(doc.walls, w.id)} (${formatMm(wallLength(w))})` }));
+  const wallItems = wallsByName(doc.walls).map((w) => ({ value: w.id, label: `${wallName(doc.walls, w.id)} (${formatMm(wallLength(w))})` }));
   const len = wall ? Math.round(wallLength(wall)) : 0;
   const title = OPENING_LABELS[opening.type];
 

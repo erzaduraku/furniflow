@@ -37,7 +37,7 @@ export function SendToWorkshop({ projectId, order, canStart, canOverride, overri
       if (!order) return;
       setError(undefined);
       const result = await changeProductionStatus(order.id, order.updatedAt, "materials_preparation");
-      if (!result.ok) return setError(L.submitFailed);
+      if (!result.ok) return setError(result.error);
       router.push(`/production/${order.id}`);
     });
 

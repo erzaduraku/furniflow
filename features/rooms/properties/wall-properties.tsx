@@ -6,10 +6,11 @@ import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { typedWallName, wallName } from "@/lib/kitchen/room-shapes";
 
 import { wallAngleDeg, wallLength } from "../calculations/geometry";
 import { findFreeOffset } from "../calculations/openings";
-import { newId, wallLabel } from "../calculations/walls";
+import { newId } from "../calculations/walls";
 import { addOpening, newOpening, splitRoomWall, updateWall, OPENING_DEFAULTS } from "../editor/document-ops";
 import { noFreeSpace } from "../labels";
 import { wallPropertiesSchema, type WallPropertiesInput, type WallPropertiesValues } from "../schemas/room-forms";
@@ -21,7 +22,7 @@ export function WallProperties({ doc, wall }: { doc: RoomDocument; wall: Wall })
   const length = Math.round(wallLength(wall));
   const values = useMemo<WallPropertiesInput>(
     () => ({
-      name: wall.name ?? "",
+      name: typedWallName(wall) ?? "",
       lengthMm: length,
       thicknessMm: wall.thicknessMm,
       heightMm: wall.heightMm,
@@ -40,7 +41,8 @@ export function WallProperties({ doc, wall }: { doc: RoomDocument; wall: Wall })
     const pointsChanged = v.startX !== wall.start.x || v.startY !== wall.start.y || v.endX !== wall.end.x || v.endY !== wall.end.y;
     const rejected = applyEdit((d) =>
       updateWall(d, wall.id, {
-        name: v.name,
+        // An old saved letter shows as an empty field; writing null over it would change an approved design.
+        name: v.name === typedWallName(wall) ? wall.name : v.name,
         thicknessMm: v.thicknessMm,
         heightMm: v.heightMm,
         ...(pointsChanged
@@ -71,9 +73,9 @@ export function WallProperties({ doc, wall }: { doc: RoomDocument; wall: Wall })
 
   return (
     <form onSubmit={commit} onBlur={commit} noValidate className="space-y-5">
-      <PanelSection title={wallLabel(doc.walls, wall.id)}>
+      <PanelSection title={wallName(doc.walls, wall.id)}>
         <FormError message={errors.root?.message} />
-        <Field id="wall-name" label="Emri (opsional)" placeholder={wallLabel(doc.walls, wall.id)} register={form.register("name")} error={errors.name} />
+        <Field id="wall-name" label="Emri (opsional)" placeholder={wallName(doc.walls, wall.id)} register={form.register("name")} error={errors.name} />
         <div className="grid grid-cols-2 gap-2">
           <Field
             id="wall-length"

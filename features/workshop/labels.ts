@@ -2,8 +2,9 @@
 
 import type { CuttingListRow, HardwareLine } from "@/engines/manufacturing";
 import type { EdgePosition } from "@/engines/cabinet";
-import { materialNameSq } from "@/features/furniture/labels";
+import { itemName } from "@/features/manufacturing/engine-text";
 import { TERMS } from "@/lib/i18n/terms";
+import { KITCHEN_WORDS } from "@/lib/kitchen/labels";
 
 export const BOARD_LABELS = {
   title: "Punëtoria",
@@ -45,7 +46,28 @@ const HARDWARE_NAMES: Record<HardwareLine["category"], string> = {
 
 /** The product's name; without a known product the engine only has an English or technical name, so the kind is shown. */
 export const hardwareName = (line: Pick<HardwareLine, "category" | "hardwareId" | "name">) =>
-  line.hardwareId && line.name !== line.hardwareId && !line.name.endsWith("(not selected)") ? line.name : `${HARDWARE_NAMES[line.category]} (pa produkt të zgjedhur)`;
+  line.hardwareId && line.name !== line.hardwareId && !line.name.endsWith("(not selected)") ? line.name : HARDWARE_NAMES[line.category];
+
+type CabinetGroup = "base" | "wall" | "tall";
+const KINDS = KITCHEN_WORDS.kinds;
+const CABINET_NAMES: Record<string, Partial<Record<CabinetGroup, string>>> = {
+  [KINDS.door]: { base: "Kutia poshtë me derë", wall: "Kutia lart me derë" },
+  [KINDS.drawer]: { base: "Kutia me sirtarë" },
+  [KINDS.open]: { base: "Kutia poshtë me rafte", wall: "Kutia lart me rafte" },
+  [KINDS.corner]: { base: "Kutia e këndit", wall: "Kutia lart e këndit" },
+  [KINDS.sink]: { base: "Kutia e lavamanit" },
+  [KINDS.hob]: { base: "Kutia e sobës" },
+  [KINDS.upper]: { wall: "Kutia lart" },
+  [KINDS.fridge]: { tall: "Kolona e frigoriferit" },
+  [KINDS.oven]: { tall: "Kolona e furrës" },
+};
+
+/** "Dyer 40" → "Kutia poshtë me derë 40"; names typed by the user stay. */
+export function cabinetName(name: string, group: CabinetGroup): string {
+  const [, kind, width] = /^(.+?)( \d+)?$/.exec(name) ?? [];
+  const long = kind && CABINET_NAMES[kind]?.[group];
+  return long ? `${long}${width ?? ""}` : name;
+}
 
 export const PART_NAMES: Record<Exclude<CuttingListRow["partType"], "leg" | "handle">, string> = {
   side_left: "Anësore majtas",
@@ -81,9 +103,9 @@ export function edgeText(edges: { position: EdgePosition; thicknessMm: number }[
   return `${edges.length} anë${where} · ${[...new Set(edges.map((e) => e.thicknessMm))].join(" / ")} mm`;
 }
 
-/** "Iverica e bardhë 18 mm" already names its thickness; other boards get it appended. */
+/** A thickness in the material's name is replaced by the real one, so it is never written twice. */
 export const materialText = (name: string | null, thickness: number) =>
-  !name ? "Pa material" : new RegExp(`\\b${thickness}\\b`).test(name) ? name : `${materialNameSq(name)} ${thickness} mm`;
+  name ? `${itemName(name).replace(/\s*\b\d+(?:[.,]\d+)?\s*mm\b/, "").trim()} ${thickness} mm` : "Pa material";
 
 export const HOWTO_LABELS = {
   pageTitle: "Si ta bësh",
@@ -117,7 +139,7 @@ export const PARTS_LABELS = {
   columns: { nr: "Nr", part: "Pjesa", size: "Masat", material: "Materiali", grain: "Fija", edges: "Kantimi", quantity: "Copë" },
   grain: { locked: "për së gjati", free: "—" },
   banding: "Kantimi për këtë kuti",
-  bandingName: (name: string | null, thickness: number) => `${name ?? "Kant"} ${thickness} mm`,
+  bandingName: (name: string | null, thickness: number) => materialText(name ?? "Kant", thickness),
   meters: (m: number) => `${(Math.round(m * 10) / 10).toFixed(1)} m`,
   noBanding: "Pa kantim.",
   groove: (width: number, depth: number, setback: number, top: boolean) =>
@@ -135,7 +157,9 @@ export const CUT_LABELS = {
   sheet: (nr: number) => `Pllaka ${nr}`,
   partsOf: (n: number, code: string) => (n ? `${n} pjesë të ${code}` : `pa pjesë të ${code}`),
   sheetLine: (nr: number, length: number, width: number, material: string) => `Pllaka ${nr} · ${length} × ${width} mm · ${material}`,
-  usage: (percent: number, kerf: number, trim: number) => `Shfrytëzimi ${percent}% · sharra ${kerf} mm · buzët ${trim} mm`,
+  usage: (percent: number, kerf: number, trim: number) => `Shfrytëzimi ${Math.round(percent)}% · sharra ${kerf} mm · buzët ${trim} mm`,
+  zoom: "Zmadho pllakën",
+  close: "Mbyll",
   standardSize: (length: number, width: number) => `Madhësia e pllakës nuk është në katalog: plani përdor pllakën standarde ${length} × ${width} mm.`,
   svg: (nr: number) => `Plani i prerjes së pllakës ${nr} me pjesët e vendosura`,
   legend: { own: (code: string) => `${code} · ky komponent`, others: "Komponentë të tjerë të porosisë", edge: "Buza me kantim", waste: "Mbetje" },

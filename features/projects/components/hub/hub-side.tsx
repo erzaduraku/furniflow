@@ -96,7 +96,11 @@ export function DocumentsCard({ projectId, hub }: { projectId: string; hub: Proj
       {hub.hasManufacturingSnapshot && (
         <>
           <a href={`/projects/${projectId}/manufacturing/export/cutting-list`} className={LINK}>{L.documentCutting}</a>
-          <a href={`/projects/${projectId}/manufacturing/export/cutting-layouts`} className={LINK}>{L.documentLayouts}</a>
+          {hub.order ? (
+            <Link href={`/production/${hub.order.id}/plani`} className={LINK}>{L.documentPlan}</Link>
+          ) : (
+            <a href={`/projects/${projectId}/manufacturing/export/cutting-layouts`} className={LINK}>{L.documentLayouts}</a>
+          )}
           <Link href={`/projects/${projectId}/manufacturing/print`} className={LINK}>{L.documentPrint}</Link>
         </>
       )}

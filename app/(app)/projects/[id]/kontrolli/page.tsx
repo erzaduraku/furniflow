@@ -69,9 +69,15 @@ export default async function PreproductionPage({ params }: PageProps<"/projects
             ← {project.name} · {project.customer.name}
           </Link>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{L.pageTitle}</h1>
-          <p className="text-[15px] text-muted-foreground">{L.hint}</p>
+          <p className="text-[15px] text-muted-foreground">{L.hint(CHECK_ITEMS.length)}</p>
         </div>
         <span className="rounded-sm bg-secondary px-3 py-1.5 text-[13px] font-semibold text-secondary-foreground">{L.ready(start.done, CHECK_ITEMS.length)}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="progressbar" aria-label={L.ready(start.done, CHECK_ITEMS.length)} aria-valuemin={0} aria-valuemax={CHECK_ITEMS.length} aria-valuenow={start.done} className="h-2 min-w-40 flex-1 overflow-hidden rounded-full bg-step-later">
+          <div className="h-full bg-primary" style={{ width: `${(start.done / CHECK_ITEMS.length) * 100}%` }} />
+        </div>
+        {start.missing.length > 0 && <span className="text-sm font-semibold text-attention-foreground">{L.left(start.missing.length)}</span>}
       </div>
 
       {!data.available && <p className="rounded-xl bg-attention-soft p-4 text-sm text-attention-foreground">{L.notApplied}</p>}

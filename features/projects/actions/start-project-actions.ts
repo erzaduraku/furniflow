@@ -20,11 +20,10 @@ async function activeAdmin() {
   return user?.isActive && user.roles.includes("admin") ? user : null;
 }
 
-/** Customer search for "Projekt i ri" (admins only; RLS applies). */
+/** Customers for "Projekt i ri"; the first ones by name without a query (admins only; RLS applies). */
 export async function searchCustomersForProject(query: string): Promise<CustomerHit[]> {
   if (!(await activeAdmin())) return [];
   const words = String(query).trim().split(/\s+/).filter(Boolean).slice(0, 4);
-  if (words.length === 0) return [];
   const supabase = await createClient();
   let request = supabase.from("customers").select("id, name, city, projects(count)").is("deleted_at", null);
   for (const word of words) {

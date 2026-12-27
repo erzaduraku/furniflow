@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { roomContext, validateLayout } from "@/features/furniture/layout/collision";
+import { withExposedSide } from "@/features/furniture/layout/exposed-sides";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { adviseKitchen } from "@/lib/kitchen/advise";
 import { kindOf } from "@/lib/kitchen/cabinets";
@@ -142,5 +143,18 @@ describe("adviseKitchen", () => {
     const idea = adviseKitchen(ctx, layout, makeId).find((a) => a.id === "ceiling")!;
     expect(idea.severity).toBe("idea");
     expect(adviseKitchen(ctx, idea.fix!, makeId).some((a) => a.id === "ceiling")).toBe(false);
+  });
+});
+
+describe("withExposedSide", () => {
+  it("finds only the ends of a row, not cabinets between neighbours or against a wall", () => {
+    const { ctx, layout } = kitchen("rresht-bardhe", large);
+    const row = kitchenRuns(ctx, layout).find((r) => r.level === "base")!;
+    const exposed = new Set(withExposedSide(ctx, layout).map((c) => c.id));
+    const TALL = ["fridge", "oven", "tall"];
+    const inner = row.units.slice(1, -1).filter((u, i) => !TALL.includes(row.units[i].kind) && !TALL.includes(row.units[i + 2].kind));
+    expect(inner.length).toBeGreaterThan(0);
+    expect(inner.filter((u) => u.kind !== "fridge" && exposed.has(u.id))).toEqual([]);
+    expect(exposed.size).toBeGreaterThan(0);
   });
 });

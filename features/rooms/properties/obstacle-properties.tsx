@@ -4,11 +4,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 
+import { wallName, wallsByName } from "@/lib/kitchen/room-shapes";
 import { OBSTACLE_TYPES } from "@/lib/validation/room";
 
 import { wallLength } from "../calculations/geometry";
 import { OBSTACLE_SPECS } from "../calculations/obstacles";
-import { wallLabel } from "../calculations/walls";
 import { setObstacleWall, updateObstacle } from "../editor/document-ops";
 import { formatMm } from "../format";
 import { NO_WALL, obstaclePropertiesSchema, type ObstaclePropertiesInput, type ObstaclePropertiesValues } from "../schemas/room-forms";
@@ -59,7 +59,7 @@ export function ObstacleProperties({ doc, obstacle }: { doc: RoomDocument; obsta
 
   const wallItems = [
     ...(spec.mounting === "wall" ? [] : [{ value: NO_WALL, label: "Pa mur (në dysheme)" }]),
-    ...doc.walls.map((w) => ({ value: w.id, label: `${wallLabel(doc.walls, w.id)} (${formatMm(wallLength(w))})` })),
+    ...wallsByName(doc.walls).map((w) => ({ value: w.id, label: `${wallName(doc.walls, w.id)} (${formatMm(wallLength(w))})` })),
   ];
   const typeItems = OBSTACLE_TYPES.map((t) => ({ value: t, label: OBSTACLE_SPECS[t].label }));
 

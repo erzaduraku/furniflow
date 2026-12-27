@@ -5,8 +5,10 @@ import { AlertCircle } from "lucide-react";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 
+import { wallName } from "@/lib/kitchen/room-shapes";
+
 import { validateRoom } from "../calculations/validation";
-import { prevIndex, wallLabel } from "../calculations/walls";
+import { prevIndex } from "../calculations/walls";
 import { moveRoomCorner } from "../editor/document-ops";
 import { cornerPropertiesSchema, type CornerPropertiesValues } from "../schemas/room-forms";
 import { useRoomEditor } from "../store/editor-store";
@@ -34,7 +36,7 @@ function CornerProperties({ doc, wall }: { doc: RoomDocument; wall: Wall }) {
       <PanelSection title={`Këndi ${index + 1}`}>
         <FormError message={errors.root?.message} />
         <p className="text-xs text-muted-foreground">
-          Këtu takohen {wallLabel(doc.walls, previous.id)} dhe {wallLabel(doc.walls, wall.id)}. Kur lëviz këndi, lëvizin të dy muret.
+          Këtu takohen {wallName(doc.walls, previous.id)} dhe {wallName(doc.walls, wall.id)}. Kur lëviz këndi, lëvizin të dy muret.
         </p>
         <div className="grid grid-cols-2 gap-2">
           <Field id="corner-x" label="X" {...mmInput} register={form.register("x", { valueAsNumber: true })} error={errors.x} />

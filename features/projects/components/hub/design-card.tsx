@@ -5,6 +5,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { PREVIEW_CATALOG, findMaterial } from "@/features/furniture/materials/catalog";
 import { RoomPlanSvg } from "@/features/portal/components/room-plan-svg";
 import { designMaterialIds } from "@/features/portal/snapshot";
+import { handleChoiceOf } from "@/lib/hardware/choose";
+import { HANDLE_OPTIONS } from "@/lib/hardware/options";
 import { cn } from "@/lib/utils";
 
 import { designHref } from "../../hub";
@@ -20,6 +22,9 @@ export function DesignCard({ projectId, hub }: { projectId: string; hub: Project
   const materials = card?.design
     ? designMaterialIds(card.design).map((id) => findMaterial(PREVIEW_CATALOG, id)?.name ?? id)
     : [];
+  const handled = card?.design?.rooms.flatMap((r) => r.layout.cabinets).map((c) => c.cabinet).find((c) => handleChoiceOf({ config: c.config }));
+  const handle = handled && handleChoiceOf({ config: handled.config });
+  const line = [...materials, ...(handle ? [HANDLE_OPTIONS[handle.style].label] : [])];
 
   return (
     <section aria-labelledby="design-card-title" className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
@@ -44,7 +49,7 @@ export function DesignCard({ projectId, hub }: { projectId: string; hub: Project
             <h2 id="design-card-title" className="text-[15px] font-semibold">
               {card.status === "approved" ? HUB_LABELS.approvedDesign(card.number) : HUB_LABELS.awaitingDesign(card.number)}
             </h2>
-            <p className="text-sm text-muted-foreground">{materials.length ? materials.join(" · ") : HUB_LABELS.noMaterials}</p>
+            <p className="text-sm text-muted-foreground">{line.length ? line.join(" · ") : HUB_LABELS.noMaterials}</p>
           </div>
           <Link href={designHref(hub.facts)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-lg bg-card px-4")}>
             {HUB_LABELS.open3d}

@@ -61,6 +61,11 @@ export function statusLabel(value: string): string {
   return isProjectStatus(value) ? STATUS_LABELS[value] : value;
 }
 
+/** The status people see: an approved project with a running production order is in production. */
+export function shownStatus(status: string, hasOrder: boolean): string {
+  return status === "approved" && hasOrder ? "in_production" : status;
+}
+
 const VERSION_CHANGES: Record<string, string> = {
   "Project created": "Projekti u krijua",
   "Name changed": "Emri ndryshoi",

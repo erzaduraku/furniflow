@@ -47,3 +47,6 @@ next-env.d.ts
 
 # patch files
 *.patch
+
+# database backups (client data)
+/backups/

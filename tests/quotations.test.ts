@@ -114,8 +114,8 @@ describe("decimal money", () => {
   });
 
   it("formats money without floating point", () => {
-    expect(formatMoney("1234567.5", "EUR")).toBe("€1,234,567.50");
-    expect(formatMoney("0.1", "CHF")).toBe("CHF 0.10");
+    expect(formatMoney("1234567.5", "EUR")).toBe("1.234.567,50 €");
+    expect(formatMoney("0.1", "CHF")).toBe("0,10 CHF");
     expect(formatMoney(null, "EUR")).toBe("—");
   });
 });
@@ -347,7 +347,7 @@ describe("quotation PDF", () => {
     expect(text).toContain("%%EOF");
     for (const s of ["Q26-0007", "Oak & Co Workshop", "Arta Berisha", "Kitchen Berisha", formatDate("2027-01-15"), "Kushtet", "Miratuar nga Ada Admin", "Zbritja \\(10 %\\)", "TVSH \\(18 %\\)"]) expect(text).toContain(s);
     // € is WinAnsi 0x80 in the content stream.
-    expect(text).toContain("\x8075.06");
+    expect(text).toContain("75,06 \x80");
     for (const secret of ["12.3456", "37.04", "45.59", "SECRET", "bom:board", "0.3511"]) expect(text).not.toContain(secret);
   });
 
@@ -358,8 +358,8 @@ describe("quotation PDF", () => {
     const q = quotation({ items, subtotal: "4200.00", discountType: "amount", discountValue: "100", discount: "100.00", taxRate: null, taxAmount: "0.00", total: "4100.00" });
     const text = pdfText(renderQuotationPdf(toCustomerDocument(q, settings)));
     expect(text).toContain("Kabinete: 8");
-    expect(text).toContain("\x804,100.00");
-    for (const amount of ["Kuzhina sipas dizajnit", "4,000.00", "200.00", "4,200.00", "Nëntotali", "Çmimi/njësi"]) expect(text).not.toContain(amount);
+    expect(text).toContain("4.100,00 \x80");
+    for (const amount of ["Kuzhina sipas dizajnit", "4.000,00", "200,00", "4.200,00", "Nëntotali", "Çmimi/njësi"]) expect(text).not.toContain(amount);
     expect(() => toCustomerDocument(quotation({ items: [line("t", "Kuzhina", TOTAL_SOURCE, "0.00")] }), settings)).toThrow(IncompletePricingError);
   });
 

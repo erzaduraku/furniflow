@@ -96,15 +96,13 @@ export function toPlain(value: Decimal): string {
   return text.includes(".") ? text.replace(/\.?0+$/, "") : text;
 }
 
-const CURRENCY_SYMBOLS: Record<string, string> = { EUR: "€", USD: "$", GBP: "£", CHF: "CHF " };
-
-/** "€1,234.50" from an exact decimal (no floating-point formatting). Unknown currencies use the code as prefix. */
+/** "1.234,50 €" from an exact decimal (no floating-point formatting). Other currencies use their code. */
 export function formatMoney(value: Decimal | string | null | undefined, currency: string): string {
   if (value === null || value === undefined || value === "") return "—";
   const amount = typeof value === "string" ? dec(value) : value;
   const [whole, fraction] = toFixed(amount < B0 ? -amount : amount, 2).split(".");
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return `${amount < B0 ? "-" : ""}${CURRENCY_SYMBOLS[currency] ?? `${currency} `}${grouped}.${fraction}`;
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${amount < B0 ? "-" : ""}${grouped},${fraction} ${currency === "EUR" ? "€" : currency}`;
 }
 
 export function formatQuantity(value: Decimal | string): string {

@@ -121,9 +121,3 @@ export function removeWall(walls: Wall[], index: number): Wall[] {
 }
 
 export const perimeterMm = (walls: Wall[]) => walls.reduce((sum, w) => sum + wallLength(w), 0);
-
-export const wallLabel = (walls: Wall[], id: string) => {
-  const index = walls.findIndex((w) => w.id === id);
-  const wall = walls[index];
-  return wall?.name ?? `Muri ${index + 1}`;
-};

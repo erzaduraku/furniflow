@@ -1,8 +1,10 @@
 "use client";
 
+import { Maximize2 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import { designButton } from "@/components/layout/design";
 import { cn } from "@/lib/utils";
 
 import { CUT_LABELS as L, materialText, PARTS_LABELS } from "../labels";
@@ -30,6 +32,7 @@ export function CuttingPlan({ orderId, code, groups: input, hasWorktops, labels,
   const sheets = useMemo(() => (groups ? numberSheets(groups) : []), [groups]);
   const pieces = useMemo(() => new Map(labels.map(([id, label, owner, edges]) => [id, { label, own: owner === code, edges }])), [labels, code]);
   const [picked, setPicked] = useState<number | null>(null);
+  const zoom = useRef<HTMLDialogElement>(null);
 
   if (!groups) return <p role="status" className={CARD}>{failed ? L.failed : L.computing}</p>;
   const own = (s: OrderSheet) => s.board.placements.filter((p) => pieces.get(p.pieceId)?.own).length;
@@ -62,10 +65,25 @@ export function CuttingPlan({ orderId, code, groups: input, hasWorktops, labels,
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap justify-between gap-2 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="font-semibold">{L.sheetLine(sheet.nr, board.sheetLength, board.sheetWidth, material)}</span>
-          <span className="text-muted-foreground">{L.usage(board.utilizationPct, group.kerf, group.trim)}</span>
+          <span className="flex flex-wrap items-center gap-3 text-muted-foreground">
+            {L.usage(board.utilizationPct, group.kerf, group.trim)}
+            <button type="button" onClick={() => zoom.current?.showModal()} className={designButton("secondary", "h-11 gap-1.5 text-foreground")}>
+              <Maximize2 aria-hidden className="size-4" />
+              {L.zoom}
+            </button>
+          </span>
         </div>
+        <dialog ref={zoom} aria-label={L.svg(sheet.nr)} className="m-auto max-h-[96vh] w-[96vw] max-w-none space-y-3 rounded-xl border bg-card p-4 text-foreground backdrop:bg-black/50">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span className="font-semibold">{L.sheetLine(sheet.nr, board.sheetLength, board.sheetWidth, material)}</span>
+            <button type="button" onClick={() => zoom.current?.close()} className={designButton("secondary", "h-11")}>
+              {L.close}
+            </button>
+          </div>
+          <SheetSvg board={board} trim={group.trim} pieces={pieces} label={L.svg(sheet.nr)} id="sheet-waste-large" className="max-h-[84vh]" />
+        </dialog>
         <SheetSvg board={board} trim={group.trim} pieces={pieces} label={L.svg(sheet.nr)} id="sheet-waste" />
         <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
           <Legend className="border-2 border-primary bg-teal-soft">{L.legend.own(code)}</Legend>

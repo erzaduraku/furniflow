@@ -301,7 +301,7 @@ describe("obstacle placement", () => {
     close(r.center, [3.95, 0.45, 0.5]);
     close(r.size, [0.8, 0.6, 0.1]);
     expect(r.rotationY).toBeCloseTo(-Math.PI / 2);
-    expect(r.wallLabel).toBe("Muri 2");
+    expect(r.wallLabel).toBe("Muri D");
   });
 
   it("places floor objects at their room coordinates and rotation", () => {
@@ -364,7 +364,7 @@ describe("camera framing and dimensions", () => {
     const labels = roomDimensions(m, "ob-1").map((d) => d.label);
     expect(labels).toContain("Gjerësia 4 000 mm");
     expect(labels).toContain("Gjatësia 3 000 mm");
-    expect(labels).toContain("Muri 1: 4 000 mm · tr. 100");
+    expect(labels).toContain("Muri A: 4 000 mm · tr. 100");
     expect(labels).toContain("Lartësia 2 600 mm");
     expect(labels).toContain("1 200 × 1 200 · parapeti 900");
     expect(labels).toContain("800 × 100 × 600 mm");

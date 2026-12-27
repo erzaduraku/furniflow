@@ -18,11 +18,13 @@ type Props = {
   projectId: string;
   assignees: { id: string; name: string }[];
   quotations: { id: string; label: string }[];
+  /** The pre-production check is not complete, so the database would refuse the order. */
+  blocked: boolean;
 };
 
 const NONE = "__none__";
 
-export function CreateOrderForm({ projectId, assignees, quotations }: Props) {
+export function CreateOrderForm({ projectId, assignees, quotations, blocked }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
@@ -78,7 +80,7 @@ export function CreateOrderForm({ projectId, assignees, quotations }: Props) {
         <Label htmlFor="po-notes">{F.notes}</Label>
         <Textarea id="po-notes" maxLength={5000} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
       </div>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending || blocked}>
         {pending && <Loader2 className="animate-spin" aria-hidden />}
         Krijo porosinë e prodhimit
       </Button>

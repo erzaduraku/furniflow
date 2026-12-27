@@ -94,7 +94,7 @@ export function AppSidebar({ roles }: { roles: readonly Role[] }) {
         )}
       </SidebarContent>
 
-      <SidebarRail />
+      <SidebarRail aria-label={NAV_LABELS.toggleSidebar} title={NAV_LABELS.toggleSidebar} />
     </Sidebar>
   );
 }

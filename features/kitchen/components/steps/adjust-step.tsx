@@ -7,7 +7,7 @@ import { useLayoutEditor } from "@/features/furniture/editor/layout-store";
 import { roomContext } from "@/features/furniture/layout/collision";
 import { useRoomEditor } from "@/features/rooms/store/editor-store";
 import { adviseKitchen, countAdvice } from "@/lib/kitchen/advise";
-import { wallLetter } from "@/lib/kitchen/room-shapes";
+import { wallLetter, wallsByName } from "@/lib/kitchen/room-shapes";
 import { findUnit, isFillerItem, kitchenRuns } from "@/lib/kitchen/units";
 
 import { applyLayout } from "../../apply";
@@ -29,15 +29,15 @@ export function AdjustStep() {
   const canUndo = useLayoutEditor((s) => s.past.length > 0);
   const fillers = useLayoutEditor((s) => s.fillers);
   const roomId = useKitchenWizard((s) => s.roomId);
-  const [tab, setTab] = useState<string>("plan");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [tab, setTab] = useState<string | null>(null);
+  const [picked, setSelected] = useState<string | null | undefined>(undefined);
   const [allSizes, setAllSizes] = useState(false);
   const ctx = useMemo(() => room && roomContext(room), [room]);
   const runs = useMemo(() => (ctx && layout ? kitchenRuns(ctx, layout) : []), [ctx, layout]);
   const advice = useMemo(() => (ctx && layout ? adviseKitchen(ctx, layout, undefined, fillers) : []), [ctx, layout, fillers]);
   if (!room || !layout || !ctx) return null;
 
-  const walls = room.walls.filter((w) => runs.some((r) => r.frame.wallId === w.id));
+  const walls = wallsByName(room.walls).filter((w) => runs.some((r) => r.frame.wallId === w.id));
   const island = runs.find((r) => r.frame.wallId === null);
   const tabs = [
     { key: "plan", label: L.plan },
@@ -45,8 +45,11 @@ export function AdjustStep() {
     ...(island ? [{ key: "island", label: L.island }] : []),
     { key: "3d", label: L.view3d },
   ];
-  const current = tabs.some((t) => t.key === tab) ? tab : "plan";
+  const current = tabs.find((t) => t.key === tab)?.key ?? walls[0]?.id ?? "plan";
   const shown = runs.filter((r) => (current === "island" ? r.frame.wallId === null : r.frame.wallId === current));
+  const first = shown.find((r) => r.level === "base")?.units ?? [];
+  // The step opens with a cabinet of the first wall selected, so its panel is not empty.
+  const selected = picked === undefined ? ((first.find((u) => u.kind !== "corner") ?? first[0])?.id ?? null) : picked;
   const found = selected ? findUnit(runs, selected) : null;
   const counts = countAdvice(advice);
 

@@ -128,7 +128,7 @@ Differences that only come from the seed data (names, dates, amounts, room size)
 | # | Branch | Status |
 |---|---|---|
 | 1 | fix/open-offer-and-new-quotation | done, merged as PR #20 |
-| 2 | fix/wall-letters-and-texts | next |
+| 2 | fix/wall-letters-and-texts | in review |
 | 3 | feat/room-drag-drop | open |
 | 4 | feat/offer-whatsapp | open |
 | 5 | feat/staff-users | open |

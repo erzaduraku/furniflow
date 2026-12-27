@@ -69,24 +69,24 @@ export function StartProjectForm({ initialCustomer }: { initialCustomer: Custome
   const [creatingCustomer, setCreatingCustomer] = useState(false);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<CustomerHit[]>([]);
-  const [searched, setSearched] = useState("");
+  const [searched, setSearched] = useState<string | null>(null);
   const [searching, startSearch] = useTransition();
   const [projectType, setProjectType] = useState<string>("kitchen");
   const [, startSubmit] = useTransition();
 
   const trimmed = query.trim();
   useEffect(() => {
-    if (trimmed.length < 2) return;
+    if (customer || creatingCustomer || trimmed.length === 1) return;
     const timer = window.setTimeout(() => {
       startSearch(async () => {
         setHits(await searchCustomersForProject(trimmed));
         setSearched(trimmed);
       });
-    }, 250);
+    }, trimmed ? 250 : 0);
     return () => window.clearTimeout(timer);
-  }, [trimmed]);
+  }, [trimmed, customer, creatingCustomer]);
 
-  const showHits = !customer && !creatingCustomer && trimmed.length >= 2;
+  const showHits = !customer && !creatingCustomer && trimmed.length !== 1;
 
   return (
     <form
@@ -132,17 +132,17 @@ export function StartProjectForm({ initialCustomer }: { initialCustomer: Custome
           </div>
         ) : (
           <div className="space-y-3">
+            <label htmlFor="customer-search" className="mb-1 block text-sm font-medium">
+              {L.customerSearch}
+            </label>
             <div className="relative">
-              <label htmlFor="customer-search" className="sr-only">
-                {L.customerSearch}
-              </label>
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <input
                 id="customer-search"
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder={L.customerSearch}
+                placeholder={L.customerSearchHint}
                 autoComplete="off"
                 aria-controls={listId}
                 aria-invalid={Boolean(errors.customerId)}
@@ -230,7 +230,7 @@ export function StartProjectForm({ initialCustomer }: { initialCustomer: Custome
         </div>
       </StepCard>
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
         <Link href="/projects" className={cn(buttonVariants({ variant: "outline" }), "h-12 rounded-lg bg-card px-5 text-base")}>
           {L.cancel}
         </Link>

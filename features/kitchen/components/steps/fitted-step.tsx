@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 
-import { designButton } from "@/components/layout/design";
 import { useLayoutEditor } from "@/features/furniture/editor/layout-store";
 import { roomContext } from "@/features/furniture/layout/collision";
 import { useRoomEditor } from "@/features/rooms/store/editor-store";
@@ -32,14 +31,15 @@ export function FittedStep() {
   const layout = useLayoutEditor((s) => s.doc);
   const fillers = useLayoutEditor((s) => s.fillers);
   const fitted = useKitchenWizard((s) => s.fitted);
-  const [show3d, setShow3d] = useState(false);
   const [failed, setFailed] = useState(false);
   const ctx = useMemo(() => room && roomContext(room), [room]);
   const estimate = useMemo(() => (layout && pricing ? estimateKitchen(layout, pricing) : null), [layout, pricing]);
   if (!room || !layout || !ctx) return null;
 
   const template = fitted && templateById(fitted.templateId);
-  const changes = template ? fitted.changes : [];
+  // After a reload or later edits, a change is only listed while its cabinets still stand.
+  const items = new Set([...layout.cabinets, ...(layout.objects ?? [])].map((i) => i.id));
+  const changes = template ? fitted.changes.filter((c) => c.itemIds.every((id) => items.has(id))) : [];
   const summary = kitchenSummary(layout);
   const finishes = currentFinishes(layout);
   const highlight = new Set(changes.flatMap((c) => c.itemIds));
@@ -123,16 +123,14 @@ export function FittedStep() {
       }
     >
       <Card>
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{template?.name ?? L.own}</h1>
-            {template && <p className="text-[13px] text-muted-foreground">{L.hint}</p>}
-          </div>
-          <button type="button" aria-pressed={show3d} onClick={() => setShow3d(!show3d)} className={designButton("secondary")}>
-            {show3d ? L.plan : L.view3d}
-          </button>
+        <div className="mb-3">
+          <h1 className="text-2xl font-semibold tracking-tight">{template?.name ?? L.own}</h1>
+          {template && <p className="text-[13px] text-muted-foreground">{L.hint}</p>}
         </div>
-        {show3d ? <Layout3d /> : <KitchenPlan room={room} layout={layout} wallLabels highlight={highlight} className="max-h-[68vh]" />}
+        <div className="grid items-center gap-4 xl:grid-cols-2">
+          <KitchenPlan room={room} layout={layout} wallLabels highlight={highlight} className="max-h-[68vh]" />
+          <Layout3d />
+        </div>
         <p className="mt-3 text-[13px] text-muted-foreground">{L.strip(summary.worktopM, summary.base + summary.tall, summary.uppers)}</p>
         <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
           <span aria-hidden className="inline-block w-5 border-t-2 border-dashed border-primary" />
