@@ -17,25 +17,25 @@ function TargetSummary({ t }: { t: CeilingExtensionTarget }) {
     <div className="grid gap-1 rounded-md border p-2 text-xs">
       <p className="font-medium">{t.name}</p>
       <dl className="grid grid-cols-2 gap-x-2 tabular-nums text-muted-foreground">
-        <dt>Ceiling</dt>
+        <dt>Tavani</dt>
         <dd>{formatMm(t.ceilingHeightMm)}</dd>
-        <dt>Cabinet bottom</dt>
+        <dt>Fundi i kutisë</dt>
         <dd>{formatMm(t.bottomMm)}</dd>
-        <dt>Current height</dt>
+        <dt>Lartësia tani</dt>
         <dd>{formatMm(t.currentHeightMm)}</dd>
-        <dt>New height</dt>
+        <dt>Lartësia e re</dt>
         <dd className="text-foreground">{t.newHeightMm > 0 ? formatMm(t.newHeightMm) : "–"}</dd>
-        <dt>Additional</dt>
+        <dt>Shtesa</dt>
         <dd className="text-foreground">{t.additionalMm > 0 ? `+${formatMm(t.additionalMm)}` : "–"}</dd>
       </dl>
       {t.sectionChanges.map((c) => (
         <p key={c.index} className="text-muted-foreground">
-          Section {c.index + 1} (fixed height): {formatMm(c.fromMm)} → {formatMm(c.toMm)}
+          Seksioni {c.index + 1} (lartësi e caktuar): {formatMm(c.fromMm)} → {formatMm(c.toMm)}
         </p>
       ))}
       {t.doorChange && (
         <p className="text-muted-foreground">
-          {t.doorChange.count === 1 ? "Door" : `${t.doorChange.count} doors`}: {formatMm(t.doorChange.fromHeightMm)} → {formatMm(t.doorChange.toHeightMm)}, {t.doorChange.hingesTo} hinges each
+          {t.doorChange.count === 1 ? "Dera" : `${t.doorChange.count} dyer`}: {formatMm(t.doorChange.fromHeightMm)} → {formatMm(t.doorChange.toHeightMm)}, nga {t.doorChange.hingesTo} mentesha
         </p>
       )}
       {t.warnings.map((w) => (
@@ -91,27 +91,27 @@ export function CeilingExtensionPanel({ cabinet, disabled }: { cabinet: PlacedCa
   const toggleId = (id: string, on: boolean) => setIds((prev) => (on ? [...prev, id] : prev.filter((x) => x !== id)));
 
   return (
-    <FieldGroup title="Extend to ceiling">
+    <FieldGroup title="Zgjate deri në tavan">
       <label className="flex items-start gap-2 text-xs">
         <input type="checkbox" className="mt-0.5" checked={open || extension !== null} disabled={disabled} onChange={(e) => onToggle(e.target.checked)} />
         <span>
-          Extend to ceiling{" "}
+          Zgjate deri në tavan{" "}
           <span className="text-muted-foreground">
-            {extension ? `(extended; original height ${formatMm(extension.originalHeight)}, untick to restore)` : "(height from the room ceiling and this cabinet's mounting height)"}
+            {extension ? `(e zgjatur; lartësia fillestare ${formatMm(extension.originalHeight)}, hiq shenjën për ta kthyer)` : "(lartësia del nga tavani i dhomës dhe lartësia e montimit të kutisë)"}
           </span>
         </span>
       </label>
       {extension && !open && (
         <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => setOpen(true)}>
-          Recalculate
+          Rillogarit
         </Button>
       )}
       {open && (
         <>
-          <NumberField id="ceiling-clearance" label="Top clearance (mm)" value={clearance} disabled={disabled} onCommit={(v) => v !== null && setClearance(v)} />
+          <NumberField id="ceiling-clearance" label="Hapësira sipër (mm)" value={clearance} disabled={disabled} onCommit={(v) => v !== null && setClearance(v)} />
           {wallCabinets.length > 1 && (
             <div className="grid gap-1 text-xs">
-              <p className="text-muted-foreground">Wall cabinets to extend</p>
+              <p className="text-muted-foreground">Kutitë lart që zgjaten</p>
               {wallCabinets.map((c) => (
                 <label key={c.id} className="flex items-center gap-2">
                   <input type="checkbox" checked={ids.includes(c.id)} disabled={disabled} onChange={(e) => toggleId(c.id, e.target.checked)} />
@@ -126,13 +126,13 @@ export function CeilingExtensionPanel({ cabinet, disabled }: { cabinet: PlacedCa
             </p>
           ))}
           {plan?.targets.map((t) => <TargetSummary key={t.cabinetId} t={t} />)}
-          {plan?.layout && <p className="text-xs text-muted-foreground">Preview shown in 3D{plan.ok ? "." : " for the cabinets that can be extended."}</p>}
+          {plan?.layout && <p className="text-xs text-muted-foreground">Pamja paraprake shfaqet në 3D{plan.ok ? "." : " për kutitë që mund të zgjaten."}</p>}
           <div className="flex gap-1">
             <Button type="button" size="sm" disabled={disabled || !plan?.ok} onClick={onApply}>
-              Apply
+              Apliko
             </Button>
             <Button type="button" size="sm" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
+              Anulo
             </Button>
           </div>
         </>

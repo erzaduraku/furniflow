@@ -32,12 +32,12 @@ export function DeleteCabinetButton({ projectId, id, name }: { projectId: string
       }}
     >
       <AlertDialogTrigger render={<Button variant="ghost" size="sm" />}>
-        <Trash2 aria-hidden /> Delete
+        <Trash2 aria-hidden /> Fshi
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
-          <AlertDialogDescription>The cabinet configuration and its calculated parts are removed from the project.</AlertDialogDescription>
+          <AlertDialogTitle>{`Ta fshij "${name}"?`}</AlertDialogTitle>
+          <AlertDialogDescription>Konfigurimi i kutisë dhe pjesët e llogaritura hiqen nga projekti.</AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
           <p role="alert" className="text-sm text-destructive">
@@ -45,7 +45,7 @@ export function DeleteCabinetButton({ projectId, id, name }: { projectId: string
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>Anulo</AlertDialogCancel>
           <Button
             variant="destructive"
             disabled={pending}
@@ -57,7 +57,7 @@ export function DeleteCabinetButton({ projectId, id, name }: { projectId: string
             }
           >
             {pending && <Loader2 className="animate-spin" aria-hidden />}
-            Delete cabinet
+            Fshi kutinë
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

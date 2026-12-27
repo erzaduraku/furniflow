@@ -60,55 +60,55 @@ export function SceneSettingsPanel() {
   if (!show) return null;
 
   return (
-    <aside aria-label="Scene settings" className="absolute top-2 right-2 z-30 max-h-[calc(100%-1rem)] w-64 space-y-4 overflow-y-auto rounded-md border bg-background/95 p-3 shadow-md backdrop-blur">
+    <aside aria-label="Cilësimet e skenës" className="absolute top-2 right-2 z-30 max-h-[calc(100%-1rem)] w-64 space-y-4 overflow-y-auto rounded-md border bg-background/95 p-3 shadow-md backdrop-blur">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium">Scene settings</h2>
-        <button type="button" aria-label="Close settings" onClick={() => toggle("showSettings")} className="rounded p-0.5 hover:bg-muted">
+        <h2 className="text-sm font-medium">Cilësimet e skenës</h2>
+        <button type="button" aria-label="Mbyll cilësimet" onClick={() => toggle("showSettings")} className="rounded p-0.5 hover:bg-muted">
           <X className="size-4" aria-hidden />
         </button>
       </div>
-      <Section title="Camera">
+      <Section title="Kamera">
         {projection === "perspective" ? (
-          <Slider label="Field of view" value={fov} min={FOV_LIMITS[0]} max={FOV_LIMITS[1]} step={1} format={(v) => `${v}°`} onChange={setFov} />
+          <Slider label="Këndi i pamjes" value={fov} min={FOV_LIMITS[0]} max={FOV_LIMITS[1]} step={1} format={(v) => `${v}°`} onChange={setFov} />
         ) : (
-          <p className="text-xs text-muted-foreground">Orthographic: no perspective distortion, for technical views.</p>
+          <p className="text-xs text-muted-foreground">Ortografike: pa shtrembërim perspektive, për pamje teknike.</p>
         )}
       </Section>
-      <Section title="Lighting">
-        <Slider label="Exposure" value={l.exposure} min={0.2} max={3} step={0.05} onChange={(v) => updateLighting({ exposure: v })} />
-        <Slider label="Ambient" value={l.ambient} min={0} max={3} step={0.05} onChange={(v) => updateLighting({ ambient: v })} />
-        <Slider label="Sun" value={l.sun} min={0} max={5} step={0.1} onChange={(v) => updateLighting({ sun: v })} />
+      <Section title="Ndriçimi">
+        <Slider label="Ekspozimi" value={l.exposure} min={0.2} max={3} step={0.05} onChange={(v) => updateLighting({ exposure: v })} />
+        <Slider label="Drita e përgjithshme" value={l.ambient} min={0} max={3} step={0.05} onChange={(v) => updateLighting({ ambient: v })} />
+        <Slider label="Dielli" value={l.sun} min={0} max={5} step={0.1} onChange={(v) => updateLighting({ sun: v })} />
         <Choice<LampKind>
-          label="Ceiling lamps"
+          label="Llambat në tavan"
           value={l.lamps}
           options={[
-            { value: "off", label: "Off" },
-            { value: "point", label: "Point lights" },
-            { value: "spot", label: "Spotlights" },
+            { value: "off", label: "Fikur" },
+            { value: "point", label: "Llamba" },
+            { value: "spot", label: "Spote" },
           ]}
           onChange={(v) => updateLighting({ lamps: v })}
         />
-        {l.lamps !== "off" && <Slider label="Lamp intensity" value={l.lampIntensity} min={0} max={5} step={0.1} onChange={(v) => updateLighting({ lampIntensity: v })} />}
-        <Check label="Environment reflections" checked={l.environment} onChange={(v) => updateLighting({ environment: v })} />
-        <Check label="Window daylight" checked={l.daylight} onChange={(v) => updateLighting({ daylight: v })} />
-        <Check label="Shadows" checked={l.shadows} onChange={(v) => updateLighting({ shadows: v })} />
-        <Check label="Contact shadows (slower)" checked={l.contactShadows} onChange={(v) => updateLighting({ contactShadows: v })} />
+        {l.lamps !== "off" && <Slider label="Fuqia e llambave" value={l.lampIntensity} min={0} max={5} step={0.1} onChange={(v) => updateLighting({ lampIntensity: v })} />}
+        <Check label="Reflektimet e ambientit" checked={l.environment} onChange={(v) => updateLighting({ environment: v })} />
+        <Check label="Dritë dite nga dritaret" checked={l.daylight} onChange={(v) => updateLighting({ daylight: v })} />
+        <Check label="Hije" checked={l.shadows} onChange={(v) => updateLighting({ shadows: v })} />
+        <Check label="Hije kontakti (më ngadalë)" checked={l.contactShadows} onChange={(v) => updateLighting({ contactShadows: v })} />
       </Section>
-      <Section title="Floor (preview only)">
+      <Section title="Dyshemeja (vetëm në pamje)">
         <Choice<FloorFinish>
-          label="Finish"
+          label="Sipërfaqja"
           value={floor}
           options={[
-            { value: "wood", label: "Wood planks" },
-            { value: "tile", label: "Ceramic tiles" },
-            { value: "plain", label: "Plain" },
+            { value: "wood", label: "Dërrasa druri" },
+            { value: "tile", label: "Pllaka qeramike" },
+            { value: "plain", label: "E thjeshtë" },
           ]}
           onChange={setFloor}
         />
       </Section>
-      <Section title="Walkthrough">
-        <Slider label="Speed" value={walk.speedMmS / 1000} min={WALK_LIMITS.speedMmS[0] / 1000} max={WALK_LIMITS.speedMmS[1] / 1000} step={0.1} format={(v) => `${v.toFixed(1)} m/s`} onChange={(v) => updateWalk({ speedMmS: v * 1000 })} />
-        <Slider label="Eye height" value={walk.eyeHeightMm} min={WALK_LIMITS.eyeHeightMm[0]} max={WALK_LIMITS.eyeHeightMm[1]} step={10} format={(v) => `${Math.round(v)} mm`} onChange={(v) => updateWalk({ eyeHeightMm: v })} />
+      <Section title="Ecja brenda">
+        <Slider label="Shpejtësia" value={walk.speedMmS / 1000} min={WALK_LIMITS.speedMmS[0] / 1000} max={WALK_LIMITS.speedMmS[1] / 1000} step={0.1} format={(v) => `${v.toFixed(1)} m/s`} onChange={(v) => updateWalk({ speedMmS: v * 1000 })} />
+        <Slider label="Lartësia e syve" value={walk.eyeHeightMm} min={WALK_LIMITS.eyeHeightMm[0]} max={WALK_LIMITS.eyeHeightMm[1]} step={10} format={(v) => `${Math.round(v)} mm`} onChange={(v) => updateWalk({ eyeHeightMm: v })} />
       </Section>
     </aside>
   );

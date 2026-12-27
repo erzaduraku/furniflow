@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatDateTimeSq } from "@/lib/format/date-sq";
 
 import { useEditorShortcuts } from "../hooks/use-editor-shortcuts";
 import { clearBackup, readBackup, useAutosave, useLocalBackup } from "../hooks/use-room-persistence";
@@ -61,7 +62,7 @@ function CanvasOverlay() {
       {notice && (
         <div role="alert" className="absolute bottom-3 left-1/2 flex max-w-[80%] -translate-x-1/2 items-center gap-2 rounded-md border border-destructive/30 bg-background px-3 py-2 text-sm text-destructive shadow-md">
           <span>{notice}</span>
-          <button type="button" aria-label="Dismiss" onClick={() => setNotice(null)} className="rounded p-0.5 hover:bg-muted">
+          <button type="button" aria-label="Mbyll" onClick={() => setNotice(null)} className="rounded p-0.5 hover:bg-muted">
             <X className="size-3.5" aria-hidden />
           </button>
         </div>
@@ -99,7 +100,7 @@ export function RoomEditor({ doc, updatedAt, canEdit, startDrawing, initialView 
       {recovery && (
         <div role="status" className="flex flex-wrap items-center gap-2 border-b bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
           <History className="size-4" aria-hidden />
-          Unsaved changes from {new Date(recovery.savedAt).toLocaleString()} were found in this browser.
+          Në këtë shfletues u gjetën ndryshime të paruajtura nga {formatDateTimeSq(recovery.savedAt)}.
           <Button
             size="sm"
             onClick={() => {
@@ -107,7 +108,7 @@ export function RoomEditor({ doc, updatedAt, canEdit, startDrawing, initialView 
               setRecovery(null);
             }}
           >
-            Restore
+            Rikthe
           </Button>
           <Button
             size="sm"
@@ -117,7 +118,7 @@ export function RoomEditor({ doc, updatedAt, canEdit, startDrawing, initialView 
               setRecovery(null);
             }}
           >
-            Discard
+            Hidhi poshtë
           </Button>
         </div>
       )}

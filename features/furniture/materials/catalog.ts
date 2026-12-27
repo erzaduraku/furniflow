@@ -1,3 +1,4 @@
+import { previewMaterialLabel } from "../labels";
 import { PREVIEW_MATERIALS } from "../preview-materials";
 
 /*
@@ -39,18 +40,18 @@ export type MaterialCatalog = {
 
 export const MATERIAL_GROUPS = [
   { id: "mdf", label: "MDF" },
-  { id: "melamine", label: "Melamine" },
-  { id: "laminate", label: "Laminate" },
-  { id: "wood", label: "Wood" },
-  { id: "veneer", label: "Natural wood veneer" },
-  { id: "gloss", label: "High gloss" },
-  { id: "matte", label: "Matte" },
-  { id: "acrylic", label: "Acrylic" },
-  { id: "glass", label: "Glass" },
+  { id: "melamine", label: "Melaminë" },
+  { id: "laminate", label: "Laminat" },
+  { id: "wood", label: "Dru" },
+  { id: "veneer", label: "Rimeso druri natyral" },
+  { id: "gloss", label: "Me shkëlqim" },
+  { id: "matte", label: "Mat" },
+  { id: "acrylic", label: "Akrilik" },
+  { id: "glass", label: "Xham" },
   { id: "metal", label: "Metal" },
-  { id: "stone", label: "Stone" },
-  { id: "countertop", label: "Countertop materials" },
-  { id: "other", label: "Other" },
+  { id: "stone", label: "Gur" },
+  { id: "countertop", label: "Materiale për banak" },
+  { id: "other", label: "Të tjera" },
 ] as const;
 
 export type MaterialGroup = (typeof MATERIAL_GROUPS)[number]["id"];
@@ -98,7 +99,7 @@ const GROUP_OPTIONS = MATERIAL_GROUPS.map((g) => ({ id: g.id as MaterialGroup, l
 export const PREVIEW_CATALOG: MaterialCatalog = {
   materials: PREVIEW_MATERIALS.map((m) => ({
     id: m.id,
-    name: m.name,
+    name: previewMaterialLabel(m),
     category: m.category,
     color: m.color,
     roughness: m.roughness,

@@ -8,7 +8,7 @@ import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Cabinet configurator" };
+export const metadata: Metadata = { title: "Konfiguruesi i kutisë" };
 
 export default async function CabinetConfiguratorPage({ params }: PageProps<"/projects/[id]/furniture/[itemId]">) {
   const user = await requireUser(STAFF_ROLES);

@@ -9,13 +9,13 @@ import { roomMaterialDefaultsShape } from "./materials/validity";
 export const createFurnitureSchema = z
   .object({
     name: requiredText(120),
-    type: z.enum(CABINET_TYPE_IDS, "Choose a cabinet type.").optional(),
+    type: z.enum(CABINET_TYPE_IDS, "Zgjidh llojin e kutisë.").optional(),
     preset: z
       .string()
       .refine((id) => getWorkshopPreset(id) !== null, "Shablloni i punëtorisë nuk ekziston.")
       .optional(),
   })
-  .refine((v) => (v.type === undefined) !== (v.preset === undefined), { message: "Choose a cabinet type.", path: ["type"] });
+  .refine((v) => (v.type === undefined) !== (v.preset === undefined), { message: "Zgjidh llojin e kutisë.", path: ["type"] });
 
 /** The configuration itself is validated by the cabinet engine (Zod schema plus construction rules). */
 export const saveFurnitureSchema = z.object({

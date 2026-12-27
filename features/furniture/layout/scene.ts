@@ -32,9 +32,9 @@ export function cabinetDimensions(c: PlacedCabinet, clearances: Clearance[]): Di
   const h = box.topMm - box.bottomMm;
   const lift = h + 40;
   const dims: Dimension3D[] = [
-    { key: `${c.id}:w`, kind: "obstacle", label: `W ${formatMm(w)}`, position: cabinetWorldPoint(c, w / 2, lift, d), line: [cabinetWorldPoint(c, 0, lift, d), cabinetWorldPoint(c, w, lift, d)] },
-    { key: `${c.id}:d`, kind: "obstacle", label: `D ${formatMm(d)}`, position: cabinetWorldPoint(c, w, lift, d / 2), line: [cabinetWorldPoint(c, w, lift, 0), cabinetWorldPoint(c, w, lift, d)] },
-    { key: `${c.id}:h`, kind: "height", label: `H ${formatMm(h)}`, position: cabinetWorldPoint(c, w + 30, h / 2, d), line: [cabinetWorldPoint(c, w + 30, 0, d), cabinetWorldPoint(c, w + 30, h, d)] },
+    { key: `${c.id}:w`, kind: "obstacle", label: `Gj ${formatMm(w)}`, position: cabinetWorldPoint(c, w / 2, lift, d), line: [cabinetWorldPoint(c, 0, lift, d), cabinetWorldPoint(c, w, lift, d)] },
+    { key: `${c.id}:d`, kind: "obstacle", label: `Th ${formatMm(d)}`, position: cabinetWorldPoint(c, w, lift, d / 2), line: [cabinetWorldPoint(c, w, lift, 0), cabinetWorldPoint(c, w, lift, d)] },
+    { key: `${c.id}:h`, kind: "height", label: `L ${formatMm(h)}`, position: cabinetWorldPoint(c, w + 30, h / 2, d), line: [cabinetWorldPoint(c, w + 30, 0, d), cabinetWorldPoint(c, w + 30, h, d)] },
   ];
   if (box.bottomMm > 0) {
     dims.push({ key: `${c.id}:e`, kind: "height", label: `↑ ${formatMm(box.bottomMm)}`, position: cabinetWorldPoint(c, w / 2, -box.bottomMm / 2, d), line: [cabinetWorldPoint(c, w / 2, -box.bottomMm, d), cabinetWorldPoint(c, w / 2, 0, d)] });

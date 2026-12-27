@@ -12,12 +12,14 @@ import { countertopToRpcRow, placedCabinetToRpcRow, roomObjectToRpcRow } from ".
 import type { LayoutDocument, PlacedCabinet, RoomObject } from "../layout/types";
 import { unknownMaterialIds } from "../materials/catalog";
 import { loadMaterialCatalog } from "../materials/load-catalog";
+import { issueText } from "../engine-text";
+import { EDITOR_LABELS } from "../labels";
 import { roomMaterialDefaultsSchema } from "../materials/validity";
 import { callSaveLayoutRpc } from "../queries/furniture-queries";
 import { saveLayoutSchema } from "../schemas";
 import type { SaveLayoutResult } from "../types";
 
-const NOT_ALLOWED = "You do not have permission to edit furniture in this project.";
+const NOT_ALLOWED = EDITOR_LABELS.notAllowed;
 
 async function activeStaff() {
   const user = await getCurrentUser();
@@ -34,7 +36,7 @@ async function activeStaff() {
 export async function saveFurnitureLayout(input: unknown): Promise<SaveLayoutResult> {
   if (!(await activeStaff())) return { error: NOT_ALLOWED };
   const parsed = saveLayoutSchema.safeParse(input);
-  if (!parsed.success) return { error: "The furniture layout is not valid and was not saved." };
+  if (!parsed.success) return { error: "Vendosja e mobilieve nuk është e vlefshme dhe nuk u ruajt." };
   const d = parsed.data;
 
   const cabinets: PlacedCabinet[] = [];
@@ -42,9 +44,9 @@ export async function saveFurnitureLayout(input: unknown): Promise<SaveLayoutRes
   for (const c of d.cabinets) {
     const result = generateCabinet(c.config);
     if (!result.ok) {
-      return { error: `Not saved: "${c.name}" has an invalid configuration (${result.errors[0].message})`, issues: result.errors.map((e) => ({ itemId: c.id, message: e.message })) };
+      return { error: EDITOR_LABELS.notSaved(`"${c.name}" ka konfigurim të pavlefshëm (${issueText(result.errors[0])})`), issues: result.errors.map((e) => ({ itemId: c.id, message: issueText(e) })) };
     }
-    if (result.cabinet.id !== c.id) return { error: "A configuration belongs to another cabinet." };
+    if (result.cabinet.id !== c.id) return { error: "Një konfigurim i përket një kutie tjetër." };
     cabinets.push({ id: c.id, name: c.name, config: result.cabinet.config, placement: c.placement, allowOverlap: c.allowOverlap });
     generated.set(c.id, result.cabinet);
   }
@@ -67,27 +69,27 @@ export async function saveFurnitureLayout(input: unknown): Promise<SaveLayoutRes
   try {
     catalog = await loadMaterialCatalog(supabase);
   } catch {
-    return { error: "The material catalog could not be loaded. Please try again." };
+    return { error: "Katalogu i materialeve nuk u ngarkua. Provo përsëri." };
   }
   const unknown = unknownMaterialIds(catalog, [
     ...cabinets.flatMap((c) => [...Object.values(c.config.materials), c.config.cabinetMaterial]),
     ...countertops.map((t) => t.materialId),
   ]);
-  if (unknown.length > 0) return { error: `Not saved: unknown material "${unknown[0]}".` };
+  if (unknown.length > 0) return { error: EDITOR_LABELS.notSaved(`material i panjohur "${unknown[0]}".`) };
   const defaults = roomMaterialDefaultsSchema(catalog).safeParse(d.materialDefaults);
-  if (!defaults.success) return { error: `Not saved: ${defaults.error.issues[0]?.message ?? "invalid room materials."}` };
+  if (!defaults.success) return { error: EDITOR_LABELS.notSaved(defaults.error.issues[0]?.message ?? "materialet e dhomës nuk janë të vlefshme.") };
 
   let room: Awaited<ReturnType<typeof getRoomDocument>>;
   try {
     room = await getRoomDocument(supabase, d.projectId, d.roomId);
   } catch {
-    return { error: "The room could not be loaded. Please try again." };
+    return { error: "Dhoma nuk u ngarkua. Provo përsëri." };
   }
-  if (!room) return { error: "The room was not found." };
+  if (!room) return { error: "Dhoma nuk u gjet." };
 
   const layout: LayoutDocument = { projectId: d.projectId, roomId: d.roomId, cabinets, countertops, objects, materialDefaults: defaults.data };
   const issues = validateLayout(roomContext(room.doc), layout);
-  if (issues.length > 0) return { error: `Not saved: ${issues[0].message}`, issues: issues.map((i) => ({ itemId: i.itemId, message: i.message })) };
+  if (issues.length > 0) return { error: EDITOR_LABELS.notSaved(issues[0].message), issues: issues.map((i) => ({ itemId: i.itemId, message: i.message })) };
 
   const { data, error } = await callSaveLayoutRpc(supabase, {
     p_project_id: d.projectId,
@@ -101,12 +103,12 @@ export async function saveFurnitureLayout(input: unknown): Promise<SaveLayoutRes
     p_material_defaults: d.materialDefaultsChanged ? defaults.data : null,
   });
   if (error) {
-    if (error.code === "40001") return { error: "Furniture in this room was changed elsewhere. Reload the page to get the latest version.", conflict: true };
+    if (error.code === "40001") return { error: "Mobiliet e kësaj dhome u ndryshuan diku tjetër. Ringarko faqen për gjendjen e fundit.", conflict: true };
     if (error.code === "42501") return { error: NOT_ALLOWED };
-    if (error.code === "23514") return { error: "Not saved: an item belongs to another project or room." };
-    return { error: "The furniture layout could not be saved. Please try again." };
+    if (error.code === "23514") return { error: EDITOR_LABELS.notSaved("një element i përket një projekti ose dhome tjetër.") };
+    return { error: "Vendosja e mobilieve nuk u ruajt. Provo përsëri." };
   }
-  if (!data) return { error: "The furniture layout could not be saved. Please try again." };
+  if (!data) return { error: "Vendosja e mobilieve nuk u ruajt. Provo përsëri." };
 
   revalidatePath(`/projects/${d.projectId}/furniture`);
   return { cabinets: data.cabinets ?? {}, countertops: data.countertops ?? {}, ...(data.objects ? { objects: data.objects } : {}) };

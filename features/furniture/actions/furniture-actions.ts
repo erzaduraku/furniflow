@@ -9,12 +9,14 @@ import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 import type { Json } from "@/types/database";
 
+import { issueText } from "../engine-text";
+import { EDITOR_LABELS } from "../labels";
 import { cabinetToRow } from "../persistence";
 import { furnitureTable } from "../queries/furniture-queries";
 import { createFurnitureSchema, saveFurnitureSchema } from "../schemas";
 import type { FurnitureActionResult, SaveFurnitureResult } from "../types";
 
-const NOT_ALLOWED = "You do not have permission to edit furniture in this project.";
+const NOT_ALLOWED = EDITOR_LABELS.notAllowed;
 
 /** Server-side check; RLS (`can_edit_project`) enforces the per-project rule. */
 async function activeStaff() {
@@ -30,25 +32,25 @@ function rowFor(cabinet: Parameters<typeof cabinetToRow>[0]) {
 
 export async function createFurnitureItem(projectId: string, input: unknown): Promise<FurnitureActionResult> {
   if (!(await activeStaff())) return { error: NOT_ALLOWED };
-  if (!uuidSchema.safeParse(projectId).success) return { error: "Unknown project." };
+  if (!uuidSchema.safeParse(projectId).success) return { error: "Projekt i panjohur." };
 
   const parsed = createFurnitureSchema.safeParse(input);
   if (!parsed.success) {
     const fieldErrors: Partial<Record<"name" | "type", string>> = {};
     for (const issue of parsed.error.issues) fieldErrors[issue.path[0] === "name" ? "name" : "type"] ??= issue.message;
-    return { error: "Please correct the highlighted fields.", fieldErrors };
+    return { error: "Korrigjo fushat e shënuara.", fieldErrors };
   }
 
   const id = crypto.randomUUID();
   const { type, preset } = parsed.data;
   const config = preset ? createPresetConfig(preset, id) : type ? createDefaultConfig(type, id) : null;
-  if (!config) return { error: "Please correct the highlighted fields.", fieldErrors: { type: "Choose a cabinet type." } };
+  if (!config) return { error: "Korrigjo fushat e shënuara.", fieldErrors: { type: "Zgjidh llojin e kutisë." } };
   const result = generateCabinet(config);
-  if (!result.ok) return { error: "The default configuration of this cabinet type is invalid." };
+  if (!result.ok) return { error: "Konfigurimi standard i këtij lloji kutie nuk është i vlefshëm." };
 
   const supabase = await createClient();
   const { error } = await furnitureTable(supabase).insert({ id, project_id: projectId, name: parsed.data.name, ...rowFor(result.cabinet) });
-  if (error) return { error: error.code === "42501" ? NOT_ALLOWED : "The cabinet could not be created. Please try again." };
+  if (error) return { error: error.code === "42501" ? NOT_ALLOWED : "Kutia nuk u krijua. Provo përsëri." };
 
   revalidatePath(`/projects/${projectId}/furniture`);
   redirect(`/projects/${projectId}/furniture/${id}`);
@@ -61,12 +63,12 @@ export async function createFurnitureItem(projectId: string, input: unknown): Pr
 export async function saveFurnitureItem(input: unknown): Promise<SaveFurnitureResult> {
   if (!(await activeStaff())) return { error: NOT_ALLOWED };
   const parsed = saveFurnitureSchema.safeParse(input);
-  if (!parsed.success) return { error: "The cabinet data is not valid and was not saved." };
+  if (!parsed.success) return { error: "Të dhënat e kutisë nuk janë të vlefshme dhe nuk u ruajtën." };
   const { id, projectId, name, config, expectedUpdatedAt } = parsed.data;
 
   const result = generateCabinet(config);
-  if (!result.ok) return { error: "Not saved: the configuration is invalid.", issues: result.errors.map(({ path, message }) => ({ path, message })) };
-  if (result.cabinet.id !== id) return { error: "The configuration belongs to another cabinet." };
+  if (!result.ok) return { error: "Nuk u ruajt: konfigurimi nuk është i vlefshëm.", issues: result.errors.map((e) => ({ path: e.path, message: issueText(e) })) };
+  if (result.cabinet.id !== id) return { error: "Konfigurimi i përket një kutie tjetër." };
 
   const supabase = await createClient();
   const { data, error } = await furnitureTable(supabase)
@@ -76,8 +78,8 @@ export async function saveFurnitureItem(input: unknown): Promise<SaveFurnitureRe
     .eq("updated_at", expectedUpdatedAt)
     .select("updated_at")
     .maybeSingle();
-  if (error) return { error: error.code === "42501" ? NOT_ALLOWED : "The cabinet could not be saved. Please try again." };
-  if (!data) return { error: "This cabinet was changed or removed elsewhere. Reload the page to get the latest version.", conflict: true };
+  if (error) return { error: error.code === "42501" ? NOT_ALLOWED : "Kutia nuk u ruajt. Provo përsëri." };
+  if (!data) return { error: "Kjo kuti u ndryshua ose u fshi diku tjetër. Ringarko faqen për gjendjen e fundit.", conflict: true };
 
   revalidatePath(`/projects/${projectId}/furniture`);
   return { updatedAt: data.updated_at };
@@ -85,11 +87,11 @@ export async function saveFurnitureItem(input: unknown): Promise<SaveFurnitureRe
 
 export async function deleteFurnitureItem(projectId: string, id: string): Promise<FurnitureActionResult> {
   if (!(await activeStaff())) return { error: NOT_ALLOWED };
-  if (!uuidSchema.safeParse(projectId).success || !uuidSchema.safeParse(id).success) return { error: "Unknown cabinet." };
+  if (!uuidSchema.safeParse(projectId).success || !uuidSchema.safeParse(id).success) return { error: "Kuti e panjohur." };
 
   const supabase = await createClient();
   const { error, count } = await furnitureTable(supabase).delete({ count: "exact" }).eq("id", id).eq("project_id", projectId);
-  if (error) return { error: error.code === "42501" ? NOT_ALLOWED : "The cabinet could not be deleted." };
+  if (error) return { error: error.code === "42501" ? NOT_ALLOWED : "Kutia nuk u fshi." };
   if (!count) return { error: NOT_ALLOWED };
 
   revalidatePath(`/projects/${projectId}/furniture`);

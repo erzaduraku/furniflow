@@ -61,7 +61,7 @@ describe("ceiling extension: height calculation", () => {
     const c = wall(0, 1400);
     const t = planCeilingExtension(roomContext(room(2600)), layout([c]), [c.id], 20).targets[0];
     expect(t.newHeightMm).toBe(1180);
-    expect(t.warnings.some((w) => w.includes("No top clearance"))).toBe(false);
+    expect(t.warnings.some((w) => w.includes("Pa hapësirë sipër"))).toBe(false);
   });
 
   it("calculates each selected cabinet from its own elevation", () => {
@@ -92,27 +92,27 @@ describe("ceiling extension: height calculation", () => {
 describe("ceiling extension: validation", () => {
   it("rejects a missing ceiling height and a negative clearance", () => {
     const c = wall(0);
-    expect(planCeilingExtension(roomContext({ ...room(), ceilingHeightMm: 0 }), layout([c]), [c.id], 0).errors[0]).toMatch(/no ceiling height/);
-    expect(planCeilingExtension(roomContext(room()), layout([c]), [c.id], -5).errors[0]).toMatch(/clearance/);
-    expect(planCeilingExtension(roomContext(room()), layout([c]), [], 0).errors[0]).toMatch(/Select at least one/);
+    expect(planCeilingExtension(roomContext({ ...room(), ceilingHeightMm: 0 }), layout([c]), [c.id], 0).errors[0]).toMatch(/nuk ka lartësi tavani/);
+    expect(planCeilingExtension(roomContext(room()), layout([c]), [c.id], -5).errors[0]).toMatch(/Hapësira sipër/);
+    expect(planCeilingExtension(roomContext(room()), layout([c]), [], 0).errors[0]).toMatch(/Zgjidh së paku një/);
   });
 
   it("rejects invalid positions and negative available height", () => {
     const high = wall(0, 2700);
-    expect(planCeilingExtension(roomContext(room(2600)), layout([high]), [high.id], 0).targets[0].errors[0]).toMatch(/at or above the ceiling/);
+    expect(planCeilingExtension(roomContext(room(2600)), layout([high]), [high.id], 0).targets[0].errors[0]).toMatch(/te tavani ose mbi të/);
     const c = wall(0, 2500);
-    expect(planCeilingExtension(roomContext(room(2600)), layout([c]), [c.id], 200).targets[0].errors[0]).toMatch(/No height available/);
+    expect(planCeilingExtension(roomContext(room(2600)), layout([c]), [c.id], 200).targets[0].errors[0]).toMatch(/Nuk mbetet lartësi/);
   });
 
   it("rejects cabinets already at or above the ceiling line instead of shrinking them", () => {
     const c = wall(0, 1880); // 1880 + 720 = 2600
-    expect(planCeilingExtension(roomContext(room(2600)), layout([c]), [c.id], 0).targets[0].errors[0]).toMatch(/Already reaches/);
-    expect(planCeilingExtension(roomContext(room(2600)), layout([c]), [c.id], 50).targets[0].errors[0]).toMatch(/would make it lower/);
+    expect(planCeilingExtension(roomContext(room(2600)), layout([c]), [c.id], 0).targets[0].errors[0]).toMatch(/E arrin tashmë/);
+    expect(planCeilingExtension(roomContext(room(2600)), layout([c]), [c.id], 50).targets[0].errors[0]).toMatch(/do ta ulte/);
   });
 
   it("only extends wall cabinets", () => {
     const tall = newCabinet("tall_storage", uuid(), "Tall", { xMm: 0, yMm: 0, rotationDeg: 0 });
-    expect(planCeilingExtension(roomContext(room()), layout([tall]), [tall.id], 0).targets[0].errors[0]).toMatch(/Only wall/);
+    expect(planCeilingExtension(roomContext(room()), layout([tall]), [tall.id], 0).targets[0].errors[0]).toMatch(/Vetëm kutitë lart/);
   });
 
   it("reports heights over the wall-cabinet limit instead of clamping", () => {
@@ -120,7 +120,7 @@ describe("ceiling extension: validation", () => {
     const plan = planCeilingExtension(roomContext(room(2800)), layout([c]), [c.id], 0);
     expect(plan.ok).toBe(false);
     expect(plan.layout).toBeNull();
-    expect(plan.targets[0].errors[0]).toMatch(/at most 1200 mm/);
+    expect(plan.targets[0].errors[0]).toMatch(/më së shumti 1200 mm/);
   });
 
   it("rejects an extension that would run into a cabinet mounted above", () => {
@@ -131,7 +131,7 @@ describe("ceiling extension: validation", () => {
     expect(validateLayout(roomContext(room()), doc)).toEqual([]);
     const plan = planCeilingExtension(roomContext(room()), doc, [lower.id], 0);
     expect(plan.ok).toBe(false);
-    expect(plan.targets[0].errors[0]).toMatch(/overlaps/);
+    expect(plan.targets[0].errors[0]).toMatch(/mbivendoset/);
   });
 
   it("refuses to extend a cabinet whose current configuration is invalid", () => {
@@ -139,7 +139,7 @@ describe("ceiling extension: validation", () => {
     c.config = { ...c.config, sections: [section({ front: "doors", doorCount: 2, shelfCount: 10 })] };
     expect(generateCached(c.config).ok).toBe(false);
     const plan = planCeilingExtension(roomContext(room(2600)), layout([c]), [c.id], 0);
-    expect(plan.targets[0].errors[0]).toMatch(/current configuration is invalid/);
+    expect(plan.targets[0].errors[0]).toMatch(/Konfigurimi aktual nuk është i vlefshëm/);
   });
 
   it("regenerates lift-up flaps at the new height", () => {
@@ -179,7 +179,7 @@ describe("ceiling extension: parametric regeneration", () => {
 
     const t = plan.targets[0];
     expect(t.doorChange).toMatchObject({ count: 2, hingesFrom: 2, hingesTo: 3 });
-    expect(t.warnings.some((w) => w.includes("3 hinges per door"))).toBe(true);
+    expect(t.warnings.some((w) => w.includes("3 mentesha për derë"))).toBe(true);
     expect(part(after, "door")[0].notes.some((n) => n.startsWith("3 hinges"))).toBe(true);
   });
 

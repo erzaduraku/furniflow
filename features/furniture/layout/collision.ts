@@ -1,7 +1,8 @@
 import { dot, inwardNormal, orientation, pointAlongWall, pointInPolygon, polygonOf, segmentsIntersect, wallDirection } from "@/features/rooms/calculations/geometry";
-import { obstacleFootprint } from "@/features/rooms/calculations/obstacles";
+import { OBSTACLE_SPECS, obstacleFootprint } from "@/features/rooms/calculations/obstacles";
 import type { ObstacleType, Opening, Point, RoomDocument, Wall } from "@/features/rooms/types";
 
+import { issueText } from "../engine-text";
 import { getCatalogObject } from "../objects/catalog";
 import { fitsCabinetNiche, isBelowSurface, objectBox, objectsOf, supportingCountertop } from "./objects";
 import { boxCenter, boxCorners, cabinetBox, countertopBox, frame, generateCached, originForCenter } from "./placement";
@@ -51,7 +52,7 @@ function openingZone(opening: Opening, f: WallFrame): PlanBox {
   return wallBox(f, opening.offsetMm, opening.offsetMm + opening.widthMm, hinged ? leaf : PASSAGE_CLEARANCE_MM, 0, opening.sillHeightMm + opening.heightMm);
 }
 
-const OPENING_LABELS: Record<Opening["type"], string> = { door: "a door", window: "a window", passage: "a passage", other: "an opening" };
+const OPENING_LABELS: Record<Opening["type"], string> = { door: "një derë", window: "një dritare", passage: "një kalim", other: "një hapje" };
 
 /** Everything about the room the layout checks need; build once per room document. */
 export function roomContext(doc: RoomDocument): RoomContext {
@@ -68,7 +69,7 @@ export function roomContext(doc: RoomDocument): RoomContext {
     keepClear.push({
       id: o.id,
       kind: "obstacle",
-      label: o.label ?? o.type.replace("_", " "),
+      label: o.label ?? OBSTACLE_SPECS[o.type].label,
       box: { origin: originForCenter(fp.center, fp.widthMm, fp.depthMm, fp.rotationDeg), rotationDeg: fp.rotationDeg, widthMm: fp.widthMm, depthMm: fp.depthMm, bottomMm: o.zMm, topMm: o.zMm + o.heightMm },
     });
   }
@@ -164,7 +165,7 @@ function overlapAllowed(a: Entry, b: Entry, layout: LayoutDocument): boolean {
 
 function supportIssues(e: Entry, layout: LayoutDocument): LayoutIssue[] {
   if (e.kind !== "object" || getCatalogObject(e.object.catalogId)?.mounting !== "on-worktop" || supportingCountertop(e.object, layout)) return [];
-  return [{ key: `support:${e.id}`, kind: "support", itemId: e.id, message: `"${e.name}" duhet të qëndrojë mbi një pllakë pune.` }];
+  return [{ key: `support:${e.id}`, kind: "support", itemId: e.id, message: `"${e.name}" duhet të qëndrojë mbi një banak.` }];
 }
 
 function unknownObjectIssues(layout: LayoutDocument): LayoutIssue[] {
@@ -176,14 +177,14 @@ function unknownObjectIssues(layout: LayoutDocument): LayoutIssue[] {
 function placementIssues(ctx: RoomContext, e: Entry): LayoutIssue[] {
   const issues: LayoutIssue[] = [];
   const fit = roomFit(ctx, e.box);
-  if (fit === "outside") issues.push({ key: `outside:${e.id}`, kind: "outside", itemId: e.id, message: `"${e.name}" is outside the room.` });
-  else if (fit === "wall") issues.push({ key: `wall:${e.id}`, kind: "wall", itemId: e.id, message: `"${e.name}" goes through a wall.` });
+  if (fit === "outside") issues.push({ key: `outside:${e.id}`, kind: "outside", itemId: e.id, message: `"${e.name}" është jashtë dhomës.` });
+  else if (fit === "wall") issues.push({ key: `wall:${e.id}`, kind: "wall", itemId: e.id, message: `"${e.name}" kalon përmes murit.` });
   if (e.box.topMm > ctx.doc.ceilingHeightMm + TOLERANCE_MM) {
-    issues.push({ key: `ceiling:${e.id}`, kind: "outside", itemId: e.id, message: `"${e.name}" is higher than the ceiling (${ctx.doc.ceilingHeightMm} mm).` });
+    issues.push({ key: `ceiling:${e.id}`, kind: "outside", itemId: e.id, message: `"${e.name}" është më lart se tavani (${ctx.doc.ceilingHeightMm} mm).` });
   }
   for (const k of ctx.keepClear) {
     if (boxesOverlap(e.box, k.box)) {
-      issues.push({ key: `${k.kind}:${e.id}:${k.id}`, kind: k.kind, itemId: e.id, message: k.kind === "opening" ? `"${e.name}" blocks ${k.label}.` : `"${e.name}" intersects ${k.label}.` });
+      issues.push({ key: `${k.kind}:${e.id}:${k.id}`, kind: k.kind, itemId: e.id, message: k.kind === "opening" ? `"${e.name}" bllokon ${k.label}.` : `"${e.name}" përplaset me pengesën "${k.label}".` });
     }
   }
   return issues;
@@ -194,7 +195,7 @@ export function validateLayout(ctx: RoomContext, layout: LayoutDocument): Layout
   const issues: LayoutIssue[] = [];
   for (const c of layout.cabinets) {
     const result = generateCached(c.config);
-    if (!result.ok) issues.push({ key: `config:${c.id}`, kind: "config", itemId: c.id, message: `"${c.name}": ${result.errors[0].message}` });
+    if (!result.ok) issues.push({ key: `config:${c.id}`, kind: "config", itemId: c.id, message: `"${c.name}": ${issueText(result.errors[0])}` });
   }
   issues.push(...unknownObjectIssues(layout));
   const all = entries(layout);
@@ -206,7 +207,7 @@ export function validateLayout(ctx: RoomContext, layout: LayoutDocument): Layout
       // Countertops meet at corners; their joints are a fabrication detail, not a collision.
       if (overlapAllowed(a, b, layout)) continue;
       if (boxesOverlap(a.box, b.box)) {
-        issues.push({ key: `overlap:${a.id}:${b.id}`, kind: "overlap", itemId: b.id, message: `"${b.name}" overlaps "${a.name}".` });
+        issues.push({ key: `overlap:${a.id}:${b.id}`, kind: "overlap", itemId: b.id, message: `"${b.name}" mbivendoset me "${a.name}".` });
       }
     }
   }
@@ -221,10 +222,10 @@ export function validateItem(ctx: RoomContext, layout: LayoutDocument, id: strin
   const issues = [...placementIssues(ctx, e), ...supportIssues(e, layout)];
   const cabinet = layout.cabinets.find((c) => c.id === id);
   const result = cabinet && generateCached(cabinet.config);
-  if (result && !result.ok) issues.push({ key: `config:${id}`, kind: "config", itemId: id, message: `"${e.name}": ${result.errors[0].message}` });
+  if (result && !result.ok) issues.push({ key: `config:${id}`, kind: "config", itemId: id, message: `"${e.name}": ${issueText(result.errors[0])}` });
   for (const o of all) {
     if (o.id === id || overlapAllowed(e, o, layout)) continue;
-    if (boxesOverlap(e.box, o.box)) issues.push({ key: `overlap:${o.id}:${id}`, kind: "overlap", itemId: id, message: `"${e.name}" overlaps "${o.name}".` });
+    if (boxesOverlap(e.box, o.box)) issues.push({ key: `overlap:${o.id}:${id}`, kind: "overlap", itemId: id, message: `"${e.name}" mbivendoset me "${o.name}".` });
   }
   return issues;
 }

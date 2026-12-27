@@ -7,7 +7,6 @@ import { memo, useMemo, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import {
-  CABINET_DEFINITIONS,
   WORKSHOP_PRESETS,
   createDefaultConfig,
   createPresetConfig,
@@ -20,6 +19,7 @@ import { cn } from "@/lib/utils";
 
 import { useLayoutEditor, type LibrarySource } from "../../editor/layout-store";
 import { LIBRARY_GROUP_CHIPS, filterLibrary, groupOfConfig, sizeInCm, type LibraryGroupFilter, type LibraryTab } from "../../editor/library-filter";
+import { CABINET_TYPE_LABELS } from "../../labels";
 import { generateCached } from "../../layout/placement";
 import { objectSize, type CatalogObject } from "../../objects/catalog";
 import { groupObjectsForLibrary } from "../../objects/library";
@@ -96,7 +96,7 @@ function isPlacing(source: Source, p: { id: string; name: string; config: Cabine
   if ("unplacedId" in source) return p.id === source.unplacedId;
   if (unplacedIds.includes(p.id)) return false;
   if ("presetId" in source) return p.name.startsWith(`${WORKSHOP_PRESETS.find((x) => x.id === source.presetId)?.name ?? "\u0000"} `);
-  return p.config.type === source.type && p.name.startsWith(`${CABINET_DEFINITIONS[source.type].label} `);
+  return p.config.type === source.type && p.name.startsWith(`${CABINET_TYPE_LABELS[source.type]} `);
 }
 
 type Entry = { key: string; name: string; group: WorkshopPresetGroup; config: CabinetConfig; source: Source; picture?: string; hint?: string | null };
@@ -168,7 +168,7 @@ const WORKSHOP_ENTRIES: Entry[] = WORKSHOP_PRESETS.map((p) => ({
 
 const GENERIC_ENTRIES: Entry[] = GENERIC_TYPES.map((type) => {
   const config = defaultConfig(type);
-  return { key: `type:${type}`, name: CABINET_DEFINITIONS[type].label, group: groupOfConfig(config), config, source: { type } };
+  return { key: `type:${type}`, name: CABINET_TYPE_LABELS[type], group: groupOfConfig(config), config, source: { type } };
 });
 
 const TABS: { id: LibraryTab; label: string }[] = [

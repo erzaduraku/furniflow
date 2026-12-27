@@ -21,7 +21,7 @@ export function deleteSelection() {
   if (!doc || selection.length === 0) return;
   const removable = selection.filter((s) => s.kind !== "corner");
   if (removable.some((s) => s.kind === "wall") && doc.walls.length - removable.filter((s) => s.kind === "wall").length < 3) {
-    setNotice("A room needs at least 3 walls. Draw a new outline instead of deleting more walls.");
+    setNotice("Dhoma duhet të ketë së paku 3 mure. Në vend që të fshish mure, vizato një kontur të ri.");
     return;
   }
   if (apply((d) => deleteItems(d, removable))) setSelection([]);
@@ -32,7 +32,7 @@ export function duplicateSelection() {
   if (!doc || selection.length === 0) return;
   const result = duplicateItems(doc, selection);
   if (result.doc !== doc && apply(() => result.doc, { reject: "new-issues" })) setSelection(result.selection);
-  if (result.skipped > 0) setNotice("Walls cannot be duplicated, and openings need free space on their wall.");
+  if (result.skipped > 0) setNotice("Muret nuk dyfishohen, kurse hapjet kanë nevojë për vend të lirë në mur.");
 }
 
 /** Closes the polygon being drawn and replaces the room outline with it. */
@@ -40,14 +40,14 @@ export function closeOutline(): boolean {
   const { draft, doc, apply, setDraft, setTool, setNotice, fitToScreen } = store();
   if (!doc) return false;
   if (draft.length < 3) {
-    setNotice("Place at least 3 corners to close the room.");
+    setNotice("Vendos së paku 3 kënde për ta mbyllur dhomën.");
     return false;
   }
   const thickness = doc.walls[0]?.thicknessMm ?? DEFAULT_WALL_THICKNESS_MM;
   const next = replaceOutline(doc, draft, thickness);
   const problems = validateRoom(next).filter((i) => i.key.startsWith("wall:") || i.key === "room:area" || i.key === "room:walls");
   if (problems.length > 0) {
-    setNotice(`Outline not closed: ${problems[0].message}`);
+    setNotice(`Konturi nuk u mbyll: ${problems[0].message}`);
     return false;
   }
   apply(() => next);

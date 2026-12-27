@@ -17,8 +17,8 @@ import { ROOM_TYPE_ITEMS } from "../format";
 import { createRoomSchema, type CreateRoomField, type CreateRoomValues } from "../schemas/room-forms";
 
 const SHAPES = [
-  { value: "rectangle", label: "Rectangular", description: "Four walls from width and length." },
-  { value: "polygon", label: "Custom polygon", description: "Starts from width × length, then draw or reshape the outline." },
+  { value: "rectangle", label: "Drejtkëndëshe", description: "Katër mure sipas gjerësisë dhe gjatësisë." },
+  { value: "polygon", label: "Formë e lirë", description: "Fillon nga gjerësia × gjatësia, pastaj vizato ose ndrysho konturin." },
 ] as const;
 
 const DEFAULTS: CreateRoomValues = {
@@ -88,7 +88,7 @@ export function CreateRoomForm({ projectId }: { projectId: string }) {
       )}
 
       <fieldset className="grid gap-2">
-        <legend className="mb-2 text-sm font-medium">1. Room shape</legend>
+        <legend className="mb-2 text-sm font-medium">1. Forma e dhomës</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {SHAPES.map((option) => (
             <label
@@ -109,9 +109,9 @@ export function CreateRoomForm({ projectId }: { projectId: string }) {
       </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {field("name", "Room name")}
+        {field("name", "Emri i dhomës")}
         <div className="grid gap-2">
-          <Label htmlFor="room-roomType">Room type</Label>
+          <Label htmlFor="room-roomType">Lloji i dhomës</Label>
           <Controller
             control={form.control}
             name="roomType"
@@ -134,21 +134,21 @@ export function CreateRoomForm({ projectId }: { projectId: string }) {
       </div>
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-sm font-medium">2. Inside dimensions</legend>
-        {field("widthMm", "Width", "mm")}
-        {field("lengthMm", "Length", "mm")}
+        <legend className="mb-2 text-sm font-medium">2. Masat e brendshme</legend>
+        {field("widthMm", "Gjerësia", "mm")}
+        {field("lengthMm", "Gjatësia", "mm")}
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-sm font-medium">3. Height and walls</legend>
-        {field("ceilingHeightMm", "Room height", "mm")}
-        {field("wallThicknessMm", "Wall thickness", "mm")}
+        <legend className="mb-2 text-sm font-medium">3. Lartësia dhe muret</legend>
+        {field("ceilingHeightMm", "Lartësia e dhomës", "mm")}
+        {field("wallThicknessMm", "Trashësia e mureve", "mm")}
       </fieldset>
 
       <div>
         <Button type="submit" disabled={pending}>
           {pending && <Loader2 className="animate-spin" aria-hidden />}
-          4. Create room
+          4. Krijo dhomën
         </Button>
       </div>
     </form>

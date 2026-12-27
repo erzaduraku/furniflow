@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import {
   CABINET_DEFINITIONS,
   MATERIAL_FALLBACK,
-  MATERIAL_SLOT_LABELS,
   materialQuantities,
   resolveFinishColor,
   resolveMaterial,
@@ -18,10 +17,13 @@ import {
   type MaterialSlot,
 } from "@/engines/cabinet";
 import { formatMm } from "@/features/rooms/format";
+import { TERMS } from "@/lib/i18n/terms";
 import { cn } from "@/lib/utils";
 
 import { rememberRecentColor } from "../../editor/color-memory";
 import { useLayoutEditor } from "../../editor/layout-store";
+import { partName } from "../../engine-text";
+import { CABINET_TYPE_LABELS, EDGE_POSITION_LABELS, EDITOR_LABELS, SLOT_LABELS } from "../../labels";
 import { setFinish, updateCountertop, WHOLE_CABINET_SLOTS, type MaterialTarget } from "../../layout/ops";
 import { cabinetExtents, generateCached } from "../../layout/placement";
 import type { Countertop, LayoutIssue, PlacedCabinet, RoomObject } from "../../layout/types";
@@ -35,14 +37,14 @@ import { MaterialPicker, MaterialSwatch } from "./material-picker";
 
 /** Order of the component list in the Materials & Colors tab. */
 const SLOT_ORDER: MaterialSlot[] = ["body", "side", "front", "door", "drawerFront", "shelf", "back", "handle", "drawerBox", "drawerBottom"];
-const targetLabel = (t: MaterialTarget) => (t === "edgeBanding" ? "Edge banding" : MATERIAL_SLOT_LABELS[t]);
+const targetLabel = (t: MaterialTarget) => (t === "edgeBanding" ? TERMS.edgeBanding : SLOT_LABELS[t]);
 
 function Issues({ issues }: { issues: LayoutIssue[] }) {
   if (issues.length === 0) return null;
   return (
     <div role="alert" className="mx-3 mt-3 rounded-md border border-destructive/30 bg-destructive/5 p-2 text-xs">
       <p className="mb-1 flex items-center gap-1.5 font-medium text-destructive">
-        <AlertCircle className="size-3.5" aria-hidden /> {issues.length === 1 ? "1 problem" : `${issues.length} problems`} (not saved until fixed)
+        <AlertCircle className="size-3.5" aria-hidden /> {issues.length === 1 ? "1 problem" : `${issues.length} probleme`} (nuk ruhet derisa të rregullohet)
       </p>
       <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
         {issues.slice(0, 8).map((i) => (
@@ -58,7 +60,7 @@ function NameField({ id, value, onCommit, disabled }: { id: string; value: strin
   return (
     <div className="grid gap-1">
       <Label htmlFor={id} className="text-xs">
-        Name
+        Emri
       </Label>
       <Input
         id={id}
@@ -82,12 +84,12 @@ function PlacementFields({ cabinet, disabled }: { cabinet: PlacedCabinet; disabl
   const p = cabinet.placement;
   const set = (key: keyof typeof p) => (v: number | null) => v !== null && setCabinetPlacement(cabinet.id, { [key]: v });
   return (
-    <FieldGroup title="Position (mm)">
+    <FieldGroup title="Pozicioni (mm)">
       <div className="grid grid-cols-2 gap-2">
-        <NumberField id="pl-x" label="X (rear-left corner)" value={p.xMm} disabled={disabled} onCommit={set("xMm")} />
-        <NumberField id="pl-y" label="Y (rear-left corner)" value={p.yMm} disabled={disabled} onCommit={set("yMm")} />
-        <NumberField id="pl-elevation" label="Height above floor" value={p.elevationMm} disabled={disabled} onCommit={set("elevationMm")} />
-        <NumberField id="pl-rotation" label="Rotation (°, clockwise)" value={p.rotationDeg} step={0.5} disabled={disabled} onCommit={(v) => v !== null && setCabinetPlacement(cabinet.id, { rotationDeg: ((v % 360) + 360) % 360 })} />
+        <NumberField id="pl-x" label="X (këndi prapa majtas)" value={p.xMm} disabled={disabled} onCommit={set("xMm")} />
+        <NumberField id="pl-y" label="Y (këndi prapa majtas)" value={p.yMm} disabled={disabled} onCommit={set("yMm")} />
+        <NumberField id="pl-elevation" label="Lartësia nga dyshemeja" value={p.elevationMm} disabled={disabled} onCommit={set("elevationMm")} />
+        <NumberField id="pl-rotation" label="Rrotullimi (°, si akrepat e orës)" value={p.rotationDeg} step={0.5} disabled={disabled} onCommit={(v) => v !== null && setCabinetPlacement(cabinet.id, { rotationDeg: ((v % 360) + 360) % 360 })} />
       </div>
       <div className="flex gap-1">
         <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => rotateSelected(-90)}>
@@ -100,7 +102,7 @@ function PlacementFields({ cabinet, disabled }: { cabinet: PlacedCabinet; disabl
       <label className="flex items-start gap-2 text-xs">
         <input type="checkbox" className="mt-0.5" checked={cabinet.allowOverlap} disabled={disabled} onChange={(e) => setAllowOverlap(cabinet.id, e.target.checked)} />
         <span>
-          Allow overlapping other furniture <span className="text-muted-foreground">(intentional exception; walls and openings are still checked)</span>
+          Lejo mbivendosjen me mobilie të tjera <span className="text-muted-foreground">(përjashtim i qëllimshëm; muret dhe hapjet kontrollohen gjithsesi)</span>
         </span>
       </label>
     </FieldGroup>
@@ -122,38 +124,38 @@ function ComponentList({ cabinet }: { cabinet: PlacedCabinet }) {
       <div className="flex items-center gap-2">
         <Layers className="size-4 text-muted-foreground" aria-hidden />
         <Label htmlFor="explode" className="text-xs">
-          Exploded view
+          Pamja e ndarë
         </Label>
         <input id="explode" type="range" min={0} max={1} step={0.05} value={inspect.explode} onChange={(e) => setInspect({ explode: Number(e.target.value) })} className="flex-1" />
       </div>
       <div className="flex gap-1">
         <Button type="button" size="xs" variant="ghost" onClick={() => setInspect({ hidden: [] })} disabled={inspect.hidden.length === 0}>
-          Show all
+          Shfaq të gjitha
         </Button>
         <Button type="button" size="xs" variant="ghost" onClick={() => setInspect({ hidden: parts.filter((p) => p.group === "fronts").map((p) => p.key) })}>
-          Hide fronts
+          Fshih frontet
         </Button>
       </div>
-      <p className="text-muted-foreground">{parts.length} components · length × width × thickness (mm) · position = min corner in cabinet space</p>
+      <p className="text-muted-foreground">{parts.length} pjesë · gjatësia × gjerësia × trashësia (mm) · pozicioni matet nga këndi poshtë prapa majtas i kutisë</p>
       <ul className="grid gap-1">
         {parts.map((p) => {
           const hidden = inspect.hidden.includes(p.key);
           const active = inspect.partKey === p.key;
-          const material = p.materialId ? (findMaterial(catalog, p.materialId)?.name ?? p.materialId) : p.kind === "hardware" ? (p.hardwareId ?? "Hardware") : "Not selected";
+          const material = p.materialId ? (findMaterial(catalog, p.materialId)?.name ?? p.materialId) : p.kind === "hardware" ? (p.hardwareId ?? TERMS.hardware) : EDITOR_LABELS.notSelected;
           return (
             <li key={p.key} className={cn("flex items-start gap-1 rounded-md border p-1.5", active && "border-primary bg-primary/5", hidden && "opacity-50")}>
               <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setInspect({ partKey: active ? null : p.key })} aria-pressed={active}>
-                <span className="block truncate font-medium">{p.name}</span>
+                <span className="block truncate font-medium">{partName(p.name)}</span>
                 <span className="block text-muted-foreground tabular-nums">
                   {size(p)} · ×{p.quantity} · {material}
                 </span>
                 {active && (
                   <span className="block text-muted-foreground tabular-nums">
-                    at x {Math.round(p.position.x)}, y {Math.round(p.position.y)}, z {Math.round(p.position.z)} · cut {Math.round(p.cutLength)} × {Math.round(p.cutWidth)}
+                    te x {Math.round(p.position.x)}, y {Math.round(p.position.y)}, z {Math.round(p.position.z)} · prerja {Math.round(p.cutLength)} × {Math.round(p.cutWidth)}
                   </span>
                 )}
               </button>
-              <Button type="button" size="icon-xs" variant="ghost" aria-label={hidden ? `Show ${p.name}` : `Hide ${p.name}`} onClick={() => toggle(p.key)}>
+              <Button type="button" size="icon-xs" variant="ghost" aria-label={hidden ? EDITOR_LABELS.showPart(partName(p.name)) : EDITOR_LABELS.hidePart(partName(p.name))} onClick={() => toggle(p.key)}>
                 {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
               </Button>
             </li>
@@ -202,12 +204,12 @@ function MaterialsTab({ cabinet, disabled }: { cabinet: PlacedCabinet; disabled:
     setPending({});
   };
   const pendingName =
-    pending.materialId !== undefined ? (pending.materialId ? (findMaterial(catalog, pending.materialId)?.name ?? pending.materialId) : "No material") : null;
+    pending.materialId !== undefined ? (pending.materialId ? (findMaterial(catalog, pending.materialId)?.name ?? pending.materialId) : "Pa material") : null;
 
   return (
     <div className="grid gap-3 p-3 text-xs">
-      <section className="grid gap-1" aria-label="Components">
-        <p className="font-medium">Component</p>
+      <section className="grid gap-1" aria-label="Pjesët">
+        <p className="font-medium">Pjesa</p>
         <ul className="grid gap-1">
           {targets.map((t) => {
             const s = t === "edgeBanding" ? null : t;
@@ -230,7 +232,7 @@ function MaterialsTab({ cabinet, disabled }: { cabinet: PlacedCabinet; disabled:
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{targetLabel(t)}</span>
                     <span className="block truncate text-muted-foreground">
-                      {inherited ? `Same as ${MATERIAL_SLOT_LABELS[inherited].toLowerCase()}` : (m?.name ?? (effective ? effective : "Not selected"))}
+                      {inherited ? `Si te: ${SLOT_LABELS[inherited].toLowerCase()}` : (m?.name ?? (effective ? effective : EDITOR_LABELS.notSelected))}
                       {color && ` · ${color}`}
                     </span>
                   </span>
@@ -239,19 +241,19 @@ function MaterialsTab({ cabinet, disabled }: { cabinet: PlacedCabinet; disabled:
             );
           })}
         </ul>
-        <p className="text-muted-foreground">Countertops have their own material: select the countertop to change it.</p>
+        <p className="text-muted-foreground">Banakët kanë materialin e vet: zgjidh banakun për ta ndryshuar.</p>
       </section>
 
-      <section className="grid gap-1.5 rounded-md border p-2" aria-label="Apply to">
-        <p className="font-medium">Apply to</p>
+      <section className="grid gap-1.5 rounded-md border p-2" aria-label="Vendose te">
+        <p className="font-medium">Vendose te</p>
         <label className="flex items-center gap-2">
           <input type="radio" name="finish-scope" checked={scope === "component"} onChange={() => setScope("component")} />
-          Selected component: {targetLabel(target)}
+          Pjesa e zgjedhur: {targetLabel(target)}
         </label>
         <label className={cn("flex items-start gap-2", target === "edgeBanding" && "opacity-50")}>
           <input type="radio" name="finish-scope" className="mt-0.5" disabled={target === "edgeBanding"} checked={scope === "cabinet"} onChange={() => setScope("cabinet")} />
           <span>
-            Entire cabinet <span className="text-muted-foreground">({WHOLE_CABINET_SLOTS.map((s) => MATERIAL_SLOT_LABELS[s].toLowerCase()).join(", ")}; drawer boxes and handles keep theirs)</span>
+            E gjithë kutia <span className="text-muted-foreground">({WHOLE_CABINET_SLOTS.map((s) => SLOT_LABELS[s].toLowerCase()).join(", ")}; kutitë e sirtarëve dhe dorezat mbajnë të vetat)</span>
           </span>
         </label>
       </section>
@@ -259,22 +261,22 @@ function MaterialsTab({ cabinet, disabled }: { cabinet: PlacedCabinet; disabled:
       {hasPending && (
         <div role="status" className="grid gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-2">
           <p>
-            <span className="font-medium">Previewing in 3D:</span> {[pendingName, pending.color !== undefined && (pending.color ? `colour ${pending.color}` : "material colour")].filter(Boolean).join(", ")} on{" "}
-            {scope === "cabinet" && target !== "edgeBanding" ? "the entire cabinet" : targetLabel(target).toLowerCase()}. Nothing is changed until you apply it.
+            <span className="font-medium">Pamje paraprake në 3D:</span> {[pendingName, pending.color !== undefined && (pending.color ? `ngjyra ${pending.color}` : "ngjyra e materialit")].filter(Boolean).join(", ")} te{" "}
+            {scope === "cabinet" && target !== "edgeBanding" ? "e gjithë kutia" : targetLabel(target).toLowerCase()}. Asgjë nuk ndryshon derisa ta aplikosh.
           </p>
           <div className="flex gap-1">
             <Button type="button" size="sm" disabled={disabled} onClick={confirm}>
-              <Check aria-hidden /> Apply
+              <Check aria-hidden /> Apliko
             </Button>
             <Button type="button" size="sm" variant="outline" onClick={() => setPending({})}>
-              <X aria-hidden /> Cancel
+              <X aria-hidden /> Anulo
             </Button>
           </div>
         </div>
       )}
 
-      <section className="grid gap-1.5" aria-label="Material">
-        <p className="font-medium">Material</p>
+      <section className="grid gap-1.5" aria-label="Materiali">
+        <p className="font-medium">Materiali</p>
         <MaterialPicker
           catalog={catalog}
           value={scope === "component" ? ownMaterial : null}
@@ -285,9 +287,9 @@ function MaterialsTab({ cabinet, disabled }: { cabinet: PlacedCabinet; disabled:
       </section>
 
       {slot && (
-        <section className="grid gap-1.5" aria-label="Colour">
-          <p className="font-medium">Colour</p>
-          <p className="text-muted-foreground">A custom colour is painted or lacquered over the material and is printed on the cutting list.</p>
+        <section className="grid gap-1.5" aria-label="Ngjyra">
+          <p className="font-medium">Ngjyra</p>
+          <p className="text-muted-foreground">Ngjyra e zgjedhur lyhet ose llakohet mbi material dhe del në listën e prerjes.</p>
           <ColorPicker value={shownColor} disabled={disabled} onPick={(hex) => setPending((p) => ({ ...p, color: hex }))} />
         </section>
       )}
@@ -300,15 +302,15 @@ function ManufacturingTab({ cabinet }: { cabinet: PlacedCabinet }) {
   const projectId = useLayoutEditor((s) => s.doc?.projectId);
   const roomMaterials = useLayoutEditor((s) => s.doc?.materialDefaults);
   const result = generateCached(cabinet.config, roomMaterials);
-  if (!result.ok) return <p className="p-3 text-xs text-destructive">The configuration is invalid, so no manufacturing data can be derived.</p>;
+  if (!result.ok) return <p className="p-3 text-xs text-destructive">Konfigurimi nuk është i vlefshëm, prandaj nuk ka të dhëna prodhimi.</p>;
   const q = materialQuantities(result.cabinet);
-  const name = (id: string | null) => (id ? (findMaterial(catalog, id)?.name ?? id) : "Not selected");
+  const name = (id: string | null) => (id ? (findMaterial(catalog, id)?.name ?? id) : EDITOR_LABELS.notSelected);
   const colors = (slot: MaterialSlot) => [...new Set(result.cabinet.parts.filter((p) => p.materialSlot === slot && p.finishColor).map((p) => p.finishColor!))];
 
   return (
     <div className="grid gap-3 p-3 text-xs">
       <section className="grid gap-1">
-        <p className="font-medium">Boards (net area, finished sizes)</p>
+        <p className="font-medium">Pllakat (sipërfaqja neto, masat e gatshme)</p>
         <ul className="grid gap-1">
           {q.boards.map((b) => {
             const m = findMaterial(catalog, b.materialId);
@@ -318,12 +320,12 @@ function ManufacturingTab({ cabinet }: { cabinet: PlacedCabinet }) {
                 <MaterialSwatch material={m} color={colors(b.materialSlot)[0] ?? null} className="size-6 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">
-                    {MATERIAL_SLOT_LABELS[b.materialSlot]}: {name(b.materialId)}
+                    {SLOT_LABELS[b.materialSlot]}: {name(b.materialId)}
                   </span>
                   <span className="block text-muted-foreground tabular-nums">
-                    {b.thickness} mm · {b.parts} part{b.parts === 1 ? "" : "s"} · {b.areaM2.toFixed(3)} m²{colors(b.materialSlot).length > 0 && ` · colour ${colors(b.materialSlot).join(", ")}`}
+                    {b.thickness} mm · {b.parts} pjesë · {b.areaM2.toFixed(3)} m²{colors(b.materialSlot).length > 0 && ` · ngjyra ${colors(b.materialSlot).join(", ")}`}
                   </span>
-                  {mismatch && <span className="block text-destructive">Catalog thickness is {m.thicknessMm} mm: manufacturing will flag this.</span>}
+                  {mismatch && <span className="block text-destructive">Trashësia në katalog është {m.thicknessMm} mm: prodhimi do ta shënojë.</span>}
                 </span>
               </li>
             );
@@ -332,7 +334,7 @@ function ManufacturingTab({ cabinet }: { cabinet: PlacedCabinet }) {
       </section>
       {q.banding.length > 0 && (
         <section className="grid gap-1">
-          <p className="font-medium">Edge banding</p>
+          <p className="font-medium">Kantimi</p>
           <ul className="grid gap-0.5 text-muted-foreground tabular-nums">
             {q.banding.map((b) => (
               <li key={`${b.materialId}|${b.thickness}`}>
@@ -344,13 +346,13 @@ function ManufacturingTab({ cabinet }: { cabinet: PlacedCabinet }) {
       )}
       <p className="rounded-md bg-muted/50 p-2 text-muted-foreground">
         <Factory className="mr-1 inline size-3.5" aria-hidden />
-        Materials and colours are saved with the cabinet. The BOM, cutting plans, edge banding, costs and quotations are calculated from the saved layout: after a
-        change the latest manufacturing calculation is marked outdated, and quotations need a recalculation first.
+        Materialet dhe ngjyrat ruhen me kutinë. Lista e materialeve, planet e prerjes, kantimi, kostot dhe ofertat llogariten nga vendosja e ruajtur: pas një
+        ndryshimi llogaritja e fundit e prodhimit shënohet e vjetruar dhe ofertat duan së pari rillogaritje.
         {projectId && (
           <>
             {" "}
             <Link href={`/projects/${projectId}/manufacturing`} className="underline">
-              Open manufacturing
+              Hap prodhimin
             </Link>
           </>
         )}
@@ -360,7 +362,7 @@ function ManufacturingTab({ cabinet }: { cabinet: PlacedCabinet }) {
 }
 
 type Tab = "properties" | "materials" | "manufacturing" | "components";
-const TAB_LABELS: Record<Tab, string> = { properties: "Properties", materials: "Materials & Colors", manufacturing: "Manufacturing", components: "Components" };
+const TAB_LABELS: Record<Tab, string> = { properties: "Vetitë", materials: "Materialet dhe ngjyrat", manufacturing: "Prodhimi", components: "Pjesët" };
 
 export function CabinetProperties({ cabinet, issues, disabled }: { cabinet: PlacedCabinet; issues: LayoutIssue[]; disabled: boolean }) {
   const [tab, setTab] = useState<Tab>("properties");
@@ -370,14 +372,14 @@ export function CabinetProperties({ cabinet, issues, disabled }: { cabinet: Plac
   return (
     <>
       <div className="grid gap-1 border-b p-3">
-        <p className="text-xs text-muted-foreground">{def.label}</p>
+        <p className="text-xs text-muted-foreground">{CABINET_TYPE_LABELS[def.id]}</p>
         <NameField key={cabinet.id} id="cab-name" value={cabinet.name} disabled={disabled} onCommit={(v) => renameCabinet(cabinet.id, v)} />
         <p className="text-xs text-muted-foreground tabular-nums">
-          Overall {formatMm(ext.width)} × {formatMm(ext.height)} × {formatMm(ext.depth)} (W × H × D, fronts included)
+          Gjithsej {formatMm(ext.width)} × {formatMm(ext.height)} × {formatMm(ext.depth)} (Gj × L × Th, me fronte)
         </p>
       </div>
       <Issues issues={issues} />
-      <div role="tablist" aria-label="Cabinet" className="flex flex-wrap gap-1 border-b px-3 py-1.5">
+      <div role="tablist" aria-label="Kutia" className="flex flex-wrap gap-1 border-b px-3 py-1.5">
         {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
           <Button key={t} role="tab" type="button" size="xs" variant={tab === t ? "secondary" : "ghost"} aria-selected={tab === t} onClick={() => setTab(t)}>
             {TAB_LABELS[t]}
@@ -413,7 +415,7 @@ function CountertopMaterial({ top, disabled }: { top: Countertop; disabled: bool
       {pending !== undefined && (
         <div role="status" className="grid gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-2">
           <p>
-            <span className="font-medium">Previewing in 3D:</span> {pending ? (findMaterial(catalog, pending)?.name ?? pending) : "No material"}. Nothing is changed until you apply it.
+            <span className="font-medium">Pamje paraprake në 3D:</span> {pending ? (findMaterial(catalog, pending)?.name ?? pending) : "Pa material"}. Asgjë nuk ndryshon derisa ta aplikosh.
           </p>
           <div className="flex gap-1">
             <Button
@@ -425,10 +427,10 @@ function CountertopMaterial({ top, disabled }: { top: Countertop; disabled: bool
                 setPending(undefined);
               }}
             >
-              <Check aria-hidden /> Apply
+              <Check aria-hidden /> Apliko
             </Button>
             <Button type="button" size="sm" variant="outline" onClick={() => setPending(undefined)}>
-              <X aria-hidden /> Cancel
+              <X aria-hidden /> Anulo
             </Button>
           </div>
         </div>
@@ -447,33 +449,33 @@ export function CountertopProperties({ top, issues, disabled }: { top: Counterto
   return (
     <>
       <div className="grid gap-1 border-b p-3">
-        <p className="text-xs text-muted-foreground">Countertop</p>
+        <p className="text-xs text-muted-foreground">Banaku</p>
         <NameField key={top.id} id="top-name" value={top.name} disabled={disabled} onCommit={(v) => v.trim() && editCountertop(top.id, (t) => ({ ...t, name: v.trim().slice(0, 120) }))} />
       </div>
       <Issues issues={issues} />
       <div className="grid gap-3 p-3 text-sm">
-        <FieldGroup title="Size (mm)">
+        <FieldGroup title="Përmasat (mm)">
           <div className="grid grid-cols-3 gap-2">
-            {field("top-length", "Length", top.lengthMm, (t, v) => ({ ...t, lengthMm: v }))}
-            {field("top-depth", "Depth", top.depthMm, (t, v) => ({ ...t, depthMm: v }))}
-            {field("top-thickness", "Thickness", top.thicknessMm, (t, v) => ({ ...t, thicknessMm: v }))}
+            {field("top-length", "Gjatësia", top.lengthMm, (t, v) => ({ ...t, lengthMm: v }))}
+            {field("top-depth", "Thellësia", top.depthMm, (t, v) => ({ ...t, depthMm: v }))}
+            {field("top-thickness", "Trashësia", top.thicknessMm, (t, v) => ({ ...t, thicknessMm: v }))}
           </div>
         </FieldGroup>
-        <FieldGroup title="Overhang (mm)">
+        <FieldGroup title="Dalja jashtë (mm)">
           <div className="grid grid-cols-4 gap-2">
             {(["front", "back", "left", "right"] as const).map((side) =>
-              field(`top-oh-${side}`, side[0].toUpperCase() + side.slice(1), top.overhang[side], (t, v) => ({ ...t, overhang: { ...t.overhang, [side]: v } })),
+              field(`top-oh-${side}`, EDGE_POSITION_LABELS[side][0].toUpperCase() + EDGE_POSITION_LABELS[side].slice(1), top.overhang[side], (t, v) => ({ ...t, overhang: { ...t.overhang, [side]: v } })),
             )}
           </div>
         </FieldGroup>
-        <FieldGroup title="Position (mm)">
+        <FieldGroup title="Pozicioni (mm)">
           <div className="grid grid-cols-2 gap-2">
             {field("top-x", "X", top.placement.xMm, (t, v) => ({ ...t, placement: { ...t.placement, xMm: v } }))}
             {field("top-y", "Y", top.placement.yMm, (t, v) => ({ ...t, placement: { ...t.placement, yMm: v } }))}
-            {field("top-elevation", "Underside height", top.placement.elevationMm, (t, v) => ({ ...t, placement: { ...t.placement, elevationMm: v } }))}
+            {field("top-elevation", "Lartësia e anës së poshtme", top.placement.elevationMm, (t, v) => ({ ...t, placement: { ...t.placement, elevationMm: v } }))}
           </div>
         </FieldGroup>
-        <FieldGroup title="Materials & Colors">
+        <FieldGroup title="Materialet dhe ngjyrat">
           <CountertopMaterial top={top} disabled={disabled} />
         </FieldGroup>
       </div>
@@ -481,7 +483,7 @@ export function CountertopProperties({ top, issues, disabled }: { top: Counterto
   );
 }
 
-const MOUNTING_LABELS = { floor: "Në dysheme", wall: "Në mur", ceiling: "Në tavan", "on-worktop": "Mbi pllakën e punës", "built-in-niche": "Inkaso (në niche)" } as const;
+const MOUNTING_LABELS = { floor: "Në dysheme", wall: "Në mur", ceiling: "Në tavan", "on-worktop": "Mbi banak", "built-in-niche": "Inkaso (në nishë)" } as const;
 
 /** A fixed object: name, size from the catalog, position, rotation and the overlap exception. Not manufactured. */
 export function ObjectProperties({ object, issues, disabled }: { object: RoomObject; issues: LayoutIssue[]; disabled: boolean }) {

@@ -31,10 +31,10 @@ function CornerProperties({ doc, wall }: { doc: RoomDocument; wall: Wall }) {
 
   return (
     <form onSubmit={commit} onBlur={commit} noValidate className="space-y-5">
-      <PanelSection title={`Corner ${index + 1}`}>
+      <PanelSection title={`Këndi ${index + 1}`}>
         <FormError message={errors.root?.message} />
         <p className="text-xs text-muted-foreground">
-          Joins {wallLabel(doc.walls, previous.id)} and {wallLabel(doc.walls, wall.id)}. Both walls follow when it moves.
+          Këtu takohen {wallLabel(doc.walls, previous.id)} dhe {wallLabel(doc.walls, wall.id)}. Kur lëviz këndi, lëvizin të dy muret.
         </p>
         <div className="grid grid-cols-2 gap-2">
           <Field id="corner-x" label="X" {...mmInput} register={form.register("x", { valueAsNumber: true })} error={errors.x} />
@@ -51,7 +51,7 @@ function Issues({ doc }: { doc: RoomDocument }) {
   const setSelection = useRoomEditor((s) => s.setSelection);
   if (issues.length === 0) return null;
   return (
-    <PanelSection title={`Problems (${issues.length})`}>
+    <PanelSection title={`Probleme (${issues.length})`}>
       <ul className="space-y-1">
         {issues.slice(0, 20).map((issue) => (
           <li key={issue.key}>
@@ -70,7 +70,7 @@ function Issues({ doc }: { doc: RoomDocument }) {
           </li>
         ))}
       </ul>
-      <p className="text-[11px] text-muted-foreground">The room is saved once all problems are fixed.</p>
+      <p className="text-[11px] text-muted-foreground">Dhoma ruhet pasi të rregullohen të gjitha problemet.</p>
     </PanelSection>
   );
 }
@@ -89,8 +89,8 @@ export function PropertiesPanel() {
 
   if (selection.length > 1) {
     content = (
-      <PanelSection title={`${selection.length} items selected`}>
-        <p className="text-xs text-muted-foreground">Drag to move the selected elements together, or use the arrow keys.</p>
+      <PanelSection title={`${selection.length} elemente të zgjedhura`}>
+        <p className="text-xs text-muted-foreground">Tërhiqi për t’i lëvizur bashkë elementet e zgjedhura, ose përdor shigjetat e tastierës.</p>
         <ItemActions />
       </PanelSection>
     );
@@ -101,7 +101,7 @@ export function PropertiesPanel() {
   else content = <RoomProperties doc={doc} />;
 
   return (
-    <aside aria-label="Properties" className="flex w-72 shrink-0 flex-col gap-6 overflow-y-auto border-l bg-background p-3">
+    <aside aria-label="Vetitë" className="flex w-72 shrink-0 flex-col gap-6 overflow-y-auto border-l bg-background p-3">
       <fieldset disabled={!canEdit} className="min-w-0 space-y-6">
         {content}
       </fieldset>
