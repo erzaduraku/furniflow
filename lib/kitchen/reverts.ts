@@ -1,17 +1,47 @@
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 
+import { kindOf, moduleName } from "./cabinets";
 import { editKitchen } from "./edit";
 import type { FillerRules } from "./filler-rules";
+import { fillerPlaces } from "./fillers";
 import type { KitchenFit } from "./fit";
-import type { FitChange, FitRevert } from "./fit-changes";
+import { fillerChanges, kindLabel, type FitChange, type FitModule, type FitRevert } from "./fit-changes";
 import type { MakeId } from "./fittings";
 import { FIT_LABELS as L } from "./labels";
 
+const widthOf = (layout: LayoutDocument, id: string) => layout.cabinets.find((c) => c.id === id)?.config.width;
+const isLast = (c: FitChange) => c.id === "uppers" || c.id === "low";
+
+/**
+ * The list after something was taken back: each line with the width that stands in the room now, and a line for every
+ * other cabinet that got narrower or wider for it.
+ */
+export function changesNow(ctx: RoomContext, changes: readonly FitChange[], before: LayoutDocument, after: LayoutDocument, modules: readonly FitModule[]): FitChange[] {
+  const lines = changes.filter((c) => !c.id.startsWith("filler:") && !isLast(c)).flatMap((c): FitChange[] => {
+    const { revert } = c;
+    if (!revert || revert.kind === "sink") return [c];
+    const config = after.cabinets.find((x) => x.id === revert.itemId)?.config;
+    const kind = config && kindOf(config);
+    if (!config || !kind || kind === "filler") return [];
+    if (revert.kind === "remove") return [{ ...c, title: L.addedTitle(moduleName(kind, config.width)) }];
+    return config.width === revert.widthMm ? [] : [{ ...c, title: L.widthTitle(kindLabel(kind), revert.widthMm, config.width) }];
+  });
+  const listed = new Set(changes.flatMap((c) => (c.revert && c.revert.kind !== "sink" ? [c.revert.itemId] : [])));
+  const beside = after.cabinets.flatMap(({ id, config }): FitChange[] => {
+    const kind = kindOf(config);
+    const was = widthOf(before, id);
+    if (listed.has(id) || kind === "filler" || kind === "upper" || was === undefined || was === config.width) return [];
+    const unit = modules.find((m) => m.itemId === id);
+    const widthMm = unit?.widthMm ?? was;
+    if (widthMm === config.width) return [];
+    return [{ id: unit?.id ?? `beside:${id}`, title: L.widthTitle(kindLabel(kind), widthMm, config.width), reason: L.besideReason, itemIds: [id], revert: { kind: "width", itemId: id, widthMm } }];
+  });
+  return [...lines, ...beside, ...fillerChanges(fillerPlaces(ctx, after)), ...changes.filter(isLast)];
+}
+
 /** One change as it would be taken back in this fit. */
 type Wish = { id: string; revert: Exclude<FitRevert, { kind: "sink" }>; change: (layout: LayoutDocument) => FitChange };
-
-const widthOf = (layout: LayoutDocument, id: string) => layout.cabinets.find((c) => c.id === id)?.config.width;
 
 function wishOf(fit: KitchenFit, id: string): Wish | null {
   const unit = fit.modules.find((m) => m.id === id);
@@ -52,5 +82,6 @@ export function keepReverts(ctx: RoomContext, fit: KitchenFit, reverted: readonl
   const lost = wishes.filter((w) => !holds(layout, w));
   const gone = new Set(lost.map((w) => w.id));
   const known = new Set(wishes.map((w) => w.id));
-  return { layout, changes: [...lost.map((w) => w.change(layout)), ...fit.changes.filter((c) => !known.has(c.id))], reverted: reverted.filter((id) => !gone.has(id)) };
+  const changes = [...lost.map((w) => w.change(layout)), ...fit.changes.filter((c) => !known.has(c.id))];
+  return { layout, changes: changesNow(ctx, changes, fit.layout, layout, fit.modules), reverted: reverted.filter((id) => !gone.has(id)) };
 }

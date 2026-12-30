@@ -17,6 +17,7 @@ import { buildStopLabels } from "@/features/walkin/stop-lines";
 import { chooseKitchen, chooseShape, fitKitchen, type KitchenInput } from "@/lib/kitchen/choose";
 import { kindOf } from "@/lib/kitchen/cabinets";
 import { applyFinishes, currentFinishes, type KitchenFinishes } from "@/lib/kitchen/finishes";
+import { lastingId } from "@/lib/kitchen/fit-changes";
 import { FIT_LABELS } from "@/lib/kitchen/labels";
 import { isEditedByHand, kitchenSignature } from "@/lib/kitchen/signature";
 import { lacksWorktopMaterial } from "@/lib/kitchen/summary";
@@ -28,7 +29,7 @@ import nextConfig from "@/next.config";
 import { kitchenRoom } from "./helpers/kitchen-room";
 
 const ROOMS = { small: kitchenRoom(3200, 2450), medium: kitchenRoom(4200, 3600, { sill: 900 }), large: kitchenRoom(5200, 4200) };
-const [L, ROW, , ISLAND] = KITCHEN_TEMPLATES;
+const [L, ROW, U, ISLAND] = KITCHEN_TEMPLATES;
 
 /** Ids of its own, so they never meet the ids of the room. */
 function fixedIds() {
@@ -281,6 +282,111 @@ describe("step 3", () => {
     expect(shownRecord(layout(), record()).changes[0]).toEqual(lost);
   });
 
+  /** Every cabinet that has not its own width, every added one and every filler is listed as it stands now. */
+  const expectTrueList = () => {
+    const lines = record().changes;
+    expect(new Set(lines.map((c) => c.id)).size).toBe(lines.length);
+    const titleOf = (id: string) => lines.find((c) => c.itemIds[0] === id && !["sink", "hob", "fridge"].includes(c.id))?.title;
+    for (const { id, config } of layout().cabinets) {
+      const unit = record().modules.find((m) => m.itemId === id);
+      if (unit) expect(titleOf(id)).toBe(config.width === unit.widthMm ? undefined : `${unit.label}: ${config.width / 10} cm (ishte ${unit.widthMm / 10})`);
+      else if (kindOf(config) === "filler") expect(titleOf(id)).toMatch(new RegExp(`^U shtua mbushës ${config.width} mm `));
+      else if (kindOf(config) === "door" || kindOf(config) === "drawer") if (titleOf(id)) expect(titleOf(id)).toMatch(new RegExp(` ${Math.round(config.width / 10)}$`));
+    }
+  };
+
+  it.each<[string, RoomDocument]>([["3100 x 2950", kitchenRoom(3100, 2950)], ["2200 x 3450", kitchenRoom(2200, 3450)], ["3500 x 2400", kitchenRoom(3500, 2400)], ["4900 x 2900", kitchenRoom(4900, 2900)]])(
+    "lists the widths that stand in the room after every \"Ktheje\": %s",
+    (_, room) => {
+      for (const template of KITCHEN_TEMPLATES) {
+        open(room);
+        if (pickKitchen(template).status !== "done") continue;
+        expectTrueList();
+        for (const change of record().changes.filter((c) => c.revert && c.id !== "sink")) {
+          revertChange(change);
+          expectTrueList();
+        }
+        if (record().changes.some((c) => c.id === "sink")) revertSink();
+        expectTrueList();
+      }
+    },
+  );
+
+  it("corrects the line of a cabinet that got narrower for another one", () => {
+    open(kitchenRoom(3100, 2950));
+    pickKitchen(ISLAND);
+    revertChange(record().changes.find((c) => c.title.startsWith("Lavaman:"))!);
+    revertSink();
+    const drawers = record().changes.find((c) => c.title.startsWith("Sirtarë:"))!;
+    expect(drawers.title).toBe("Sirtarë: 35 cm (ishte 60)");
+    expect(layout().cabinets.find((c) => c.id === drawers.itemIds[0])?.config.width).toBe(350);
+  });
+
+  it("adds a line for a neighbour that was not in the list", () => {
+    open(kitchenRoom(2200, 3450));
+    pickKitchen(U);
+    const before = record().changes;
+    const width = before.find((c) => c.id === "width:5")!;
+    expect(before.some((c) => c.id === "width:6")).toBe(false);
+    expect(revertChange(width)).toEqual({ status: "done" });
+    const beside = record().changes.find((c) => c.id === "width:6")!;
+    expect(beside).toMatchObject({ reason: FIT_LABELS.besideReason, revert: { kind: "width", widthMm: 600 } });
+    expect(layout().cabinets.find((c) => c.id === beside.itemIds[0])!.config.width).toBeLessThan(600);
+  });
+
+  describe("a list saved before the update", () => {
+    /** The kitchen as the version before left it: ids of cabinets in the list, nothing about what was taken back. */
+    const openOld = (room: RoomDocument, template: KitchenTemplate) => {
+      open(room);
+      pickKitchen(template);
+      const changes = record().changes.map((c) => (c.revert && c.revert.kind !== "sink" ? { ...c, id: `${c.id.split(":")[0]}:${c.itemIds[0]}` } : c));
+      localStorage.setItem(`kitchen:${room.id}:fitted`, JSON.stringify({ templateId: template.id, changes }));
+      useKitchenWizard.getState().reset(room.id);
+      return changes;
+    };
+
+    it("keeps a width taken back now when it is clear which cabinet it was", () => {
+      const room = kitchenRoom(2950, 3450);
+      const width = openOld(room, L).find((c) => c.title.startsWith("Lavaman:"))!;
+      expect(revertChange(width)).toEqual({ status: "done" });
+      expect(record().reverted).toEqual(["width:2"]);
+      expect(revertSink()).toEqual({ status: "confirm", body: KITCHEN_LABELS.oldList });
+      expect(revertChange(record().changes.find((c) => c.id === "sink")!, true)).toEqual({ status: "done" });
+      expect(record().changes.some((c) => c.id === "width:2")).toBe(false);
+      expect(record().reverted).toEqual(["width:2"]);
+      expectTrueList();
+    });
+
+    it("says that it cannot know the rest, and changes nothing until the user agrees", () => {
+      openOld(kitchenRoom(4200, 2900), L);
+      const [before, saved] = [layout(), record()];
+      expect(revertSink()).toEqual({ status: "confirm", body: KITCHEN_LABELS.oldList });
+      expect([layout(), record()]).toEqual([before, saved]);
+      // A list of today has nothing to ask.
+      open(kitchenRoom(4200, 2900));
+      pickKitchen(L);
+      expect(revertSink()).toEqual({ status: "done" });
+    });
+
+    it("does not guess between two cabinets of the same kind and width", () => {
+      const old = (title: string, widthMm: number) => ({ id: "width:0a1b", title, reason: "", itemIds: ["0a1b"], revert: { kind: "width" as const, itemId: "0a1b", widthMm } });
+      expect(lastingId(U, old("Sirtarë: 50 cm (ishte 60)", 600))).toBeNull();
+      expect(lastingId(U, old("Sirtarë: 35 cm (ishte 40)", 400))).toBe("width:7");
+      expect(lastingId(U, { ...old("U shtua: Dyer 60", 0), id: "add:0a1b", revert: { kind: "remove", itemId: "0a1b" } })).toBeNull();
+    });
+
+    it("shows the real widths there too", () => {
+      const room = kitchenRoom(2200, 3450);
+      const width = openOld(room, U).find((c) => c.title.startsWith("Sirtarë:"))!;
+      const was = new Map(layout().cabinets.map((c) => [c.id, c.config.width]));
+      expect(revertChange(width)).toEqual({ status: "done" });
+      const narrower = layout().cabinets.filter((c) => kindOf(c.config) !== "filler" && c.config.width < (was.get(c.id) ?? 0));
+      expect(narrower.length).toBeGreaterThan(0);
+      for (const c of narrower) expect(record().changes.find((x) => x.itemIds[0] === c.id)?.title).toContain(`: ${c.config.width / 10} cm (ishte `);
+      expect(record().changes.some((c) => c.itemIds.includes(width.itemIds[0]))).toBe(false);
+    });
+  });
+
   it("starts a fresh list with another kitchen", () => {
     expect(revertAllButSink(kitchenRoom(4200, 2900), L).length).toBeGreaterThan(0);
     pickKitchen(ROW);
@@ -335,7 +441,7 @@ describe("work done by hand", () => {
 describe("the saved choices", () => {
   it("reads the format before pins, finishes and signature", () => {
     const changes = [{ id: "sink", title: "t", reason: "r", itemIds: ["a"], revert: { kind: "sink" } }];
-    expect(parseRecord(JSON.stringify({ templateId: L.id, changes }))).toEqual({ templateId: L.id, changes, pins: {}, finishes: {}, reverted: [], signature: null });
+    expect(parseRecord(JSON.stringify({ templateId: L.id, changes }))).toEqual({ templateId: L.id, changes, pins: {}, finishes: {}, reverted: [], modules: [], signature: null });
   });
 
   it.each([null, "", "{", "null", "[]", '"x"', '{"templateId":5,"changes":"x","pins":3,"finishes":{"fronts":"gold"},"signature":1}', '{"templateId":"gone","changes":[]}'])("does not crash on %s", (text) => {

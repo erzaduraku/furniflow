@@ -146,6 +146,7 @@ export const KITCHEN_LABELS = {
   next: "Vazhdo: rregullo →",
   replaceTitle: "Ta zëvendësojmë kuzhinën?",
   replaceBody: "Kjo e zëvendëson kuzhinën që ke rregulluar. Vazhdo?",
+  oldList: "Kjo listë u ruajt para përditësimit, prandaj nuk dihet gjithçka që ke kthyer më parë. Nëse vazhdon, ndonjë prej tyre mund të dalë përsëri në listë. Edhe ndryshimet që ke bërë vetë zëvendësohen. Vazhdo?",
   replace: "Vazhdo",
   cancel: "Anulo",
   sum: {

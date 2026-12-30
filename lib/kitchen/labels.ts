@@ -53,6 +53,7 @@ export const FIT_LABELS = {
   widthTitle: (name: string, from: number, to: number) => `${name}: ${to / 10} cm (ishte ${from / 10})`,
   widthReason: (wall: string) => `që kuzhina të mbushë murin ${wall} deri në cep.`,
   revertLost: "e kishe kthyer, por me lavamanin në këtë vend nuk hyn më.",
+  besideReason: "gjerësia ndryshoi kur ktheve një ndryshim ngjitur.",
   addedTitle: (name: string) => `U shtua: ${name}`,
   addedReason: (wall: string) => `muri ${wall} është më i gjatë se shablloni.`,
   droppedTitle: (name: string) => `U hoq: ${name}`,

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { FRONT_FINISHES, HANDLE_FINISHES, WORKTOP_FINISHES, type KitchenFinishes } from "@/lib/kitchen/finishes";
-import type { FitChange } from "@/lib/kitchen/fit-changes";
+import type { FitChange, FitModule } from "@/lib/kitchen/fit-changes";
 import { hasCabinetsOf } from "@/lib/kitchen/signature";
 import type { Pins } from "@/lib/kitchen/wall-sets";
 import { templateById } from "@/lib/templates";
@@ -17,11 +17,13 @@ export type KitchenRecord = {
   finishes: Partial<KitchenFinishes>;
   /** Ids of the changes the user took back since the last fit, oldest first. */
   reverted: string[];
+  /** The ready-made kitchen's own widths, for the list of changes. */
+  modules: FitModule[];
   /** The cabinets as they were fitted; null when that is not known. */
   signature: string | null;
 };
 
-export const EMPTY_RECORD: KitchenRecord = { templateId: null, changes: [], pins: {}, finishes: {}, reverted: [], signature: null };
+export const EMPTY_RECORD: KitchenRecord = { templateId: null, changes: [], pins: {}, finishes: {}, reverted: [], modules: [], signature: null };
 
 const revertSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("width"), itemId: z.string(), widthMm: z.number() }),
@@ -38,6 +40,7 @@ const recordSchema = z.object({
   pins: z.object({ sink: z.string().optional(), hob: z.string().optional(), fridge: z.string().optional() }).catch({}),
   finishes: z.object({ fronts: idOf(FRONT_FINISHES), worktop: idOf(WORKTOP_FINISHES), handle: idOf(HANDLE_FINISHES) }).catch({}),
   reverted: z.array(z.string()).catch([]),
+  modules: z.array(z.object({ id: z.string(), itemId: z.string(), label: z.string(), widthMm: z.number() })).catch([]),
   signature: z.string().nullable().catch(null),
 });
 
@@ -49,11 +52,14 @@ export function parseRecord(text: string | null): KitchenRecord {
     const parsed = recordSchema.safeParse(JSON.parse(text ?? "null"));
     if (!parsed.success) return EMPTY_RECORD;
     const record = { ...parsed.data, finishes: known(parsed.data.finishes) };
-    return record.templateId !== null && templateById(record.templateId) ? record : { ...record, templateId: null, changes: [], reverted: [], signature: null };
+    return record.templateId !== null && templateById(record.templateId) ? record : { ...record, templateId: null, changes: [], reverted: [], modules: [], signature: null };
   } catch {
     return EMPTY_RECORD;
   }
 }
+
+/** Saved before the step noted what was taken back: some of it may be missing. */
+export const isOldList = (record: KitchenRecord) => record.templateId !== null && record.signature === null;
 
 /** The card and the changes to show: none for an empty room or a kitchen that did not come from this record. */
 export function shownRecord(layout: LayoutDocument, record: KitchenRecord): Pick<KitchenRecord, "templateId" | "changes"> {

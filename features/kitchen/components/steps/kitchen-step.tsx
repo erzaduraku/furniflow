@@ -40,7 +40,7 @@ export function KitchenStep() {
   const [filter, setFilter] = useState<ShapeFilter>("all");
   const [show3d, setShow3d] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [asking, setAsking] = useState<Action | null>(null);
+  const [asking, setAsking] = useState<{ action: Action; body: string } | null>(null);
   const estimate = useMemo(() => (layout && layout.cabinets.length > 0 && pricing ? estimateKitchen(layout, pricing) : null), [layout, pricing]);
   if (!room || !layout) return null;
 
@@ -53,7 +53,7 @@ export function KitchenStep() {
 
   const run = (action: Action, confirmed = false) => {
     const result = action(confirmed);
-    setAsking(result.status === "confirm" ? () => action : null);
+    setAsking(result.status === "confirm" ? { action, body: result.body ?? L.replaceBody } : null);
     setMessage(result.status === "failed" ? result.reason : result.status === "done" ? (result.note ?? null) : null);
   };
   const chooseFilter = (next: ShapeFilter) => {
@@ -178,11 +178,11 @@ export function KitchenStep() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{L.replaceTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{L.replaceBody}</AlertDialogDescription>
+            <AlertDialogDescription>{asking?.body}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="h-11">{L.cancel}</AlertDialogCancel>
-            <Button className="h-11" onClick={() => asking && run(asking, true)}>{L.replace}</Button>
+            <Button className="h-11" onClick={() => asking && run(asking.action, true)}>{L.replace}</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

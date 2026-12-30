@@ -10,8 +10,8 @@ import { kindOf } from "@/lib/kitchen/cabinets";
 import { chooseKitchen, chooseShape, fitKitchen, validPins, type KitchenChoice } from "@/lib/kitchen/choose";
 import { editKitchen } from "@/lib/kitchen/edit";
 import { applyFinishes, keptFinishes, type KitchenFinishes } from "@/lib/kitchen/finishes";
-import type { FitChange } from "@/lib/kitchen/fit-changes";
-import { keepReverts } from "@/lib/kitchen/reverts";
+import { lastingId, type FitChange } from "@/lib/kitchen/fit-changes";
+import { changesNow, keepReverts } from "@/lib/kitchen/reverts";
 import { isEditedByHand, kitchenSignature } from "@/lib/kitchen/signature";
 import { kitchenShape } from "@/lib/kitchen/summary";
 import type { PinnedRole } from "@/lib/kitchen/wall-sets";
@@ -20,12 +20,12 @@ import type { KitchenShape, KitchenTemplate } from "@/lib/templates/types";
 
 import { applyLayout } from "./apply";
 import { KITCHEN_LABELS as L } from "./labels";
-import { shownRecord, type KitchenRecord } from "./record";
+import { isOldList, shownRecord, type KitchenRecord } from "./record";
 import { useKitchenWizard } from "./store";
 
 /** What step 3 does to the kitchen. "confirm": work done by hand would be lost, so the caller asks and calls again. */
 
-export type StepResult = { status: "done"; note?: string } | { status: "confirm" } | { status: "failed"; reason: string };
+export type StepResult = { status: "done"; note?: string } | { status: "confirm"; body?: string } | { status: "failed"; reason: string };
 
 const DONE: StepResult = { status: "done" };
 
@@ -68,7 +68,7 @@ function place(template: KitchenTemplate, choice: KitchenChoice, confirmed: bool
   if (!confirmed && isEditedByHand(layout, record.signature)) return { status: "confirm" };
   const { fit, pins } = choice;
   const kept = keep ? keepReverts(roomContext(room), { ...fit, changes: fit.changes.filter((c) => c.id !== "sink") }, keep, fillers) : { layout: fit.layout, changes: fit.changes, reverted: [] };
-  if (!commit(kept.layout, { templateId: template.id, changes: kept.changes, reverted: kept.reverted, pins, finishes, signature: null }, true)) return { status: "failed", reason: L.notApplied };
+  if (!commit(kept.layout, { templateId: template.id, changes: kept.changes, reverted: kept.reverted, modules: fit.modules, pins, finishes, signature: null }, true)) return { status: "failed", reason: L.notApplied };
   return choice.droppedPins ? { status: "done", note: choice.droppedPins === "hob" ? L.hobDropped : L.pinsDropped } : DONE;
 }
 
@@ -138,14 +138,17 @@ export function revertChange(change: FitChange, confirmed = false): StepResult {
     // It stands there because the user chose the wall, not because of the water.
     if (pins.sink && back.fit.ok && sinkPlace(back) === sinkPlace(refit(state, template, pins, false))) return { status: "failed", reason: L.sinkPinned };
     const result = place(template, back, confirmed, record.finishes, record.reverted);
+    if (result.status === "confirm" && isOldList(record)) return { status: "confirm", body: L.oldList };
     return result.status === "failed" ? { status: "failed", reason: L.revertFailed } : result;
   }
   const edit = revert.kind === "width" ? ({ type: "resize", id: revert.itemId, widthMm: revert.widthMm } as const) : ({ type: "remove", id: revert.itemId } as const);
   const result = editKitchen(roomContext(room), layout, edit, undefined, fillers);
   // Work done by hand before stays known as such.
   const untouched = !isEditedByHand(layout, record.signature);
-  const next = { ...record, changes: record.changes.filter((c) => c.id !== change.id), reverted: [...record.reverted, change.id] };
-  return result && commit(result.layout, next, untouched) ? DONE : { status: "failed", reason: L.revertFailed };
+  if (!result) return { status: "failed", reason: L.revertFailed };
+  const id = lastingId(standingTemplate(state), change) ?? change.id;
+  const next = { ...record, changes: changesNow(roomContext(room), record.changes, layout, result.layout, record.modules), reverted: [...record.reverted.filter((r) => r !== id), id] };
+  return commit(result.layout, next, untouched) ? DONE : { status: "failed", reason: L.revertFailed };
 }
 
 /** Undo and redo, on any step, bring back the card, the changes and the walls of that layout. */
