@@ -1,7 +1,7 @@
 // User-facing strings of the staff quotation screen ("D · Oferta" in docs/design).
 
 import { TERMS } from "@/lib/i18n/terms";
-import { dec, toFixed } from "@/lib/money/decimal";
+import { formatMoney } from "@/lib/money/decimal";
 
 import type { QuotationCategory } from "./status";
 
@@ -186,14 +186,7 @@ export const LINE_GROUPS: readonly { key: string; label: string; categories: rea
 ];
 
 /** "1.234,50 €" (Albanian grouping, symbol after the amount). */
-export function moneySq(value: string | null | undefined, currency: string): string {
-  if (value === null || value === undefined || value === "") return "—";
-  const fixed = toFixed(dec(value), 2);
-  const negative = fixed.startsWith("-");
-  const [whole, fraction] = (negative ? fixed.slice(1) : fixed).split(".");
-  const symbol = currency === "EUR" ? "€" : currency;
-  return `${negative ? "-" : ""}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${fraction} ${symbol}`;
-}
+export const moneySq: (value: string | null | undefined, currency: string) => string = formatMoney;
 
 /** Errors of the quotation actions and the PDF download. */
 export const ACTION_ERRORS = {

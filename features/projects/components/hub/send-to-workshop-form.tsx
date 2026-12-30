@@ -15,7 +15,7 @@ import { HUB_LABELS } from "../../labels";
 const L = HUB_LABELS.next.production;
 const INPUT = "h-12 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:text-sm";
 
-export function SendToWorkshopForm({ projectId, staff, cuttingListHref }: { projectId: string; staff: { id: string; name: string }[]; cuttingListHref: string }) {
+export function SendToWorkshopForm({ projectId, staff, cuttingListHref, blocked }: { projectId: string; staff: { id: string; name: string }[]; cuttingListHref: string; blocked: boolean }) {
   const router = useRouter();
   const [assigneeId, setAssigneeId] = useState("");
   const [date, setDate] = useState("");
@@ -59,7 +59,7 @@ export function SendToWorkshopForm({ projectId, staff, cuttingListHref }: { proj
         </div>
       </div>
       <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={pending} className={cn(buttonVariants(), "h-[50px] rounded-lg px-5 text-base")}>
+        <button type="submit" disabled={pending || blocked} className={cn(buttonVariants(), "h-[50px] rounded-lg px-5 text-base")}>
           {pending && <Loader2 className="animate-spin" aria-hidden />}
           {pending ? L.submitting : L.primary}
         </button>

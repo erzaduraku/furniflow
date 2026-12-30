@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { WORKSHOP_MATERIALS } from "@/engines/cabinet";
+import { isMaterialReady, readMaterialRows } from "@/features/settings/materials";
 import { formatBytes, FREE_PLAN_LIMITS, spaceMeter } from "@/features/settings/space";
 import { workshopStandardRows } from "@/features/settings/standard";
 
@@ -28,5 +29,35 @@ describe("workshop standard", () => {
 
   it("shows a dash when the board is not in the catalog", () => {
     expect(workshopStandardRows(() => null)[0].value).toBe("—");
+  });
+});
+
+describe("material import", () => {
+  const rows = [
+    ["Emri", "Lloji", "Madhësia", "Trashësia"],
+    ["Iverica e bardhë 18 mm", "Pllakë", "2800 × 2070", "18 mm"],
+    ["Lesonit 3 mm", "Shpinë", "2440 x 1220", 3],
+    ["Evora Marvel", "Banaku", "—", "38"],
+    ["Mediapan 18", "Pllakë", "e madhe", 18],
+    ["Iverica gri", "Pllakë", "2800 × 2070", 18],
+  ];
+
+  it("reads names, sizes and types, keeps existing materials and reports unreadable rows", () => {
+    const read = readMaterialRows(rows, ["iverica gri"])!;
+    expect(read.materials.map((m) => [m.name, m.category, m.lengthMm, m.widthMm, m.thicknessMm])).toEqual([
+      ["Iverica e bardhë 18 mm", "melamine", 2800, 2070, 18],
+      ["Lesonit 3 mm", "hdf", 2440, 1220, 3],
+      ["Evora Marvel", "worktop", null, null, 38],
+    ]);
+    expect(read.known).toBe(1);
+    expect(read.errors.map((e) => e.row)).toEqual([5]);
+    expect(read.materials.every(isMaterialReady)).toBe(true);
+    expect(isMaterialReady({ category: "melamine", lengthMm: null, thicknessMm: 18 })).toBe(false);
+    expect(readMaterialRows([["Kodi"]], [])).toBeNull();
+  });
+
+  it("keeps the grain direction of wood decors", () => {
+    const read = readMaterialRows([["Emri"], ["Dekor lisi natyral 18 mm"], ["Melaminë gri 18 mm"]], [])!;
+    expect(read.materials.map((m) => m.hasGrain)).toEqual([true, false]);
   });
 });

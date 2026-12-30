@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { addDays, addMonths, isDayKey, mondayOf, monthGrid, moveToDay, weekDays } from "@/features/calendar/dates";
-import { buildHubSteps, roomSize, type HubFacts } from "@/features/projects/hub";
+import { buildHubSteps, kitchenShapeOf, roomSize, type HubFacts } from "@/features/projects/hub";
 import { deriveJourney } from "@/features/projects/journey";
 import { zonedLocalToIso } from "@/lib/format/date-sq";
 
@@ -68,5 +68,11 @@ describe("project hub steps", () => {
       { start_x_mm: 0, start_y_mm: 0, end_x_mm: 3200, end_y_mm: 0 },
       { start_x_mm: 3200, start_y_mm: 0, end_x_mm: 3200, end_y_mm: 2450 },
     ])).toEqual({ widthMm: 3200, depthMm: 2450 });
+  });
+});
+
+describe("kitchenShapeOf", () => {
+  it("names the kitchen from the directions its floor cabinets face", () => {
+    expect([[], [0, 0], [0, 90], [0, 270, 90], [0, 180], [360, -90]].map(kitchenShapeOf)).toEqual([null, "row", "l", "u", "island", "l"]);
   });
 });

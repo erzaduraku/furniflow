@@ -6,23 +6,13 @@ import { designButton, Hint } from "@/components/layout/design";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CATEGORY_LABELS, UNIT_LABELS, type PriceItem } from "@/lib/hardware/price-item";
-import { diffLists, FIELD_LABELS, guessMapping, IMPORT_FIELDS, mapRows, parseCsv, REQUIRED_FIELDS, type ColumnMapping } from "@/lib/hardware/price-list";
+import { diffLists, FIELD_LABELS, guessMapping, IMPORT_FIELDS, mapRows, REQUIRED_FIELDS, type ColumnMapping } from "@/lib/hardware/price-list";
+import { readRows } from "@/lib/import/read-rows";
 
 import { importAndActivatePriceList } from "../actions";
 import { PRICE_LIST_LABELS } from "../labels";
 
 const L = PRICE_LIST_LABELS.importer;
-
-/** Reads the file in the browser: Excel through read-excel-file, CSV as UTF-8 or Windows-1250. */
-async function readRows(file: File): Promise<unknown[][]> {
-  if (/\.csv$/i.test(file.name)) {
-    const bytes = await file.arrayBuffer();
-    const text = new TextDecoder("utf-8").decode(bytes);
-    return parseCsv(text.includes("�") ? new TextDecoder("windows-1250").decode(bytes) : text);
-  }
-  const { readSheet } = await import("read-excel-file/browser");
-  return (await readSheet(file)) as unknown[][];
-}
 
 export function ImportPanel({ current, supplier: currentSupplier, onDone }: { current: readonly PriceItem[]; supplier: string; onDone: () => void }) {
   const [file, setFile] = useState<{ name: string; rows: unknown[][] } | null>(null);

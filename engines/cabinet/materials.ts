@@ -45,6 +45,9 @@ export const WORKSHOP_MATERIALS = {
   shelf: "punetoria:iverica-bardhe",
 } as const;
 
+/** The workshop's edge band, used while a cabinet has no own one. */
+export const WORKSHOP_EDGE_BANDING = "punetoria:kant-abs-1";
+
 const WORKSHOP_DEFAULT: Partial<Record<MaterialSlot, string>> = {
   body: WORKSHOP_MATERIALS.body,
   side: WORKSHOP_MATERIALS.body,

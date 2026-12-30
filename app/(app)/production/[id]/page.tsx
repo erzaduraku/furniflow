@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CSV_DOCUMENTS } from "@/engines/manufacturing";
 import { BomReport, CuttingListReport, HardwareReport, StatusBadge } from "@/features/manufacturing/components/reports";
+import { itemName } from "@/features/manufacturing/engine-text";
 import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness";
 import { InstallationForm } from "@/features/production/components/installation-form";
 import { OrderDetailsForm, StageControl } from "@/features/production/components/order-controls";
@@ -24,6 +25,7 @@ import { INSTALLATION_STATUS_LABELS, isFinished, PRODUCTION_STAGES, type Product
 import { formatDate, formatDateTime, personName } from "@/features/projects/format";
 import { HUB_LABELS } from "@/features/projects/labels";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
+import { materialText } from "@/features/workshop/labels";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 import { formatDateSq } from "@/lib/format/date-sq";
@@ -132,7 +134,7 @@ export default async function ProductionOrderPage({ params, searchParams }: Page
           {snapshot ? <WorkerLinks orderId={order.id} projectId={project.id} snapshotId={order.manufacturing_snapshot_id} /> : <p className="text-sm text-muted-foreground">{L.noSnapshot}</p>}
           <section className="space-y-1.5 rounded-xl border bg-card p-5 text-sm">
             <h2 className="text-base font-semibold">{L.source(approval.approvedNumber)}</h2>
-            {snapshot && <p>{[...new Set(snapshot.result.bom.filter((b) => b.kind === "board").map((b) => (b.thicknessMm ? `${b.name} ${b.thicknessMm}` : b.name)))].join(" · ")}</p>}
+            {snapshot && <p>{[...new Set(snapshot.result.bom.filter((b) => b.kind === "board").map((b) => (b.thicknessMm ? materialText(b.name, b.thicknessMm) : itemName(b.name))))].join(" · ")}</p>}
             <p className="text-muted-foreground">{L.sourceHint}</p>
           </section>
           <section className="rounded-xl border bg-card p-5 text-sm">

@@ -163,8 +163,8 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
     return r.ok ? r.model : null;
   }, [room]);
   const presets = useMemo(() => (model ? defaultViews(model) : []), [model]);
-  const wallList = useMemo(() => model?.walls.map((w) => ({ id: w.id, label: `Muri ${w.label.replace(/^(Wall|Muri)\s+/, "")} (${(w.lengthMm / 1000).toFixed(2)} m)` })) ?? [], [model]);
-  const wallLabels = useMemo(() => new Map(model?.walls.map((w) => [w.id, w.label.replace(/^(Wall|Muri)\s+/, "")]) ?? []), [model]);
+  const wallList = useMemo(() => model?.walls.map((w) => ({ id: w.id, label: `${w.label} (${(w.lengthMm / 1000).toFixed(2)} m)` })).sort((a, b) => a.label.localeCompare(b.label)) ?? [], [model]);
+  const wallLabels = useMemo(() => new Map(model?.walls.map((w) => [w.id, w.label.replace(/^Muri\s+/, "")]) ?? []), [model]);
 
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === workspace.current);

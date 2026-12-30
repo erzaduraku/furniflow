@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
+import { OrderBlockAlert } from "@/features/production/components/order-block-alert";
+import type { OrderBlock } from "@/features/production/queries/preproduction-queries";
 import { formatDateSq, formatDateTimeSq } from "@/lib/format/date-sq";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +21,7 @@ type Props = {
   canEdit: boolean;
   isAdmin: boolean;
   staff: { id: string; name: string }[];
+  orderBlock: OrderBlock;
 };
 
 function Shell({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
@@ -33,7 +36,7 @@ function Shell({ title, body, children }: { title: string; body: string; childre
 }
 
 /** ONE "Hapi tjetër" card that changes with the project state. */
-export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff }: Props) {
+export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff, orderBlock }: Props) {
   const { journey, facts } = hub;
   if (journey.cancelled) return <Shell title={N.cancelled.title} body={N.cancelled.body} />;
 
@@ -89,7 +92,10 @@ export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff }: Props)
       return (
         <Shell title={N.production.title} body={N.production.body}>
           {canEdit ? (
-            <SendToWorkshopForm projectId={projectId} staff={staff} cuttingListHref={`/projects/${projectId}/manufacturing`} />
+            <>
+              <OrderBlockAlert projectId={projectId} block={orderBlock} />
+              <SendToWorkshopForm projectId={projectId} staff={staff} cuttingListHref={`/projects/${projectId}/manufacturing`} blocked={orderBlock !== null} />
+            </>
           ) : (
             <div>
               <Link href={`/projects/${projectId}/manufacturing`} className={SECONDARY}>{N.production.cuttingList}</Link>

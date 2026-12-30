@@ -8,6 +8,7 @@ export {
   MATERIAL_FALLBACK,
   MATERIAL_SLOT_LABELS,
   ROOM_MATERIAL_KEYS,
+  WORKSHOP_EDGE_BANDING,
   WORKSHOP_MATERIALS,
   resolveFinishColor,
   resolveMaterial,

@@ -82,11 +82,12 @@ export function KitchenPlan({ room, layout, compact = false, wallLabels = false,
       })}
 
       {items.map((item) => (
-        <PlanItem key={item.id} item={item} font={font} compact={compact} changed={highlight?.has(item.id) ?? false} selected={item.id === selectedId} onSelect={onSelect} />
+        <PlanItem key={item.id} item={item} changed={highlight?.has(item.id) ?? false} selected={item.id === selectedId} onSelect={onSelect} />
       ))}
       {uppers.map((c) => (
         <path key={c.id} d={path(boxCorners(cabinetBox(c)))} fill="none" className={cn("pointer-events-none stroke-primary", c.id === selectedId && "fill-primary/10")} strokeWidth={compact ? 14 : 10} strokeDasharray="60 45" />
       ))}
+      {!compact && items.map((item) => <PlanLabel key={item.id} item={item} font={font * 0.85} />)}
 
       {wallLabels &&
         room.walls.map((wall) => {
@@ -109,15 +110,13 @@ export function KitchenPlan({ room, layout, compact = false, wallLabels = false,
 
 type Item = { id: string; box: PlanBox; name: string; kind: ReturnType<typeof kindOf> | "dishwasher"; appliances: string[] };
 
-function PlanItem({ item, font, compact, changed, selected, onSelect }: { item: Item; font: number; compact: boolean; changed: boolean; selected: boolean; onSelect?: (id: string) => void }) {
+function PlanItem({ item, changed, selected, onSelect }: { item: Item; changed: boolean; selected: boolean; onSelect?: (id: string) => void }) {
   const c = boxCenter(item.box);
   const { widthMm: w, depthMm: d, rotationDeg } = item.box;
   const sink = item.kind === "sink";
   const hob = item.kind === "hob" || item.appliances.includes(EXTRACTOR_HOB);
   const filler = item.kind === "filler";
   const fill = changed ? "fill-attention-soft stroke-attention" : filler ? "fill-surface-2 stroke-muted-2" : item.kind === "fridge" || item.kind === "oven" || item.kind === "tall" ? "fill-muted stroke-ink-2" : "fill-wood/20 stroke-wood";
-  const [word, size] = item.name.split(/ (?=\d+$)/);
-  const small = Math.min(w, d) < 420;
   return (
     <g
       onClick={onSelect && (() => onSelect(item.id))}
@@ -137,18 +136,36 @@ function PlanItem({ item, font, compact, changed, selected, onSelect }: { item: 
           {hob && [-1, 1].flatMap((x) => [-1, 1].map((y) => <circle key={`${x}${y}`} cx={x * 100} cy={y * 80 - d * 0.12} r={55} fill="none" />))}
         </g>
       )}
-      {!compact && !filler && (
-        <text x={c.x} y={sink || hob ? c.y + d * 0.36 : c.y} fontSize={font * 0.85} textAnchor="middle" dominantBaseline="middle" className="pointer-events-none fill-foreground">
-          {small || sink || hob || !size ? (
-            small ? (size ?? word) : item.name
-          ) : (
-            <>
-              <tspan x={c.x} dy="-0.55em">{word}</tspan>
-              <tspan x={c.x} dy="1.2em">{size}</tspan>
-            </>
-          )}
-        </text>
-      )}
     </g>
+  );
+}
+
+/** Average glyph width of the interface font, as a part of the font size. */
+const GLYPH = 0.56;
+
+/** The name inside its own cabinet, over the dashed uppers: in one or two lines, smaller when it is long, only the width when it cannot fit. */
+function PlanLabel({ item, font }: { item: Item; font: number }) {
+  if (item.kind === "filler") return null;
+  const corners = boxCorners(item.box);
+  const xs = corners.map((p) => p.x);
+  const ys = corners.map((p) => p.y);
+  const [width, height] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+  const c = boxCenter(item.box);
+  const [word, size] = item.name.split(/ (?=\d+$)/);
+  const fitted = (lines: string[]) => Math.min(font, (width * 0.92) / (Math.max(...lines.map((l) => l.length)) * GLYPH), (height * 0.9) / (lines.length * 1.2));
+  // The sink and the hob are drawn in the middle, so their name stays on one line at the front.
+  const symbol = item.kind === "sink" || item.kind === "hob" || item.appliances.includes(EXTRACTOR_HOB);
+  const full = symbol || !size ? [item.name] : [word, size];
+  const lines = fitted(full) >= font * 0.55 ? full : [size ?? word];
+  const fontSize = fitted(lines);
+  const y = symbol ? c.y + height * 0.36 : c.y;
+  return (
+    <text fontSize={fontSize} textAnchor="middle" dominantBaseline="middle" strokeWidth={fontSize * 0.3} strokeLinejoin="round" className="pointer-events-none fill-foreground stroke-card [paint-order:stroke]">
+      {lines.map((line, i) => (
+        <tspan key={line} x={c.x} y={y + (i - (lines.length - 1) / 2) * fontSize * 1.15}>
+          {line}
+        </tspan>
+      ))}
+    </text>
   );
 }

@@ -11,9 +11,10 @@ import { PRICE_LIST_LABELS } from "@/features/hardware/labels";
 import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { PriceList, WorkshopSettingsForm } from "@/features/quotations/components/pricing-settings";
 import { getWorkshopSettings, listPriceList } from "@/features/quotations/queries/quotation-queries";
+import { MaterialsCard } from "@/features/settings/components/materials-card";
 import { SettingsCard, SpaceCard, StaffList, StandardCard } from "@/features/settings/components/settings-cards";
 import { SETTINGS_LABELS as L } from "@/features/settings/labels";
-import { getSpaceUsage, listStaffUsers } from "@/features/settings/queries";
+import { getSpaceUsage, listMaterials, listStaffUsers } from "@/features/settings/queries";
 import { workshopStandardRows } from "@/features/settings/standard";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -23,8 +24,7 @@ export const metadata: Metadata = { title: L.title };
 const TABS = ["workshop", "materials", "users", "quotation"] as const;
 type SettingsTab = (typeof TABS)[number];
 
-// The materials tab holds the price lists, which only automatic pricing uses.
-const tabItems = (auto: boolean) => TABS.filter((tab) => auto || tab !== "materials").map((tab) => ({ key: tab, href: tab === "workshop" ? "/admin" : `/admin?tab=${tab}`, label: L.tabs[tab] }));
+const TAB_ITEMS = TABS.map((tab) => ({ key: tab, href: tab === "workshop" ? "/admin" : `/admin?tab=${tab}`, label: L.tabs[tab] }));
 
 export default function SettingsPage({ searchParams }: PageProps<"/admin">) {
   return (
@@ -43,11 +43,10 @@ export default function SettingsPage({ searchParams }: PageProps<"/admin">) {
 async function Settings({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
   await requireUser(["admin"]);
   const requested = (await searchParams).tab;
-  const auto = await isAutoPricing(await createClient());
-  const tab = TABS.find((t) => t === requested && (auto || t !== "materials")) ?? "workshop";
+  const tab = TABS.find((t) => t === requested) ?? "workshop";
   return (
     <>
-      <SegmentedNav items={tabItems(auto)} current={tab} label={L.tabsLabel} />
+      <SegmentedNav items={TAB_ITEMS} current={tab} label={L.tabsLabel} />
       <Suspense key={tab} fallback={<Skeleton className="h-80 w-full rounded-card" />}>
         <TabContent tab={tab} />
       </Suspense>
@@ -75,23 +74,30 @@ async function TabContent({ tab }: { tab: SettingsTab }) {
       </SettingsCard>
     );
   }
+  const [catalog, auto] = await Promise.all([loadMaterialCatalog(supabase), isAutoPricing(supabase)]);
+  const standard = <StandardCard rows={workshopStandardRows((id) => findMaterial(catalog, id)?.name ?? null)} settings={settings} rates={auto} />;
   if (tab === "materials") {
     return (
       <div className="grid items-start gap-5.5 xl:grid-cols-[1fr_300px]">
-        <SettingsCard title={L.materialsTitle} hint={L.materialsHint}>
-          <Link href="/admin/pricing" className={designButton("secondary")}>{PRICE_LIST_LABELS.title}</Link>
-          <PriceList rows={await listPriceList(supabase)} currency={settings.currency} />
-        </SettingsCard>
-        <StandardCard settings={settings} />
+        <div className="min-w-0 space-y-5.5">
+          <MaterialsCard materials={await listMaterials(supabase)} />
+          {/* Only automatic pricing uses the price lists. */}
+          {auto && (
+            <SettingsCard title={L.materialsTitle} hint={L.materialsHint}>
+              <Link href="/admin/pricing" className={designButton("secondary")}>{PRICE_LIST_LABELS.title}</Link>
+              <PriceList rows={await listPriceList(supabase)} currency={settings.currency} />
+            </SettingsCard>
+          )}
+        </div>
+        {standard}
       </div>
     );
   }
 
-  const [catalog, usage, auto] = await Promise.all([loadMaterialCatalog(supabase), getSpaceUsage(supabase), isAutoPricing(supabase)]);
   return (
     <div className="grid items-start gap-5.5 xl:grid-cols-[1fr_360px]">
-      <StandardCard rows={workshopStandardRows((id) => findMaterial(catalog, id)?.name ?? null)} settings={settings} rates={auto} />
-      <SpaceCard usage={usage} />
+      {standard}
+      <SpaceCard usage={await getSpaceUsage(supabase)} />
     </div>
   );
 }

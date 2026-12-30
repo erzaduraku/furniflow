@@ -8,6 +8,7 @@ import { useLayoutEditor } from "@/features/furniture/editor/layout-store";
 import { useRoomEditor } from "@/features/rooms/store/editor-store";
 import { roomBounds } from "@/features/rooms/calculations/geometry";
 import { fitTemplateToRoom } from "@/lib/kitchen/fit";
+import { kitchenSummary } from "@/lib/kitchen/summary";
 import { wallLetter } from "@/lib/kitchen/room-shapes";
 import { KITCHEN_TEMPLATES } from "@/lib/templates";
 import type { KitchenShape } from "@/lib/templates/types";
@@ -27,6 +28,7 @@ export function TemplatesStep() {
   const layout = useLayoutEditor((s) => s.doc);
   const [filter, setFilter] = useState<KitchenShape | "all">("all");
   const fillers = useLayoutEditor((s) => s.fillers);
+  const chosen = useKitchenWizard((s) => s.fitted?.templateId);
   const hasLayout = layout !== null;
   // Fitted to the room as it is; what already stands there does not change which templates fit.
   const cards = useMemo(() => {
@@ -34,7 +36,7 @@ export function TemplatesStep() {
     const current = useLayoutEditor.getState().doc ?? undefined;
     return KITCHEN_TEMPLATES.map((template) => {
       const fit = fitTemplateToRoom(template, room, { current, fillers });
-      return { template, fit, estimate: fit.ok && pricing ? estimateKitchen(fit.layout, pricing) : null };
+      return { template, fit, units: fit.ok ? kitchenSummary(fit.layout) : null, estimate: fit.ok && pricing ? estimateKitchen(fit.layout, pricing) : null };
     });
   }, [room, hasLayout, pricing, fillers]);
   if (!room || !layout) return null;
@@ -65,16 +67,16 @@ export function TemplatesStep() {
       </div>
 
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
-        {shown.map(({ template, fit, estimate }) => (
-          <li key={template.id} className={cn("flex flex-col overflow-hidden rounded-xl border bg-card", !fit.ok && "opacity-70")}>
+        {shown.map(({ template, fit, units, estimate }) => (
+          <li key={template.id} className={cn("flex flex-col overflow-hidden rounded-xl border bg-card", !fit.ok && "opacity-70", template.id === chosen && "border-2 border-primary")}>
             <div className="flex aspect-[16/10] items-center justify-center bg-surface-2/60 p-2">
               {fit.ok && <KitchenPlan room={room} layout={fit.layout} compact className="h-full" />}
               {!fit.ok && <KitchenPlan room={room} layout={{ ...layout, cabinets: [], countertops: [], objects: [] }} compact className="h-full" />}
             </div>
             <div className="flex flex-1 flex-col items-start gap-2 p-4">
               <h2 className="font-semibold">{template.name}</h2>
-              <p className="text-[13px] text-muted-foreground">{template.detail}</p>
-              <Chip tone={!fit.ok ? "attention" : fit.exact ? "success" : "info"} className="whitespace-normal">
+              <p className="text-[13px] text-muted-foreground">{[units && L.units(units.base + units.tall, units.uppers), template.detail].filter(Boolean).join(" · ")}</p>
+              <Chip tone={!fit.ok ? "attention" : fit.exact ? "success" : "info"} className={cn("whitespace-normal", fit.ok && !fit.exact && "bg-accent text-primary")}>
                 {fit.ok ? <Check aria-hidden className="size-3.5" /> : <X aria-hidden className="size-3.5" />}
                 {fit.ok ? fit.badge : fit.reason}
               </Chip>

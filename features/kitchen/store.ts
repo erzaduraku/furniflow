@@ -21,13 +21,38 @@ type KitchenWizardState = {
   patch: (patch: Partial<Pick<KitchenWizardState, "draft" | "loaded" | "roomId" | "shape" | "pins" | "finishes" | "fitted">>) => void;
 };
 
-const initial = { shape: null, pins: {}, finishes: {}, fitted: null };
+const initial = { shape: null, pins: {}, finishes: {} };
 
-export const useKitchenWizard = create<KitchenWizardState>()((set) => ({
+/** The fitted kitchen is kept in this browser, so the step still says what changed when it is reopened. */
+const fittedKey = (roomId: string) => `kitchen:${roomId}:fitted`;
+
+function readFitted(roomId: string | null): KitchenWizardState["fitted"] {
+  try {
+    return roomId ? JSON.parse(localStorage.getItem(fittedKey(roomId)) ?? "null") : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeFitted(roomId: string, fitted: KitchenWizardState["fitted"]) {
+  try {
+    if (fitted) localStorage.setItem(fittedKey(roomId), JSON.stringify(fitted));
+    else localStorage.removeItem(fittedKey(roomId));
+  } catch {
+    // Storage blocked: the list is a convenience only.
+  }
+}
+
+export const useKitchenWizard = create<KitchenWizardState>()((set, get) => ({
   draft: false,
   loaded: null,
   roomId: null,
   ...initial,
-  reset: (roomId) => set({ ...initial, loaded: null, roomId, draft: roomId === null }),
-  patch: (patch) => set(patch),
+  fitted: null,
+  reset: (roomId) => set({ ...initial, fitted: readFitted(roomId), loaded: null, roomId, draft: roomId === null }),
+  patch: (patch) => {
+    set(patch);
+    const { roomId } = get();
+    if (roomId && patch.fitted !== undefined) writeFitted(roomId, patch.fitted);
+  },
 }));

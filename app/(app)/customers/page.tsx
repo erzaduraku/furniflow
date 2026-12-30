@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { Plus, Search } from "lucide-react";
 
 import { designButton } from "@/components/layout/design";
@@ -33,6 +33,9 @@ function hrefFor(params: Partial<ListParams>): string {
   const query = search.toString();
   return query ? `/customers?${query}` : "/customers";
 }
+
+/** One read for the list and for the customer that is open by default. */
+const loadRows = cache(async (q: string, page: number) => listCustomerRows(await createClient(), { q, page }));
 
 export default async function CustomersPage({ searchParams }: PageProps<"/customers">) {
   const user = await requireUser(STAFF_ROLES);
@@ -93,7 +96,9 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
               </Suspense>
             </>
           ) : (
-            <div className="rounded-xl border border-dashed bg-card/60 px-6 py-16 text-center text-sm text-muted-foreground">{L.pickOne}</div>
+            <Suspense key={hrefFor({ q: params.q, page: params.page })} fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+              <FirstCustomer params={params} isAdmin={isAdmin} />
+            </Suspense>
           )}
         </div>
       </div>
@@ -102,7 +107,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
 }
 
 async function CustomerList({ params }: { params: ListParams }) {
-  const result = await listCustomerRows(await createClient(), params);
+  const result = await loadRows(params.q, params.page);
   if (result.customers.length === 0) {
     return (
       <p className="rounded-xl border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
@@ -113,8 +118,10 @@ async function CustomerList({ params }: { params: ListParams }) {
   return (
     <div className="space-y-3">
       <ul aria-label={L.list} className="space-y-1 rounded-card border bg-card p-2.5">
-        {result.customers.map((customer) => {
+        {result.customers.map((customer, index) => {
           const selected = customer.id === params.selected;
+          // Without a choice the first customer is open beside the list (large screens only).
+          const openByDefault = !params.selected && index === 0;
           return (
             <li key={customer.id}>
               <Link
@@ -123,6 +130,7 @@ async function CustomerList({ params }: { params: ListParams }) {
                 className={cn(
                   "flex min-h-14 items-center justify-between gap-3 rounded-lg px-3.5 py-2 hover:bg-accent/60",
                   selected && "bg-accent hover:bg-accent",
+                  openByDefault && "lg:bg-accent lg:hover:bg-accent",
                 )}
               >
                 <span className="min-w-0">
@@ -148,6 +156,12 @@ async function CustomerList({ params }: { params: ListParams }) {
       )}
     </div>
   );
+}
+
+async function FirstCustomer({ params, isAdmin }: { params: ListParams; isAdmin: boolean }) {
+  const first = (await loadRows(params.q, params.page)).customers[0];
+  if (first) return <SelectedCustomer id={first.id} isAdmin={isAdmin} />;
+  return <div className="rounded-xl border border-dashed bg-card/60 px-6 py-16 text-center text-sm text-muted-foreground">{L.pickOne}</div>;
 }
 
 async function SelectedCustomer({ id, isAdmin }: { id: string; isAdmin: boolean }) {

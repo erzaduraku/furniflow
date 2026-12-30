@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2, Pencil } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
+import { loadOrderBlock } from "@/features/production/queries/preproduction-queries";
 import { ArchiveProjectButton } from "@/features/projects/components/archive-project-button";
 import { DesignCard } from "@/features/projects/components/hub/design-card";
 import { AppointmentsList, CustomerCard, DocumentsCard, TimelineCard } from "@/features/projects/components/hub/hub-side";
@@ -15,6 +16,7 @@ import { ProjectStatusControl } from "@/features/projects/components/project-sta
 import { ProjectVersions } from "@/features/projects/components/project-versions";
 import { formatPrice, personName } from "@/features/projects/format";
 import { buildHubSteps } from "@/features/projects/hub";
+import { PRODUCTION_STEP } from "@/features/projects/journey";
 import { HUB_LABELS as L } from "@/features/projects/labels";
 import { loadProjectHub } from "@/features/projects/queries/hub-queries";
 import {
@@ -25,7 +27,7 @@ import {
   listProjectHistory,
   listProjectVersions,
 } from "@/features/projects/queries/project-queries";
-import { statusLabel, typeLabel } from "@/features/projects/status";
+import { shownStatus, statusLabel, typeLabel } from "@/features/projects/status";
 import { newQuotationHref, offerHrefForProject } from "@/features/quotations/offer-href";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
@@ -70,6 +72,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
     canEdit ? listAssignableStaff(supabase) : [],
     isAdmin ? offerHrefForProject(supabase, project.id) : null,
   ]);
+  const orderBlock = canEdit && !archived && hub.journey.current === PRODUCTION_STEP && !hub.order ? await loadOrderBlock(supabase, project.id) : null;
   const steps = buildHubSteps(hub.journey, hub.facts);
   const savedMessage = typeof saved === "string" ? L.saved[saved] : undefined;
 
@@ -85,8 +88,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             {[project.code, project.customer.name, hub.siteAddress].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <span className={cn("rounded-sm px-3 py-1.5 text-[13px] font-semibold", STATUS_CHIP[project.status] ?? "bg-attention-soft text-attention-foreground")}>
-          {statusLabel(project.status)}
+        <span className={cn("rounded-sm px-3 py-1.5 text-[13px] font-semibold", STATUS_CHIP[shownStatus(project.status, hub.order !== null)] ?? "bg-attention-soft text-attention-foreground")}>
+          {statusLabel(shownStatus(project.status, hub.order !== null))}
         </span>
       </div>
 
@@ -107,7 +110,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
 
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-4">
-          {!archived && <NextStepCard projectId={project.id} hub={hub} canEdit={canEdit} isAdmin={isAdmin} staff={staff} />}
+          {!archived && <NextStepCard projectId={project.id} hub={hub} canEdit={canEdit} isAdmin={isAdmin} staff={staff} orderBlock={orderBlock} />}
           <DesignCard projectId={project.id} hub={hub} />
 
           <details className="group rounded-xl border bg-card">

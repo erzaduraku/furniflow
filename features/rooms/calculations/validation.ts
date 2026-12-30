@@ -1,3 +1,5 @@
+import { wallName } from "@/lib/kitchen/room-shapes";
+
 import { footprintCorners, obstacleFootprint, OBSTACLE_SPECS } from "./obstacles";
 import { orientation, pointInPolygon, polygonOf, segmentsIntersect, signedArea, wallLength } from "./geometry";
 import { findOverlappingOpenings, MIN_OPENING_MM, openingEnd } from "./openings";
@@ -29,27 +31,27 @@ export function validateRoom(doc: RoomDocument): ValidationIssue[] {
 
   // ------------------------------------------------------------------ walls
   const { walls } = doc;
-  const wallName = (i: number) => walls[i].name ?? `Muri ${i + 1}`;
+  const nameOf = (i: number) => wallName(walls, walls[i].id);
   if (walls.length < 3) push("room:walls", "Dhoma duhet të ketë së paku 3 mure që formojnë një kontur të mbyllur.", room);
 
   walls.forEach((wall, i) => {
     const target = { kind: "wall" as const, id: wall.id };
     if (![wall.start.x, wall.start.y, wall.end.x, wall.end.y].every(isWhole)) {
-      push(`wall:${wall.id}:coords`, `${wallName(i)}: koordinatat nuk janë të vlefshme.`, target);
+      push(`wall:${wall.id}:coords`, `${nameOf(i)}: koordinatat nuk janë të vlefshme.`, target);
     }
     if (wallLength(wall) < MIN_WALL_LENGTH_MM) {
-      push(`wall:${wall.id}:length`, `${wallName(i)} është më i shkurtër se ${MIN_WALL_LENGTH_MM} mm.`, target);
+      push(`wall:${wall.id}:length`, `${nameOf(i)} është më i shkurtër se ${MIN_WALL_LENGTH_MM} mm.`, target);
     }
     if (!Number.isInteger(wall.thicknessMm) || wall.thicknessMm < 10 || wall.thicknessMm > 2000) {
-      push(`wall:${wall.id}:thickness`, `${wallName(i)}: trashësia duhet të jetë nga 10 deri në 2000 mm.`, target);
+      push(`wall:${wall.id}:thickness`, `${nameOf(i)}: trashësia duhet të jetë nga 10 deri në 2000 mm.`, target);
     }
     if (wall.heightMm !== null && (!Number.isInteger(wall.heightMm) || wall.heightMm < 100 || wall.heightMm > 10_000)) {
-      push(`wall:${wall.id}:height`, `${wallName(i)}: lartësia duhet të jetë nga 100 deri në 10000 mm.`, target);
+      push(`wall:${wall.id}:height`, `${nameOf(i)}: lartësia duhet të jetë nga 100 deri në 10000 mm.`, target);
     }
   });
 
   for (const i of connectionGaps(walls)) {
-    push(`wall:${walls[i].id}:gap`, `${wallName(i)} dhe ${wallName(nextIndex(i, walls.length))} nuk janë të lidhur.`, {
+    push(`wall:${walls[i].id}:gap`, `${nameOf(i)} dhe ${nameOf(nextIndex(i, walls.length))} nuk janë të lidhur.`, {
       kind: "wall",
       id: walls[i].id,
     });
@@ -61,7 +63,7 @@ export function validateRoom(doc: RoomDocument): ValidationIssue[] {
         const adjacent = j === i + 1 || (i === 0 && j === walls.length - 1);
         if (adjacent) continue;
         if (segmentsIntersect(walls[i].start, walls[i].end, walls[j].start, walls[j].end)) {
-          push(`wall:${walls[i].id}:cross:${walls[j].id}`, `${wallName(i)} dhe ${wallName(j)} kryqëzohen.`, { kind: "wall", id: walls[i].id });
+          push(`wall:${walls[i].id}:cross:${walls[j].id}`, `${nameOf(i)} dhe ${nameOf(j)} kryqëzohen.`, { kind: "wall", id: walls[i].id });
         }
       }
     }
@@ -78,7 +80,7 @@ export function validateRoom(doc: RoomDocument): ValidationIssue[] {
       push(`opening:${o.id}:wall`, `${label}: muri i saj nuk ekziston më.`, target);
       continue;
     }
-    const where = `${label} te ${wallName(entry.index)}`;
+    const where = `${label} te ${nameOf(entry.index)}`;
     if (![o.offsetMm, o.widthMm, o.heightMm, o.sillHeightMm].every(Number.isInteger)) {
       push(`opening:${o.id}:int`, `${where}: masat duhet të jenë milimetra të plotë.`, target);
     }
@@ -97,7 +99,7 @@ export function validateRoom(doc: RoomDocument): ValidationIssue[] {
   }
   for (const [a, b] of findOverlappingOpenings(doc.openings)) {
     const entry = wallsById.get(a.wallId);
-    push(`opening:${a.id}:overlap:${b.id}`, `Hapjet mbivendosen te ${entry ? wallName(entry.index) : "një mur"}.`, { kind: "opening", id: b.id });
+    push(`opening:${a.id}:overlap:${b.id}`, `Hapjet mbivendosen te ${entry ? nameOf(entry.index) : "një mur"}.`, { kind: "opening", id: b.id });
   }
 
   // ------------------------------------------------------------------ obstacles
@@ -128,7 +130,7 @@ export function validateRoom(doc: RoomDocument): ValidationIssue[] {
       }
       const len = Math.round(wallLength(entry.wall));
       if (ob.xMm < 0 || ob.xMm + ob.widthMm > len || ob.yMm < 0) {
-        push(`obstacle:${ob.id}:fit`, `${name}: nuk hyn te ${wallName(entry.index)} (${len} mm).`, target);
+        push(`obstacle:${ob.id}:fit`, `${name}: nuk hyn te ${nameOf(entry.index)} (${len} mm).`, target);
       }
     } else if (OBSTACLE_SPECS[ob.type].mounting === "wall") {
       push(`obstacle:${ob.id}:mount`, `${name}: duhet të vendoset në një mur.`, target);

@@ -5,6 +5,9 @@ import { JOURNEY_STEP_LABELS, NEXT_STEP_LABELS } from "./labels";
 
 export const JOURNEY_STEP_COUNT = JOURNEY_STEP_LABELS.length;
 
+/** Index of "Prodhimi". */
+export const PRODUCTION_STEP = 4;
+
 /** Index of the current step 0–5, `JOURNEY_STEP_COUNT` when everything is done. */
 export type JourneyIndex = number;
 

@@ -67,7 +67,7 @@ describe("Albanian UI text", () => {
 describe("Albanian dates", () => {
   it("writes month and day names without relying on the browser's locale data", () => {
     expect(formatDate("2026-12-27")).toBe("27 dhjetor 2026");
-    expect(formatDateTime("2026-11-03T09:05:00Z")).toBe("3 nëntor 2026, 09:05 UTC");
+    expect(formatDateTime("2026-11-03T09:05:00Z")).toBe("3 nëntor 2026, 10:05");
     expect(formatLongDay("2026-12-17T09:00:00Z")).toBe("e enjte, 17 dhjetor");
     expect(formatDayMonthSq("2026-12-17T09:00:00Z")).toBe("17 dhjetor");
     expect(formatShortDaySq("2026-12-17T09:00:00Z")).toBe("17 dhj");

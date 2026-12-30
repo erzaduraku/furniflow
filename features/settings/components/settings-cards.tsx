@@ -41,11 +41,13 @@ export function StandardCard({ rows, settings, rates = true }: { rows?: Standard
   return (
     <SettingsCard title={L.standardTitle} hint={L.standardHint}>
       {rows && <Rows rows={rows} />}
-      {rates && (
+      {rates ? (
         <>
           <StandardRatesForm settings={settings} />
           <Hint>{L.noPriceHint}</Hint>
         </>
+      ) : (
+        <Hint>{L.noAutoPrice}</Hint>
       )}
     </SettingsCard>
   );

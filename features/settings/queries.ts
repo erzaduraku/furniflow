@@ -40,3 +40,11 @@ export async function listStaffUsers(supabase: Client): Promise<StaffUser[]> {
   }
   return [...users.values()].sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
 }
+
+export type SettingsMaterial = { id: string; name: string; category: string; lengthMm: number | null; widthMm: number | null; thicknessMm: number | null };
+
+export async function listMaterials(supabase: Client): Promise<SettingsMaterial[]> {
+  const { data, error } = await supabase.from("materials").select("id, name, category, sheet_length_mm, sheet_width_mm, thickness_mm").eq("is_active", true).order("name");
+  if (error) throw new Error("Failed to load the materials", { cause: error });
+  return data.map((m) => ({ id: m.id, name: m.name, category: m.category, lengthMm: m.sheet_length_mm, widthMm: m.sheet_width_mm, thicknessMm: m.thickness_mm }));
+}

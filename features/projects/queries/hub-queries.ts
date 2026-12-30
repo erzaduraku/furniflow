@@ -9,7 +9,7 @@ import { dbDetailSq, dbTextSq } from "@/lib/i18n/db-messages";
 import { formatMoney } from "@/lib/money/decimal";
 import type { Database } from "@/types/database";
 
-import { roomSize, type HubFacts, type HubRoom } from "../hub";
+import { kitchenShapeOf, roomSize, type HubFacts, type HubRoom } from "../hub";
 import { deriveJourney, type Journey } from "../journey";
 
 type Client = SupabaseClient<Database>;
@@ -57,7 +57,7 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
       .is("deleted_at", null)
       .order("sort_order")
       .order("created_at"),
-    supabase.from("furniture_items").select("id", { count: "exact", head: true }).eq("project_id", projectId).not("cabinet_type", "like", "%filler"),
+    supabase.from("furniture_items").select("room_id, category, rotation_deg").eq("project_id", projectId).not("cabinet_type", "like", "%filler"),
     isAdmin
       ? supabase
           .from("quotations")
@@ -118,6 +118,7 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
     ceilingMm: room.ceiling_height_mm,
     ...roomSize(room.walls),
   }));
+  const furnitureRows = furniture.data ?? [];
   const quotation = quotations?.data?.[0] ?? null;
 
   const journey = deriveJourney({
@@ -151,7 +152,11 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
       isAdmin,
       isKitchen: project.data?.project_type === "kitchen",
       rooms: roomList,
-      furnitureCount: furniture.count ?? 0,
+      furnitureCount: furnitureRows.length,
+      kitchenShape:
+        project.data?.project_type === "kitchen"
+          ? kitchenShapeOf(furnitureRows.filter((f) => f.room_id === roomList[0]?.id && f.category !== "wall").map((f) => f.rotation_deg))
+          : null,
       measurementAt: measurement?.startsAt ?? null,
       quotation: quotation
         ? { id: quotation.id, number: quotation.quotation_number, version: quotation.version_number, total: formatMoney(String(quotation.total_amount), quotation.currency) }

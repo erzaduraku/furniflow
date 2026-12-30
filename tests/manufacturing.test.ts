@@ -269,7 +269,6 @@ describe("manufacturing validation", () => {
     expect(codes.has("material_missing")).toBe(true);
     expect(codes.has("material_unknown")).toBe(true);
     expect(codes.has("material_preview_only")).toBe(true);
-    expect(codes.has("banding_material_missing")).toBe(true);
     expect(r.status).toBe("blocked");
     expect(r.cuttingPlans).toHaveLength(0);
   });

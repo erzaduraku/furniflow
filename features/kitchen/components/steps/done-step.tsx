@@ -7,7 +7,7 @@ import { selectIsDirty as layoutIsDirty, useLayoutEditor } from "@/features/furn
 import { roomContext, validateLayout } from "@/features/furniture/layout/collision";
 import { selectIsDirty as roomIsDirty, useRoomEditor } from "@/features/rooms/store/editor-store";
 import { newQuotationHref } from "@/features/quotations/offer-href";
-import { adviseKitchen } from "@/lib/kitchen/advise";
+import { adviseKitchen, countAdvice } from "@/lib/kitchen/advise";
 import { currentFinishes, FRONT_FINISHES, WORKTOP_FINISHES } from "@/lib/kitchen/finishes";
 import { kitchenShape, kitchenSummary } from "@/lib/kitchen/summary";
 
@@ -42,11 +42,13 @@ export function DoneStep() {
   const data = useMemo(() => {
     if (!room || !layout) return null;
     const ctx = roomContext(room);
-    const open = validateLayout(ctx, layout).length + adviseKitchen(ctx, layout, undefined, fillers).filter((a) => a.severity === "warning").length;
+    const advice = countAdvice(adviseKitchen(ctx, layout, undefined, fillers));
+    const open = validateLayout(ctx, layout).length + advice.warning;
     return {
       summary: kitchenSummary(layout),
       shape: kitchenShape(ctx, layout),
       open,
+      advice,
       estimate: pricing ? estimateKitchen(layout, pricing) : null,
     };
   }, [room, layout, pricing, fillers]);
@@ -117,6 +119,7 @@ export function DoneStep() {
           </Tile>
           <Tile title={L.check}>
             <p className={data.open === 0 ? "text-xl font-semibold text-success" : "text-xl font-semibold text-attention-foreground"}>{data.open === 0 ? L.noProblems : L.problems(data.open)}</p>
+            <p className="text-sm text-muted-foreground">{L.advisor(data.advice.warning, data.advice.idea)}</p>
             {data.open === 0 ? (
               <p className="text-sm text-muted-foreground">{L.noProblemsHint}</p>
             ) : (

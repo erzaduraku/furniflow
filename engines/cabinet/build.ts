@@ -2,7 +2,7 @@ import { handleLengthFor, handlesPerFront } from "@/lib/hardware/rules";
 
 import { fillerFrame, fillerPanels } from "./filler";
 import { computeFronts, computeLayout, layoutDimensions, r, type FrontRect, type Layout } from "./layout";
-import { resolveFinishColor, resolveMaterial, type RoomMaterialDefaults } from "./materials";
+import { resolveFinishColor, resolveMaterial, WORKSHOP_EDGE_BANDING, type RoomMaterialDefaults } from "./materials";
 import type { ConstructionProfile } from "./profiles";
 import type { CabinetDefinition } from "./definitions";
 import type {
@@ -83,7 +83,7 @@ function addPanel(ctx: Ctx, s: PanelSpec) {
   const { size, widthAxis } = axisSizes(s.plane, s.lengthAxis, length, width, s.thickness);
   const boardWidth = r(width + (s.scribe ?? 0));
   const bandThickness = config.edgeBanding.thickness;
-  const band = (pos: EdgePosition) => (bandThickness > 0 && s.banded?.includes(pos) ? { materialId: config.materials.edgeBanding, thickness: bandThickness } : null);
+  const band = (pos: EdgePosition) => (bandThickness > 0 && s.banded?.includes(pos) ? { materialId: config.materials.edgeBanding ?? WORKSHOP_EDGE_BANDING, thickness: bandThickness } : null);
   const edges: PartEdge[] = [
     { edge: "L1", position: AXIS_ENDS[widthAxis][1], band: band(AXIS_ENDS[widthAxis][1]) },
     { edge: "L2", position: AXIS_ENDS[widthAxis][0], band: band(AXIS_ENDS[widthAxis][0]) },

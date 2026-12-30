@@ -48,6 +48,7 @@ function loadStores(project: WizardProject, saved: SavedKitchen | null) {
   // The wizard only looks at the 3D scene; editing there belongs to the professional editor.
   useViewer.getState().load(doc.id);
   useViewer.getState().setMode("presentation");
+  useViewer.getState().setProjection("perspective");
 }
 
 /** The furniture is always checked against the walls as they are now. */

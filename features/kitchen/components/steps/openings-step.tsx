@@ -7,7 +7,7 @@ import { roomBounds, wallLength } from "@/features/rooms/calculations/geometry";
 import { deleteItems, updateObstacle, updateOpening } from "@/features/rooms/editor/document-ops";
 import { useRoomEditor } from "@/features/rooms/store/editor-store";
 import type { Obstacle, Opening, RoomDocument, SelectionItem } from "@/features/rooms/types";
-import { wallLetter, wallName } from "@/lib/kitchen/room-shapes";
+import { wallLetter, wallName, wallsByName } from "@/lib/kitchen/room-shapes";
 
 import { OPENING_LABELS as L, ROOM_LABELS } from "../../labels";
 import { addItem, moveToWall, startCorner, type NewItem } from "../../room-items";
@@ -129,7 +129,7 @@ function ItemCard({ doc, item, selected, canEdit }: { doc: RoomDocument; item: S
           value={wall.id}
           disabled={!canEdit}
           onChange={(id) => edit((d) => moveToWall(d, item, id))}
-          options={doc.walls.map((w) => ({ value: w.id, label: wallLetter(doc.walls, w.id), title: wallName(doc.walls, w.id) }))}
+          options={wallsByName(doc.walls).map((w) => ({ value: w.id, label: wallLetter(doc.walls, w.id), title: wallName(doc.walls, w.id) }))}
           itemClassName="min-w-11 px-2"
         />
       )}

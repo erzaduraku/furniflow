@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Chip, designButton } from "@/components/layout/design";
 import { JourneyBar } from "@/features/projects/components/journey-bar";
 import type { ProjectOverview } from "@/features/projects/queries/overview-queries";
-import { statusLabel } from "@/features/projects/status";
+import { shownStatus, statusLabel } from "@/features/projects/status";
 import { cn } from "@/lib/utils";
 
 import { fullName } from "../format";
@@ -59,7 +59,7 @@ export function CustomerProfile({ customer, projects, portalAccess, isAdmin, act
                 >
                   <span className="font-semibold">{project.name}</span>
                   <JourneyBar journey={project.journey} />
-                  <span className={cn("text-sm sm:text-right", FINISHED.has(project.status) ? "text-success" : "text-attention-foreground")}>{statusLabel(project.status)}</span>
+                  <span className={cn("text-sm sm:text-right", FINISHED.has(project.status) ? "text-success" : "text-attention-foreground")}>{statusLabel(shownStatus(project.status, project.productionOrderId !== null))}</span>
                 </Link>
               </li>
             ))}

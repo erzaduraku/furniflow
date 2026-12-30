@@ -65,7 +65,9 @@ export default function PartsPage({ params, searchParams }: PageProps<"/producti
                     <tbody>
                       {component.parts.map((p) => (
                         <tr key={p.nr} className="border-b border-line-soft align-top last:border-b-0">
-                          <td className="py-2.5 pr-3 font-semibold text-primary">{p.nr}</td>
+                          <td className="py-2.5 pr-3">
+                            <span className="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{p.nr}</span>
+                          </td>
                           <td className="py-2.5 pr-3 font-medium">
                             {p.name}
                             {p.note && <span className="block text-[13px] font-normal text-attention-foreground">{p.note}</span>}

@@ -1,10 +1,11 @@
 import { ShapeUtils, Vector2 } from "three";
 
+import { wallName } from "@/lib/kitchen/room-shapes";
+
 import { boundsOf, orientation, polygonOf, roomBounds, scale, add } from "../calculations/geometry";
 import type { Bounds } from "../calculations/coordinates";
 import { obstacleFootprint, OBSTACLE_SPECS, type Footprint } from "../calculations/obstacles";
 import { validateRoom, type ValidationIssue } from "../calculations/validation";
-import { wallLabel } from "../calculations/walls";
 import type { Obstacle, ObstacleType, Opening, OpeningSwing, OpeningType, Point, RoomDocument } from "../types";
 import { emptyMesh, pushTriangle, type MeshData } from "./mesh";
 import { buildWallModel, outwardOf, type WallModel } from "./wall-geometry";
@@ -103,7 +104,7 @@ export function obstacleModel(obstacle: Obstacle, doc: RoomDocument, orient: 1 |
     type: obstacle.type,
     name: obstacle.label ?? OBSTACLE_SPECS[obstacle.type].label,
     wallId: obstacle.wallId,
-    wallLabel: obstacle.wallId ? wallLabel(doc.walls, obstacle.wallId) : null,
+    wallLabel: obstacle.wallId ? wallName(doc.walls, obstacle.wallId) : null,
     shape: CYLINDER_TYPES.includes(obstacle.type) ? "cylinder" : "box",
     footprint,
     zMm: obstacle.zMm,
@@ -151,7 +152,7 @@ export function buildRoomModel(doc: RoomDocument | null | undefined): RoomModelR
   // Openings that do not fit are not cut into the walls (an invalid hole would be a wrong room).
   const openings = doc.openings.filter((o) => !badOpenings.has(o.id));
 
-  const walls = doc.walls.map((_, i) => buildWallModel(doc.walls, i, orient, doc.ceilingHeightMm, openings, wallLabel(doc.walls, doc.walls[i].id)));
+  const walls = doc.walls.map((_, i) => buildWallModel(doc.walls, i, orient, doc.ceilingHeightMm, openings, wallName(doc.walls, doc.walls[i].id)));
   const wallsById = new Map(walls.map((w) => [w.id, w]));
   const polygon = polygonOf(doc.walls);
 

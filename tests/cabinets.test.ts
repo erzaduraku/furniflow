@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CABINET_TYPE_IDS,
+  WORKSHOP_EDGE_BANDING,
   createDefaultConfig,
   findCollisions,
   generateCabinet,
@@ -99,7 +100,7 @@ describe("standard base cabinet (800 × 870 × 560, 18 mm board, grooved 8 mm ba
 
   it("bands the front edge of the sides and adds a plinth", () => {
     const side = part(c, "side-left");
-    expect(side.edges.find((e) => e.position === "front")?.band).toEqual({ materialId: null, thickness: 1 });
+    expect(side.edges.find((e) => e.position === "front")?.band).toEqual({ materialId: WORKSHOP_EDGE_BANDING, thickness: 1 });
     expect(side.edges.filter((e) => e.band)).toHaveLength(1);
     expect([side.cutLength, side.cutWidth]).toEqual([720, 559]);
     expect(dims(part(c, "plinth"))).toEqual([800, 150, 18]);
