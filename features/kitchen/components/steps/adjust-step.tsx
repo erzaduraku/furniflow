@@ -11,13 +11,13 @@ import { wallLetter, wallsByName } from "@/lib/kitchen/room-shapes";
 import { findUnit, isFillerItem, kitchenRuns } from "@/lib/kitchen/units";
 
 import { applyLayout } from "../../apply";
-import { ADJUST_LABELS as L, WIZARD_LABELS } from "../../labels";
+import { ADJUST_LABELS as L } from "../../labels";
 import { useKitchenWizard } from "../../store";
 import { useWizard } from "../kitchen-wizard";
 import { Layout3d } from "../layout-3d";
 import { KitchenPlan } from "../plan/kitchen-plan";
 import { WallElevation } from "../plan/wall-elevation";
-import { Card, StepButtons, StepLayout } from "../wizard-ui";
+import { Card, ProLink, StepButtons, StepLayout } from "../wizard-ui";
 import { AdjustPanel } from "./adjust-panel";
 
 const TONES = { good: "success", warning: "attention", idea: "info" } as const;
@@ -72,9 +72,7 @@ export function AdjustStep() {
       panel={
         <>
           <AdjustPanel key={selected ?? "none"} ctx={ctx} layout={layout} unit={found?.unit ?? null} run={found?.run ?? null} filler={layout.cabinets.find((c) => c.id === selected && isFillerItem(c)) ?? null} onSelect={setSelected} />
-          <a href={`/projects/${project.id}/rooms/${roomId}/furniture`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">
-            {WIZARD_LABELS.pro} ›
-          </a>
+          <ProLink roomId={roomId} />
           <StepButtons back="kuzhina" next="perfundo" nextLabel={L.next} />
         </>
       }

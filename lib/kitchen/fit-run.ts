@@ -21,6 +21,8 @@ const COST = { moved: 40, dropped: 150, added: 80, hobSide: 800, hobSink: 150, h
 export type RunModule = TemplateModule & {
   /** Position in the template (main 0…, sides follow); added modules have none. */
   templateIndex: number | null;
+  /** The same place, not renumbered when an L is mirrored: names the module in every fit. */
+  home?: number;
 };
 
 export type RunItem = RunModule & { widthMm: number; s: number };

@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { useLayoutEditor } from "../../editor/layout-store";
 import type { LayoutDocument } from "../../layout/types";
 import { HandlePreview } from "./handle-preview";
-import { OfferLink } from "./offer-link";
+import { SavedLink } from "./offer-link";
 
 type Slot = "handle" | "runner" | "hinge" | "legs";
 
@@ -214,7 +214,7 @@ export function HardwareAside({ onlyPicked, offerHref }: { onlyPicked: boolean; 
       </div>
       {offerHref && (
         <div className="border-t p-3">
-          <OfferLink href={offerHref} className={designButton("primary", "w-full")}>Apliko në kuzhinë</OfferLink>
+          <SavedLink href={offerHref} className={designButton("primary", "w-full")}>Apliko në kuzhinë</SavedLink>
         </div>
       )}
     </aside>

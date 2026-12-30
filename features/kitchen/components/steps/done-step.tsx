@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { designButton } from "@/components/layout/design";
 import { selectIsDirty as layoutIsDirty, useLayoutEditor } from "@/features/furniture/editor/layout-store";
@@ -9,10 +9,11 @@ import { selectIsDirty as roomIsDirty, useRoomEditor } from "@/features/rooms/st
 import { newQuotationHref } from "@/features/quotations/offer-href";
 import { adviseKitchen, countAdvice } from "@/lib/kitchen/advise";
 import { currentFinishes, FRONT_FINISHES, WORKTOP_FINISHES } from "@/lib/kitchen/finishes";
-import { kitchenShape, kitchenSummary } from "@/lib/kitchen/summary";
+import { kitchenShape, kitchenSummary, lacksWorktopMaterial } from "@/lib/kitchen/summary";
 
 import { DONE_LABELS as L, KITCHEN_LABELS, PRICE_LABELS } from "../../labels";
 import { estimateKitchen } from "../../price";
+import { flushKitchen } from "../../saving";
 import { useKitchenWizard } from "../../store";
 import { useWizard } from "../kitchen-wizard";
 import { priceText } from "../price-text";
@@ -39,6 +40,7 @@ export function DoneStep() {
   const roomEdited = useRoomEditor((s) => s.revision > 0);
   const roomVersion = useRoomEditor((s) => s.baseUpdatedAt);
   const baseline = useLayoutEditor((s) => s.baseline);
+  const [sending, setSending] = useState<"idle" | "saving" | "failed">("idle");
   const data = useMemo(() => {
     if (!room || !layout) return null;
     const ctx = roomContext(room);
@@ -63,6 +65,14 @@ export function DoneStep() {
   const savedAt = [roomVersion, ...[baseline.cabinets, baseline.countertops, baseline.objects ?? {}].flatMap((rows) => Object.values(rows).map((r) => r.updatedAt))];
   const stale = edited || roomEdited || savedAt.some((at) => Date.parse(at) > Date.parse(offer?.quotedAt ?? ""));
   const quotationsHref = pricing?.offerHref ?? newQuotationHref(project.id);
+  const empty = layout.cabinets.length === 0;
+  // The client page publishes what is saved, so nothing may be left behind here.
+  const send = async () => {
+    setSending("saving");
+    const saved = await flushKitchen();
+    setSending(saved ? "idle" : "failed");
+    if (saved) window.location.assign(`/projects/${project.id}/client`);
+  };
   const link = (href: string, label: string, variant: "primary" | "secondary" = "secondary") => (
     <a href={href} className={designButton(variant, "h-13 w-full justify-center")}>
       {label}
@@ -80,7 +90,19 @@ export function DoneStep() {
               {L.unsaved}
             </p>
           )}
-          {link(`/projects/${project.id}/client`, L.send, "primary")}
+          <button type="button" onClick={() => void send()} disabled={empty || sending === "saving"} aria-describedby={empty ? "send-reason" : undefined} className={designButton("primary", "h-13 w-full justify-center")}>
+            {sending === "saving" ? L.sending : L.send}
+          </button>
+          {empty && (
+            <p id="send-reason" className="text-[13px] text-muted-foreground">
+              {L.sendEmpty}
+            </p>
+          )}
+          {sending === "failed" && (layoutDirty || roomDirty) && (
+            <p role="alert" className="text-[13px] text-destructive">
+              {L.sendFailed}
+            </p>
+          )}
           {link(`/projects/${project.id}/rooms/${roomId}/furniture`, L.open3d)}
           {pricing?.manual?.canQuote && link(quotationsHref, L.openOffer)}
           {offer && !offer.quotationId && link(`/quotations/new?project=${project.id}`, L.makeOffer)}
@@ -102,6 +124,14 @@ export function DoneStep() {
         </>
       }
     >
+      {lacksWorktopMaterial(layout) && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 rounded-lg bg-attention-soft px-4 py-1.5 text-sm text-attention-foreground">
+          <p>{L.noWorktopMaterial}</p>
+          <button type="button" onClick={() => go("kuzhina")} className="min-h-11 font-semibold underline">
+            {L.toKitchen}
+          </button>
+        </div>
+      )}
       <Card className="space-y-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{L.title}</h1>

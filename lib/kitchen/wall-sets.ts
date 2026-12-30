@@ -52,12 +52,14 @@ export type WallSide = "main" | "left" | "right";
 
 export type SideModules = Partial<Record<WallSide, RunModule[]>>;
 
-const indexed = (runs: readonly TemplateRun[]): SideModules => {
+const indexed = (runs: readonly TemplateRun[], mirrored: boolean): SideModules => {
   let index = 0;
   const out: SideModules = {};
   for (const run of runs) {
     if (run.side === "island") continue;
-    out[run.side] = run.modules.map((m) => ({ ...m, templateIndex: index++ }));
+    const first = index;
+    const last = first + run.modules.length - 1;
+    out[run.side] = run.modules.map((m, i) => ({ ...m, templateIndex: index++, home: mirrored ? last - i : first + i }));
   }
   return out;
 };
@@ -69,7 +71,7 @@ export function modulesFor(runs: readonly TemplateRun[], set: WallSet): { module
   const mirrored = !isU && templateSide !== undefined && !set[templateSide as WallSide];
   const flip = (side: RunSide): RunSide => (side === "left" ? "right" : side === "right" ? "left" : side);
   const used = mirrored ? runs.map((r) => ({ ...r, side: flip(r.side), modules: [...r.modules].reverse() })) : runs;
-  return { modules: indexed(used), uppers: new Set(used.filter((r) => r.uppers && r.side !== "island").map((r) => r.side as WallSide)), mirrored };
+  return { modules: indexed(used, mirrored), uppers: new Set(used.filter((r) => r.uppers && r.side !== "island").map((r) => r.side as WallSide)), mirrored };
 }
 
 const ROLE_GROUPS: Record<PinnedRole, ReadonlySet<TemplateModule["role"]>> = {

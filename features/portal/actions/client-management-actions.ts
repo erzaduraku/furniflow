@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
+import { countCabinets } from "@/features/furniture/queries/furniture-queries";
+import { isKitchenProject } from "@/features/projects/hub";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
@@ -94,11 +96,28 @@ export async function revokeInvitation(id: string, projectId: string): Promise<P
   return { ok: true };
 }
 
+/** A kitchen project with nothing to show the client yet. */
+async function isEmptyKitchen(supabase: Awaited<ReturnType<typeof createClient>>, projectId: string): Promise<boolean> {
+  const [project, rooms] = await Promise.all([
+    supabase.from("projects").select("project_type").eq("id", projectId).maybeSingle(),
+    supabase.from("rooms").select("id, room_type").eq("project_id", projectId).is("deleted_at", null).order("sort_order").order("created_at"),
+  ]);
+  if (project.error ?? rooms.error) throw new Error("Failed to check the kitchen", { cause: project.error ?? rooms.error });
+  const list = rooms.data ?? [];
+  if (!isKitchenProject(project.data?.project_type, list[0]?.room_type)) return false;
+  // Furniture of another room does not make the kitchen ready, unless the project is about more than the kitchen.
+  const kitchens = project.data?.project_type === "kitchen" ? list.filter((r) => r.room_type === "kitchen") : [];
+  const ids = (kitchens.length > 0 ? kitchens : list).map((r) => r.id);
+  return ids.length === 0 || (await countCabinets(supabase, ids)) === 0;
+}
+
 export async function publishDesignReview(input: unknown): Promise<PortalActionResult<{ id: string }>> {
   if (!(await requireStaff())) return { ok: false, error: NOT_ALLOWED };
   const parsed = publishSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   const supabase = await createClient();
+  const empty = await isEmptyKitchen(supabase, parsed.data.projectId).catch(() => null);
+  if (empty !== false) return { ok: false, error: empty ? STAFF_PORTAL.errors.noCabinets : STAFF_PORTAL.errors.publishFailed };
   const { data, error } = await supabase.rpc("publish_design_review", {
     p_project_id: parsed.data.projectId,
     p_quotation_id: parsed.data.quotationId ?? undefined,

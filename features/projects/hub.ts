@@ -2,12 +2,13 @@
 
 import { formatDateSq, formatDateTimeSq } from "@/lib/format/date-sq";
 
+import { kitchenPath, stepPath } from "@/features/kitchen/steps";
 import type { KitchenShape } from "@/lib/templates/types";
 
 import { stepState, type Journey, type StepState } from "./journey";
 import { HUB_LABELS as L, JOURNEY_STEP_LABELS } from "./labels";
 
-export type HubRoom = { id: string; name: string; ceilingMm: number; widthMm: number; depthMm: number };
+export type HubRoom = { id: string; name: string; roomType: string; cabinetCount: number; ceilingMm: number; widthMm: number; depthMm: number };
 
 export type HubFacts = {
   projectId: string;
@@ -45,19 +46,40 @@ export function kitchenShapeOf(rotations: readonly number[]): KitchenShape | nul
   return Math.abs(facing[0] - facing[1]) === 2 ? "island" : "l";
 }
 
+export const isKitchenProject = (projectType: string | null | undefined, firstRoomType: string | undefined) => projectType === "kitchen" || firstRoomType === "kitchen";
+
+/** The kitchen of the project; with more than one, the first that has cabinets, as in the client's film. */
+export function kitchenRoomOf<T extends Pick<HubRoom, "roomType" | "cabinetCount">>(rooms: readonly T[]): T | null {
+  const kitchens = rooms.filter((r) => r.roomType === "kitchen");
+  return kitchens.find((r) => r.cabinetCount > 0) ?? kitchens[0] ?? null;
+}
+
+type DesignFacts = Pick<HubFacts, "projectId" | "rooms" | "isKitchen">;
+
+const mainRoom = ({ isKitchen, rooms }: Pick<HubFacts, "rooms" | "isKitchen">) => (isKitchen ? (kitchenRoomOf(rooms) ?? rooms.find((r) => r.cabinetCount > 0)) : null) ?? rooms[0];
+
 export function measureHref(facts: Pick<HubFacts, "projectId" | "isKitchen">): string {
   return `/projects/${facts.projectId}/${facts.isKitchen ? "kitchen" : "rooms"}`;
 }
 
-export function designHref(facts: Pick<HubFacts, "projectId" | "rooms" | "isKitchen" | "furnitureCount">): string {
-  if (facts.isKitchen && facts.furnitureCount === 0) return measureHref(facts);
-  const room = facts.rooms[0];
+/** The professional 3D editor of the project's room. */
+export function editorHref(facts: DesignFacts): string {
+  const room = mainRoom(facts);
   return room ? `/projects/${facts.projectId}/rooms/${room.id}/furniture` : `/projects/${facts.projectId}/rooms`;
+}
+
+/** Where the design goes on: every kitchen in the step-by-step flow, the rest in the editor. */
+export function designHref(facts: DesignFacts): string {
+  if (!facts.isKitchen) return editorHref(facts);
+  const kitchen = kitchenRoomOf(facts.rooms);
+  if (kitchen) return stepPath(facts.projectId, kitchen.id, kitchen.cabinetCount > 0 ? "rregullo" : "kuzhina");
+  // Furniture in a room of another type cannot be opened in the kitchen steps.
+  return facts.rooms.some((r) => r.cabinetCount > 0) ? editorHref(facts) : kitchenPath(facts.projectId);
 }
 
 export function buildHubSteps(journey: Journey, facts: HubFacts): HubStep[] {
   const s = L.summaries;
-  const room = facts.rooms[0];
+  const room = mainRoom(facts);
   const review = facts.latestReview;
 
   const summaries: string[] = [

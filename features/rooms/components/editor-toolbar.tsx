@@ -29,6 +29,7 @@ import { validateRoom } from "../calculations/validation";
 import { zoomBy, ZOOM_STEP } from "../editor/commands";
 import { saveRoomNow } from "../hooks/use-room-persistence";
 import { selectIsDirty, useRoomEditor } from "../store/editor-store";
+import { FurnitureLink } from "./furniture-link";
 
 export type EditorView = "2d" | "split" | "3d";
 const VIEWS: { value: EditorView; label: string }[] = [
@@ -97,11 +98,13 @@ function SaveStatus() {
 export function EditorToolbar({
   backHref,
   projectName,
+  furnitureHref,
   view,
   onViewChange,
 }: {
   backHref: string;
   projectName: string;
+  furnitureHref: string;
   view: EditorView;
   onViewChange: (view: EditorView) => void;
 }) {
@@ -143,7 +146,7 @@ export function EditorToolbar({
         ))}
       </div>
       {roomId && (
-        <Button size="sm" variant="outline" render={<Link href={`${backHref}/${roomId}/furniture`} />} nativeButton={false} title="Vendos mobilie në këtë dhomë">
+        <Button size="sm" variant="outline" render={<FurnitureLink href={furnitureHref} />} nativeButton={false} title="Vendos mobilie në këtë dhomë">
           <Armchair aria-hidden /> Mobiliet
         </Button>
       )}

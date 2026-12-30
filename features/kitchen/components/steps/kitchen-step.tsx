@@ -1,104 +1,93 @@
 "use client";
 
-import { Check, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { designButton } from "@/components/layout/design";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { useLayoutEditor } from "@/features/furniture/editor/layout-store";
-import { roomContext } from "@/features/furniture/layout/collision";
+import { roomContext, validateLayout } from "@/features/furniture/layout/collision";
 import { useRoomEditor } from "@/features/rooms/store/editor-store";
-import { fitTemplateToRoom } from "@/lib/kitchen/fit";
-import { currentFinishes, FRONT_FINISHES, keptFinishes, WORKTOP_FINISHES, type SwatchId, type WorktopId } from "@/lib/kitchen/finishes";
+import { currentFinishes, FRONT_FINISHES, HANDLE_FINISHES, WORKTOP_FINISHES } from "@/lib/kitchen/finishes";
 import { wallName, wallsByName } from "@/lib/kitchen/room-shapes";
-import { kitchenShape, kitchenSummary } from "@/lib/kitchen/summary";
-import type { PinnedRole, Pins } from "@/lib/kitchen/wall-sets";
-import { KITCHEN_TEMPLATES } from "@/lib/templates";
-import type { KitchenShape } from "@/lib/templates/types";
+import { kitchenSummary } from "@/lib/kitchen/summary";
+import { templateById } from "@/lib/templates";
 
-import { applyLayout } from "../../apply";
-import { KITCHEN_LABELS as L } from "../../labels";
+import { KITCHEN_LABELS as L, PRICE_LABELS } from "../../labels";
+import { estimateKitchen } from "../../price";
+import { shownRecord } from "../../record";
+import { pickKitchen, pickShape, pinWall, revertChange, setFinish, type StepResult } from "../../step-actions";
 import { useKitchenWizard } from "../../store";
 import { useWizard } from "../kitchen-wizard";
+import { Layout3d } from "../layout-3d";
 import { KitchenPlan } from "../plan/kitchen-plan";
-import { Card, Choices, FieldLabel, StepButtons, StepLayout, StepTitle, Swatch } from "../wizard-ui";
+import { priceText } from "../price-text";
+import { Card, Choices, FieldLabel, ProLink, StepButtons, StepLayout, Swatch } from "../wizard-ui";
+import { KitchenCards, type ShapeFilter } from "./kitchen-cards";
+import { KitchenChanges } from "./kitchen-changes";
 
-const FRONTS: readonly SwatchId[] = ["white", "grey", "oak", "sage"];
-const WORKTOPS: readonly WorktopId[] = ["oak", "marvel", "anthracite"];
+type Action = (confirmed: boolean) => StepResult;
+
+const swatches = <T extends string>(finishes: readonly { id: T; label: string; color: string }[]) => finishes.map((f) => ({ value: f.id, label: <><Swatch color={f.color} />{f.label}</> }));
 
 export function KitchenStep() {
-  const { project, go } = useWizard();
+  const { project, pricing } = useWizard();
   const room = useRoomEditor((s) => s.doc);
   const layout = useLayoutEditor((s) => s.doc);
   const fillers = useLayoutEditor((s) => s.fillers);
-  const wizard = useKitchenWizard();
-  const [failure, setFailure] = useState<string | null>(null);
-  const ctx = useMemo(() => room && roomContext(room), [room]);
-  if (!room || !layout || !ctx) return null;
+  const canUndo = useLayoutEditor((s) => s.past.length > 0);
+  const record = useKitchenWizard((s) => s.record);
+  const [filter, setFilter] = useState<ShapeFilter>("all");
+  const [show3d, setShow3d] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [asking, setAsking] = useState<Action | null>(null);
+  const estimate = useMemo(() => (layout && layout.cabinets.length > 0 && pricing ? estimateKitchen(layout, pricing) : null), [layout, pricing]);
+  if (!room || !layout) return null;
 
-  const shape: KitchenShape = wizard.shape ?? (layout.cabinets.length > 0 ? kitchenShape(ctx, layout) : "l");
-  const current = currentFinishes(layout);
-  const fronts = wizard.finishes.fronts ?? current.fronts ?? "white";
-  const worktop = wizard.finishes.worktop ?? current.worktop ?? "oak";
   const filled = layout.cabinets.length > 0;
-  const summary = filled ? kitchenSummary(layout) : null;
+  const { templateId, changes } = shownRecord(layout, record);
+  const template = templateId ? templateById(templateId) : null;
+  const summary = kitchenSummary(layout);
+  const finishes = filled ? currentFinishes(layout) : { fronts: null, worktop: null, handle: null, ...record.finishes };
   const disabled = !project.canEdit;
 
-  const fill = () => {
-    const template = KITCHEN_TEMPLATES.find((t) => t.shape === shape)!;
-    // A wall that a new room shape removed cannot hold anything.
-    const pins: Pins = Object.fromEntries(Object.entries(wizard.pins).filter(([, id]) => room.walls.some((w) => w.id === id)));
-    const fit = fitTemplateToRoom({ ...template, ...keptFinishes(layout), fronts, worktop }, room, { pins, current: layout, fillers });
-    if (!fit.ok) {
-      setFailure(fit.reason);
-      return;
-    }
-    setFailure(applyLayout(fit.layout) ? null : L.emptyPlan);
-    useKitchenWizard.getState().patch({ fitted: null, finishes: {} });
+  const run = (action: Action, confirmed = false) => {
+    const result = action(confirmed);
+    setAsking(result.status === "confirm" ? () => action : null);
+    setMessage(result.status === "failed" ? result.reason : result.status === "done" ? (result.note ?? null) : null);
   };
-  const parts = summary && [
-    L.sum.base(summary.base + summary.tall),
-    L.sum.uppers(summary.uppers),
-    summary.hood ? L.sum.hood : null,
-    summary.fillers ? L.sum.fillers(summary.fillers) : null,
-    L.sum.worktop(summary.worktopM),
-  ];
+  const chooseFilter = (next: ShapeFilter) => {
+    setFilter(next);
+    setMessage(null);
+    if (next === "all" || disabled) return;
+    // The kitchen of that shape already stands here: only the cards are filtered, unless the room has changed under it.
+    if (next === template?.shape && validateLayout(roomContext(room), layout).length === 0) return;
+    run((confirmed) => pickShape(next, confirmed));
+  };
 
   return (
     <StepLayout
+      side="right"
+      top={<KitchenCards room={room} layout={layout} fillers={fillers} pins={record.pins} filter={filter} selectedId={templateId} disabled={disabled} onFilter={chooseFilter} onPick={(t) => run((confirmed) => pickKitchen(t, confirmed))} />}
       panel={
         <>
-          <StepTitle title={L.title} hint={L.hint} />
-          <button type="button" onClick={() => go("gatshme")} className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-accent px-3.5 py-3 text-left text-primary">
-            <span>
-              <span className="block text-[15px] font-semibold">{L.faster}</span>
-              <span className="block text-[13px] text-ink-2">{L.fasterHint(KITCHEN_TEMPLATES.length)}</span>
-            </span>
-            <span aria-hidden>→</span>
-          </button>
-          <div>
-            <FieldLabel>{L.shape}</FieldLabel>
-            <Choices
-              label={L.shape}
-              value={shape}
-              disabled={disabled}
-              onChange={(value) => useKitchenWizard.getState().patch({ shape: value })}
-              options={(["row", "l", "u", "island"] as const).map((value) => ({ value, label: L.shapes[value] }))}
-              itemClassName="flex-1"
-            />
-          </div>
+          <h2 className="text-lg font-semibold">{L.quick}</h2>
           <div>
             <FieldLabel>{L.pins}</FieldLabel>
             <div className="divide-y rounded-lg border">
-              {(["sink", "hob", "fridge"] as const).map((role: PinnedRole) => (
+              {(["sink", "hob", "fridge"] as const).map((role) => (
                 <label key={role} className="flex min-h-11 items-center justify-between gap-3 px-3.5">
                   <span className="text-[15px] font-semibold">{L.pin[role]}</span>
                   <select
-                    value={wizard.pins[role] ?? ""}
+                    value={record.pins[role] ?? ""}
                     disabled={disabled}
-                    onChange={(e) => useKitchenWizard.getState().patch({ pins: { ...wizard.pins, [role]: e.target.value || undefined } })}
-                    className="h-11 bg-transparent text-right text-[13px] text-muted-foreground"
+                    onChange={(e) => {
+                      const wallId = e.target.value || undefined;
+                      run((confirmed) => pinWall(role, wallId, confirmed));
+                    }}
+                    className="h-11 bg-transparent text-right text-sm text-muted-foreground"
                   >
-                    <option value="">{role === "sink" ? L.autoWater : L.auto}</option>
+                    <option value="">{L.auto}</option>
                     {wallsByName(room.walls).map((w) => (
                       <option key={w.id} value={w.id}>
                         {wallName(room.walls, w.id)}
@@ -109,55 +98,94 @@ export function KitchenStep() {
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <FieldLabel>{L.fronts}</FieldLabel>
-              <Choices
-                label={L.fronts}
-                value={fronts}
-                disabled={disabled}
-                onChange={(value) => useKitchenWizard.getState().patch({ finishes: { ...wizard.finishes, fronts: value } })}
-                options={FRONTS.map((id) => FRONT_FINISHES.find((f) => f.id === id)!).map((f) => ({ value: f.id, title: f.label, label: <><Swatch color={f.color} className="size-6" /><span className="sr-only">{f.label}</span></> }))}
-                itemClassName="size-11 rounded-full px-0"
-                className="gap-1.5"
-              />
-            </div>
-            <div>
-              <FieldLabel>{L.worktop}</FieldLabel>
-              <Choices
-                label={L.worktop}
-                value={worktop}
-                disabled={disabled}
-                onChange={(value) => useKitchenWizard.getState().patch({ finishes: { ...wizard.finishes, worktop: value } })}
-                options={WORKTOPS.map((id) => WORKTOP_FINISHES.find((f) => f.id === id)!).map((f) => ({ value: f.id, title: f.label, label: <><Swatch color={f.color} className="size-6" /><span className="sr-only">{f.label}</span></> }))}
-                itemClassName="size-11 rounded-full px-0"
-                className="gap-1.5"
-              />
-            </div>
+          <div>
+            <FieldLabel>{L.fronts}</FieldLabel>
+            <Choices label={L.fronts} value={finishes.fronts} disabled={disabled} onChange={(fronts) => run(() => setFinish({ fronts }))} options={swatches(FRONT_FINISHES)} />
           </div>
-          <button type="button" onClick={fill} disabled={disabled} className={designButton("primary", "h-13 gap-2")}>
-            <Sparkles aria-hidden className="size-4" />
-            {L.fill}
-          </button>
-          {failure && (
-            <p role="alert" className="rounded-lg bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">
-              {failure}
+          <div>
+            <FieldLabel>{L.worktop}</FieldLabel>
+            <Choices label={L.worktop} value={finishes.worktop} disabled={disabled} onChange={(worktop) => run(() => setFinish({ worktop }))} options={swatches(WORKTOP_FINISHES)} />
+          </div>
+          <div>
+            <FieldLabel>{L.handles}</FieldLabel>
+            <Choices label={L.handles} value={finishes.handle} disabled={disabled} onChange={(handle) => run(() => setFinish({ handle }))} options={swatches(HANDLE_FINISHES)} />
+          </div>
+          {estimate && project.isAdmin && !pricing?.manual && (
+            <p role="status" className="rounded-lg bg-surface-2/60 px-3 py-2.5 text-sm">
+              <span className="block text-[13px] text-muted-foreground">{PRICE_LABELS.title}</span>
+              <strong>{priceText(estimate)}</strong>
             </p>
           )}
+          <ProLink roomId={room.id} />
           <StepButtons back="dyer" next="rregullo" nextLabel={L.next} disabled={!filled} />
         </>
       }
     >
+      {message && (
+        <p role="alert" className="rounded-lg bg-attention-soft px-4 py-2.5 text-sm text-attention-foreground">
+          {message}
+        </p>
+      )}
       <Card>
-        {parts && (
-          <p role="status" className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm text-primary">
-            <Check aria-hidden className="size-4" />
-            <strong>{L.sum.filled}</strong>
-            {parts.filter(Boolean).join(" · ")}
-          </p>
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight">{template?.name ?? (filled ? L.own : L.none)}</h2>
+            {filled && <p className="text-[13px] text-muted-foreground">{L.strip(summary.worktopM, summary.base + summary.tall, summary.uppers)}</p>}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              disabled={!canUndo || disabled}
+              onClick={() => {
+                useLayoutEditor.getState().undo();
+                setMessage(null);
+              }}
+              className={designButton("secondary")}
+            >
+              {L.undo}
+            </button>
+            {filled && (
+              <button type="button" onClick={() => setShow3d(!show3d)} className={designButton("secondary")}>
+                {show3d ? L.plan : L.view3d}
+              </button>
+            )}
+          </div>
+        </div>
+        {show3d && filled ? (
+          <Layout3d />
+        ) : (
+          <KitchenPlan room={room} layout={layout} wallLabels highlight={new Set(changes.flatMap((c) => c.itemIds))} note={filled ? undefined : L.emptyPlan} className="max-h-[60vh]" />
         )}
-        <KitchenPlan room={room} layout={layout} onSelect={filled ? () => go("rregullo") : undefined} note={filled ? L.planHint : L.emptyPlan} className="max-h-[68vh]" />
+        {filled && (
+          <>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted-foreground">
+              {changes.length > 0 && (
+                <span className="flex items-center gap-2">
+                  <span aria-hidden className="size-3.5 rounded-sm border-2 border-attention bg-attention-soft" />
+                  {L.legendChanged}
+                </span>
+              )}
+              <span className="flex items-center gap-2">
+                <span aria-hidden className="inline-block w-5 border-t-2 border-dashed border-primary" />
+                {L.legendUppers}
+              </span>
+            </div>
+            <KitchenChanges changes={changes} fitted={template !== null} disabled={disabled} onRevert={(change) => run((confirmed) => revertChange(change, confirmed))} />
+          </>
+        )}
       </Card>
+      <AlertDialog open={asking !== null} onOpenChange={(next) => !next && setAsking(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{L.replaceTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{L.replaceBody}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-11">{L.cancel}</AlertDialogCancel>
+            <Button className="h-11" onClick={() => asking && run(asking, true)}>{L.replace}</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </StepLayout>
   );
 }

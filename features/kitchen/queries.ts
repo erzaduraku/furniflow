@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 
 import { loadMaterialCatalog } from "@/features/furniture/materials/load-catalog";
 import { loadActivePriceList, loadHardwareRules } from "@/features/hardware/queries";
-import { getRoomFurnitureLayout } from "@/features/furniture/queries/furniture-queries";
+import { countCabinets, getRoomFurnitureLayout } from "@/features/furniture/queries/furniture-queries";
 import { loadManufacturingCatalog } from "@/features/manufacturing/queries/manufacturing-queries";
+import { kitchenRoomOf } from "@/features/projects/hub";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { offerHrefForProject } from "@/features/quotations/offer-href";
@@ -38,8 +39,10 @@ async function loadProject(projectId: string) {
 /** The project and the kitchen it already has, if any. */
 export async function loadKitchenStart(projectId: string) {
   const { supabase, project } = await loadProject(projectId);
-  const rooms = await listRooms(supabase, project.id);
-  return { project, kitchenId: rooms.find((r) => r.roomType === "kitchen")?.id ?? null };
+  const kitchens = (await listRooms(supabase, project.id)).filter((r) => r.roomType === "kitchen");
+  // The same kitchen as in the project hub.
+  const counted = kitchens.length > 1 ? await Promise.all(kitchens.map(async (r) => ({ ...r, cabinetCount: await countCabinets(supabase, [r.id]) }))) : kitchens.map((r) => ({ ...r, cabinetCount: 0 }));
+  return { project, kitchenId: kitchenRoomOf(counted)?.id ?? null };
 }
 
 /** Everything the wizard needs, read once: the steps share it in the browser. */

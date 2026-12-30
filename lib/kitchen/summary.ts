@@ -23,6 +23,9 @@ export function kitchenSummary(layout: LayoutDocument): KitchenSummary {
   };
 }
 
+/** A worktop nobody chose a material for: neither for the whole room nor for that piece. */
+export const lacksWorktopMaterial = (layout: LayoutDocument) => !layout.materialDefaults?.countertop && layout.countertops.some((t) => !t.materialId);
+
 /** The shape of the kitchen as it stands, for one that was reopened or edited by hand. */
 export function kitchenShape(ctx: RoomContext, layout: LayoutDocument): KitchenShape {
   const runs = kitchenRuns(ctx, layout);

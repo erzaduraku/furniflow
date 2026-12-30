@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
+import { WizardLink } from "@/features/kitchen/components/wizard-link";
 import { OrderBlockAlert } from "@/features/production/components/order-block-alert";
 import type { OrderBlock } from "@/features/production/queries/preproduction-queries";
 import { formatDateSq, formatDateTimeSq } from "@/lib/format/date-sq";
@@ -45,7 +46,7 @@ export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff, orderBlo
       return (
         <Shell title={N.measure.title} body={facts.measurementAt ? N.measure.bodyAt(formatDateTimeSq(facts.measurementAt)) : N.measure.body}>
           <div className="flex flex-wrap gap-3">
-            <Link href={measureHref(facts)} className={PRIMARY}>{N.measure.primary}</Link>
+            <WizardLink href={measureHref(facts)} className={PRIMARY}>{N.measure.primary}</WizardLink>
             {canEdit && <Link href={`/calendar?add=${projectId}&kind=measurement`} className={SECONDARY}>{N.measure.secondary}</Link>}
           </div>
         </Shell>
@@ -54,7 +55,7 @@ export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff, orderBlo
       return (
         <Shell title={N.design.title} body={N.design.body}>
           <div className="flex flex-wrap gap-3">
-            <Link href={designHref(facts)} className={PRIMARY}>{N.design.primary}</Link>
+            <WizardLink href={designHref(facts)} className={PRIMARY}>{N.design.primary}</WizardLink>
             {isAdmin && <Link href={`/quotations/new?project=${projectId}`} className={SECONDARY}>{N.design.secondary}</Link>}
           </div>
         </Shell>

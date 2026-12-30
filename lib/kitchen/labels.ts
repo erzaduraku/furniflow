@@ -48,8 +48,11 @@ export const FILLER_LABELS = {
 } as const;
 
 export const FIT_LABELS = {
+  hobOnIsland: "Nuk hyn: soba e kësaj kuzhine qëndron në ishull.",
+  pinsApart: "Nuk hyn: kjo kuzhinë nuk arrin te të gjitha muret që zgjodhe.",
   widthTitle: (name: string, from: number, to: number) => `${name}: ${to / 10} cm (ishte ${from / 10})`,
   widthReason: (wall: string) => `që kuzhina të mbushë murin ${wall} deri në cep.`,
+  revertLost: "e kishe kthyer, por me lavamanin në këtë vend nuk hyn më.",
   addedTitle: (name: string) => `U shtua: ${name}`,
   addedReason: (wall: string) => `muri ${wall} është më i gjatë se shablloni.`,
   droppedTitle: (name: string) => `U hoq: ${name}`,

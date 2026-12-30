@@ -13,7 +13,11 @@ import { modulesFor, sidesOf, type WallSide } from "./wall-sets";
 
 export type FitRevert = { kind: "width"; itemId: string; widthMm: number } | { kind: "remove"; itemId: string } | { kind: "sink" };
 
+/** `id` is the same in every fit of the kitchen: it names the module of the ready-made kitchen, not the cabinet. */
 export type FitChange = { id: string; title: string; reason: string; itemIds: string[]; revert: FitRevert | null };
+
+/** A module of the ready-made kitchen as it stands in the room; `id` is the one of a change of its width. */
+export type FitModule = { id: string; itemId: string; label: string; widthMm: number };
 
 type Info = {
   doc: RoomDocument;
@@ -24,6 +28,13 @@ type Info = {
   uppers: number;
   loweredMm: number;
 };
+
+const nameOf = (item: RunItem) => (item.role === "dishwasher" ? moduleName("dishwasher", item.widthMm) : moduleName(item.role, item.widthMm));
+const labelOf = (item: RunItem) => nameOf(item).replace(/ \d+$/, "");
+const widthId = (item: RunItem) => `width:${item.home}`;
+
+export const fitModules = ({ plan, idOf }: Pick<Info, "plan" | "idOf">): FitModule[] =>
+  sidesOf(plan.set).flatMap((side) => plan.plans[side]!.items.filter((i) => i.templateIndex !== null).map((i) => ({ id: widthId(i), itemId: idOf(i), label: labelOf(i), widthMm: i.preferredMm })));
 
 /** True when a module changed wall or its place among the template's modules. */
 function moved(info: Info, side: WallSide, run: RunPlan, item: RunItem): boolean {
@@ -49,16 +60,17 @@ export function fitChanges(info: Info, fillers: readonly FillerPlace[]): FitChan
   for (const side of sidesOf(plan.set)) {
     const run = plan.plans[side]!;
     const wall = wallLetter(doc.walls, run.frame.wallId!);
+    // An L may be mirrored: its short side is the same one on the left and on the right.
+    const arm = side !== "main" && info.template.shape === "l" ? "side" : side;
+    let added = 0;
     for (const item of run.items) {
       const itemIds = [idOf(item)];
-      const name = item.role === "dishwasher" ? moduleName("dishwasher", item.widthMm) : moduleName(item.role, item.widthMm);
       if (item.templateIndex === null) {
-        out.push({ id: `add:${itemIds[0]}`, title: L.addedTitle(name), reason: L.addedReason(wall), itemIds, revert: { kind: "remove", itemId: itemIds[0] } });
+        out.push({ id: `add:${arm}:${added++}`, title: L.addedTitle(nameOf(item)), reason: L.addedReason(wall), itemIds, revert: { kind: "remove", itemId: itemIds[0] } });
         continue;
       }
       if (item.widthMm !== item.preferredMm) {
-        const label = name.replace(/ \d+$/, "");
-        out.push({ id: `width:${itemIds[0]}`, title: L.widthTitle(label, item.preferredMm, item.widthMm), reason: L.widthReason(wall), itemIds, revert: { kind: "width", itemId: itemIds[0], widthMm: item.preferredMm } });
+        out.push({ id: widthId(item), title: L.widthTitle(labelOf(item), item.preferredMm, item.widthMm), reason: L.widthReason(wall), itemIds, revert: { kind: "width", itemId: itemIds[0], widthMm: item.preferredMm } });
       }
       if (!moved(info, side, run, item)) continue;
       if (item.role === "sink" && doc.obstacles.some((o) => o.type === "water_connection" || o.type === "drainage")) {
@@ -78,7 +90,7 @@ export function fitChanges(info: Info, fillers: readonly FillerPlace[]): FitChan
     }
     for (const m of run.dropped) {
       const name = m.role === "dishwasher" ? moduleName("dishwasher", m.preferredMm) : moduleName(m.role, m.preferredMm);
-      out.push({ id: `drop:${m.templateIndex}`, title: L.droppedTitle(name), reason: L.droppedReason(wall), itemIds: [], revert: null });
+      out.push({ id: `drop:${m.home}`, title: L.droppedTitle(name), reason: L.droppedReason(wall), itemIds: [], revert: null });
     }
   }
   for (const { filler, wall, corner, upper } of fillers)

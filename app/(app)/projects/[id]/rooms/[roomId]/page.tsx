@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { countCabinets } from "@/features/furniture/queries/furniture-queries";
+import { stepPath } from "@/features/kitchen/steps";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { RoomEditor } from "@/features/rooms/components/room-editor";
 import { getRoomDocument } from "@/features/rooms/queries/room-queries";
@@ -21,6 +23,11 @@ export default async function RoomEditorPage({ params, searchParams }: PageProps
   const [permissions, room] = await Promise.all([getProjectPermissions(supabase, user, project.id), getRoomDocument(supabase, project.id, roomId)]);
   if (!room) notFound();
 
+  const furnitureHref =
+    room.doc.roomType === "kitchen"
+      ? stepPath(project.id, room.doc.id, (await countCabinets(supabase, [room.doc.id])) > 0 ? "rregullo" : "kuzhina")
+      : `/projects/${project.id}/rooms/${room.doc.id}/furniture`;
+
   return (
     <RoomEditor
       doc={room.doc}
@@ -30,6 +37,7 @@ export default async function RoomEditorPage({ params, searchParams }: PageProps
       initialView={view === "3d" || view === "split" ? view : "2d"}
       backHref={`/projects/${project.id}/rooms`}
       projectName={project.name}
+      furnitureHref={furnitureHref}
     />
   );
 }

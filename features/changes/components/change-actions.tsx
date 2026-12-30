@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { publishDesignReview } from "@/features/portal/actions/client-management-actions";
+import { STAFF_PORTAL } from "@/features/portal/labels";
 import { useWalkinFilm } from "@/features/walkin/components/create-film-button";
 
 import { restoreApprovedVersion } from "../actions";
@@ -26,7 +27,7 @@ export function ChangeActions({ projectId, approvedNumber, awaiting, blocked, me
       setError(undefined);
       const result = await action();
       setConfirming(false);
-      if (!result.ok) return setError(failed ?? result.error);
+      if (!result.ok) return setError(result.error === STAFF_PORTAL.errors.noCabinets ? result.error : (failed ?? result.error));
       router.refresh();
       then?.();
     });

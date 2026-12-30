@@ -36,7 +36,8 @@ describe("project hub steps", () => {
   const facts: HubFacts = {
     projectId: "p1",
     isAdmin: true,
-    rooms: [{ id: "r1", name: "Kuzhina", ceilingMm: 2600, widthMm: 3200, depthMm: 2450 }],
+    isKitchen: true,
+    rooms: [{ id: "r1", name: "Kuzhina", roomType: "kitchen", cabinetCount: 11, ceilingMm: 2600, widthMm: 3200, depthMm: 2450 }],
     furnitureCount: 11,
     measurementAt: null,
     quotation: { id: "q1", number: "Q26-0012", version: 2, total: "4 250,00 €" },
@@ -51,7 +52,7 @@ describe("project hub steps", () => {
     expect(steps.map((step) => step.state)).toEqual(["done", "done", "done", "done", "current", "later"]);
     expect(steps[0]?.summary).toBe("3.20 × 2.45 m · tavani 2.60");
     expect(steps[1]?.summary).toBe("11 njësi · 3D");
-    expect(steps[1]?.href).toBe("/projects/p1/rooms/r1/furniture");
+    expect(steps[1]?.href).toBe("/projects/p1/kitchen/r1/rregullo");
     expect(steps[2]?.summary).toBe("Q26-0012 · v2 · 4 250,00 €");
     expect(steps[3]?.summary).toBe("Miratuar nga klienti · 16.12.2026");
     expect(steps[4]?.summary).toBe("Hapi i tanishëm");

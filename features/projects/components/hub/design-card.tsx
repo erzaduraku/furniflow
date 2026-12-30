@@ -9,7 +9,7 @@ import { handleChoiceOf } from "@/lib/hardware/choose";
 import { HANDLE_OPTIONS } from "@/lib/hardware/options";
 import { cn } from "@/lib/utils";
 
-import { designHref } from "../../hub";
+import { editorHref } from "../../hub";
 import { HUB_LABELS } from "../../labels";
 import type { ProjectHubData } from "../../queries/hub-queries";
 
@@ -51,7 +51,7 @@ export function DesignCard({ projectId, hub }: { projectId: string; hub: Project
             </h2>
             <p className="text-sm text-muted-foreground">{line.length ? line.join(" · ") : HUB_LABELS.noMaterials}</p>
           </div>
-          <Link href={designHref(hub.facts)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-lg bg-card px-4")}>
+          <Link href={editorHref(hub.facts)} className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-lg bg-card px-4")}>
             {HUB_LABELS.open3d}
           </Link>
         </div>

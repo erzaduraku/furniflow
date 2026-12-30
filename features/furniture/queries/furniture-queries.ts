@@ -18,6 +18,13 @@ export function furnitureTable(supabase: Client) {
 
 // All reads use the caller's session: RLS decides which items are visible.
 
+/** Cabinets in these rooms; filler strips alone are not a kitchen. */
+export async function countCabinets(supabase: Client, roomIds: string[]): Promise<number> {
+  const { count, error } = await furnitureTable(supabase).select("id", { count: "exact", head: true }).in("room_id", roomIds).not("cabinet_type", "like", "%filler");
+  if (error) throw new Error("Failed to count the cabinets", { cause: error });
+  return count ?? 0;
+}
+
 export async function listFurniture(supabase: Client, projectId: string): Promise<FurnitureListItem[]> {
   const { data, error } = await furnitureTable(supabase)
     .select("id, name, category, cabinet_type, width_mm, height_mm, depth_mm, components, updated_at")

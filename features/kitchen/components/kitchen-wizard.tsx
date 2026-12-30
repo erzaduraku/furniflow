@@ -10,7 +10,7 @@ import { roomContext } from "@/features/furniture/layout/collision";
 import type { StoredLayout } from "@/features/furniture/layout/persistence";
 import type { MaterialCatalog } from "@/features/furniture/materials/catalog";
 import { useViewer } from "@/features/furniture/visualization/viewer-store";
-import { useAutosave } from "@/features/rooms/hooks/use-room-persistence";
+import { readBackup, useAutosave } from "@/features/rooms/hooks/use-room-persistence";
 import { useRoomEditor } from "@/features/rooms/store/editor-store";
 import type { RoomDocument } from "@/features/rooms/types";
 import { DEFAULT_ROOM, defaultDims, shapeWalls } from "@/lib/kitchen/room-shapes";
@@ -20,7 +20,8 @@ import { WIZARD_LABELS as L } from "../labels";
 import type { KitchenPricing } from "../price";
 import type { WizardProject } from "../queries";
 import { flushKitchen, useDraftAutosave, useRoomVersionSync, useSaveLabel } from "../saving";
-import { kitchenPath, STEP_HOME, stepOf, stepPath, type StepSlug } from "../steps";
+import { kitchenPath, STEP_SLUGS, stepOf, stepPath, type StepSlug } from "../steps";
+import { useRecordHistory } from "../step-actions";
 import { useKitchenWizard } from "../store";
 
 export type SavedKitchen = { room: { doc: RoomDocument; updatedAt: string }; layout: StoredLayout; catalog: MaterialCatalog; unreadable: number; pricing: KitchenPricing; upgradeFillers: boolean };
@@ -66,6 +67,24 @@ function RoomAutosave() {
   return null;
 }
 
+/** Edits of the room editor that never reached the server. They are restored there; saving the room here removes them. */
+function RoomBackupNotice({ projectId, doc }: { projectId: string; doc: RoomDocument }) {
+  const version = useRoomEditor((s) => s.baseUpdatedAt);
+  const found = useMemo(() => {
+    const backup = readBackup(doc.id);
+    return backup?.baseUpdatedAt === version && JSON.stringify(backup.doc) !== JSON.stringify(doc);
+  }, [doc, version]);
+  if (!found) return null;
+  return (
+    <p role="status" className="flex flex-wrap items-center gap-x-2 bg-attention-soft px-6 text-sm text-attention-foreground">
+      {L.roomBackup}
+      <a href={`/projects/${projectId}/rooms/${doc.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
+        {L.pro} ›
+      </a>
+    </p>
+  );
+}
+
 /** Frame of every wizard screen: loads the kitchen once, keeps it saved and shows where the user is. */
 export function KitchenWizard({ project, saved, children }: { project: WizardProject; saved: SavedKitchen | null; children: ReactNode }) {
   const router = useRouter();
@@ -87,6 +106,7 @@ export function KitchenWizard({ project, saved, children }: { project: WizardPro
   useRoomVersionSync();
   useLayoutAutosave();
   useRoomInLayout();
+  useRecordHistory();
 
   const value = useMemo<WizardContext>(
     () => ({
@@ -112,8 +132,9 @@ export function KitchenWizard({ project, saved, children }: { project: WizardPro
   return (
     <Context.Provider value={value}>
       <div className="flex min-h-svh flex-col">
-        <WizardHeader project={project} current={step.index} ready={ready} onStep={(i) => value.go(STEP_HOME[i])} />
+        <WizardHeader project={project} current={step.index} ready={ready} onStep={(i) => value.go(STEP_SLUGS[i])} />
         {ready && !draft && <RoomAutosave />}
+        {ready && saved && project.canEdit && <RoomBackupNotice projectId={project.id} doc={saved.room.doc} />}
         {saved && saved.unreadable > 0 && <p className="bg-attention-soft px-6 py-2 text-sm text-attention-foreground">{L.unreadable(saved.unreadable)}</p>}
         {ready ? (
           children

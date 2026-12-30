@@ -13,7 +13,7 @@ import { KITCHEN_WORDS } from "@/lib/kitchen/labels";
 import { wallLetter } from "@/lib/kitchen/room-shapes";
 import { cn } from "@/lib/utils";
 
-import { FITTED_LABELS, ROOM_LABELS } from "../../labels";
+import { KITCHEN_LABELS, ROOM_LABELS } from "../../labels";
 
 const path = (points: Point[]) => `M${points.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join("L")}Z`;
 
@@ -95,7 +95,7 @@ export function KitchenPlan({ room, layout, compact = false, wallLabels = false,
           const deg = wallAngleDeg(wall);
           return (
             <text key={wall.id} x={at.x} y={at.y} fontSize={font} textAnchor="middle" dominantBaseline="middle" transform={`rotate(${deg > 90 && deg <= 270 ? deg - 180 : deg} ${at.x} ${at.y})`} className="fill-ink-2 font-semibold">
-              {FITTED_LABELS.wall(wallLetter(room.walls, wall.id), Math.round(Math.hypot(...Object.values(sub(wall.end, wall.start)) as [number, number])))}
+              {KITCHEN_LABELS.planWall(wallLetter(room.walls, wall.id), Math.round(Math.hypot(...Object.values(sub(wall.end, wall.start)) as [number, number])))}
             </text>
           );
         })}
