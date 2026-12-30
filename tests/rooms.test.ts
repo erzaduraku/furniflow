@@ -602,10 +602,10 @@ describe("room server actions", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("creates a rectangular room with its walls and opens the editor", async () => {
+  it("creates a rectangular room with its walls and opens the kitchen steps", async () => {
     const rpc = useRpc({ data: ROOM_ID, error: null });
     const input = { name: "Kitchen", roomType: "kitchen", shape: "rectangle", widthMm: 4000, lengthMm: 3000, ceilingHeightMm: 2600, wallThicknessMm: 120 };
-    await expect(createRoom(PROJECT_ID, input)).rejects.toThrow(`redirect:/projects/${PROJECT_ID}/rooms/${ROOM_ID}`);
+    await expect(createRoom(PROJECT_ID, input)).rejects.toThrow(`redirect:/projects/${PROJECT_ID}/kitchen/${ROOM_ID}/dhoma`);
     const call = rpc.mock.calls[0] as unknown as [string, { p_walls: { thickness_mm: number }[] }];
     expect(call[0]).toBe("create_room");
     expect(call[1].p_walls).toHaveLength(4);
@@ -619,9 +619,9 @@ describe("room server actions", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("opens new custom polygon rooms in drawing mode", async () => {
+  it.each(["hallway", "kitchen"])("opens a new custom polygon %s in drawing mode", async (roomType) => {
     useRpc({ data: ROOM_ID, error: null });
-    const input = { name: "Hall", roomType: "hallway", shape: "polygon", widthMm: 4000, lengthMm: 3000, ceilingHeightMm: 2600, wallThicknessMm: 100 };
+    const input = { name: "Hall", roomType, shape: "polygon", widthMm: 4000, lengthMm: 3000, ceilingHeightMm: 2600, wallThicknessMm: 100 };
     await expect(createRoom(PROJECT_ID, input)).rejects.toThrow("?draw=1");
   });
 

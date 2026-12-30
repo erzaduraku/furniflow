@@ -4,6 +4,7 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { stepPath } from "@/features/kitchen/steps";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
@@ -68,6 +69,8 @@ export async function createRoom(projectId: string, input: unknown): Promise<Roo
   }
 
   revalidatePath(`/projects/${projectId}/rooms`);
+  // A free outline is drawn in the room editor first; "Mobiliet" there goes on to the kitchen steps.
+  if (values.roomType === "kitchen" && values.shape !== "polygon") redirect(stepPath(projectId, id, "dhoma"));
   redirect(`/projects/${projectId}/rooms/${id}${values.shape === "polygon" ? "?draw=1" : ""}`);
 }
 

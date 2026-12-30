@@ -9,7 +9,7 @@ import { dbDetailSq, dbTextSq } from "@/lib/i18n/db-messages";
 import { formatMoney } from "@/lib/money/decimal";
 import type { Database } from "@/types/database";
 
-import { kitchenShapeOf, roomSize, type HubFacts, type HubRoom } from "../hub";
+import { isKitchenProject, kitchenRoomOf, kitchenShapeOf, roomSize, type HubFacts, type HubRoom } from "../hub";
 import { deriveJourney, type Journey } from "../journey";
 
 type Client = SupabaseClient<Database>;
@@ -52,7 +52,7 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
     supabase.from("projects").select("site_address, project_type").eq("id", projectId).maybeSingle(),
     supabase
       .from("rooms")
-      .select("id, name, ceiling_height_mm, sort_order, walls(start_x_mm, start_y_mm, end_x_mm, end_y_mm)")
+      .select("id, name, room_type, ceiling_height_mm, sort_order, walls(start_x_mm, start_y_mm, end_x_mm, end_y_mm)")
       .eq("project_id", projectId)
       .is("deleted_at", null)
       .order("sort_order")
@@ -112,13 +112,17 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
     appointmentRows.find((row) => row.kind === "measurement" && row.status !== "cancelled" && new Date(row.endsAt).getTime() >= now) ?? null;
   const agreedInstallation = appointmentRows.find((row) => row.kind === "installation" && row.status !== "cancelled") ?? null;
 
+  const furnitureRows = furniture.data ?? [];
   const roomList: HubRoom[] = (rooms.data ?? []).map((room) => ({
     id: room.id,
     name: room.name,
+    roomType: room.room_type,
+    cabinetCount: furnitureRows.filter((f) => f.room_id === room.id).length,
     ceilingMm: room.ceiling_height_mm,
     ...roomSize(room.walls),
   }));
-  const furnitureRows = furniture.data ?? [];
+  const isKitchen = isKitchenProject(project.data?.project_type, roomList[0]?.roomType);
+  const kitchen = isKitchen ? (kitchenRoomOf(roomList) ?? roomList[0]) : null;
   const quotation = quotations?.data?.[0] ?? null;
 
   const journey = deriveJourney({
@@ -150,12 +154,12 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
     facts: {
       projectId,
       isAdmin,
-      isKitchen: project.data?.project_type === "kitchen",
+      isKitchen,
       rooms: roomList,
       furnitureCount: furnitureRows.length,
       kitchenShape:
-        project.data?.project_type === "kitchen"
-          ? kitchenShapeOf(furnitureRows.filter((f) => f.room_id === roomList[0]?.id && f.category !== "wall").map((f) => f.rotation_deg))
+        kitchen
+          ? kitchenShapeOf(furnitureRows.filter((f) => f.room_id === kitchen.id && f.category !== "wall").map((f) => f.rotation_deg))
           : null,
       measurementAt: measurement?.startsAt ?? null,
       quotation: quotation

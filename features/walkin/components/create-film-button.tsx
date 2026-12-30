@@ -19,6 +19,39 @@ const FilmScene = dynamic(() => import("./film-scene"), { ssr: false });
 
 type Phase = { step: "idle" } | { step: "loading" } | { step: "rendering"; percent: number } | { step: "uploading" } | { step: "error"; message: string } | { step: "done" };
 
+/** Asks before the page is left: closing the tab, or a link inside the app, which would cancel the film without a word. */
+function useLeaveWarning(busy: boolean) {
+  useEffect(() => {
+    if (!busy) return;
+    let leaving = false;
+    let timer = 0;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!leaving) e.preventDefault();
+    };
+    const onClick = (e: MouseEvent) => {
+      const link = e.target instanceof Element ? e.target.closest("a") : null;
+      if (!link?.href || (link.target && link.target !== "_self") || link.hasAttribute("download") || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      if (link.pathname === window.location.pathname && link.origin === window.location.origin) return;
+      if (window.confirm(WALKIN_TEXT.leave)) {
+        leaving = true;
+        // The link may save first and then stay here after all.
+        timer = window.setTimeout(() => (leaving = false), 10_000);
+      } else {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    // Before the router sees the click.
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [busy]);
+}
+
 /** Renders, encodes and uploads the walk-in film of the latest published version. `view` (progress and scene) has to be on the page. */
 export function useWalkinFilm(projectId: string) {
   // Local, not router.refresh(): re-rendering the editor page would reload its store (undo history, unsaved edits).
@@ -37,6 +70,8 @@ export function useWalkinFilm(projectId: string) {
     },
     [],
   );
+
+  useLeaveWarning(busy);
 
   const finish = useCallback((next: Phase) => {
     setSource(null);
@@ -127,7 +162,7 @@ export function useWalkinFilm(projectId: string) {
                 <div className="h-full bg-primary transition-[width]" style={{ width: `${phase.step === "uploading" ? 100 : phase.step === "rendering" ? phase.percent : 0}%` }} />
               </div>
               {source && <p className="text-xs text-muted-foreground">{WALKIN_TEXT.usesVersion(source.reviewNumber)}</p>}
-              <p className="text-xs text-muted-foreground">{WALKIN_TEXT.keepOpen}</p>
+              <p className="rounded-md bg-attention-soft px-2.5 py-2 font-semibold text-attention-foreground">{WALKIN_TEXT.keepOpen}</p>
             </>
           )}
           {phase.step !== "uploading" && (

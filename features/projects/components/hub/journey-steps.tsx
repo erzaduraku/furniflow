@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Check } from "lucide-react";
 
+import { WizardLink } from "@/features/kitchen/components/wizard-link";
 import { cn } from "@/lib/utils";
 
 import type { HubStep } from "../../hub";
@@ -33,9 +33,9 @@ export function JourneySteps({ steps }: { steps: HubStep[] }) {
           return (
             <li key={step.label} aria-current={step.state === "current" ? "step" : undefined}>
               {step.href ? (
-                <Link href={step.href} className={cn(className, "hover:bg-accent/60")}>
+                <WizardLink href={step.href} className={cn(className, "hover:bg-accent/60")}>
                   {body}
-                </Link>
+                </WizardLink>
               ) : (
                 <div className={className}>{body}</div>
               )}

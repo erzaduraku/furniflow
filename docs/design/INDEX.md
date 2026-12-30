@@ -74,14 +74,14 @@ Every screen was compared with the design in the browser on 2026-12-27; the full
 | Kalendari | /calendar | done | Aligned to a render of the design |
 | Cilesimet | /admin | partly | Default materials read-only; Excel import and "+ Shto material" missing |
 | ProjektIRi | /projects/new | partly | Kitchen opens the wizard, other types the hub |
-| Projekti | /projects/[id] | partly | No project photos in the app, so no photo documents |
+| Projekti | /projects/[id] | partly | No project photos in the app, so no photo documents. Kitchens continue in the wizard (Kuzhina when empty, Rregullo with cabinets); "Hap në 3D" opens the editor |
 | Main | /projects/[id]/kitchen/[roomId]/dhoma | partly | No prefill from phone measurement (prompt 6) |
 | Dyer | /projects/[id]/kitchen/[roomId]/dyer | partly | See PARITY.md |
-| Kuzhina | /projects/[id]/kitchen/[roomId]/kuzhina | partly | See PARITY.md |
-| Gatshme | /projects/[id]/kitchen/[roomId]/gatshme | partly | Templates are data in lib/templates (not in the database) |
-| Pershtate | /projects/[id]/kitchen/[roomId]/pershtate | partly | 3D is a toggle, not beside the plan; added fillers are in the list of changes |
+| Kuzhina | /projects/[id]/kitchen/[roomId]/kuzhina | partly | One screen for ready-made kitchens, shapes, walls and finishes (replaces Gatshme and Pershtate); 3D is a toggle, not beside the plan |
+| Gatshme | redirects to …/kuzhina | n/a | Merged into Kuzhina; templates are data in lib/templates (not in the database) |
+| Pershtate | redirects to …/kuzhina | n/a | Merged into Kuzhina |
 | Rregullo | /projects/[id]/kitchen/[roomId]/rregullo | partly | Fillers are real parts: selected in the plan or on the wall; gaps offer "Shto mbushës" / "Shto kuti" |
-| Perfundo | /projects/[id]/kitchen/[roomId]/perfundo | partly | "Shkruaj çmimin" only for admins |
+| Perfundo | /projects/[id]/kitchen/[roomId]/perfundo | partly | "Shkruaj çmimin" only for admins; saves before it opens the client page, warns about a worktop without a material |
 | Editori | /projects/[id]/rooms/[roomId]/furniture | partly | "Hap ofertën" instead of the running total; the KUJDES card for gaps ("Shto mbushës" / "Shto kuti") stands under the Banaku row; generic cabinets listed under Punëtoria as "Të tjera" |
 | Dizajni3D | /projects/[id]/rooms/[roomId]/furniture | partly | No floor swatches or "Ruaj si variant"; "Ruaj foto" needs the prompt 3 migration; portal does not show renders yet |
 | Materialet | /projects/[id]/rooms/[roomId]/furniture | partly | "Anësoret e dukshme" sets the side board of every cabinet, not only exposed ones; drawer/upper groups pick all fronts of those cabinets |

@@ -41,14 +41,14 @@ Differences that only come from the seed data (names, dates, amounts, room size)
 | Screen | Route | | Missing | Wrong text / English | Order / layout | Extra in the app | Phase |
 |---|---|---|---|---|---|---|---|
 | ProjektIRi | /projects/new | 🟡 | Label "Kërko klientin" above the field (app: only a placeholder); clients are listed only after typing | – | "Anulo" stands next to the main button instead of on the left | Field "Ora" | 2 |
-| Projekti | /projects/[id] | 🟡 | "Kuzhinë L" in step Dizajni; handle type in the approved design line | "Si e sheh klienti ›" → "Portali i klientit ›"; "Plani i pllakave (CSV)" → (PDF); G2, G8 | – | Takimet, "Më shumë për projektin", "Printo për punëtorinë" | 2 |
+| Projekti | /projects/[id] | 🟡 | "Kuzhinë L" in step Dizajni; handle type in the approved design line | "Si e sheh klienti ›" → "Portali i klientit ›"; "Plani i pllakave (CSV)" → (PDF); G2, G8 | – | Takimet, "Më shumë për projektin", "Printo për punëtorinë". Step Dizajni of a kitchen opens the wizard; "Hap në 3D" the editor | 2 |
 | Main | …/dhoma | 🔴 | **"Ishull në mes të dhomës?"** (Pa ishull / Me ishull), island on the plan with clearances, warning when the room is too narrow | G1 | "Dritarja 1200" covers "Muri A" | Floor area and ceiling text; measurements for C and D | 3 |
 | Dyer | …/dyer | 🔴 | **"Tërhiqe në plan" cards** (Derë, Dritare, Ujë / shkarkim, Tjetër) with drag and drop and the preview "Lëshoje këtu · Muri B". List "Në këtë dhomë" with "e zgjedhur". Resize handles, clickable measurements, small toolbar (Parapeti, Kopjo, Fshi). Wall names on the plan. Hint "Pa maus: …" | G1 in "Muri A lart · Muri B majtas · Muri D poshtë" and "Dera · Muri D" | Old "+ Derë / + Dritare / + Ujë / + Tjetër" buttons | – | 3 |
-| Kuzhina | …/kuzhina | 🟡 | – | "Mbush përsëri" → "Mbush automatikisht" | Wall order in the lists is A, C, D, B (G1); cabinet names cover each other and the dashed uppers | – | 2 |
-| Gatshme | …/gatshme | 🟡 | Kitchen pictures (app draws plans); "8 kuti poshtë · 4 lart" | "dera te muri D" (G1) | "Përshtatet" chip has another colour; no border on the selected card | – | 2 |
-| Pershtate | …/pershtate | 🟡 | 3D picture beside the plan (app: only behind "Shiko në 3D"). When reopened later: title "Kuzhina juaj" and no "Çfarë ndryshoi" | "muri C" in the reasons (G1) | Cabinet names are cut off ("avaman 6") and cross the dashed uppers | – | 2 |
+| Kuzhina | …/kuzhina | 🟡 | Kitchen pictures (app draws plans); 3D picture beside the plan (app: only behind "Shiko në 3D") | – | Cabinet names cover each other and the dashed uppers | One screen for card, shape, walls and finishes, built from the prompt; the repo's design file is the older one, not compared in the browser | 2 |
+| Gatshme | → …/kuzhina | – | Merged into Kuzhina; the old address redirects | – | – | – | 2 |
+| Pershtate | → …/kuzhina | – | Merged into Kuzhina; the old address redirects | – | – | – | 2 |
 | Rregullo | …/rregullo | 🟡 | "AI · Groq" chip and the line "Rregullat i kontrollon FurniFlow, Groq i shpjegon." | "Vazhdo: përfundo →" → "Vazhdo: 3D dhe materialet →"; tab "Muri C" for the right wall (G1) | Opens on "Plani", must open on "Muri A" with a cabinet selected; advice order must be MIRË, KUJDES, MË MIRË; hood and oven not drawn on the wall | – | 2 |
-| Perfundo | …/perfundo | 🟡 | Këshilltari line in "Kontrolli" | "kantimi dhe hekurishtet" → "kantimi dhe pajisjet" | – | – | 2 |
+| Perfundo | …/perfundo | 🟡 | Këshilltari line in "Kontrolli" | "kantimi dhe hekurishtet" → "kantimi dhe pajisjet" | – | Warning for a worktop without a material; "Dërgoja klientit për miratim" saves first and is off without cabinets | 2 |
 
 ## Prompt 3 · Editor and 3D (`/projects/[id]/rooms/[roomId]/furniture`)
 

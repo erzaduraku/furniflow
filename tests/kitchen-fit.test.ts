@@ -95,6 +95,18 @@ describe("fitTemplateToRoom", () => {
     expect(change.revert?.kind).toBe("width");
   });
 
+  it("names a module the same way in a mirrored L", () => {
+    const named = (room: typeof ROOMS.small, ignoreWater: boolean) => {
+      const f = fit("l-arra-bardhe", room, { ignoreWater });
+      if (!f.ok) throw new Error(f.reason);
+      return f.modules.map((m) => [m.id, m.label]);
+    };
+    const room = kitchenRoom(4200, 2900);
+    const [turned, home] = [named(room, true), named(room, false)];
+    expect(turned).not.toEqual(home);
+    expect([...turned].sort()).toEqual([...home].sort());
+  });
+
   it("keeps tall units at the ends and the fridge away from the oven", () => {
     for (const room of [ROOMS.medium, ROOMS.large]) {
       const run = kitchenRuns(roomContext(room), layoutOf("ishull-gjelber", room)).find((r) => r.units.some((u) => u.kind === "fridge"))!;

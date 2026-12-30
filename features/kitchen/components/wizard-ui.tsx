@@ -1,24 +1,28 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type MouseEvent, type ReactNode } from "react";
 
 import { designButton } from "@/components/layout/design";
 import { cn } from "@/lib/utils";
 
 import { WIZARD_LABELS as L } from "../labels";
+import { flushKitchen } from "../saving";
 import type { StepSlug } from "../steps";
 import { useWizard } from "./kitchen-wizard";
 
-/** Side panel plus main card, as on every step of the wizard. `side` says on which side the panel stands. */
-export function StepLayout({ panel, children, side = "left" }: { panel: ReactNode; children: ReactNode; side?: "left" | "right" }) {
+/** Side panel plus main card, as on every step of the wizard. `side` says on which side the panel stands; `top` goes over both. */
+export function StepLayout({ panel, children, side = "left", top }: { panel: ReactNode; children: ReactNode; side?: "left" | "right"; top?: ReactNode }) {
   const aside = (
     <div className={cn("flex w-full flex-col gap-4 rounded-xl border bg-card p-5.5 lg:shrink-0", side === "left" ? "lg:w-[340px]" : "lg:w-[380px]")}>{panel}</div>
   );
   return (
-    <main className="flex flex-1 flex-col items-stretch gap-5 px-4 py-5 md:px-6 lg:flex-row lg:items-start">
-      {side === "left" && aside}
-      <div className="min-w-0 flex-1 space-y-4">{children}</div>
-      {side === "right" && aside}
+    <main className="flex-1 space-y-5 px-4 py-5 md:px-6">
+      {top}
+      <div className="flex flex-col items-stretch gap-5 lg:flex-row lg:items-start">
+        {side === "left" && aside}
+        <div className="min-w-0 flex-1 space-y-4">{children}</div>
+        {side === "right" && aside}
+      </div>
     </main>
   );
 }
@@ -47,13 +51,31 @@ export function StepTitle({ title, hint }: { title: string; hint: string }) {
 
 export const FieldLabel = ({ children }: { children: ReactNode }) => <p className="mb-2 text-[13px] font-semibold text-ink-2">{children}</p>;
 
-export function StepButtons({ back, backLabel = L.back, next, nextLabel, disabled }: { back?: StepSlug; backLabel?: string; next: StepSlug; nextLabel: string; disabled?: boolean }) {
+/** To the 3D editor: a full page load, after the last edits are saved. */
+export function ProLink({ roomId }: { roomId: string | null }) {
+  const { project } = useWizard();
+  const href = `/projects/${project.id}/rooms/${roomId}/furniture`;
+  const open = async (e: MouseEvent) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    // Opens even when that fails: a kitchen with problems may need the editor. The browser then asks first.
+    await flushKitchen();
+    window.location.assign(href);
+  };
+  return (
+    <a href={href} onClick={(e) => void open(e)} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">
+      {L.pro} ›
+    </a>
+  );
+}
+
+export function StepButtons({ back, next, nextLabel, disabled }: { back?: StepSlug; next: StepSlug; nextLabel: string; disabled?: boolean }) {
   const { go, leaving } = useWizard();
   return (
     <div className="mt-auto flex flex-wrap justify-between gap-2 pt-2">
       {back && (
         <button type="button" onClick={() => go(back)} disabled={leaving} className={designButton("secondary", "h-12 px-4.5")}>
-          {backLabel}
+          {L.back}
         </button>
       )}
       <button type="button" onClick={() => go(next)} disabled={leaving || disabled} className={designButton("primary", "ml-auto h-12")}>
@@ -125,7 +147,6 @@ export function Choices<T extends string | number>({
   value,
   disabled,
   onChange,
-  className,
   itemClassName,
 }: {
   label: string;
@@ -133,11 +154,10 @@ export function Choices<T extends string | number>({
   value: T | null;
   disabled?: boolean;
   onChange: (value: T) => void;
-  className?: string;
   itemClassName?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className={cn("flex flex-wrap gap-2", className)}>
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
       {options.map((o) => (
         <button
           key={o.value}

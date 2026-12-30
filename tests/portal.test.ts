@@ -15,6 +15,7 @@ import { createInvitation, publishDesignReview, recordDecisionForClient, revokeI
 import { acceptInvitation, decideDesign, replyToChangeRequest, respondToQuotation, submitChangeRequest } from "@/features/portal/actions/portal-actions";
 import { portalError } from "@/features/portal/errors";
 import { generateInvitationToken, hashInvitationToken, invitationExpiry, invitationStatus } from "@/features/portal/invitations";
+import { STAFF_PORTAL } from "@/features/portal/labels";
 import { clientQuotationDocument } from "@/features/portal/pdf";
 import type { ClientQuotation } from "@/features/portal/queries/portal-queries";
 import { checkReferenceImage, decisionSchema, invitationTokenSchema, quotationResponseSchema } from "@/features/portal/schemas";
@@ -37,7 +38,7 @@ const roleless = { id: "90000000-0000-4000-8000-000000000000", email: "n@x.io", 
 
 type Call = { table: string; op: string; row?: unknown; filters: [string, unknown][] };
 
-function mockSupabase(opts: { rpcData?: unknown; error?: { code: string; message: string } | null; rows?: unknown[]; single?: unknown; maybeSingle?: unknown } = {}) {
+function mockSupabase(opts: { rpcData?: unknown; error?: { code: string; message: string } | null; rows?: unknown[]; single?: unknown; maybeSingle?: unknown; count?: number } = {}) {
   const calls: Call[] = [];
   const uploads: { path: string; type?: string }[] = [];
   const rpc = vi.fn(async () => ({ data: opts.error ? null : (opts.rpcData ?? "rpc-id"), error: opts.error ?? null }));
@@ -45,7 +46,7 @@ function mockSupabase(opts: { rpcData?: unknown; error?: { code: string; message
     const call: Call = { table, op: "select", filters: [] };
     calls.push(call);
     const chain: Record<string, unknown> = {};
-    for (const m of ["eq", "is", "ilike", "in", "order", "limit", "range"])
+    for (const m of ["eq", "is", "not", "ilike", "in", "order", "limit", "range"])
       chain[m] = vi.fn((col: string, val: unknown) => {
         call.filters.push([`${m}:${col}`, val]);
         return chain;
@@ -59,7 +60,7 @@ function mockSupabase(opts: { rpcData?: unknown; error?: { code: string; message
       });
     chain.single = vi.fn(async () => ({ data: opts.error ? null : (opts.single ?? { id: "new-id" }), error: opts.error ?? null }));
     chain.maybeSingle = vi.fn(async () => ({ data: opts.error ? null : (opts.maybeSingle ?? null), error: opts.error ?? null }));
-    chain.then = (resolve: (v: unknown) => void) => resolve({ data: opts.error ? null : (opts.rows ?? [{ id: "row" }]), error: opts.error ?? null });
+    chain.then = (resolve: (v: unknown) => void) => resolve({ data: opts.error ? null : (opts.rows ?? [{ id: "row" }]), count: opts.count ?? null, error: opts.error ?? null });
     return chain;
   });
   const storage = {
@@ -392,6 +393,30 @@ describe("staff actions", () => {
     session.getCurrentUser.mockResolvedValue(employee);
     expect(await publishDesignReview({ projectId: PROJECT, quotationId: QUOTE, message: " New layout " })).toEqual({ ok: true, id: REVIEW });
     expect(rpc).toHaveBeenCalledWith("publish_design_review", { p_project_id: PROJECT, p_quotation_id: QUOTE, p_message: "New layout" });
+  });
+
+  it("refuse to publish a kitchen without cabinets", async () => {
+    session.getCurrentUser.mockResolvedValue(employee);
+    const kitchen = { maybeSingle: { project_type: "kitchen" }, rows: [{ id: ROOM, room_type: "kitchen" }] };
+    const publish = async (opts: Parameters<typeof mockSupabase>[0]) => {
+      const { rpc } = mockSupabase({ rpcData: REVIEW, ...opts });
+      const result = await publishDesignReview({ projectId: PROJECT });
+      expect(rpc).toHaveBeenCalledTimes(result.ok ? 1 : 0);
+      return result;
+    };
+    const refused = { ok: false, error: STAFF_PORTAL.errors.noCabinets };
+    expect(await publish({ ...kitchen, count: 0 })).toEqual(refused);
+    expect(await publish({ ...kitchen, rows: [] })).toEqual(refused);
+    expect(await publish({ ...kitchen, maybeSingle: { project_type: null }, count: 0 })).toEqual(refused);
+    expect(await publish({ ...kitchen, count: 6 })).toEqual({ ok: true, id: REVIEW });
+    const { calls } = mockSupabase({ ...kitchen, rows: [{ id: ROOM, room_type: "kitchen" }, { id: CAB, room_type: "bedroom" }], count: 0 });
+    expect(await publishDesignReview({ projectId: PROJECT })).toEqual(refused);
+    expect(calls.at(-1)?.filters).toContainEqual(["in:room_id", [ROOM]]);
+    // A project that only starts with a kitchen may be about its other rooms.
+    const other = mockSupabase({ maybeSingle: { project_type: "custom_furniture" }, rows: [{ id: ROOM, room_type: "kitchen" }, { id: CAB, room_type: "bedroom" }], count: 4, rpcData: REVIEW });
+    expect(await publishDesignReview({ projectId: PROJECT })).toEqual({ ok: true, id: REVIEW });
+    expect(other.calls.find((c) => c.filters.some(([k]) => k === "in:room_id"))?.filters).toContainEqual(["in:room_id", [ROOM, CAB]]);
+    expect(await publish({ maybeSingle: { project_type: "wardrobe" }, rows: [{ id: ROOM, room_type: "bedroom" }], count: 0 })).toEqual({ ok: true, id: REVIEW });
   });
 
   it("record decisions on behalf of a named client only", async () => {

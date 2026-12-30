@@ -8,8 +8,10 @@ import { selectIsDirty, useLayoutEditor } from "../../editor/layout-store";
 import { flushLayout } from "../../editor/use-layout-persistence";
 import { validateLayout } from "../../layout/collision";
 
-/** Opens the offer only after the last edit is saved; otherwise stays in the editor and shows why. */
-export function OfferLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
+type Props = { href: string; className: string; children: ReactNode; /** Start of the message when the last edit was not saved. */ failed?: string; /** The next page shares the editor's stores. */ fullLoad?: boolean };
+
+/** Opens the next page only after the last edit is saved; otherwise stays in the editor and shows why. */
+export function SavedLink({ href, className, children, failed = "Oferta nuk u hap", fullLoad = false }: Props) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const mounted = useRef(false);
@@ -23,18 +25,18 @@ export function OfferLink({ href, className, children }: { href: string; classNa
   const open = async (e: MouseEvent) => {
     // A new tab leaves the editor open, so its autosave still runs.
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    if (!saving && !selectIsDirty(useLayoutEditor.getState())) return;
+    if (!fullLoad && !saving && !selectIsDirty(useLayoutEditor.getState())) return;
     e.preventDefault();
     if (saving) return;
     setSaving(true);
     const saved = await flushLayout();
     if (!mounted.current) return;
     setSaving(false);
-    if (saved) return router.push(href);
+    if (saved) return fullLoad ? window.location.assign(href) : router.push(href);
     const { doc, room, save, setNotice } = useLayoutEditor.getState();
     if (save.status === "saving") return setNotice("Ruajtja po zgjat. Provoni përsëri pas pak.");
     const issue = doc && room ? validateLayout(room, doc)[0] : undefined;
-    setNotice(`Oferta nuk u hap, sepse ndryshimi i fundit nuk u ruajt. ${issue?.message ?? save.message ?? "Provoni përsëri."}`);
+    setNotice(`${failed}, sepse ndryshimi i fundit nuk u ruajt. ${issue?.message ?? save.message ?? "Provoni përsëri."}`);
   };
 
   return (

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, LayoutTemplate } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { WizardLink } from "@/features/kitchen/components/wizard-link";
+import { stepPath } from "@/features/kitchen/steps";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { CreateRoomForm } from "@/features/rooms/components/create-room-form";
 import { formatMm, ROOM_TYPE_LABELS } from "@/features/rooms/format";
@@ -49,7 +51,7 @@ export default async function ProjectRoomsPage({ params }: PageProps<"/projects/
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {rooms.map((room) => (
             <li key={room.id}>
-              <Link href={`/projects/${project.id}/rooms/${room.id}`} className="block rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+              <WizardLink href={room.roomType === "kitchen" ? stepPath(project.id, room.id, "dhoma") : `/projects/${project.id}/rooms/${room.id}`} className="block rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 <Card className="transition-colors hover:bg-muted/50">
                   <CardHeader>
                     <CardTitle className="text-base">{room.name}</CardTitle>
@@ -58,7 +60,7 @@ export default async function ProjectRoomsPage({ params }: PageProps<"/projects/
                     </CardDescription>
                   </CardHeader>
                 </Card>
-              </Link>
+              </WizardLink>
             </li>
           ))}
         </ul>

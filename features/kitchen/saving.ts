@@ -6,7 +6,7 @@ import { validateLayout } from "@/features/furniture/layout/collision";
 import { selectIsDirty as layoutIsDirty, useLayoutEditor } from "@/features/furniture/editor/layout-store";
 import { flushLayout, settle } from "@/features/furniture/editor/use-layout-persistence";
 import { validateRoom } from "@/features/rooms/calculations/validation";
-import { saveRoomNow } from "@/features/rooms/hooks/use-room-persistence";
+import { moveBackup, saveRoomNow } from "@/features/rooms/hooks/use-room-persistence";
 import { selectIsDirty as roomIsDirty, useRoomEditor } from "@/features/rooms/store/editor-store";
 
 import { createKitchenRoom, kitchenRoomVersion } from "./actions";
@@ -58,7 +58,10 @@ export function useRoomVersionSync() {
         if (JSON.stringify(s.baseline.materialDefaults) === JSON.stringify(prev.baseline.materialDefaults)) return;
         versionSync = kitchenRoomVersion(s.doc.projectId, s.doc.roomId)
           .then((updatedAt) => {
-            if (updatedAt) useRoomEditor.setState({ baseUpdatedAt: updatedAt });
+            const { doc: room, baseUpdatedAt } = useRoomEditor.getState();
+            if (!updatedAt) return;
+            if (room) moveBackup(room.id, baseUpdatedAt, updatedAt);
+            useRoomEditor.setState({ baseUpdatedAt: updatedAt });
           })
           .catch(() => {});
       }),

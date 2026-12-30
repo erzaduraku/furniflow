@@ -5,6 +5,7 @@ import { FurnitureLayoutEditor } from "@/features/furniture/components/layout-ed
 import { loadMaterialCatalog } from "@/features/furniture/materials/load-catalog";
 import { getRoomFurnitureLayout } from "@/features/furniture/queries/furniture-queries";
 import { isUnpublished, loadPricing } from "@/features/kitchen/queries";
+import { stepPath } from "@/features/kitchen/steps";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { newQuotationHref } from "@/features/quotations/offer-href";
 import { getRoomDocument } from "@/features/rooms/queries/room-queries";
@@ -50,6 +51,7 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
       title={`${project.name} / ${room.doc.name} / Mobiliet`}
       pricing={pricing}
       upgradeFillers={upgradeFillers}
+      doneHref={room.doc.roomType === "kitchen" ? stepPath(project.id, room.doc.id, "perfundo") : undefined}
       offerHref={pricing.offerHref ?? newQuotationHref(project.id)}
     />
   );

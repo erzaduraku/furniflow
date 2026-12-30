@@ -81,6 +81,17 @@ export function readBackup(roomId: string): Backup | null {
   }
 }
 
+/** The room row got a new version without a change of the room itself: the copy still belongs to it. */
+export function moveBackup(roomId: string, from: string, to: string) {
+  const backup = readBackup(roomId);
+  if (backup?.baseUpdatedAt !== from) return;
+  try {
+    window.localStorage.setItem(backupKey(roomId), JSON.stringify({ ...backup, baseUpdatedAt: to }));
+  } catch {
+    // Quota or privacy mode: recovery is best effort.
+  }
+}
+
 export function clearBackup(roomId: string) {
   try {
     window.localStorage.removeItem(backupKey(roomId));

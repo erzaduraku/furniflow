@@ -284,6 +284,7 @@ export const STAFF_PORTAL = {
     unknownInvitation: "Ftesa nuk u gjet.",
     invitationClosed: "Kjo ftesë është përdorur ose është hequr tashmë.",
     publishFailed: "Dizajni nuk u dërgua.",
+    noCabinets: "Kuzhina nuk ka ende kabinete. Zgjidhe kuzhinën te hapi 3 para se t’ia dërgosh klientit.",
     unknownProject: "Projekti nuk u gjet.",
     requestFailed: "Kërkesa nuk u ruajt.",
     requestDenied: "Nuk mund ta ndryshosh këtë kërkesë.",

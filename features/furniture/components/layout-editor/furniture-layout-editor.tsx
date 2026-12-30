@@ -36,7 +36,7 @@ import { LayoutSettingsPanel } from "./layout-settings-panel";
 import { MaterialSelectionBar } from "./kitchen-materials";
 import { LayoutSidePanel } from "./layout-side-panel";
 import type { FloorProjector } from "./layout-viewer-3d";
-import { OfferLink } from "./offer-link";
+import { SavedLink } from "./offer-link";
 
 // Three.js and the editor scene are downloaded only when the editor opens.
 const LayoutViewer3D = dynamic(() => import("./layout-viewer-3d"), { ssr: false, loading: () => <Skeleton className="h-full rounded-none" /> });
@@ -59,6 +59,8 @@ type Props = {
   upgradeFillers?: boolean;
   /** Staff only: extra top bar action (the walk-in film button). */
   filmAction?: React.ReactNode;
+  /** Kitchens only: the last step of the kitchen flow. */
+  doneHref?: string;
 };
 
 /** Short floating hint while a cabinet is placed or dragged ("Ngjitet te muri C · 0 mm"). */
@@ -137,7 +139,7 @@ function ZoomControls({ onZoomOut, onZoomIn, onFit }: { onZoomOut: () => void; o
 }
 
 /** Furniture placement editor: library on the left, the room in 3D in the middle, properties on the right. */
-export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEdit, backHref, configuratorHref, title, pricing, offerHref, upgradeFillers, filmAction }: Props) {
+export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEdit, backHref, configuratorHref, title, pricing, offerHref, upgradeFillers, filmAction, doneHref }: Props) {
   const loaded = useLayoutEditor((s) => s.doc?.roomId === room.id);
   const camera = useRef<CameraCommands>(null);
   const projector = useRef<FloorProjector>(null);
@@ -271,12 +273,20 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
                 <Button type="button" variant={hardware ? "default" : "outline"} className="h-11" aria-pressed={hardware} onClick={() => setHardware((v) => !v)}>
                   Hekurishtet
                 </Button>
-                {canQuote && <OfferLink href={offerHref} className={cn(buttonVariants({ variant: "outline" }), "h-11")}>Hap ofertën</OfferLink>}
+                {canQuote && <SavedLink href={offerHref} className={cn(buttonVariants({ variant: "outline" }), "h-11")}>Hap ofertën</SavedLink>}
               </>
             )}
           </>
         }
       />
+      {/* Its own row: the top bar has no room left at 1440 px. */}
+      {doneHref && (
+        <div className="flex justify-end border-b px-2 py-1">
+          <SavedLink href={doneHref} fullLoad failed="Hapi tjetër nuk u hap" className={cn(buttonVariants(), "h-11")}>
+            Vazhdo: përfundo →
+          </SavedLink>
+        </div>
+      )}
       <div className="flex min-h-0 flex-1">
         {canEdit && mode === "design" && !hardware && <FurnitureLibrary configuratorHref={configuratorHref} />}
         <div className="flex min-w-0 flex-1 flex-col">

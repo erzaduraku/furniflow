@@ -33,6 +33,7 @@ export const WALKIN_TEXT = {
   stale: "Filmi është i vjetër",
   notSeen: "Klienti nuk e sheh ende ecjen e këtij versioni: mungon filmi i kuzhinës.",
   keepOpen: "Mos e mbyll këtë faqe derisa filmi të jetë gati.",
+  leave: "Filmi i kuzhinës ende po krijohet. Nëse del tani, klienti nuk e sheh ecjen nëpër kuzhinë. Të dalësh?",
   ready: "Filmi është gati",
   creating: (percent: number) => `Po krijohet filmi… ${percent}%`,
   uploading: "Po ngarkohet filmi…",

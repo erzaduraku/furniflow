@@ -37,6 +37,8 @@ type Props = {
   initialView?: EditorView;
   backHref: string;
   projectName: string;
+  /** The furniture editor, or the kitchen steps. */
+  furnitureHref: string;
 };
 
 function CanvasOverlay() {
@@ -71,7 +73,7 @@ function CanvasOverlay() {
   );
 }
 
-export function RoomEditor({ doc, updatedAt, canEdit, startDrawing, initialView = "2d", backHref, projectName }: Props) {
+export function RoomEditor({ doc, updatedAt, canEdit, startDrawing, initialView = "2d", backHref, projectName, furnitureHref }: Props) {
   const [view, setView] = useState<EditorView>(startDrawing ? "2d" : initialView);
   const loaded = useRoomEditor((s) => s.doc?.id === doc.id);
   const recovery = useRoomEditor((s) => s.recovery);
@@ -96,7 +98,7 @@ export function RoomEditor({ doc, updatedAt, canEdit, startDrawing, initialView 
 
   return (
     <div className="-m-4 flex h-[calc(100svh-3.5rem)] flex-col md:-m-6">
-      <EditorToolbar backHref={backHref} projectName={projectName} view={view} onViewChange={setView} />
+      <EditorToolbar backHref={backHref} projectName={projectName} furnitureHref={furnitureHref} view={view} onViewChange={setView} />
       {recovery && (
         <div role="status" className="flex flex-wrap items-center gap-2 border-b bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
           <History className="size-4" aria-hidden />

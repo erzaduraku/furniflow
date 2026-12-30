@@ -9,7 +9,7 @@ import { BASE_HEIGHT_MM, cornerOffset, kindOf, kitchenConfig, moduleName, placed
 import { applyFinishes, withHandle } from "./finishes";
 import { DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import { fillerPlaces, fillGaps } from "./fillers";
-import { fitBadge, fitChanges, type FitChange } from "./fit-changes";
+import { fitBadge, fitChanges, fitModules, type FitChange, type FitModule } from "./fit-changes";
 import { planIsland, RUN_DEPTH_MM, WALKWAY_MM, type IslandPlan } from "./fit-island";
 import { isFailure, planRun, waterPoints, type PlanContext, type RunFailure, type RunPlan } from "./fit-run";
 import { defaultAppliances, dishwasherAt, EXTRACTOR_HOB, DISHWASHER_ID, hostedAppliances, withAppliances, withWorktops, type MakeId } from "./fittings";
@@ -33,7 +33,7 @@ export type FitOptions = {
   fillers?: FillerRules;
 };
 
-export type KitchenFit = { ok: true; layout: LayoutDocument; changes: FitChange[]; badge: string; exact: boolean };
+export type KitchenFit = { ok: true; layout: LayoutDocument; changes: FitChange[]; modules: FitModule[]; badge: string; exact: boolean };
 export type KitchenNoFit = { ok: false; reason: string };
 
 export type FitPlan = { set: WallSet; plans: Partial<Record<WallSide, RunPlan>>; island: IslandPlan | null; uppers: Set<WallSide>; moves: number };
@@ -47,6 +47,9 @@ export function baseHeightFor(doc: RoomDocument): number {
   const sills = doc.openings.filter((o) => o.type === "window").map((o) => o.sillHeightMm - WORKTOP_THICKNESS_MM);
   return Math.min(BASE_HEIGHT_MM, ...sills.filter((h) => h >= LOWEST_BASE_MM));
 }
+
+/** The hob of an island kitchen stands on the island, so no wall can be chosen for it. */
+export const hasWallHob = (template: KitchenTemplate) => template.runs.some((r) => r.side !== "island" && r.modules.some((m) => m.role === "hob"));
 
 type Failure = { reason: string; missingMm: number };
 
@@ -66,7 +69,8 @@ function choosePlan(p: PlanContext, template: KitchenTemplate, options: FitOptio
   };
   const cache = new Map<string, RunPlan | RunFailure>();
 
-  for (const set of wallSets(ctx, template.shape)) {
+  const sets = wallSets(ctx, template.shape);
+  for (const set of sets) {
     if (options.mainWallId && set.main.wallId !== options.mainWallId) continue;
     const arms = (set.left ? 1 : 0) + (set.right ? 1 : 0);
     const needBetween = arms * RUN_DEPTH_MM + WALKWAY_MM;
@@ -101,7 +105,8 @@ function choosePlan(p: PlanContext, template: KitchenTemplate, options: FitOptio
       if (ok && (!best || cost < best.cost)) best = { plan: { set, plans, island, uppers, moves: variant.moves }, cost };
     }
   }
-  return best?.plan ?? closest ?? { reason: FIT_LABELS.noWall, missingMm: 0 };
+  const pinned = Object.values(options.pins ?? {}).some(Boolean);
+  return best?.plan ?? closest ?? { reason: sets.length > 0 && pinned ? FIT_LABELS.pinsApart : FIT_LABELS.noWall, missingMm: 0 };
 }
 
 function buildBase(ctx: RoomContext, plan: FitPlan, template: KitchenTemplate, baseHeightMm: number, cornerOffsetMm: number, makeId: MakeId, layout: LayoutDocument) {
@@ -145,6 +150,7 @@ export function upperOptions(set: WallSet, uppers: ReadonlySet<WallSide>, side: 
  */
 export function fitTemplateToRoom(template: KitchenTemplate, room: RoomDocument, options: FitOptions = {}): KitchenFit | KitchenNoFit {
   if (room.walls.length < 3) return { ok: false, reason: FIT_LABELS.noWall };
+  if (options.pins?.hob && !hasWallHob(template)) return { ok: false, reason: FIT_LABELS.hobOnIsland };
   const makeId = options.makeId ?? (() => crypto.randomUUID());
   const ctx = roomContext(room);
   const baseHeightMm = baseHeightFor(room);
@@ -175,7 +181,7 @@ export function fitTemplateToRoom(template: KitchenTemplate, room: RoomDocument,
   const uppers = checked.cabinets.filter((c) => kindOf(c.config) === "upper").length;
   const info = { doc: room, plan, template, idOf: (item: object) => built.byItem.get(item)!, removedUppers: Math.max(0, nominalUppers - uppers), uppers, loweredMm: BASE_HEIGHT_MM - baseHeightMm };
   const changes = fitChanges(info, fillerPlaces(ctx, checked));
-  return { ok: true, layout: checked, changes, ...fitBadge(info, changes) };
+  return { ok: true, layout: checked, changes, modules: fitModules(info), ...fitBadge(info, changes) };
 }
 
 /** Furniture and lamps of the old layout; appliances belong to the kitchen and are placed again. */
