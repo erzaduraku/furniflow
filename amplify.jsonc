@@ -1,0 +1,12 @@
+{
+  "name": "furniflow",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs@1.1.1",
+    "output_directory": ".amplify"
+  }
+}
