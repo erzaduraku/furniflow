@@ -4,7 +4,7 @@ import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 
 import { findings, type AdviceSeverity, type Finding } from "./advice-rules";
-import { editKitchen, type KitchenEdit } from "./edit";
+import { editKitchenAll } from "./edit-many";
 import type { MakeId } from "./fittings";
 import { DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import { followFillers } from "./fillers";
@@ -23,18 +23,12 @@ const ORDER: Record<AdviceSeverity, number> = { good: 0, warning: 1, idea: 2 };
 const open = (list: readonly Finding[]) => list.filter((f) => f.severity !== "good");
 const warnings = (list: readonly Finding[]) => list.filter((f) => f.severity === "warning").length;
 
-function run(ctx: RoomContext, layout: LayoutDocument, edits: KitchenEdit[], makeId: MakeId, rules: FillerRules): LayoutDocument | null {
-  let next: LayoutDocument | null = layout;
-  for (const edit of edits) next = next && (editKitchen(ctx, next, edit, makeId, rules)?.layout ?? null);
-  return next;
-}
-
 /** The first change that solves this problem without causing another one. */
 function fixFor(ctx: RoomContext, layout: LayoutDocument, all: Finding[], problem: Finding, makeId: MakeId, rules: FillerRules): LayoutDocument | null {
   const rule = problem.id.split(":")[0];
   const same = (list: readonly Finding[]) => open(list).filter((f) => f.id.split(":")[0] === rule).length;
   for (const edits of problem.tries.slice(0, MAX_TRIES)) {
-    const next = run(ctx, layout, edits, makeId, rules);
+    const next = editKitchenAll(ctx, layout, edits, makeId, rules)?.layout;
     if (!next) continue;
     const after = findings(ctx, next, rules);
     const worse = warnings(after) > warnings(all) - (problem.severity === "warning" ? 1 : 0);
@@ -58,7 +52,7 @@ export function adviseKitchen(ctx: RoomContext, layout: LayoutDocument, makeId: 
   const list = all.map(({ id, severity, message, itemIds, ...f }): Advice => {
     if (!f.choices) return { id, severity, message, itemIds, fix: severity === "good" ? null : fixFor(ctx, layout, all, { id, severity, message, itemIds, ...f }, makeId, rules) };
     const options = f.choices.flatMap(({ label, edits }) => {
-      const next = run(ctx, layout, edits, makeId, rules);
+      const next = editKitchenAll(ctx, layout, edits, makeId, rules)?.layout;
       return next ? [{ label, layout: next }] : [];
     });
     return { id, severity, message, itemIds, fix: null, options };

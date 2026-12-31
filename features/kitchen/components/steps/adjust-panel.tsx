@@ -2,69 +2,51 @@
 
 import { useState } from "react";
 
-import { designButton } from "@/components/layout/design";
-import { useLayoutEditor } from "@/features/furniture/editor/layout-store";
-import type { RoomContext } from "@/features/furniture/layout/collision";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 import { widthLimits } from "@/lib/kitchen/arrange";
-import { canChangeKind, canDuplicate, editKitchen, type EditKind, type KitchenEdit } from "@/lib/kitchen/edit";
-import { applyFinishes, FRONT_FINISHES } from "@/lib/kitchen/finishes";
+import { canChangeKind, canDuplicate, type EditKind, type KitchenEdit } from "@/lib/kitchen/edit";
+import { sameCabinets } from "@/lib/kitchen/edit-many";
+import { HANDLE_FINISHES, handleOf } from "@/lib/kitchen/finishes";
 import { moduleName } from "@/lib/kitchen/cabinets";
-import type { KitchenRun, Unit } from "@/lib/kitchen/units";
+import { frontMaterial, hasFront, setHandles } from "@/lib/kitchen/paint";
+import type { Unit } from "@/lib/kitchen/units";
 
-import { applyLayout } from "../../apply";
-import { ADJUST_LABELS as L, WIZARD_LABELS } from "../../labels";
+import { changeLook, editRow, paint } from "../../editor/actions";
+import { ADJUST_LABELS as L, TOOL_LABELS, WIZARD_LABELS } from "../../labels";
 import { FillerPanel } from "../filler-panel";
 import { useWizard } from "../kitchen-wizard";
-import { Choices, FieldLabel, MmField, Swatch } from "../wizard-ui";
+import { Choices, FieldLabel, MmField } from "../wizard-ui";
+import { AddToSelection, ColorChoice, CopyAndRemove, PanelMessage, PlaceButtons, RowHeight } from "./panel-parts";
 
 const WIDTHS_MM = [300, 400, 450, 500, 600, 800, 900];
-const COLORS = ["white", "grey", "oak", "sage"];
 
-type Props = { ctx: RoomContext; layout: LayoutDocument; unit: Unit | null; run: KitchenRun | null; filler: PlacedCabinet | null; onSelect: (id: string | null) => void };
+type Props = { layout: LayoutDocument; unit: Unit | null; filler: PlacedCabinet | null };
 
-/** The selected cabinet (width, kind, drawers, colour) or filler. */
-export function AdjustPanel({ ctx, layout, unit, run, filler, onSelect }: Props) {
+/** The selected cabinet (width, kind, drawers, handle, colour, place) or filler. */
+export function AdjustPanel({ layout, unit, filler }: Props) {
   const { project } = useWizard();
-  const rules = useLayoutEditor((s) => s.fillers);
   const [custom, setCustom] = useState(false);
-  const [refused, setRefused] = useState(false);
   const [wholeKitchen, setWholeKitchen] = useState(false);
+  const [alike, setAlike] = useState(false);
   const disabled = !project.canEdit;
-  const edit = (change: KitchenEdit) => {
-    const result = editKitchen(ctx, layout, change, undefined, rules);
-    const ok = result !== null && applyLayout(result.layout);
-    setRefused(!ok);
-    if (ok) onSelect(result.selectId);
-  };
-  const refusal = refused && (
-    <p role="alert" className="rounded-lg bg-attention-soft px-3 py-2 text-[13px] text-attention-foreground">
-      {L.noRoom}
-    </p>
-  );
+  const edit = (change: KitchenEdit) => editRow([change]);
   if (filler)
     return (
       <>
         <FillerPanel filler={filler} disabled={disabled} onEdit={edit} />
-        {refusal}
+        <PanelMessage />
       </>
     );
-  if (!unit || !run) return <p className="text-sm text-muted-foreground">{L.none}</p>;
+  if (!unit) return <p className="text-sm text-muted-foreground">{L.none}</p>;
 
   const cabinet = layout.cabinets.find((c) => c.id === unit.id);
   const [min, max] = widthLimits(unit.kind);
   const kind = unit.kind === "hob" || unit.kind === "dishwasher" ? "appliance" : unit.kind === "door" || unit.kind === "drawer" || unit.kind === "open" ? unit.kind : null;
   const changeKind = (next: EditKind) => edit({ type: "kind", id: unit.id, kind: next });
-  const materialId = cabinet?.config.materials.front ?? layout.materialDefaults?.front ?? null;
-  const color = FRONT_FINISHES.find((f) => f.materialId === materialId)?.id ?? null;
-  const paint = (id: string) => {
-    const finish = FRONT_FINISHES.find((f) => f.id === id)!;
-    if (wholeKitchen || !cabinet) {
-      applyLayout(applyFinishes(layout, { fronts: finish.id }));
-      return;
-    }
-    useLayoutEditor.getState().setCabinetFinish(cabinet.id, ["front"], { materialId: finish.materialId });
-  };
+  const same = cabinet ? sameCabinets(layout, cabinet.id) : [];
+  const drawersOf = (id: string) => layout.cabinets.find((c) => c.id === id)?.config.sections[0]?.drawerCount ?? null;
+  // The cabinets a change of drawers, handle or colour goes to.
+  const targets = !cabinet ? [] : alike ? same : [cabinet.id];
 
   return (
     <>
@@ -127,39 +109,50 @@ export function AdjustPanel({ ctx, layout, unit, run, filler, onSelect }: Props)
       {unit.kind === "drawer" && (
         <div>
           <FieldLabel>{L.drawers}</FieldLabel>
-          <Choices label={L.drawers} value={cabinet?.config.sections[0]?.drawerCount ?? null} disabled={disabled} onChange={(count) => edit({ type: "count", id: unit.id, count })} options={[2, 3, 4].map((value) => ({ value, label: value }))} itemClassName="flex-1" />
+          <Choices label={L.drawers} value={drawersOf(unit.id)} disabled={disabled} onChange={(count) => editRow(targets.filter((id) => drawersOf(id) !== count).map((id) => ({ type: "count", id, count })), [unit.id])} options={[2, 3, 4].map((value) => ({ value, label: value }))} itemClassName="flex-1" />
         </div>
       )}
-      {cabinet && (
+      {unit.kind === "upper" && <RowHeight key={cabinet?.placement.elevationMm} id={unit.id} layout={layout} disabled={disabled} />}
+      {cabinet && cabinet.config.handle.type !== "none" && (
+        <div>
+          <FieldLabel>{TOOL_LABELS.handle}</FieldLabel>
+          <Choices
+            label={TOOL_LABELS.handle}
+            value={handleOf(cabinet.config)}
+            disabled={disabled}
+            onChange={(handle) => changeLook((l) => setHandles(l, targets, handle))}
+            options={HANDLE_FINISHES.map((h) => ({ value: h.id, label: h.label }))}
+            itemClassName="flex-1 px-1.5 text-[13px]"
+          />
+        </div>
+      )}
+      {cabinet && hasFront(cabinet) && (
         <div>
           <FieldLabel>{L.color}</FieldLabel>
-          <Choices
-            label={L.color}
-            value={color}
-            disabled={disabled}
-            onChange={paint}
-            options={FRONT_FINISHES.filter((f) => COLORS.includes(f.id)).map((f) => ({ value: f.id as string, title: f.label, label: <><Swatch color={f.color} className="size-6" /><span className="sr-only">{f.label}</span></> }))}
-            itemClassName="size-11 rounded-full px-0"
-          />
+          <ColorChoice value={frontMaterial(layout, cabinet)} disabled={disabled} onChange={(materialId) => paint(wholeKitchen ? layout.cabinets.map((c) => c.id) : targets, materialId)} />
           <label className="mt-1 flex min-h-11 items-center gap-2 text-sm">
             <input type="checkbox" checked={wholeKitchen} onChange={(e) => setWholeKitchen(e.target.checked)} className="size-4.5 accent-primary" />
             {L.wholeKitchen}
           </label>
         </div>
       )}
-      {!disabled && (
-        <div className="flex gap-2">
-          {canDuplicate(unit.kind) && (
-            <button type="button" onClick={() => edit({ type: "duplicate", id: unit.id })} className={designButton("secondary")}>
-              {L.duplicate}
-            </button>
-          )}
-          <button type="button" onClick={() => edit({ type: "remove", id: unit.id })} className={designButton("secondary")}>
-            {L.remove}
-          </button>
+      {same.length > 1 && !disabled && (
+        <div className="-mt-4">
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={alike} onChange={(e) => setAlike(e.target.checked)} className="size-4.5 accent-primary" />
+            {TOOL_LABELS.alike(same.length)}
+          </label>
+          {alike && <p className="text-[13px] text-muted-foreground">{TOOL_LABELS.alikeHint}</p>}
         </div>
       )}
-      {refusal}
+      {!disabled && (
+        <>
+          {unit.kind !== "corner" && <PlaceButtons ids={[unit.id]} />}
+          <CopyAndRemove ids={[unit.id]} copyable={canDuplicate(unit.kind)} />
+          <AddToSelection />
+        </>
+      )}
+      <PanelMessage />
     </>
   );
 }
