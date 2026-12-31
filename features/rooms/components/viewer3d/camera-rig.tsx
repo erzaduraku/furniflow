@@ -130,6 +130,14 @@ export function CameraRig({
     [applyFrame, currentDirection, setView, get, frame.maxDistance, frame.minDistance, frame.orthoZoom],
   );
 
+  // The browser would start its own scrolling with the middle button.
+  useEffect(() => {
+    const canvas = get().gl.domElement;
+    const onDown = (e: MouseEvent) => e.button === 1 && e.preventDefault();
+    canvas.addEventListener("mousedown", onDown);
+    return () => canvas.removeEventListener("mousedown", onDown);
+  }, [get]);
+
   // Frame the room when it loads and when the camera changes (projection switch), keeping the viewing
   // direction. Later edits do not move the camera; use "Fit" for that.
   const framedFor = useRef<string | null>(null);
@@ -160,7 +168,9 @@ export function CameraRig({
         maxZoom={frame.orthoZoom * MAX_ORTHO_FACTOR}
         maxPolarAngle={Math.PI / 2 - 0.02}
         screenSpacePanning
-        mouseButtons={{ LEFT: mode === "orbit" ? MOUSE.ROTATE : MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: mode === "orbit" ? MOUSE.PAN : MOUSE.ROTATE }}
+        zoomToCursor
+        // The middle button orbits, and pans with Shift (built into the controls); the wheel zooms.
+        mouseButtons={{ LEFT: mode === "orbit" ? MOUSE.ROTATE : MOUSE.PAN, MIDDLE: MOUSE.ROTATE, RIGHT: mode === "orbit" ? MOUSE.PAN : MOUSE.ROTATE }}
         onEnd={() => {
           direction.current = currentDirection();
         }}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type PointerEvent, type ReactNode, type Ref } from "react";
 
 import { objectBox } from "@/features/furniture/layout/objects";
 import { boxCenter, boxCorners, cabinetBox, categoryOf } from "@/features/furniture/layout/placement";
@@ -14,6 +14,7 @@ import { wallLetter } from "@/lib/kitchen/room-shapes";
 import { cn } from "@/lib/utils";
 
 import { KITCHEN_LABELS, ROOM_LABELS } from "../../labels";
+import { isPress } from "./elevation-unit";
 
 const path = (points: Point[]) => `M${points.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join("L")}Z`;
 
@@ -24,14 +25,19 @@ export type PlanProps = {
   compact?: boolean;
   wallLabels?: boolean;
   highlight?: ReadonlySet<string>;
-  selectedId?: string | null;
-  onSelect?: (id: string) => void;
+  selectedIds?: readonly string[];
+  onSelect?: (id: string, e?: { shiftKey: boolean; altKey: boolean }) => void;
+  /** Press on a cabinet, for dragging it. */
+  onGrab?: (id: string, e: PointerEvent) => void;
+  svgRef?: Ref<SVGSVGElement>;
+  /** Drawn on top, in millimetres of the plan. */
+  children?: ReactNode;
   note?: string;
   className?: string;
 };
 
 /** Top plan of a kitchen, drawn from the same documents as everything else (plan mm, y down). */
-export function KitchenPlan({ room, layout, compact = false, wallLabels = false, highlight, selectedId, onSelect, note, className }: PlanProps) {
+export function KitchenPlan({ room, layout, compact = false, wallLabels = false, highlight, selectedIds = [], onSelect, onGrab, svgRef, children, note, className }: PlanProps) {
   const view = useMemo(() => ({ hosted: hostedAppliances(layout), orient: orientation(room.walls) || 1 }), [room, layout]);
   const bounds = roomBounds(room.walls);
   if (!bounds || room.walls.length < 3) return null;
@@ -52,7 +58,7 @@ export function KitchenPlan({ room, layout, compact = false, wallLabels = false,
   ];
 
   return (
-    <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className={cn("h-auto w-full", className)} role={onSelect ? "group" : "img"} aria-label={ROOM_LABELS.plan}>
+    <svg ref={svgRef} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className={cn("h-auto w-full", onGrab && "touch-none select-none", className)} role={onSelect ? "group" : "img"} aria-label={ROOM_LABELS.plan}>
       <path d={path(room.walls.map((w) => w.start))} className="fill-background" />
       {room.walls.map((w, i) => (
         <path key={w.id} d={path(wallOutline(room.walls, i, orient))} className="fill-foreground/85" />
@@ -82,10 +88,10 @@ export function KitchenPlan({ room, layout, compact = false, wallLabels = false,
       })}
 
       {items.map((item) => (
-        <PlanItem key={item.id} item={item} changed={highlight?.has(item.id) ?? false} selected={item.id === selectedId} onSelect={onSelect} />
+        <PlanItem key={item.id} item={item} changed={highlight?.has(item.id) ?? false} selected={selectedIds.includes(item.id)} onSelect={onSelect} onGrab={onGrab} />
       ))}
       {uppers.map((c) => (
-        <path key={c.id} d={path(boxCorners(cabinetBox(c)))} fill="none" className={cn("pointer-events-none stroke-primary", c.id === selectedId && "fill-primary/10")} strokeWidth={compact ? 14 : 10} strokeDasharray="60 45" />
+        <path key={c.id} d={path(boxCorners(cabinetBox(c)))} fill="none" className={cn("pointer-events-none stroke-primary", selectedIds.includes(c.id) && "fill-primary/10")} strokeWidth={compact ? 14 : 10} strokeDasharray="60 45" />
       ))}
       {!compact && items.map((item) => <PlanLabel key={item.id} item={item} font={font * 0.85} />)}
 
@@ -104,13 +110,14 @@ export function KitchenPlan({ room, layout, compact = false, wallLabels = false,
           {note}
         </text>
       )}
+      {children}
     </svg>
   );
 }
 
 type Item = { id: string; box: PlanBox; name: string; kind: ReturnType<typeof kindOf> | "dishwasher"; appliances: string[] };
 
-function PlanItem({ item, changed, selected, onSelect }: { item: Item; changed: boolean; selected: boolean; onSelect?: (id: string) => void }) {
+function PlanItem({ item, changed, selected, onSelect, onGrab }: { item: Item; changed: boolean; selected: boolean } & Pick<PlanProps, "onSelect" | "onGrab">) {
   const c = boxCenter(item.box);
   const { widthMm: w, depthMm: d, rotationDeg } = item.box;
   const sink = item.kind === "sink";
@@ -119,8 +126,9 @@ function PlanItem({ item, changed, selected, onSelect }: { item: Item; changed: 
   const fill = changed ? "fill-attention-soft stroke-attention" : filler ? "fill-surface-2 stroke-muted-2" : item.kind === "fridge" || item.kind === "oven" || item.kind === "tall" ? "fill-muted stroke-ink-2" : "fill-wood/20 stroke-wood";
   return (
     <g
-      onClick={onSelect && (() => onSelect(item.id))}
-      onKeyDown={onSelect && ((e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(item.id)))}
+      onClick={onSelect && ((e) => onSelect(item.id, e))}
+      onPointerDown={onGrab && ((e) => onGrab(item.id, e))}
+      onKeyDown={onSelect && ((e) => isPress(e.key) && (e.preventDefault(), onSelect(item.id, e)))}
       tabIndex={onSelect ? 0 : undefined}
       role={onSelect ? "button" : undefined}
       aria-label={onSelect ? item.name : undefined}

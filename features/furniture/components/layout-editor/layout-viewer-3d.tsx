@@ -252,7 +252,7 @@ export function useSurfaceOverrides(finish: FloorFinish, defaults: RoomMaterialD
   return useMemo(() => (floor || wall ? { ...(floor ? { floor } : {}), ...(wall ? { wall } : {}) } : undefined), [floor, wall]);
 }
 
-function Furniture() {
+function Furniture({ highlightIds }: { highlightIds?: readonly string[] }) {
   const doc = useLayoutEditor((s) => s.preview ?? s.doc);
   const room = useLayoutEditor((s) => s.room);
   const catalog = useLayoutEditor((s) => s.catalog);
@@ -329,12 +329,12 @@ function Furniture() {
           key={c.id}
           cabinet={c}
           catalog={catalog}
-          selected={selection?.id === c.id || pickedCabinets.has(c.id)}
+          selected={selection?.id === c.id || pickedCabinets.has(c.id) || (highlightIds?.includes(c.id) ?? false)}
           room={doc.materialDefaults}
           pickedParts={pickedParts.get(c.id)}
           invalid={c.id === dragId ? dragInvalid : invalidIds.has(c.id)}
           inspect={design && selection?.id === c.id ? inspect : undefined}
-          clean={!design}
+          clean={!design && !highlightIds?.includes(c.id)}
           onPointerDown={design ? onPointerDown : undefined}
           onClick={design ? onClick : undefined}
         />
@@ -384,12 +384,15 @@ export default function LayoutViewer3D({
   projectorRef,
   captureRef,
   onScreenshot,
+  highlightIds,
   children,
 }: {
   commandsRef: RefObject<CameraCommands | null>;
   projectorRef: Ref<FloorProjector | null>;
   captureRef: Ref<CaptureHandle | null>;
   onScreenshot: () => void;
+  /** Cabinets outlined as selected although the scene is only looked at (kitchen wizard). */
+  highlightIds?: readonly string[];
   /** Rendered inside the scene. */
   children?: ReactNode;
 }) {
@@ -458,7 +461,7 @@ export default function LayoutViewer3D({
             <Grid position={[0, 0.001, 0]} args={[10, 10]} cellSize={0.1} sectionSize={1} cellColor="#cbd5e1" sectionColor="#94a3b8" fadeDistance={60} infiniteGrid />
           )}
           <RoomScene model={model} visibility={visibility} selected={null} onSelect={mode === "design" ? clearSelection : noop} />
-          <Furniture />
+          <Furniture highlightIds={highlightIds} />
           {showRoomDimensions && mode === "presentation" && <RoomDimensions model={model} />}
           {walking ? (
             <WalkthroughController model={model} layout={doc} onScreenshot={onScreenshot} />

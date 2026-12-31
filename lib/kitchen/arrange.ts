@@ -45,11 +45,14 @@ function movable(units: Unit[], index: number, reach: Reach) {
   return { first, last, from, to, joinStart, joinEnd };
 }
 
+/** The side of a cabinet that is pulled; the other side stays where it is as long as there is room. */
+export type Edge = "left" | "right";
+
 /**
  * The row after `units[index]` got its new width (its `s` still is the old one). Neighbours slide into free space
  * first, then the nearest door, drawer or open cabinets get narrower. Null when there is no way to make it fit.
  */
-export function arrange(units: readonly Unit[], index: number, oldWidthMm: number, reach: Reach): Unit[] | null {
+export function arrange(units: readonly Unit[], index: number, oldWidthMm: number, reach: Reach, edge?: Edge): Unit[] | null {
   const list = units.map((u) => ({ ...u }));
   const unit = list[index];
   const m = movable(list, index, reach);
@@ -63,12 +66,43 @@ export function arrange(units: readonly Unit[], index: number, oldWidthMm: numbe
   if (unit.kind === "corner") {
     // A corner cabinet keeps the side that stands in the corner.
     if (index === list.length - 1 && list.length > 1) unit.s = oldEnd - unit.widthMm;
+  } else if (edge) {
+    if (edge === "left") unit.s = delta > 0 ? Math.max(oldEnd - unit.widthMm, m.from) : oldEnd - unit.widthMm;
+    if (delta < 0 && (edge === "left" ? touchesLeft : touchesRight) && !followEdge(list, index, -delta, m, edge)) {
+      unit.s = oldEnd - oldWidthMm;
+      closeUp(list, index, -delta, m, touchesLeft);
+    }
   } else if (delta < 0 && touchesRight) {
     closeUp(list, index, -delta, m, touchesLeft);
   } else if (delta > 0 && touchesRight && !touchesLeft) {
     unit.s = Math.max(oldEnd - unit.widthMm, m.from);
   }
-  return settle(list, index, m);
+  return settle(list, index, m, edge);
+}
+
+/**
+ * The space a pulled edge leaves: the row on that side slides after it. When its far end must stay, the first cabinet
+ * that can takes the space. False when there is none; the row is then as it was.
+ */
+function followEdge(list: Unit[], index: number, freed: number, m: ReturnType<typeof movable>, edge: Edge): boolean {
+  const dir = edge === "right" ? 1 : -1;
+  if (edge === "right" ? m.joinEnd : m.joinStart) {
+    const takes = (u: Unit, i: number) => (i - index) * dir > 0 && i >= m.first && i <= m.last && isFlexible(u) && u.widthMm + freed <= NEIGHBOUR_MAX_MM;
+    const taker = dir > 0 ? list.findIndex(takes) : list.findLastIndex(takes);
+    if (taker < 0) return false;
+    // A gap on the way (a door, a window) would be moved too.
+    for (let i = index + dir * 2; i * dir <= taker * dir; i += dir) if (!touch(list[Math.min(i, i - dir)], list[Math.max(i, i - dir)])) return false;
+    for (let i = index + dir; i !== taker; i += dir) list[i].s -= dir * freed;
+    list[taker].widthMm += freed;
+    if (dir > 0) list[taker].s -= freed;
+    return true;
+  }
+  for (let i = index + dir; i >= m.first && i <= m.last; i += dir) {
+    const [a, b] = dir > 0 ? [unitEnd(list[i - 1]), list[i].s] : [unitEnd(list[i]), list[i + 1].s];
+    if (b - a > freed + TOUCH_MM) break;
+    list[i].s -= dir * freed;
+  }
+  return true;
 }
 
 /** A narrower unit must not leave a hole in the row: the free side slides over, or a neighbour takes the space. */
@@ -122,15 +156,17 @@ function push(list: Unit[], index: number, m: { first: number; last: number; fro
   return limit - m.to;
 }
 
-function settle(list: Unit[], index: number, m: { first: number; last: number; from: number; to: number }): Unit[] | null {
+function settle(list: Unit[], index: number, m: { first: number; last: number; from: number; to: number }, edge?: Edge): Unit[] | null {
   const overflow = push(list, index, m);
   if (overflow <= TOUCH_MM) return list;
   let need = Math.ceil(overflow / WIDTH_STEP_MM) * WIDTH_STEP_MM;
   while (!gapIsMakeable(need - overflow)) need += WIDTH_STEP_MM;
+  // The cabinets on the pulled side give way before the ones on the other side.
+  const far = (i: number) => (edge && (edge === "right" ? i < index : i > index) ? list.length : 0) + Math.abs(i - index);
   const neighbours = list
     .map((u, i) => ({ u, i }))
     .filter(({ u, i }) => i !== index && i >= m.first && i <= m.last && isFlexible(u))
-    .sort((a, b) => Math.abs(a.i - index) - Math.abs(b.i - index));
+    .sort((a, b) => far(a.i) - far(b.i));
   for (const { u } of neighbours) {
     const take = Math.min(need, Math.floor((u.widthMm - NEIGHBOUR_MIN_MM) / WIDTH_STEP_MM) * WIDTH_STEP_MM);
     if (take <= 0) continue;

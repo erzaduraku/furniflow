@@ -25,6 +25,8 @@ export type UpperOptions = {
   insetEndMm?: number;
   /** Covered part of a corner cabinet. */
   cornerOffsetMm?: number;
+  /** Lower edge above the floor, when the row was moved up or down. */
+  elevationMm?: number;
   ignoreOpenings?: boolean;
 };
 
@@ -33,13 +35,14 @@ export function cabinetsOn(layout: LayoutDocument, f: RunFrame): PlacedCabinet[]
   return layout.cabinets.filter((c) => !isFiller(c.config) && sameDirection(c.placement.rotationDeg, f.rotationDeg) && Math.abs(inwardOf(f, { x: c.placement.xMm, y: c.placement.yMm })) < 60);
 }
 
-export const upperHeight = (ceilingMm: number) => Math.min(UPPER_HEIGHT_MM, Math.floor((ceilingMm - UPPER_ELEVATION_MM - 10) / 10) * 10);
+export const upperHeight = (ceilingMm: number, elevationMm = UPPER_ELEVATION_MM) => Math.min(UPPER_HEIGHT_MM, Math.floor((ceilingMm - elevationMm - 10) / 10) * 10);
 
 /** Wall cabinets above the base cabinets of a run, around windows, tall units and the hood. */
 export function planUppers(ctx: RoomContext, layout: LayoutDocument, f: RunFrame, makeId: MakeId, options: UpperOptions = {}): PlacedCabinet[] {
-  const height = upperHeight(ctx.doc.ceilingHeightMm);
+  const elevation = options.elevationMm ?? UPPER_ELEVATION_MM;
+  const height = upperHeight(ctx.doc.ceilingHeightMm, elevation);
   if (height < MIN_UPPER_MM) return [];
-  const top = UPPER_ELEVATION_MM + height;
+  const top = elevation + height;
   const base = cabinetsOn(layout, f).filter((c) => categoryOf(c.config) === "base");
   if (base.length === 0) return [];
   const spans = base.flatMap((c) => boxInterval(f, cabinetBox(c), UPPER_DEPTH_MM, 0, top) ?? []);
@@ -52,11 +55,11 @@ export function planUppers(ctx: RoomContext, layout: LayoutDocument, f: RunFrame
   const from = joined(insetStartMm, cornerStart, first) ? insetStartMm : Math.max(insetStartMm, first);
   const to = f.lengthMm - (joined(insetEndMm, cornerEnd, f.lengthMm - last) ? insetEndMm : Math.max(insetEndMm, f.lengthMm - last));
 
-  const blocked: Interval[] = options.ignoreOpenings ? [] : blockedIntervals(ctx, f, UPPER_DEPTH_MM, UPPER_ELEVATION_MM, top);
-  const cabinets = layout.cabinets.map((c) => boxInterval(f, cabinetBox(c), UPPER_DEPTH_MM, UPPER_ELEVATION_MM, top));
+  const blocked: Interval[] = options.ignoreOpenings ? [] : blockedIntervals(ctx, f, UPPER_DEPTH_MM, elevation, top);
+  const cabinets = layout.cabinets.map((c) => boxInterval(f, cabinetBox(c), UPPER_DEPTH_MM, elevation, top));
   const objects = objectsOf(layout).map((o) => {
     const box = objectBox(o);
-    return box ? boxInterval(f, box, UPPER_DEPTH_MM, UPPER_ELEVATION_MM, top) : null;
+    return box ? boxInterval(f, box, UPPER_DEPTH_MM, elevation, top) : null;
   });
   for (const i of [...cabinets, ...objects]) if (i) blocked.push(i);
 
@@ -66,7 +69,7 @@ export function planUppers(ctx: RoomContext, layout: LayoutDocument, f: RunFrame
     const toEnd = insetEndMm > 0 && b >= f.lengthMm - insetEndMm - 1;
     return fillSegment(a, b, atStart, atEnd, toEnd, cornerOffsetMm).map(({ s, width, corner }) => {
       const config = upperConfig(makeId(), width, height, corner, cornerOffsetMm);
-      return placedCabinet(config, moduleName("upper", width), placementAt(f, s, UPPER_ELEVATION_MM));
+      return placedCabinet(config, moduleName("upper", width), placementAt(f, s, elevation));
     });
   });
 }
