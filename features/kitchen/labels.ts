@@ -198,6 +198,26 @@ export const ADJUST_LABELS = {
   toKitchen: "← Hapi 3: Kuzhina",
 } as const;
 
+/** Download of the 3D view for SketchUp, and the names inside the file. */
+export const SKETCHUP_LABELS = {
+  download: "Shkarko për SketchUp (.glb)",
+  preparing: "Po përgatitet skedari…",
+  note: "Hape në SketchUp Pro me File > Import, pastaj ruaje si .skp.",
+  failed: "Skedari nuk u krijua. Provo përsëri.",
+  missingCabinets: (names: string[]) => `Nuk hynë në skedar, sepse masat e tyre nuk janë të sakta: ${names.join(", ")}.`,
+  missingTextures: "Disa tekstura nuk u ngarkuan: ato sipërfaqe janë të bardha në skedar. Provo përsëri.",
+  room: "Dhoma",
+  kitchen: "Kuzhina",
+  floor: "Dyshemeja",
+  ceiling: "Tavani",
+  frame: "Korniza",
+  leaf: "Krahu",
+  glass: "Xhami",
+  leg: "Këmba",
+  handle: "Doreza",
+  part: (n: number) => `Pjesa ${n}`,
+} as const;
+
 /** The direct tools of step "Rregullo". */
 export const TOOL_LABELS = {
   tools: "Veglat",
