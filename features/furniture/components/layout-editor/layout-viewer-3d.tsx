@@ -384,11 +384,14 @@ export default function LayoutViewer3D({
   projectorRef,
   captureRef,
   onScreenshot,
+  children,
 }: {
   commandsRef: RefObject<CameraCommands | null>;
   projectorRef: Ref<FloorProjector | null>;
   captureRef: Ref<CaptureHandle | null>;
   onScreenshot: () => void;
+  /** Rendered inside the scene. */
+  children?: ReactNode;
 }) {
   const room = useLayoutEditor((s) => s.room);
   const doc = useLayoutEditor((s) => s.doc);
@@ -468,6 +471,7 @@ export default function LayoutViewer3D({
             </>
           )}
           <PointerController projectorRef={projectorRef} />
+          {children}
           <ScreenshotBridge captureRef={captureRef} />
         </SceneResourcesProvider>
       </Canvas>
