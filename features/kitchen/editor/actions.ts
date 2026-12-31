@@ -1,6 +1,7 @@
 import { useLayoutEditor } from "@/features/furniture/editor/layout-store";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
+import { moveEdits } from "@/lib/kitchen/direct";
 import type { KitchenEdit } from "@/lib/kitchen/edit";
 import { copyTimes, runEdits } from "@/lib/kitchen/edit-many";
 import type { FillerRules } from "@/lib/kitchen/filler-rules";
@@ -62,10 +63,11 @@ export function remove(ids: readonly string[]) {
 /** One place to the left or right; the chosen cabinets of a row go together. */
 export const shift = (ids: readonly string[], by: -1 | 1) =>
   change(({ ctx, layout, fillers }) => {
-    const edits = kitchenRuns(ctx, layout).flatMap((run): KitchenEdit[] => {
+    const rows = kitchenRuns(ctx, layout).flatMap((run) => {
       const mine = run.units.filter((u) => ids.includes(u.id));
-      return mine.length ? [{ type: "move", id: mine[0].id, ids: mine.map((u) => u.id), toIndex: run.units.indexOf(mine[0]) + by }] : [];
+      return mine.length ? [{ run, id: mine[0].id, ids: mine.map((u) => u.id), toIndex: run.units.indexOf(mine[0]) + by }] : [];
     });
+    const edits = moveEdits(rows);
     if (!edits.length) return null;
     const { result, reason } = runEdits(ctx, layout, edits, newId, fillers);
     return result ? { layout: result.layout } : { reason: reason ?? L.refused };

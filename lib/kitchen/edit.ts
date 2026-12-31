@@ -11,8 +11,8 @@ import { baseHeightFor } from "./fit";
 import { defaultAppliances, DISHWASHER_WIDTH_MM, dishwasherAt, hostedAppliances, withAppliances, withWorktops, type MakeId } from "./fittings";
 import { classifyGap, DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import { addFiller, kitchenGaps, refitFillers, withoutFillers } from "./fillers";
-import { reordered } from "./reorder";
-import { inwardOf, placementAt } from "./run-frame";
+import { passedBy, reordered, standAt } from "./reorder";
+import { alongOf, inwardOf, placementAt } from "./run-frame";
 import { blockedOn, findUnit, gapWidth, isFillerItem, kitchenRuns, reachAt, TOUCH_MM, unitEnd, type Gap, type KitchenRun, type Unit } from "./units";
 import { planUppers } from "./uppers";
 import { liftUppers, upperRowOf } from "./upper-row";
@@ -30,8 +30,11 @@ export type KitchenEdit =
   /** The copy stands right after the original, or at place `toIndex` of the row. */
   | { type: "duplicate"; id: string; toIndex?: number }
   | { type: "remove"; id: string }
-  /** `ids`: other cabinets of the row that move along; `toIndex` is the place of the first one in the finished row. */
-  | { type: "move"; id: string; toIndex: number; ids?: readonly string[] }
+  /**
+   * `ids`: other cabinets of the row that move along; `toIndex` is the place of the first one in the finished row.
+   * `uppers`: cabinets above them that move in the same step, because the hood between them follows the hob.
+   */
+  | { type: "move"; id: string; toIndex: number; ids?: readonly string[]; uppers?: { ids: readonly string[]; toIndex: number } }
   /** The whole upper row hangs with its lower edge at this height above the floor. */
   | { type: "lift"; id: string; elevationMm: number }
   | { type: "insert"; runKey: string; s: number; widthMm: number; kind: EditKind | "upper" }
@@ -131,7 +134,10 @@ function replanUppers(ctx: RoomContext, layout: LayoutDocument, old: KitchenRun,
     elevationMm: mine[0]?.placement.elevationMm,
   });
   const handle = currentFinishes(layout).handle;
-  return { ...rest, cabinets: [...rest.cabinets, ...planned.map((c) => (handle ? { ...c, config: withHandle(c.config, handle) } : c))] };
+  // Each one looks like the cabinet that hung nearest to its place.
+  const middleOf = (c: PlacedCabinet) => alongOf(old.frame, { x: c.placement.xMm, y: c.placement.yMm }) + c.config.width / 2;
+  const nearest = (c: PlacedCabinet) => mine.reduce((a, b) => (Math.abs(middleOf(b) - middleOf(c)) < Math.abs(middleOf(a) - middleOf(c)) ? b : a));
+  return { ...rest, cabinets: [...rest.cabinets, ...planned.map((c) => keepLook(handle ? { ...c, config: withHandle(c.config, handle) } : c, nearest(c)))] };
 }
 
 /** Appliances of `after` that found no place although their cabinet should have them. */
@@ -288,7 +294,26 @@ function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<Kitch
     case "move": {
       const ids = new Set([unit.id, ...(edit.ids ?? [])]);
       const units = reordered(run.units, ids, edit.toIndex, blockedOn(ctx, layout, run), run.frame.lengthMm);
-      return done(units && writeRun(layout, run, units), unit.id, run.units.filter((u) => ids.has(u.id)).map((u) => u.id));
+      const moved = units && writeRun(layout, run, units);
+      const mine = run.units.filter((u) => ids.has(u.id)).map((u) => u.id);
+      if (!moved || !edit.uppers) return done(moved, unit.id, mine);
+
+      const above = new Set(edit.uppers.ids);
+      const upper = runs.find((r) => r.level === "upper" && r.units.some((u) => above.has(u.id)));
+      if (!upper) return null;
+      const hanging = upper.units.map((u) => u.id);
+      const together = (placed: Unit[] | null) => done(placed && writeRun(moved, upper, placed), unit.id, [...mine, ...hanging]);
+      // With the uppers out of its way the hood already hangs where it goes with the hob.
+      const bare = withAppliances(ctx, layout, { ...moved, cabinets: moved.cabinets.filter((c) => !hanging.includes(c.id)) }, makeId);
+      const [before, after] = [layout, { ...moved, objects: bare.objects }].map((l) => blockedOn(ctx, l, upper));
+      // Pushed by the hood, no cabinet may end up behind the end of the row, past a tall unit or a window.
+      const end = JSON.stringify(before) === JSON.stringify(after) ? upper.frame.lengthMm : unitEnd(upper.units[upper.units.length - 1]);
+      const asAsked = together(reordered(upper.units, above, edit.uppers.toIndex, after, end));
+      if (asAsked) return asAsked;
+      const alone = done(moved, unit.id, mine);
+      const inTheWay = alone && hanging.some((id) => !alone.layout.cabinets.some((c) => c.id === id));
+      if (!inTheWay) return standAt(upper.units, above, edit.uppers.toIndex) ? alone : null;
+      return together(passedBy(upper.units, before, after)) ?? alone;
     }
     case "lift":
       return done(run.level === "upper" ? liftUppers(ctx, layout, unit.id, edit.elevationMm) : null, unit.id, upperRowOf(layout, unit.id).map((c) => c.id));

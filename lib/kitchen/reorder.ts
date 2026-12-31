@@ -10,6 +10,28 @@ function nextFree(s: number, widthMm: number, blocked: readonly Interval[]): num
   return at;
 }
 
+/** These cabinets already stand together from place `to` on. */
+export const standAt = (units: readonly Unit[], ids: ReadonlySet<string>, to: number) => to >= 0 && units.slice(to, to + ids.size).filter((u) => ids.has(u.id)).length === ids.size;
+
+/**
+ * The row after the hood moved along the wall: the cabinets it passed stand on its other side now, all others stay.
+ * Null when they do not fit there as they are.
+ */
+export function passedBy(units: readonly Unit[], before: readonly Interval[], after: readonly Interval[]): Unit[] | null {
+  const without = (all: readonly Interval[], known: readonly Interval[]) => all.filter((a) => !known.some((b) => a[0] === b[0] && a[1] === b[1]));
+  const moved = [...without(before, after), ...without(after, before)];
+  if (moved.length === 0) return null;
+  const way: Interval = [Math.min(...moved.map((b) => b[0])), Math.max(...moved.map((b) => b[1]))];
+  let s = way[0];
+  const placed = units.map((u) => {
+    if (!intervalsOverlap([u.s, unitEnd(u)], way)) return u;
+    const next = { ...u, s: nextFree(s, u.widthMm, after) };
+    s = unitEnd(next);
+    return next;
+  });
+  return s <= way[1] + TOUCH_MM && placed.every((u, i) => u.kind !== "corner" || u === units[i]) ? placed : null;
+}
+
 /**
  * The row with `ids` standing together from place `to` on, counted in the finished row. Null when nothing changes, a
  * corner cabinet would have to move, or the row gets too long.
