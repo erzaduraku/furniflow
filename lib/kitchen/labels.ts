@@ -101,3 +101,26 @@ export const ADVICE_LABELS = {
   ceiling: "Kabinetet e sipërme mund të shkojnë deri në tavan: më shumë vend për ruajtje.",
   problem: "Një kabinet zë derën, dritaren ose një kabinet tjetër. Zhvendose ose fshije.",
 } as const;
+
+const cm = (mm: number) => String(mm / 10).replace(".", ",");
+
+/** Why a change is not possible, and where a dragged cabinet lands. */
+export const DIRECT_LABELS = {
+  tooNarrow: (mm: number) => `Më e ngushta që bëhet është ${cm(mm)} cm.`,
+  tooWide: (mm: number) => `Më e gjera që bëhet është ${cm(mm)} cm.`,
+  fixedWidth: (mm: number) => `Ky kabinet bëhet vetëm ${cm(mm)} cm.`,
+  noWidth: "Nuk ka vend: kabinetet ngjitur nuk ngushtohen më.",
+  corner: "Kabineti i këndit qëndron në kënd.",
+  rowEnd: "Këtu mbaron rreshti.",
+  noPlace: "Nuk hyn aty: vendin e zë dera, dritarja, aspiratori ose këndi.",
+  noCopyKind: "Ky kabinet nuk dyfishohet.",
+  noCopy: "Nuk ka vend për një kopje.",
+  tooLow: (mm: number) => `Duhen të paktën ${cm(mm)} cm mbi banak.`,
+  ceiling: "Kabinetet e sipërme prekin tavanin.",
+  noHeight: "Në këtë lartësi pengon dritarja ose diçka tjetër në mur.",
+  other: "Nuk ka vend për këtë ndryshim.",
+  besideUnit: (name: string) => `ngjitur me ${name}`,
+  besideWall: "ngjitur me murin",
+  cm: (mm: number) => `${cm(mm)} cm`,
+  overWorktop: (mm: number) => `${cm(mm)} cm mbi banak`,
+} as const;

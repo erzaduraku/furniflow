@@ -4,16 +4,18 @@ import { objectsOf } from "@/features/furniture/layout/objects";
 import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 
-import { arrange, isFlexible, NEIGHBOUR_MAX_MM, NEIGHBOUR_MIN_MM, widthLimits } from "./arrange";
+import { arrange, isFlexible, NEIGHBOUR_MAX_MM, NEIGHBOUR_MIN_MM, widthLimits, type Edge } from "./arrange";
 import { BASE_DEPTH_MM, BASE_HEIGHT_MM, doorsFor, kindOf, kitchenConfig, moduleName, placedCabinet, upperConfig, type CabinetKind } from "./cabinets";
 import { currentFinishes, withHandle } from "./finishes";
 import { baseHeightFor } from "./fit";
 import { defaultAppliances, DISHWASHER_WIDTH_MM, dishwasherAt, hostedAppliances, withAppliances, withWorktops, type MakeId } from "./fittings";
 import { classifyGap, DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import { addFiller, kitchenGaps, refitFillers, withoutFillers } from "./fillers";
+import { reordered } from "./reorder";
 import { inwardOf, placementAt } from "./run-frame";
-import { findUnit, gapWidth, isFillerItem, kitchenRuns, reachAt, TOUCH_MM, unitEnd, type Gap, type KitchenRun, type Unit } from "./units";
+import { blockedOn, findUnit, gapWidth, isFillerItem, kitchenRuns, reachAt, TOUCH_MM, unitEnd, type Gap, type KitchenRun, type Unit } from "./units";
 import { planUppers } from "./uppers";
+import { liftUppers, upperRowOf } from "./upper-row";
 
 /** One-step changes of a finished kitchen. Every change moves the neighbours, the worktop and the appliances with it. */
 
@@ -21,12 +23,17 @@ import { planUppers } from "./uppers";
 export type EditKind = "door" | "drawer" | "open" | "hob" | "dishwasher";
 
 export type KitchenEdit =
-  | { type: "resize"; id: string; widthMm: number }
+  /** `edge` is the side that is pulled; without it the row decides which side gives way. */
+  | { type: "resize"; id: string; widthMm: number; edge?: Edge }
   | { type: "kind"; id: string; kind: EditKind }
   | { type: "count"; id: string; count: number }
-  | { type: "duplicate"; id: string }
+  /** The copy stands right after the original, or at place `toIndex` of the row. */
+  | { type: "duplicate"; id: string; toIndex?: number }
   | { type: "remove"; id: string }
-  | { type: "move"; id: string; toIndex: number }
+  /** `ids`: other cabinets of the row that move along; `toIndex` is the place of the first one in the finished row. */
+  | { type: "move"; id: string; toIndex: number; ids?: readonly string[] }
+  /** The whole upper row hangs with its lower edge at this height above the floor. */
+  | { type: "lift"; id: string; elevationMm: number }
   | { type: "insert"; runKey: string; s: number; widthMm: number; kind: EditKind | "upper" }
   /** Closes the gap that starts at `s` with a filler. */
   | { type: "filler"; runKey: string; s: number };
@@ -121,6 +128,7 @@ function replanUppers(ctx: RoomContext, layout: LayoutDocument, old: KitchenRun,
     insetStartMm: first?.joinStart ? inset(first.from) : 0,
     insetEndMm: last?.joinEnd ? inset(old.frame.lengthMm - last.to) : 0,
     cornerOffsetMm: covered.length ? Math.max(...covered) : undefined,
+    elevationMm: mine[0]?.placement.elevationMm,
   });
   const handle = currentFinishes(layout).handle;
   return { ...rest, cabinets: [...rest.cabinets, ...planned.map((c) => (handle ? { ...c, config: withHandle(c.config, handle) } : c))] };
@@ -231,9 +239,11 @@ function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<Kitch
   const found = findUnit(runs, edit.id);
   if (!found) return null;
   const { run, unit, index } = found;
-  const done = (changed: LayoutDocument | null, selectId: string | null): EditResult | null => {
+  const done = (changed: LayoutDocument | null, selectId: string | null, keep: readonly string[] = selectId ? [selectId] : []): EditResult | null => {
     const result = changed && finishEdit(ctx, layout, changed, makeId);
-    return result ? { layout: result, selectId } : null;
+    // Uppers that had to be hung again around the hood are other cabinets: that is not the change that was asked for.
+    const lost = result && keep.some((id) => ![...result.cabinets, ...objectsOf(result)].some((x) => x.id === id));
+    return result && !lost ? { layout: result, selectId } : null;
   };
   const reach = reachAt(ctx, layout, run, unit.s + unit.widthMm / 2);
 
@@ -249,7 +259,7 @@ function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<Kitch
     case "resize": {
       const [min, max] = widthLimits(unit.kind);
       if (!reach || edit.widthMm < min || edit.widthMm > max) return null;
-      const units = arrange(run.units.map((u) => (u.id === unit.id ? { ...u, widthMm: edit.widthMm } : u)), index, unit.widthMm, reach);
+      const units = arrange(run.units.map((u) => (u.id === unit.id ? { ...u, widthMm: edit.widthMm } : u)), index, unit.widthMm, reach, edit.edge);
       return done(units && writeRun(layout, run, units), unit.id);
     }
     case "kind": {
@@ -265,16 +275,23 @@ function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<Kitch
       return done(writeRun(swapped, run, units), id);
     }
     case "duplicate": {
-      if (!reach || !canDuplicate(unit.kind)) return null;
-      const copy: Unit = { ...unit, id: makeId(), s: unitEnd(unit) };
-      const units = arrange([...run.units.slice(0, index + 1), copy, ...run.units.slice(index + 1)], index + 1, 0, reach);
+      const at = edit.toIndex ?? index + 1;
+      if (!canDuplicate(unit.kind) || at < 0 || at > run.units.length) return null;
+      const beside = run.units[Math.max(0, at - 1)];
+      const room = reachAt(ctx, layout, run, beside.s + beside.widthMm / 2);
+      if (!room) return null;
+      const copy: Unit = { ...unit, id: makeId(), s: at === 0 ? beside.s : unitEnd(beside) };
+      const units = arrange([...run.units.slice(0, at), copy, ...run.units.slice(at)], at, 0, room);
       const source = layout.cabinets.find((c) => c.id === unit.id)!;
-      return done(units && writeRun(withItem(ctx, layout, run, units[index + 1], source), run, units), copy.id);
+      return done(units && writeRun(withItem(ctx, layout, run, units[at], source), run, units), copy.id);
     }
     case "move": {
-      const units = reordered(run.units, index, edit.toIndex);
-      return done(units && writeRun(layout, run, units), unit.id);
+      const ids = new Set([unit.id, ...(edit.ids ?? [])]);
+      const units = reordered(run.units, ids, edit.toIndex, blockedOn(ctx, layout, run), run.frame.lengthMm);
+      return done(units && writeRun(layout, run, units), unit.id, run.units.filter((u) => ids.has(u.id)).map((u) => u.id));
     }
+    case "lift":
+      return done(run.level === "upper" ? liftUppers(ctx, layout, unit.id, edit.elevationMm) : null, unit.id, upperRowOf(layout, unit.id).map((c) => c.id));
   }
 }
 
@@ -285,22 +302,6 @@ function keepLook(cabinet: PlacedCabinet, old: PlacedCabinet): PlacedCabinet {
   delete colors.handle;
   if (cabinet.config.colors.handle) colors.handle = cabinet.config.colors.handle;
   return { ...cabinet, config: { ...cabinet.config, cabinetMaterial, materials, colors } };
-}
-
-function reordered(units: readonly Unit[], from: number, to: number): Unit[] | null {
-  if (to < 0 || to >= units.length || to === from) return null;
-  const [lo, hi] = [Math.min(from, to), Math.max(from, to)];
-  if (units.slice(lo, hi + 1).some((u) => u.kind === "corner")) return null;
-  const list = [...units];
-  const [moving] = list.splice(from, 1);
-  list.splice(to, 0, moving);
-  let s = units[lo].s;
-  return list.map((u, i) => {
-    if (i < lo || i > hi) return u;
-    const placed = { ...u, s };
-    s += u.widthMm;
-    return placed;
-  });
 }
 
 function insert(ctx: RoomContext, layout: LayoutDocument, runs: KitchenRun[], edit: Extract<KitchenEdit, { type: "insert" }>, makeId: MakeId): EditResult | null {

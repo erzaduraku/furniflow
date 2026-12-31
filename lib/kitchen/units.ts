@@ -123,6 +123,13 @@ function obstacles(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun): {
   return { fixed, cabinets: others.map((o) => (o.turned ? widened(o.interval, run.frame, o.offsetMm) : o.interval)) };
 }
 
+/** Stretches a row cannot use: doors, windows, obstacles, other rows, and for upper cabinets the hood. */
+export function blockedOn(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun): Interval[] {
+  if (run.frame.wallId === null) return [];
+  const { fixed, cabinets } = obstacles(ctx, layout, run);
+  return [...fixed, ...cabinets];
+}
+
 export function reachAt(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun, at: number): Reach | null {
   if (run.frame.wallId === null) return { from: -ISLAND_ROOM_MM, to: run.frame.lengthMm + ISLAND_ROOM_MM, joinStart: false, joinEnd: false };
   const { fixed, cabinets } = obstacles(ctx, layout, run);

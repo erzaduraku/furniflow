@@ -50,7 +50,7 @@ function neighbourOf(layout: LayoutDocument, gap: Gap): PlacedCabinet | null {
   return layout.cabinets.find((c) => c.id === unit?.id) ?? null;
 }
 
-const frontSlot = (config: CabinetConfig): MaterialSlot =>
+export const frontSlot = (config: CabinetConfig): MaterialSlot =>
   config.sections.some((s) => s.front === "doors" || s.front === "flap") ? "door" : config.sections.some((s) => s.front === "drawers") ? "drawerFront" : "front";
 
 /** Board width on the saw list: the gap plus what is cut off along the wall. */

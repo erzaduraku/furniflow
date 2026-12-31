@@ -80,7 +80,7 @@ Every screen was compared with the design in the browser on 2026-12-27; the full
 | Kuzhina | /projects/[id]/kitchen/[roomId]/kuzhina | partly | One screen for ready-made kitchens, shapes, walls and finishes (replaces Gatshme and Pershtate); 3D is a toggle, not beside the plan |
 | Gatshme | redirects to …/kuzhina | n/a | Merged into Kuzhina; templates are data in lib/templates (not in the database) |
 | Pershtate | redirects to …/kuzhina | n/a | Merged into Kuzhina |
-| Rregullo | /projects/[id]/kitchen/[roomId]/rregullo | partly | Fillers are real parts: selected in the plan or on the wall; gaps offer "Shto mbushës" / "Shto kuti" |
+| Rregullo | /projects/[id]/kitchen/[roomId]/rregullo | partly | Fillers are real parts: selected in the plan or on the wall; gaps offer "Shto mbushës" / "Shto kuti". Not in the artboard: edges to pull with the size by the pointer, moving and Ctrl+copying in the plan, on the wall and in 3D, "Mat", "Ngjyros", ×2/×3/×4, several cabinets at once, the height of the upper row, the "?" list of keys, fronts drawn in their real colour |
 | Perfundo | /projects/[id]/kitchen/[roomId]/perfundo | partly | "Shkruaj çmimin" only for admins; saves before it opens the client page, warns about a worktop without a material |
 | Editori | /projects/[id]/rooms/[roomId]/furniture | partly | "Hap ofertën" instead of the running total; the KUJDES card for gaps ("Shto mbushës" / "Shto kuti") stands under the Banaku row; generic cabinets listed under Punëtoria as "Të tjera" |
 | Dizajni3D | /projects/[id]/rooms/[roomId]/furniture | partly | No floor swatches or "Ruaj si variant"; "Ruaj foto" needs the prompt 3 migration; portal does not show renders yet |
