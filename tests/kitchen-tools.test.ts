@@ -9,7 +9,7 @@ import { resetTools, useTools } from "@/features/kitchen/editor/tools-store";
 import type { Drag } from "@/lib/kitchen/direct";
 import { fitTemplateToRoom } from "@/lib/kitchen/fit";
 import { frontMaterial, hasFront } from "@/lib/kitchen/paint";
-import { findUnit, isFillerItem, kitchenRuns } from "@/lib/kitchen/units";
+import { cornersOf, findUnit, isFillerItem, kitchenRuns } from "@/lib/kitchen/units";
 import { KITCHEN_TEMPLATES } from "@/lib/templates";
 
 import { idFactory, kitchenRoom } from "./helpers/kitchen-room";
@@ -171,7 +171,8 @@ describe("after a gesture", () => {
     const before = doc();
     const rows = kitchenRuns(ctx, before).filter((r) => r.frame.wallId === room.walls[0].id);
     const index = (id: string) => findUnit(kitchenRuns(ctx, doc()), id)!.index;
-    const chosen = rows.map((r) => [...r.units].reverse().find((u) => u.kind === "door" || u.kind === "upper")!.id);
+    const corners = cornersOf(before);
+    const chosen = rows.map((r) => [...r.units].reverse().find((u) => (u.kind === "door" || u.kind === "upper") && !corners.has(u.id))!.id);
     const was = chosen.map(index);
     expect(chosen).toHaveLength(2);
     expect(shift(chosen, -1)).toBe(true);

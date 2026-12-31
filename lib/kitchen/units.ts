@@ -123,6 +123,9 @@ function obstacles(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun): {
   return { fixed, cabinets: others.map((o) => (o.turned ? widened(o.interval, run.frame, o.offsetMm) : o.interval)) };
 }
 
+/** Corner cabinets of both levels: they stay in their corner. */
+export const cornersOf = (layout: LayoutDocument): ReadonlySet<string> => new Set(layout.cabinets.filter((c) => c.config.blindCorner || kindOf(c.config) === "corner").map((c) => c.id));
+
 /** Stretches a row cannot use: doors, windows, obstacles, other rows, and for upper cabinets the hood. */
 export function blockedOn(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun): Interval[] {
   if (run.frame.wallId === null) return [];
