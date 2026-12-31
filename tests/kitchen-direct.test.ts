@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { roomContext, validateLayout } from "@/features/furniture/layout/collision";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { widthLimits } from "@/lib/kitchen/arrange";
-import { draggedRows, landingOf, parseSize, planDrag, planValue, pullableEdges, runPlan, type Drag } from "@/lib/kitchen/direct";
+import { draggedRows, landingOf, moveEdits, parseSize, planDrag, planValue, pullableEdges, runPlan, type Drag } from "@/lib/kitchen/direct";
 import { canDuplicate, editKitchen, type KitchenEdit } from "@/lib/kitchen/edit";
-import { copyTimes, editKitchenAll, sameCabinets } from "@/lib/kitchen/edit-many";
+import { copyTimes, editKitchenAll, runEdits, sameCabinets } from "@/lib/kitchen/edit-many";
 import { fitTemplateToRoom } from "@/lib/kitchen/fit";
 import { DIRECT_LABELS } from "@/lib/kitchen/labels";
 import { frontMaterial, hasFront, paintFronts, sameFinish, setHandles } from "@/lib/kitchen/paint";
@@ -230,7 +230,7 @@ describe("dragging along the row", () => {
     const drag: Drag = { kind: "move", id: lead.id, ids: [lead.id, above.id, elsewhere.id] };
     expect(draggedRows(runsOf(L_KITCHEN), drag).map((r) => r.units.map((u) => u.id))).toEqual([[lead.id], [above.id]]);
     const plan = planDrag(ctx, L_KITCHEN, drag, -700);
-    expect(plan.edits).toMatchObject([{ type: "move", ids: [lead.id] }, { type: "move", ids: [above.id] }]);
+    expect(plan.edits).toMatchObject([{ type: "move", ids: [lead.id], uppers: { ids: [above.id] } }]);
     const moved = runPlan(ctx, L_KITCHEN, drag, plan, makeId).layout!;
     for (const [id, run] of [[lead.id, base], [above.id, upper]] as const) expect(unitOf(moved, id).index).toBeLessThan(run.units.findIndex((u) => u.id === id));
     expect(validateLayout(ctx, moved)).toEqual([]);
@@ -259,6 +259,70 @@ describe("dragging along the row", () => {
     const edit: KitchenEdit = { type: "move", id: corner.id, toIndex: index === 0 ? 1 : 0 };
     expect(checked(L_KITCHEN, edit)).toBeNull();
     expect(whyRefused(ctx, L_KITCHEN, edit)).toBe(DIRECT_LABELS.corner);
+  });
+});
+
+describe("the hob together with the cabinets beside its hood", () => {
+  const cases = [[5200, 4200], [4300, 3600], [6000, 4500]].flatMap(([w, d]) =>
+    KITCHEN_TEMPLATES.flatMap((t) => {
+      const r = kitchenRoom(w, d);
+      const there = roomContext(r);
+      const fit = fitTemplateToRoom(t, r, { makeId });
+      if (!fit.ok) return [];
+      const runs = kitchenRuns(there, fit.layout);
+      const base = runs.find((run) => run.units.some((u) => u.kind === "hob"));
+      const upper = base && runs.find((run) => run.level === "upper" && run.frame.wallId === base.frame.wallId);
+      return base && upper ? [{ name: `${t.id} in ${w / 10} × ${d / 10} cm`, there, layout: fit.layout, base, upper }] : [];
+    }),
+  );
+  it("has kitchens to try", () => expect(cases.length).toBeGreaterThan(5));
+
+  it.each(cases)("moves wherever the hob alone can: $name", ({ there, layout, base, upper }) => {
+    const at = base.units.findIndex((u) => u.kind === "hob");
+    const hob = base.units[at];
+    const beside = upper.units.filter((u) => Math.abs(unitEnd(u) - hob.s) < 50 || Math.abs(u.s - unitEnd(hob)) < 50);
+    expect(beside.length).toBeGreaterThan(0);
+    const painted = paintFronts(layout, upper.units.map((u) => u.id), "preview:own");
+    const end = Math.max(...[...base.units, ...upper.units].map(unitEnd));
+    let moved = 0;
+    for (const by of [-1, 1])
+      for (const lower of [[hob], base.units.slice(at, at + 2), base.units.slice(at - 1, at + 1)]) {
+        const row = { run: base, id: lower[0].id, ids: lower.map((u) => u.id), toIndex: base.units.indexOf(lower[0]) + by };
+        const above = { run: upper, id: beside[0].id, ids: beside.map((u) => u.id), toIndex: upper.units.indexOf(beside[0]) + by };
+        if (!runEdits(there, painted, moveEdits([row]), makeId).result) continue;
+        const { result, reason } = runEdits(there, painted, moveEdits([row, above]), makeId);
+        expect(reason).toBeNull();
+        moved++;
+        const runs = kitchenRuns(there, result!.layout);
+        expect(validateLayout(there, result!.layout)).toEqual([]);
+        expect(findUnit(runs, lower[0].id)!.index).toBe(row.toIndex);
+        // The uppers never jump past the end of the rows and keep their colour, also when they had to be hung anew.
+        const hanging = runs.find((r) => r.level === "upper" && r.frame.wallId === upper.frame.wallId)!.units;
+        expect(unitEnd(hanging[hanging.length - 1])).toBeLessThanOrEqual(end + 3);
+        for (const u of hanging) expect(frontMaterial(result!.layout, result!.layout.cabinets.find((c) => c.id === u.id)!)).toBe("preview:own");
+      }
+    expect(moved).toBeGreaterThan(0);
+  });
+
+  it("keeps the same cabinets when they fit on the other side of the hood", () => {
+    const run = (level: string) => runsOf(L_KITCHEN).find((r) => r.level === level && r.frame.wallId === runsOf(L_KITCHEN).find((x) => x.units.some((u) => u.kind === "hob"))!.frame.wallId)!;
+    const [base, upper] = [run("base"), run("upper")];
+    const hob = base.units.findIndex((u) => u.kind === "hob");
+    const next = upper.units.findIndex((u) => u.s >= unitEnd(base.units[hob]) - 3);
+    expect(upper.units[next].widthMm).toBe(base.units[hob + 1].widthMm);
+    const rows = [{ run: base, id: base.units[hob].id, ids: [base.units[hob].id], toIndex: hob + 1 }, { run: upper, id: upper.units[next].id, ids: [upper.units[next].id], toIndex: next + 1 }];
+    const layout = runEdits(ctx, L_KITCHEN, moveEdits(rows), makeId).result!.layout;
+    expect(unitOf(layout, upper.units[next].id).unit).toMatchObject({ s: base.units[hob].s, widthMm: upper.units[next].widthMm });
+    for (const u of upper.units.filter((_, i) => i !== next)) expect(unitOf(layout, u.id).unit).toEqual(u);
+  });
+
+  it("is still refused as a whole when only the uppers cannot go", () => {
+    const wall = runsOf(L_KITCHEN).filter((r) => r.frame.wallId === room.walls[0].id);
+    const [base, upper] = (["base", "upper"] as const).map((level) => wall.find((r) => r.level === level)!);
+    const at = base.units.findIndex((u, i) => runEdits(ctx, L_KITCHEN, [{ type: "move", id: u.id, toIndex: i - 1 }], makeId).result);
+    const edits = moveEdits([{ run: base, id: base.units[at].id, ids: [base.units[at].id], toIndex: at - 1 }, { run: upper, id: upper.units[0].id, ids: [upper.units[0].id], toIndex: -1 }]);
+    expect(edits).toHaveLength(1);
+    expect(runEdits(ctx, L_KITCHEN, edits, makeId)).toMatchObject({ result: null, reason: DIRECT_LABELS.rowEnd });
   });
 });
 

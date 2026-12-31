@@ -8,6 +8,7 @@ import { runEdits } from "./edit-many";
 import { DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import type { MakeId } from "./fittings";
 import { DIRECT_LABELS as L } from "./labels";
+import { standAt } from "./reorder";
 import { findUnit, kitchenRuns, TOUCH_MM, unitEnd, type KitchenRun, type Unit } from "./units";
 import { LIFT_STEP_MM, worktopTop } from "./upper-row";
 
@@ -52,6 +53,20 @@ export function draggedRows(runs: readonly KitchenRun[], { id, ids }: { id: stri
   return [own, ...others].map((run) => ({ run, units: run.units.filter((u) => u.id === id || ids.includes(u.id)) })).filter((r) => r.units.length > 0);
 }
 
+type RowMove = { run: KitchenRun; /** Cabinets of the row, in their order. */ ids: string[]; id: string; toIndex: number };
+
+/** Moves in several rows as edits. The uppers go in one step with the row under them. */
+export function moveEdits(rows: readonly RowMove[]): KitchenEdit[] {
+  const partner = (row: RowMove) => rows.find((r) => r !== row && row.run.frame.wallId !== null && r.run.frame.wallId === row.run.frame.wallId && r.run.level !== row.run.level);
+  const changes = (row: RowMove) => !standAt(row.run.units, new Set(row.ids), row.toIndex);
+  return rows.flatMap((row): KitchenEdit[] => {
+    const other = partner(row);
+    if (!changes(row) || (row.run.level === "upper" && other && changes(other))) return [];
+    const { id, ids, toIndex } = row;
+    return [{ type: "move", id, ids, toIndex, ...(other && row.run.level === "base" ? { uppers: { ids: other.ids, toIndex: other.toIndex } } : {}) }];
+  });
+}
+
 const steps = (mm: number, step: number) => Math.round(mm / step) * step;
 
 export type Plan = { edits: KitchenEdit[]; /** Width of the cabinet, or height of the row over the worktop. */ valueMm: number | null };
@@ -70,19 +85,20 @@ export function planDrag(ctx: RoomContext, layout: LayoutDocument, drag: Drag, d
     const now = layout.cabinets.find((c) => c.id === drag.id)?.placement.elevationMm ?? 0;
     return planValue(ctx, layout, drag, (Math.abs(deltaMm) < LIFT_STEP_MM / 2 ? now : steps(now + deltaMm, LIFT_STEP_MM)) - top);
   }
-  const edits = draggedRows(runs, drag).flatMap(({ run, units }): KitchenEdit[] => {
-    const mine = units.map((u) => u.id);
+  const rows = draggedRows(runs, drag).map(({ run, units }) => {
+    const ids = units.map((u) => u.id);
     // In the row under the pointer the pressed cabinet leads, in the others the one at the front.
-    const lead = mine.includes(drag.id) ? drag.id : mine[deltaMm > 0 ? mine.length - 1 : 0];
-    if (drag.kind === "copy") {
-      const at = copyIndex(run.units, lead, deltaMm);
-      return mine.map((id, i) => ({ type: "duplicate", id, toIndex: at + i }));
-    }
-    const toIndex = dropIndex(run.units, new Set(mine), lead, deltaMm);
-    const together = run.units.slice(toIndex, toIndex + mine.length).every((u) => mine.includes(u.id));
-    return together ? [] : [{ type: "move", id: lead, ids: mine, toIndex }];
+    return { run, ids, id: ids.includes(drag.id) ? drag.id : ids[deltaMm > 0 ? ids.length - 1 : 0] };
   });
-  return { edits, valueMm: null };
+  if (drag.kind === "copy")
+    return {
+      edits: rows.flatMap(({ run, ids, id: lead }) => {
+        const at = copyIndex(run.units, lead, deltaMm);
+        return ids.map((id, i): KitchenEdit => ({ type: "duplicate", id, toIndex: at + i }));
+      }),
+      valueMm: null,
+    };
+  return { edits: moveEdits(rows.map((row) => ({ ...row, toIndex: dropIndex(row.run.units, new Set(row.ids), row.id, deltaMm) }))), valueMm: null };
 }
 
 /** The edit for an exact number: the width, or the height over the worktop. */
