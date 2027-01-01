@@ -12,9 +12,9 @@ import { Field, FIELD } from "@/features/settings/components/settings-cards";
 import { cn } from "@/lib/utils";
 
 import { saveCatalogPrice, saveWorkshopSettings } from "../actions/pricing-actions";
+import { AUTO_PRICING_FIELDS } from "../auto-pricing-fields";
 import { PRICING_LABELS as L } from "../labels";
 import type { CatalogPriceRow, WorkshopSettings } from "../queries/quotation-queries";
-import { AUTO_PRICING_FIELDS } from "../schemas";
 import { CATEGORY_LABELS, UNIT_LABELS } from "../status";
 
 const labelIn = (labels: Record<string, string>, key: string) => labels[key] ?? key;

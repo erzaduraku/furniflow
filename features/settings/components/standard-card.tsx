@@ -5,8 +5,8 @@ import { useState, useTransition } from "react";
 
 import { designButton, Hint } from "@/components/layout/design";
 import { Input } from "@/components/ui/input";
-import { WORKSHOP_EDGE_BANDING } from "@/engines/cabinet";
-import { LEG_RANGE_MM } from "@/lib/kitchen/new-cabinets";
+import { WORKSHOP_EDGE_BANDING } from "@/engines/cabinet/materials";
+import { LEG_RANGE_MM } from "@/lib/kitchen/leg-limits";
 
 import { saveWorkshopStandard } from "../actions";
 import { SETTINGS_LABELS } from "../labels";

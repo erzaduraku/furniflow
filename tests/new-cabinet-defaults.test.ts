@@ -4,12 +4,16 @@ import { CABINET_TYPES, createDefaultConfig, createPresetConfig, generateCabinet
 import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { roomContext, validateLayout } from "@/features/furniture/layout/collision";
+import { useLayoutEditor } from "@/features/furniture/editor/layout-store";
+import { PREVIEW_CATALOG } from "@/features/furniture/materials/catalog";
 import { readHardwareRules } from "@/lib/hardware/rules";
 import { editKitchen } from "@/lib/kitchen/edit";
 import { DEFAULT_FILLER_RULES } from "@/lib/kitchen/filler-rules";
 import { fitTemplateToRoom } from "@/lib/kitchen/fit";
-import { LEG_RANGE_MM, withNewCabinetDefaults, type NewCabinetDefaults } from "@/lib/kitchen/new-cabinets";
+import { LEG_RANGE_MM } from "@/lib/kitchen/leg-limits";
+import { withNewCabinetDefaults, type NewCabinetDefaults } from "@/lib/kitchen/new-cabinets";
 import { kitchenRuns } from "@/lib/kitchen/units";
+import { unitRect, wallView } from "@/lib/kitchen/wall-view";
 import { KITCHEN_TEMPLATES } from "@/lib/templates";
 
 import { idFactory, kitchenRoom } from "./helpers/kitchen-room";
@@ -55,6 +59,28 @@ describe("a ready-made kitchen", () => {
   });
 });
 
+describe("a low room", () => {
+  it.each([2150, 2200, 2250])("with a ceiling of %i mm takes the same kitchens on long legs as on the usual ones", (ceilingHeightMm) => {
+    const low = { ...room, ceilingHeightMm };
+    const fits = (legs: number) => KITCHEN_TEMPLATES.map((t) => fitTemplateToRoom(t, low, { makeId: idFactory(), fillers: rules(firm(legs)) }).ok);
+    expect(fits(100)).toContain(true);
+    expect(fits(LEG_RANGE_MM.max)).toEqual(fits(100));
+  });
+});
+
+describe("the wall drawing", () => {
+  it.each([LEG_RANGE_MM.min, LEG_RANGE_MM.max])("draws the dishwasher as high as its row on legs of %i mm", (legs) => {
+    const layouts = KITCHEN_TEMPLATES.flatMap((t) => {
+      const fit = fitTemplateToRoom(t, room, { makeId: idFactory(), fillers: rules(firm(legs)) });
+      return fit.ok ? [fit.layout] : [];
+    });
+    const ctx = roomContext(room);
+    const tops = layouts.flatMap((l) => kitchenRuns(ctx, l).flatMap((r) => wallView(ctx, l, [r], r.frame).units.filter((u) => u.unit.kind === "dishwasher").map((u) => unitRect(u).top)));
+    expect(tops.length).toBeGreaterThan(0);
+    expect(new Set(tops)).toEqual(new Set([780 + legs]));
+  });
+});
+
 describe("a saved kitchen", () => {
   const saved = kitchen();
   const ctx = roomContext(room);
@@ -82,6 +108,21 @@ describe("a saved kitchen", () => {
 });
 
 describe("a cabinet from the library", () => {
+  it("stands on the legs of the kitchen that is there, and on the firm's in an empty room", () => {
+    const store = useLayoutEditor.getState;
+    const placed = (layout: LayoutDocument | null, presetId = "kutia-baze") => {
+      store().load(room, { cabinets: [], countertops: [], objects: [], materialDefaults: {}, unplaced: [] } as never, true, room.projectId, PREVIEW_CATALOG, { fillers: rules(firm(150)) });
+      if (layout) store().apply(() => layout);
+      store().startPlacing({ presetId });
+      const { height, base, edgeBanding } = store().placing!.cabinet.config;
+      return [height, base.height, edgeBanding.thickness];
+    };
+    expect(placed(null)).toEqual([930, 150, 2]);
+    expect(placed(kitchen())).toEqual([880, 100, 2]);
+    expect(placed(null, "kutia-furres").slice(1)).toEqual([150, 2]);
+    expect(placed(kitchen(), "kutia-furres").slice(1)).toEqual([100, 2]);
+  });
+
   it.each([LEG_RANGE_MM.min, LEG_RANGE_MM.max])("can be built on legs of %i mm", (legs) => {
     for (const preset of WORKSHOP_PRESETS) {
       const before = createPresetConfig(preset.id, "p")!;

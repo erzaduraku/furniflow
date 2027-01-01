@@ -2,7 +2,7 @@ import "server-only";
 
 import { untyped } from "@/features/hardware/queries";
 import { personName } from "@/features/projects/format";
-import { STANDARD_LEG_MM } from "@/lib/kitchen/new-cabinets";
+import { STANDARD_LEG_MM } from "@/lib/kitchen/leg-limits";
 import type { createClient } from "@/lib/supabase/server";
 
 import { byKindAndName } from "./materials";

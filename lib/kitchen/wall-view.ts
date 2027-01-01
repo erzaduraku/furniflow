@@ -1,6 +1,6 @@
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { objectBox, objectsOf } from "@/features/furniture/layout/objects";
-import { boxCorners, cabinetBox } from "@/features/furniture/layout/placement";
+import { boxCorners, cabinetBox, categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet, PlanBox } from "@/features/furniture/layout/types";
 
 import { BASE_HEIGHT_MM } from "./cabinets";
@@ -11,7 +11,7 @@ import { worktopTop } from "./upper-row";
 /** One wall seen from the front: `s` from left to right, heights from the floor, both in millimetres. */
 
 export type Shown = Omit<Unit, "kind"> & { kind: Unit["kind"] | "filler" };
-export type WallUnit = { run: KitchenRun; unit: Shown; cabinet: PlacedCabinet | undefined };
+export type WallUnit = { run: KitchenRun; unit: Shown; cabinet: PlacedCabinet | undefined; /** A dishwasher is as high as the base cabinets of its row. */ heightMm: number };
 export type WallOpening = { id: string; type: string; s: number; widthMm: number; heightMm: number; sillHeightMm: number };
 export type WallHood = { id: string; s: number; box: PlanBox };
 export type WallView = { lengthMm: number; ceilingMm: number; units: WallUnit[]; openings: WallOpening[]; hoods: WallHood[] };
@@ -28,18 +28,25 @@ export function wallView(ctx: RoomContext, layout: LayoutDocument, runs: readonl
     const s = alongOf(frame, box.origin);
     return s > -1 && s < length ? [{ id: o.id, s, box }] : [];
   });
-  const units = runs.flatMap((run) => run.units.map((unit): WallUnit => ({ run, unit, cabinet: layout.cabinets.find((c) => c.id === unit.id) })));
+  const bases = layout.cabinets.filter((c) => categoryOf(c.config) === "base");
+  const units = runs.flatMap((run) => {
+    const rowHeight = (bases.find((c) => run.units.some((u) => u.id === c.id)) ?? bases[0])?.config.height ?? BASE_HEIGHT_MM;
+    return run.units.map((unit): WallUnit => {
+      const cabinet = layout.cabinets.find((c) => c.id === unit.id);
+      return { run, unit, cabinet, heightMm: cabinet?.config.height ?? rowHeight };
+    });
+  });
   const fillers = runs.flatMap((run) =>
-    gapsOf(ctx, layout, run).flatMap(({ filler, from }): WallUnit[] => (filler ? [{ run, unit: { id: filler.id, kind: "filler", s: from, widthMm: filler.config.width }, cabinet: filler }] : [])),
+    gapsOf(ctx, layout, run).flatMap(({ filler, from }): WallUnit[] => (filler ? [{ run, unit: { id: filler.id, kind: "filler", s: from, widthMm: filler.config.width }, cabinet: filler, heightMm: filler.config.height }] : [])),
   );
   return { lengthMm: length, ceilingMm: room.ceilingHeightMm, units: [...units, ...fillers], openings, hoods };
 }
 
 export type Rect = { left: number; right: number; bottom: number; top: number };
 
-export function unitRect({ unit, cabinet }: WallUnit): Rect {
+export function unitRect({ unit, cabinet, heightMm }: WallUnit): Rect {
   const bottom = cabinet?.placement.elevationMm ?? 0;
-  return { left: unit.s, right: unit.s + unit.widthMm, bottom, top: bottom + (cabinet?.config.height ?? BASE_HEIGHT_MM) };
+  return { left: unit.s, right: unit.s + unit.widthMm, bottom, top: bottom + heightMm };
 }
 
 /** Cabinets a selection box touches; fillers follow their neighbours and are not picked up. */

@@ -92,16 +92,6 @@ export const workshopSettingsSchema = z.object({
   quotationValidityDays: z.coerce.number().int().min(1).max(365),
   quotationTerms: optionalText(10000),
 });
-/** Used only by automatic pricing: shown, checked and saved only while it is on. */
-export const AUTO_PRICING_FIELDS = {
-  defaultMarginPct: true,
-  laborHourlyRate: true,
-  laborMinutesPerPart: true,
-  laborMinutesPerCabinet: true,
-  installationPerCabinet: true,
-  installationPerCountertop: true,
-  transportCost: true,
-} as const;
 export type WorkshopSettingsInput = z.input<typeof workshopSettingsSchema>;
 
 export const catalogPriceSchema = z

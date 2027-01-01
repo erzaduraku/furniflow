@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 import { plain } from "@/lib/hardware/price-item";
-import { EDGING_MAX_MM, LEG_RANGE_MM } from "@/lib/kitchen/new-cabinets";
+import { EDGING_MAX_MM, LEG_RANGE_MM } from "@/lib/kitchen/leg-limits";
 
 import { SETTINGS_LABELS } from "./labels";
 

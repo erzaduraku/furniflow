@@ -142,13 +142,13 @@ export function WallElevation({ ctx, layout, runs, frame, selected, allSizes }: 
         ))}
       </g>
 
-      {units.map(({ unit, cabinet }) => (
-        <ElevationUnit key={unit.id} unit={unit} cabinet={cabinet} y={y} selected={selected.includes(unit.id)} color={colorOf(cabinet)} named={only?.unit.id === unit.id} onSelect={canEdit ? click : undefined} onGrab={canEdit ? grab : undefined} />
+      {units.map(({ unit, cabinet, heightMm }) => (
+        <ElevationUnit key={unit.id} unit={unit} cabinet={cabinet} heightMm={heightMm} y={y} selected={selected.includes(unit.id)} color={colorOf(cabinet)} named={only?.unit.id === unit.id} onSelect={canEdit ? click : undefined} onGrab={canEdit ? grab : undefined} />
       ))}
       <g className="pointer-events-none">
-        {base.map(({ unit, cabinet }) =>
+        {base.map(({ unit, cabinet, heightMm }) =>
           cabinet && categoryOf(cabinet.config) === "tall" ? null : (
-            <rect key={`top-${unit.id}`} x={unit.s} y={y((cabinet?.config.height ?? baseHeight(layout)) + 38)} width={unit.widthMm} height={38} className="fill-wood" />
+            <rect key={`top-${unit.id}`} x={unit.s} y={y(heightMm + 38)} width={unit.widthMm} height={38} className="fill-wood" />
           ),
         )}
         {view.hoods.map(({ id, s, box: hood }) => (
@@ -175,5 +175,3 @@ export function WallElevation({ ctx, layout, runs, frame, selected, allSizes }: 
     </svg>
   );
 }
-
-const baseHeight = (layout: LayoutDocument) => layout.cabinets.find((c) => c.config.type.startsWith("base_"))?.config.height ?? 880;
