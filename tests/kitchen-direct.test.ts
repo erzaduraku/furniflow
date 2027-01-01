@@ -253,12 +253,14 @@ describe("dragging along the row", () => {
     if (outcome.layout) expect(unitOf(outcome.layout, unit.id)).toBeTruthy();
   });
 
-  it("never moves the corner cabinet", () => {
-    const corner = runsOf(L_KITCHEN).flatMap((r) => r.units).find((u) => u.kind === "corner")!;
-    const { index } = unitOf(L_KITCHEN, corner.id);
-    const edit: KitchenEdit = { type: "move", id: corner.id, toIndex: index === 0 ? 1 : 0 };
+  it.each(["base_corner", "wall_corner"])("never moves the corner cabinet, nor another one into its corner: %s", (type) => {
+    const corner = L_KITCHEN.cabinets.find((c) => c.config.type === type)!;
+    const { run, index } = unitOf(L_KITCHEN, corner.id);
+    const beside = index === 0 ? 1 : index - 1;
+    const edit: KitchenEdit = { type: "move", id: corner.id, toIndex: beside };
     expect(checked(L_KITCHEN, edit)).toBeNull();
     expect(whyRefused(ctx, L_KITCHEN, edit)).toBe(DIRECT_LABELS.corner);
+    expect(checked(L_KITCHEN, { type: "move", id: run.units[beside].id, toIndex: index })).toBeNull();
   });
 });
 
@@ -314,6 +316,16 @@ describe("the hob together with the cabinets beside its hood", () => {
     const layout = runEdits(ctx, L_KITCHEN, moveEdits(rows), makeId).result!.layout;
     expect(unitOf(layout, upper.units[next].id).unit).toMatchObject({ s: base.units[hob].s, widthMm: upper.units[next].widthMm });
     for (const u of upper.units.filter((_, i) => i !== next)) expect(unitOf(layout, u.id).unit).toEqual(u);
+  });
+
+  it("is refused as a whole when a chosen upper that is not beside the hood cannot go", () => {
+    const row = KITCHENS.find(([id]) => id.startsWith("rresht"))![1];
+    const [base, upper] = (["base", "upper"] as const).map((level) => runsOf(row).find((r) => r.level === level)!);
+    const at = base.units.findIndex((u) => u.kind === "hob");
+    const hob = { run: base, id: base.units[at].id, ids: [base.units[at].id], toIndex: at - 1 };
+    const first = { run: upper, id: upper.units[0].id, ids: [upper.units[0].id], toIndex: -1 };
+    expect(runEdits(ctx, row, moveEdits([hob]), makeId).result).not.toBeNull();
+    expect(runEdits(ctx, row, moveEdits([hob, first]), makeId)).toMatchObject({ result: null, reason: DIRECT_LABELS.rowEnd });
   });
 
   it("is still refused as a whole when only the uppers cannot go", () => {

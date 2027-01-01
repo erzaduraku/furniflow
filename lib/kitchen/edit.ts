@@ -12,9 +12,9 @@ import { defaultAppliances, DISHWASHER_WIDTH_MM, dishwasherAt, hostedAppliances,
 import { classifyGap, DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import { addFiller, kitchenGaps, refitFillers, withoutFillers } from "./fillers";
 import { withEdging } from "./new-cabinets";
-import { passedBy, reordered, standAt } from "./reorder";
-import { alongOf, inwardOf, placementAt } from "./run-frame";
-import { blockedOn, findUnit, gapWidth, isFillerItem, kitchenRuns, reachAt, TOUCH_MM, unitEnd, type Gap, type KitchenRun, type Unit } from "./units";
+import { passedBy, reordered, standAt, wayOf } from "./reorder";
+import { alongOf, inwardOf, placementAt, type Interval } from "./run-frame";
+import { blockedOn, cornersOf, findUnit, gapWidth, isFillerItem, kitchenRuns, reachAt, TOUCH_MM, unitEnd, type Gap, type KitchenRun, type Unit } from "./units";
 import { planUppers } from "./uppers";
 import { liftUppers, upperRowOf } from "./upper-row";
 
@@ -295,7 +295,8 @@ function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<Kitch
     }
     case "move": {
       const ids = new Set([unit.id, ...(edit.ids ?? [])]);
-      const units = reordered(run.units, ids, edit.toIndex, blockedOn(ctx, layout, run), run.frame.lengthMm);
+      const corners = cornersOf(layout);
+      const units = reordered(run.units, ids, edit.toIndex, blockedOn(ctx, layout, run), run.frame.lengthMm, corners);
       const moved = units && writeRun(layout, run, units);
       const mine = run.units.filter((u) => ids.has(u.id)).map((u) => u.id);
       if (!moved || !edit.uppers) return done(moved, unit.id, mine);
@@ -308,14 +309,19 @@ function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<Kitch
       // With the uppers out of its way the hood already hangs where it goes with the hob.
       const bare = withAppliances(ctx, layout, { ...moved, cabinets: moved.cabinets.filter((c) => !hanging.includes(c.id)) }, makeId);
       const [before, after] = [layout, { ...moved, objects: bare.objects }].map((l) => blockedOn(ctx, l, upper));
-      // Pushed by the hood, no cabinet may end up behind the end of the row, past a tall unit or a window.
-      const end = JSON.stringify(before) === JSON.stringify(after) ? upper.frame.lengthMm : unitEnd(upper.units[upper.units.length - 1]);
-      const asAsked = together(reordered(upper.units, above, edit.uppers.toIndex, after, end));
+      const way = wayOf(before, after);
+      // Pushed by the hood, no cabinet may end up behind the end of the rows, past a tall unit or a window.
+      const end = way ? Math.max(...[...upper.units, ...units].map(unitEnd)) : upper.frame.lengthMm;
+      const asAsked = together(reordered(upper.units, above, edit.uppers.toIndex, after, end, corners));
       if (asAsked) return asAsked;
       const alone = done(moved, unit.id, mine);
       const inTheWay = alone && hanging.some((id) => !alone.layout.cabinets.some((c) => c.id === id));
-      if (!inTheWay) return standAt(upper.units, above, edit.uppers.toIndex) ? alone : null;
-      return together(passedBy(upper.units, before, after)) ?? alone;
+      // Only cabinets beside the hood, with nothing hanging in between, make way for it. The others go where they were sent, or nothing moves.
+      const between = (x: Unit, u: Unit, [from, to]: Interval) => (x.s >= unitEnd(u) - TOUCH_MM && x.s < from - TOUCH_MM) || (unitEnd(x) <= u.s + TOUCH_MM && unitEnd(x) > to + TOUCH_MM);
+      const beside = (u: Unit) => way !== null && !upper.units.some((x) => between(x, u, way));
+      const makesWay = inTheWay && upper.units.every((u) => !above.has(u.id) || beside(u));
+      if (!alone || (!makesWay && !standAt(upper.units, above, edit.uppers.toIndex))) return null;
+      return (inTheWay && way && together(passedBy(upper.units, way, after, corners))) || alone;
     }
     case "lift":
       return done(run.level === "upper" ? liftUppers(ctx, layout, unit.id, edit.elevationMm) : null, unit.id, upperRowOf(layout, unit.id).map((c) => c.id));

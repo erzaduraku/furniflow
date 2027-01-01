@@ -13,7 +13,7 @@ export function screenshotPixelRatio(width: number, height: number, currentRatio
   return Math.min(MAX_RATIO, Math.max(currentRatio, longEdge / edge));
 }
 
-const slug = (s: string) =>
+export const slug = (s: string) =>
   s
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")

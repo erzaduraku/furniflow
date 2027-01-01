@@ -46,6 +46,7 @@ function OpeningMesh({ opening, selected, onSelect }: { opening: OpeningModel; s
       {parts.map((part) => (
         <mesh
           key={part.key}
+          name={part.key}
           geometry={box}
           material={selected && part.material !== "glass" ? materials.selected : materials[part.material]}
           position={part.position}

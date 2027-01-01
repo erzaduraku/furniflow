@@ -22,7 +22,7 @@ const PROJECT = "11111111-1111-4111-8111-111111111111";
 const ITEM = "22222222-2222-4222-8222-222222222222";
 
 /** Chainable query builder mock; `result` is what the chain resolves to. */
-function mockTable(result: { data?: unknown; error?: unknown; count?: number }) {
+function mockTable(result: { data?: unknown; error?: unknown; count?: number }, rules: unknown = null) {
   const calls: Record<string, unknown[][]> = {};
   const chain: Record<string, unknown> = {};
   for (const m of ["insert", "update", "delete", "eq", "select"]) {
@@ -33,7 +33,7 @@ function mockTable(result: { data?: unknown; error?: unknown; count?: number }) 
   }
   chain.maybeSingle = vi.fn(async () => ({ data: result.data ?? null, error: result.error ?? null }));
   chain.then = (resolve: (v: unknown) => void) => resolve({ data: result.data ?? null, error: result.error ?? null, count: result.count });
-  supabaseServer.createClient.mockResolvedValue({ from: vi.fn(() => chain) });
+  supabaseServer.createClient.mockResolvedValue({ from: vi.fn(() => chain), rpc: vi.fn(async () => ({ data: rules, error: null })) });
   return calls;
 }
 
@@ -66,6 +66,13 @@ describe("furniture persistence", () => {
     expect(inserted).toMatchObject({ project_id: PROJECT, name: "Kendi", cabinet_type: "base_corner", category: "base" });
     const config = inserted.config as { id: string; profileId: string; width: number };
     expect(config).toMatchObject({ id: inserted.id, profileId: "punetoria", width: 1200 });
+  });
+
+  it("gives a new cabinet the firm's legs and edging", async () => {
+    const calls = mockTable({}, { newCabinets: { legHeightMm: 120, edgeBanding: { materialId: "firm:abs-2", thicknessMm: 2 } } });
+    await expect(createFurnitureItem(PROJECT, { name: "Kendi", preset: "kendi-120" })).rejects.toThrow(/redirect:/);
+    const inserted = calls.insert[0][0] as Record<string, unknown>;
+    expect(inserted).toMatchObject({ height_mm: 900, config: { base: { height: 120 }, edgeBanding: { thickness: 2 }, materials: { edgeBanding: "firm:abs-2" } } });
   });
 
   it("rejects unknown presets and a request with both a type and a preset", async () => {
