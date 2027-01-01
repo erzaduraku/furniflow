@@ -9,6 +9,7 @@ import { paint } from "../../editor/actions";
 import { ADJUST_LABELS, TOOL_LABELS as L } from "../../labels";
 import { FieldLabel } from "../wizard-ui";
 import { AddToSelection, ColorChoice, CopyAndRemove, PanelMessage, PlaceButtons } from "./panel-parts";
+import { SaveComponent } from "./save-component";
 
 /** Several cabinets selected at once. */
 export function GroupPanel({ layout, units, disabled }: { layout: LayoutDocument; units: readonly Unit[]; disabled: boolean }) {
@@ -31,6 +32,7 @@ export function GroupPanel({ layout, units, disabled }: { layout: LayoutDocument
         <>
           <PlaceButtons ids={ids} />
           <CopyAndRemove ids={ids} copyable={units.every((u) => canDuplicate(u))} />
+          <SaveComponent key={ids.join()} layout={layout} ids={ids} name={null} />
           <AddToSelection />
         </>
       )}

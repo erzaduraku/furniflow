@@ -17,6 +17,7 @@ import { requireUser } from "@/lib/auth/session";
 import { DEFAULT_FILLER_RULES } from "@/lib/kitchen/filler-rules";
 import { createClient } from "@/lib/supabase/server";
 
+import { listOwnComponents } from "./own-components";
 import type { KitchenPricing } from "./price";
 
 export type WizardProject = { id: string; code: string | null; name: string; canEdit: boolean; isAdmin: boolean };
@@ -52,8 +53,8 @@ export async function loadKitchen(projectId: string, roomId: string) {
   const [room, catalog] = await Promise.all([getRoomDocument(supabase, project.id, roomId), loadMaterialCatalog(supabase)]);
   if (!room) notFound();
   const { unreadable, ...layout } = await getRoomFurnitureLayout(supabase, project.id, room.doc.id);
-  const [pricing, upgradeFillers] = await Promise.all([loadPricing(supabase, project), isUnpublished(supabase, project.id)]);
-  return { project, room, catalog, layout, unreadable, pricing, upgradeFillers };
+  const [pricing, upgradeFillers, own] = await Promise.all([loadPricing(supabase, project), isUnpublished(supabase, project.id), listOwnComponents(supabase)]);
+  return { project, room, catalog, layout, unreadable, pricing, upgradeFillers, own };
 }
 
 /** No client has seen a version of the design yet. Opening one that was published must not change it. */

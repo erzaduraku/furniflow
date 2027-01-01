@@ -17,6 +17,7 @@ import { ADD_LABELS as L } from "../../../labels";
 import { Choices, FieldLabel } from "../../wizard-ui";
 import { PanelMessage } from "../panel-parts";
 import { CardBox, ComponentCard } from "./card";
+import { OwnCard } from "./own-cards";
 
 type Section = keyof typeof L.section;
 const SECTIONS = Object.keys(L.section) as Section[];
@@ -33,6 +34,7 @@ type Props = { layout: LayoutDocument; /** The wall (or "island") looked at now.
 
 /** "Shto": everything that can go into the kitchen, as cards. */
 export function AddPanel({ layout, view, onAdded }: Props) {
+  const own = useLibrary((s) => s.own);
   const recent = useLibrary((s) => s.recent);
   const [query, setQuery] = useState("");
   const [section, setSection] = useState<Section>("groups");
@@ -50,10 +52,11 @@ export function AddPanel({ layout, view, onAdded }: Props) {
     if (of === "groups") return KITCHEN_GROUPS.filter((g) => matchesSearch(`${g.name} ${L.groupKinds[g.kind]} ${L.section.groups}`, query)).map((g) => <CardBox key={g.id} card={{ kind: "group", name: g.name, group: g }} {...common} />);
     if (of === "appliance") return plain(APPLIANCES, of);
     if (of === "decor") return plain(DECOR, of);
+    if (of === "own") return (own ?? []).filter((c) => found(c.name, of)).map((c) => <OwnCard key={c.id} saved={c} {...common} />);
     return KITCHEN_COMPONENTS.filter((c) => c.group === of && found(c.name, of)).map((c) => <ComponentCard key={c.id} component={c} heightMm={noUppers && c.heights === ROW_HEIGHTS_MM ? rowHeight : undefined} {...common} />);
   };
   const shown = (searching ? SECTIONS : [section]).map((of) => ({ of, cards: cardsOf(of) })).filter((s) => !searching || s.cards.length);
-  const last = searching ? [] : (recent ?? []).flatMap((key) => (cardOf(key, null) ? [{ key, card: cardOf(key, null)! }] : []));
+  const last = searching ? [] : (recent ?? []).flatMap((key) => (cardOf(key, own) ? [{ key, card: cardOf(key, own)! }] : []));
 
   return (
     <>
@@ -97,6 +100,7 @@ export function AddPanel({ layout, view, onAdded }: Props) {
                 <Choices label={L.rowHeight} value={rowHeight} onChange={setRowHeight} options={ROW_HEIGHTS_MM.map((value) => ({ value, label: value / 10 }))} />
               </div>
             )}
+            {of === "own" && cards.length === 0 && <p className="text-sm text-muted-foreground">{own === null ? L.ownOff : L.ownEmpty}</p>}
             {(of === "appliance" || of === "decor") && <p className="text-[13px] text-muted-foreground">{L.objectsNote}</p>}
             <Cards>{cards}</Cards>
           </div>

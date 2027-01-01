@@ -288,7 +288,7 @@ export const ADD_LABELS = {
   hint: "Kliko një kartë: shkon në vendin e parë të lirë. Ose tërhiqe te muri.",
   search: "Kërko: sirtarë, kënd, frigorifer…",
   sections: "Llojet",
-  section: { groups: "Grupe gati", base: "Poshtë", wall: "Lart", tall: "Të larta", corner: "Kënde", appliance: "Pajisje", decor: "Dekor" },
+  section: { groups: "Grupe gati", base: "Poshtë", wall: "Lart", tall: "Të larta", corner: "Kënde", appliance: "Pajisje", decor: "Dekor", own: "Të miat" },
   groupKinds: { wash: "Larja", cook: "Gatimi", tall: "Muri i lartë", store: "Ruajtja", upper: "Lart", coffee: "Kafja dhe mëngjesi", island: "Ishulli" },
   recent: "Të përdorura së fundi",
   nothing: "Asgjë nuk përputhet me kërkimin.",

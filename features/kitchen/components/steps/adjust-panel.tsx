@@ -18,6 +18,7 @@ import { FillerPanel } from "../filler-panel";
 import { useWizard } from "../kitchen-wizard";
 import { Choices, FieldLabel, MmField } from "../wizard-ui";
 import { AddToSelection, ColorChoice, CopyAndRemove, PanelMessage, PlaceButtons, RowHeight } from "./panel-parts";
+import { SaveComponent } from "./save-component";
 
 const WIDTHS_MM = [300, 400, 450, 500, 600, 800, 900];
 
@@ -152,6 +153,7 @@ export function AdjustPanel({ layout, unit, filler }: Props) {
         <>
           {!isCornerUnit(unit) && <PlaceButtons ids={[unit.id]} />}
           <CopyAndRemove ids={[unit.id]} copyable={canDuplicate(unit)} />
+          {cabinet && <SaveComponent layout={layout} ids={[unit.id]} name={cabinet.name} />}
           <AddToSelection />
         </>
       )}
