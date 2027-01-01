@@ -10,12 +10,12 @@ import { roomBounds } from "@/features/rooms/calculations/geometry";
 import { draggedRows } from "@/lib/kitchen/direct";
 import { alongOf, pointAt } from "@/lib/kitchen/run-frame";
 import { findUnit, kitchenRuns } from "@/lib/kitchen/units";
-import { planSnapLines } from "@/lib/kitchen/wall-view";
+import { freeObjects, planSnapLines } from "@/lib/kitchen/wall-view";
 import { cn } from "@/lib/utils";
 
 import { clickUnit } from "../../editor/actions";
 import { pointerDrag, wasDragged } from "../../editor/pointer-drag";
-import { useTools } from "../../editor/tools-store";
+import { canPick, useTools } from "../../editor/tools-store";
 import { KitchenPlan } from "./kitchen-plan";
 import { MeasureLayer } from "./measure-layer";
 import { svgSpace, useMmPerPx } from "./svg-space";
@@ -34,7 +34,7 @@ export function AdjustPlan({ ctx, layout, selected, allSizes }: Props) {
 
   const grab = (id: string, e: PointerEvent) => {
     const frame = findUnit(kitchenRuns(ctx, layout), id)?.run.frame;
-    if (tool !== "select" || e.shiftKey || !frame) return;
+    if (!canPick(tool) || e.shiftKey || !frame) return;
     const space = svgSpace(svg.current);
     const ids = selected.includes(id) ? selected : [id];
     pointerDrag(e, { toMm: (x, y) => alongOf(frame, space(x, y)), drag: (copy) => ({ kind: copy ? "copy" : "move", id, ids }) });
@@ -56,6 +56,22 @@ export function AdjustPlan({ ctx, layout, selected, allSizes }: Props) {
       svgRef={svg}
       className={cn("max-h-[56vh]", tool === "paint" && "[&_[role=button]]:cursor-copy")}
     >
+      <g className="pointer-events-none">
+        {freeObjects(layout).map(({ id, name, box, onCeiling }) => {
+          const corners = boxCorners(box);
+          const [x, y] = [corners.reduce((sum, p) => sum + p.x, 0) / 4, corners.reduce((sum, p) => sum + p.y, 0) / 4];
+          return (
+            <g key={id}>
+              <polygon points={corners.map((p) => `${p.x},${p.y}`).join(" ")} strokeDasharray={onCeiling ? "40 30" : undefined} strokeWidth={10} className={cn("stroke-ink-2", onCeiling ? "fill-none" : "fill-surface-2")} />
+              {box.widthMm >= 500 && (
+                <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={80} className="fill-ink-2">
+                  {name}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </g>
       {moving && frame && (
         <g className="pointer-events-none" strokeWidth={2 * px}>
           {moving.base.cabinets

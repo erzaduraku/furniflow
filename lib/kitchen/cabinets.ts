@@ -2,15 +2,15 @@ import { createDefaultConfig, createPresetConfig, isFiller, section, WORKSHOP_PR
 import type { PlacedCabinet, Placement } from "@/features/furniture/layout/types";
 import type { ModuleRole } from "@/lib/templates/types";
 
+import { componentOf } from "./components";
 import { DEFAULT_FILLER_RULES } from "./filler-rules";
 import { KITCHEN_WORDS as W } from "./labels";
 import { STANDARD_LEG_MM } from "./leg-limits";
 
+export { BASE_BOX_MM, BASE_HEIGHT_MM } from "./leg-limits";
+
 /** Turns kitchen modules into the workshop's cabinet configurations. */
 
-export const BASE_HEIGHT_MM = 880;
-/** The box of a base cabinet, without its legs. */
-export const BASE_BOX_MM = BASE_HEIGHT_MM - STANDARD_LEG_MM;
 export const WORKTOP_THICKNESS_MM = 38;
 /** Carcass depth 560 mm plus the 18 mm front. */
 export const BASE_DEPTH_MM = 578;
@@ -42,7 +42,7 @@ function workshopConfig(type: CabinetTypeId, id: string): CabinetConfig {
 }
 
 /** Legs get shorter when the worktop has to fit under a low window. */
-function withBaseHeight(config: CabinetConfig, heightMm: number): CabinetConfig {
+export function withBaseHeight(config: CabinetConfig, heightMm: number): CabinetConfig {
   const delta = heightMm - config.height;
   return delta === 0 ? config : { ...config, height: heightMm, base: { ...config.base, height: config.base.height + delta } };
 }
@@ -99,6 +99,8 @@ export function upperConfig(id: string, width: number, heightMm: number, cornerS
 /** What a stored cabinet is in the kitchen, from its type. */
 export function kindOf(config: CabinetConfig): CabinetKind | "upper" | "filler" {
   if (isFiller(config)) return "filler";
+  const own = componentOf(config)?.kind;
+  if (own) return own;
   switch (config.type) {
     case "base_corner":
       return "corner";

@@ -109,6 +109,10 @@ export const DIRECT_LABELS = {
   tooNarrow: (mm: number) => `Më e ngushta që bëhet është ${cm(mm)} cm.`,
   tooWide: (mm: number) => `Më e gjera që bëhet është ${cm(mm)} cm.`,
   fixedWidth: (mm: number) => `Ky kabinet bëhet vetëm ${cm(mm)} cm.`,
+  onlyWidths: (mm: readonly number[]) => `Bëhet vetëm ${mm.map(cm).join(", ")} cm.`,
+  noRoomHere: "Nuk hyn këtu. Provo një gjerësi më të vogël ose një vend tjetër.",
+  secondAbove: "Mbi këtë kabinet qëndron rreshti i dytë. Hiqe atë më parë.",
+  noSecondRow: "Rreshti i dytë duhet një rresht poshtë tij dhe vend deri në tavan.",
   noWidth: "Nuk ka vend: kabinetet ngjitur nuk ngushtohen më.",
   corner: "Kabineti i këndit qëndron në kënd.",
   rowEnd: "Këtu mbaron rreshti.",
@@ -123,4 +127,16 @@ export const DIRECT_LABELS = {
   besideWall: "ngjitur me murin",
   cm: (mm: number) => `${cm(mm)} cm`,
   overWorktop: (mm: number) => `${cm(mm)} cm mbi banak`,
+} as const;
+
+/** What "Shto" says when something does not fit, or only partly. */
+export const LIBRARY_LABELS = {
+  noRoom: (name: string) => `S’ka vend të lirë për “${name}”. Provo një gjerësi më të vogël ose liro një mur.`,
+  noIsland: "Dhoma s’ka vend për ishull: duhen 90 cm kalim rreth tij.",
+  oneIsland: "Kuzhina ka tashmë një ishull. Shtoji kabinetet te ai, ose fshije më parë.",
+  needsCabinet: "Pjatalarësja duhet një kabinet në të njëjtin mur. Shto më parë lavamanin.",
+  needsHood: "Ky grup duhet një aspirator në mur. Shto më parë furrën ose pllakën e gatimit.",
+  needsUppers: "Rreshti i dytë duhet një rresht të sipërm poshtë tij dhe 36 cm deri në tavan.",
+  seats: (n: number) => (n === 1 ? "1 karrige" : `${n} karrige`),
+  dropped: (names: readonly string[]) => `U la jashtë, s’kishte vend: ${names.join(", ")}.`,
 } as const;

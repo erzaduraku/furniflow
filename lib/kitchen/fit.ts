@@ -126,7 +126,7 @@ function buildBase(ctx: RoomContext, plan: FitPlan, template: KitchenTemplate, b
     }
     const cabinet = placedCabinet(withHandle(kitchenConfig(role, id, widthMm, { ...common, cornerSide }), template.handle), moduleName(role, widthMm), placement);
     cabinets.push(cabinet);
-    hosted.set(id, role === "cooktop" ? [EXTRACTOR_HOB] : defaultAppliances(cabinet));
+    hosted.set(id, role === "cooktop" ? [EXTRACTOR_HOB] : defaultAppliances(ctx, cabinet));
   };
   for (const side of sidesOf(plan.set)) {
     const run = plan.plans[side]!;

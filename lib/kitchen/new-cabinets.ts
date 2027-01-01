@@ -3,8 +3,7 @@ import { z } from "zod";
 import { CABINET_DEFINITIONS, WORKSHOP_PROFILE_ID, type CabinetConfig } from "@/engines/cabinet";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 
-import { BASE_BOX_MM } from "./cabinets";
-import { EDGING_MAX_MM, LEG_RANGE_MM } from "./leg-limits";
+import { BASE_BOX_MM, EDGING_MAX_MM, LEG_RANGE_MM } from "./leg-limits";
 
 /** What a firm sets once for every new cabinet (Cilësimet › Materialet). Saved cabinets keep what they were made with. */
 export type NewCabinetDefaults = {

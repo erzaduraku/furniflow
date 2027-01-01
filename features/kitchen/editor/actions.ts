@@ -18,9 +18,9 @@ import { useTools, type Tool } from "./tools-store";
 const newId = () => crypto.randomUUID();
 const refuse = (text: string) => useTools.setState({ message: { text, tone: "refused" } });
 
-type Change = { layout: LayoutDocument; ids?: string[]; info?: string } | { reason: string } | null;
+export type Change = { layout: LayoutDocument; ids?: string[]; info?: string } | { reason: string } | null;
 
-function change(make: (now: { ctx: RoomContext; layout: LayoutDocument; fillers: FillerRules }) => Change): boolean {
+export function change(make: (now: { ctx: RoomContext; layout: LayoutDocument; fillers: FillerRules }) => Change): boolean {
   const { room, doc, canEdit, fillers } = useLayoutEditor.getState();
   if (!room || !doc || !canEdit) return false;
   cancelDrag();
@@ -55,8 +55,10 @@ export const duplicate = (ids: readonly string[], times = 1) =>
 
 export function remove(ids: readonly string[]) {
   const fillers = new Set(useLayoutEditor.getState().doc?.cabinets.filter(isFillerItem).map((c) => c.id));
-  // Fillers first: they change or go by themselves once the cabinet beside them is gone.
-  const ordered = [...ids.filter((id) => fillers.has(id)), ...ids.filter((id) => !fillers.has(id))];
+  const doc = useLayoutEditor.getState().doc;
+  const heightOf = (id: string) => doc?.cabinets.find((c) => c.id === id)?.placement.elevationMm ?? 0;
+  // Fillers first: they change or go by themselves once the cabinet beside them is gone. Then from the top: a second row stands on the upper one.
+  const ordered = [...ids.filter((id) => fillers.has(id)), ...ids.filter((id) => !fillers.has(id)).sort((a, b) => heightOf(b) - heightOf(a))];
   return ids.length > 0 && editRow(ordered.map((id) => ({ type: "remove", id })), []);
 }
 

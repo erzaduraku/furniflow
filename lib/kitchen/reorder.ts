@@ -55,3 +55,21 @@ export function reordered(units: readonly Unit[], ids: ReadonlySet<string>, to: 
   });
   return s <= (units[hi + 1]?.s ?? lengthMm) + TOUCH_MM ? placed : null;
 }
+
+/** The row in its order with every cabinet beside the blocked stretches, each as near to its place as the others let it. Null when it does not fit or a corner would have to move. */
+export function stepAside(units: readonly Unit[], blocked: readonly Interval[], lengthMm: number, corners: ReadonlySet<string>): Unit[] | null {
+  const toRight = (list: readonly Unit[], stops: readonly Interval[]): Unit[] | null => {
+    let end = 0;
+    const placed = list.map((u) => {
+      const next = { ...u, s: nextFree(Math.max(end, u.s), u.widthMm, stops) };
+      end = unitEnd(next);
+      return next;
+    });
+    return end <= lengthMm + TOUCH_MM && placed.every((u, i) => u.s === list[i].s || !corners.has(u.id)) ? placed : null;
+  };
+  const mirrored = (u: Unit): Unit => ({ ...u, s: lengthMm - unitEnd(u) });
+  const way = (list: readonly Unit[] | null) => (list ? list.reduce((sum, u, i) => sum + Math.abs(u.s - units[i].s), 0) : Infinity);
+  const right = toRight(units, blocked);
+  const left = toRight(units.map(mirrored).reverse(), blocked.map(([a, b]) => [lengthMm - b, lengthMm - a]))?.map(mirrored).reverse() ?? null;
+  return way(left) < way(right) ? left : right;
+}

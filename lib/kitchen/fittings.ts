@@ -10,7 +10,9 @@ import { getCatalogObject, objectSize } from "@/features/furniture/objects/catal
 import { add, dot, scale, sub } from "@/features/rooms/calculations/geometry";
 import type { Point } from "@/features/rooms/types";
 
+import { componentOf } from "./components";
 import { KITCHEN_WORDS } from "./labels";
+import { inwardOf, sameDirection, wallRunFrame } from "./run-frame";
 
 /*
  * What follows the cabinets: the worktop, and the appliances that belong to one cabinet (sink, hob, oven, hood). They
@@ -30,10 +32,21 @@ const HOSTED: ReadonlySet<string> = new Set([SINK, HOB, OVEN, HOOD, EXTRACTOR_HO
 
 export type HostedMap = ReadonlyMap<string, readonly string[]>;
 
-export function defaultAppliances(cabinet: PlacedCabinet): readonly string[] {
+const byType = (cabinet: PlacedCabinet): readonly string[] => {
   if (cabinet.config.type === "base_sink") return [SINK];
   if (cabinet.config.type === "base_oven") return [HOB, OVEN, HOOD];
   return [];
+};
+
+const standsFree = (ctx: RoomContext, { placement: p }: PlacedCabinet) =>
+  !ctx.frames.map(wallRunFrame).some((f) => sameDirection(p.rotationDeg, f.rotationDeg) && Math.abs(inwardOf(f, { x: p.xMm, y: p.yMm })) < 60);
+
+/** Appliances a new cabinet comes with. On an island no hood hangs over the hob of a library cabinet: a wide one draws the steam down. */
+export function defaultAppliances(ctx: RoomContext, cabinet: PlacedCabinet): readonly string[] {
+  const component = componentOf(cabinet.config);
+  const list = component?.appliances ?? byType(cabinet);
+  if (!component || !list.includes(HOOD) || !standsFree(ctx, cabinet)) return list;
+  return list.filter((a) => a !== HOOD).map((a) => (a === HOB && cabinet.config.width >= 800 ? EXTRACTOR_HOB : a));
 }
 
 function contains(box: PlanBox, p: Point): boolean {
@@ -133,7 +146,7 @@ export function withAppliances(ctx: RoomContext, before: LayoutDocument, layout:
 
   for (const cabinet of layout.cabinets) {
     const sameKind = typeBefore.get(cabinet.id) === cabinet.config.type;
-    const wanted = hosted?.get(cabinet.id) ?? (sameKind ? (previous.get(cabinet.id) ?? []) : defaultAppliances(cabinet));
+    const wanted = hosted?.get(cabinet.id) ?? (sameKind ? (previous.get(cabinet.id) ?? []) : defaultAppliances(ctx, cabinet));
     for (const catalogId of wanted) {
       const reuse = spare.findIndex((o) => o.catalogId === catalogId);
       const id = reuse >= 0 ? spare.splice(reuse, 1)[0].id : makeId();

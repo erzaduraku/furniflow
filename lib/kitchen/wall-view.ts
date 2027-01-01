@@ -2,9 +2,10 @@ import type { RoomContext } from "@/features/furniture/layout/collision";
 import { objectBox, objectsOf } from "@/features/furniture/layout/objects";
 import { boxCorners, cabinetBox, categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet, PlanBox } from "@/features/furniture/layout/types";
+import { getCatalogObject } from "@/features/furniture/objects/catalog";
 
 import { BASE_HEIGHT_MM } from "./cabinets";
-import { alongOf, sameDirection, type RunFrame } from "./run-frame";
+import { alongOf, inwardOf, sameDirection, type RunFrame } from "./run-frame";
 import { gapsOf, type KitchenRun, type Unit } from "./units";
 import { worktopTop } from "./upper-row";
 
@@ -14,7 +15,21 @@ export type Shown = Omit<Unit, "kind"> & { kind: Unit["kind"] | "filler" };
 export type WallUnit = { run: KitchenRun; unit: Shown; cabinet: PlacedCabinet | undefined; /** A dishwasher is as high as the base cabinets of its row. */ heightMm: number };
 export type WallOpening = { id: string; type: string; s: number; widthMm: number; heightMm: number; sillHeightMm: number };
 export type WallHood = { id: string; s: number; box: PlanBox };
-export type WallView = { lengthMm: number; ceilingMm: number; units: WallUnit[]; openings: WallOpening[]; hoods: WallHood[] };
+export type FreeObject = { id: string; name: string; box: PlanBox; onCeiling: boolean };
+export type WallThing = FreeObject & { s: number };
+export type WallView = { lengthMm: number; ceilingMm: number; units: WallUnit[]; openings: WallOpening[]; hoods: WallHood[]; /** A free fridge, a TV: what stands or hangs at this wall on its own. */ things: WallThing[] };
+
+/** Objects that belong to no cabinet: free fridges, furniture and decor. */
+export const freeObjects = (layout: LayoutDocument): FreeObject[] =>
+  objectsOf(layout).flatMap((o) => {
+    const entry = getCatalogObject(o.catalogId);
+    const box = objectBox(o);
+    const free = entry && (o.catalogId.startsWith("frigorifer-") || entry.category === "furniture" || entry.category === "decor" || entry.category === "lighting");
+    return free && box ? [{ id: o.id, name: entry.name, box, onCeiling: entry.mounting === "ceiling" }] : [];
+  });
+
+/** How far from the wall something still belongs to its picture. */
+const AT_WALL_MM = 100;
 
 export function wallView(ctx: RoomContext, layout: LayoutDocument, runs: readonly KitchenRun[], frame: RunFrame): WallView {
   const room = ctx.doc;
@@ -28,6 +43,11 @@ export function wallView(ctx: RoomContext, layout: LayoutDocument, runs: readonl
     const s = alongOf(frame, box.origin);
     return s > -1 && s < length ? [{ id: o.id, s, box }] : [];
   });
+  const things = (wall ? freeObjects(layout) : []).flatMap((o) => {
+    if (o.onCeiling || !sameDirection(o.box.rotationDeg, frame.rotationDeg) || Math.abs(inwardOf(frame, o.box.origin)) > AT_WALL_MM) return [];
+    const s = alongOf(frame, o.box.origin);
+    return s > -1 && s < length ? [{ ...o, s }] : [];
+  });
   const bases = layout.cabinets.filter((c) => categoryOf(c.config) === "base");
   const units = runs.flatMap((run) => {
     const rowHeight = (bases.find((c) => run.units.some((u) => u.id === c.id)) ?? bases[0])?.config.height ?? BASE_HEIGHT_MM;
@@ -39,7 +59,7 @@ export function wallView(ctx: RoomContext, layout: LayoutDocument, runs: readonl
   const fillers = runs.flatMap((run) =>
     gapsOf(ctx, layout, run).flatMap(({ filler, from }): WallUnit[] => (filler ? [{ run, unit: { id: filler.id, kind: "filler", s: from, widthMm: filler.config.width }, cabinet: filler, heightMm: filler.config.height }] : [])),
   );
-  return { lengthMm: length, ceilingMm: room.ceilingHeightMm, units: [...units, ...fillers], openings, hoods };
+  return { lengthMm: length, ceilingMm: room.ceilingHeightMm, units: [...units, ...fillers], openings, hoods, things };
 }
 
 export type Rect = { left: number; right: number; bottom: number; top: number };

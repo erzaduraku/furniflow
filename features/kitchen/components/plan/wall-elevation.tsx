@@ -12,7 +12,7 @@ import { pullableEdges, type Drag } from "@/lib/kitchen/direct";
 import { frontSlot } from "@/lib/kitchen/fillers";
 import { frontMaterial, hasFront } from "@/lib/kitchen/paint";
 import { wallName } from "@/lib/kitchen/room-shapes";
-import type { RunFrame } from "@/lib/kitchen/run-frame";
+import { sameDirection, type RunFrame } from "@/lib/kitchen/run-frame";
 import { isFillerItem, kitchenRuns, type KitchenRun } from "@/lib/kitchen/units";
 import { worktopTop } from "@/lib/kitchen/upper-row";
 import { unitRect, unitsIn, wallSnapLines, wallView, type MeasurePoint } from "@/lib/kitchen/wall-view";
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 import { clickUnit, select } from "../../editor/actions";
 import { pointerDrag, wasDragged } from "../../editor/pointer-drag";
-import { useTools } from "../../editor/tools-store";
+import { canPick, useTools } from "../../editor/tools-store";
 import { ADJUST_LABELS as L } from "../../labels";
 import { Dimension, ElevationUnit } from "./elevation-unit";
 import { MeasureLayer } from "./measure-layer";
@@ -79,7 +79,7 @@ export function WallElevation({ ctx, layout, runs, frame, selected, allSizes }: 
   };
   const grab = (id: string, e: PointerEvent) => {
     e.stopPropagation();
-    if (tool !== "select" || e.shiftKey || units.find((u) => u.unit.id === id)?.unit.kind === "filler") return;
+    if (!canPick(tool) || e.shiftKey || units.find((u) => u.unit.id === id)?.unit.kind === "filler") return;
     const ids = selected.includes(id) ? selected : [id];
     const space = svgSpace(svg.current);
     pointerDrag(e, { toMm: (x, yy) => space(x, yy).x, drag: (copy) => ({ kind: copy ? "copy" : "move", id, ids }) });
@@ -89,7 +89,7 @@ export function WallElevation({ ctx, layout, runs, frame, selected, allSizes }: 
 
   /** Press on an empty place: a click takes the selection away, a drag draws a box. A finger scrolls the page instead. */
   const startBox = (e: PointerEvent<SVGSVGElement>) => {
-    if (e.target !== e.currentTarget || e.button !== 0 || tool !== "select" || !canEdit) return;
+    if (e.target !== e.currentTarget || e.button !== 0 || !canPick(tool) || !canEdit) return;
     const at = (p: { clientX: number; clientY: number }): MeasurePoint => {
       const point = svgPoint(svg.current, p.clientX, p.clientY);
       return { x: point.x, y: ceiling - point.y };
@@ -116,15 +116,16 @@ export function WallElevation({ ctx, layout, runs, frame, selected, allSizes }: 
   };
 
   const only = selected.length === 1 ? units.find((u) => u.unit.id === selected[0]) : undefined;
-  const pulled = canEdit && tool === "select" && only && only.unit.kind !== "filler" ? { rect: unitRect(only), run: only.run, unit: only.run.units.find((u) => u.id === only.unit.id)! } : null;
+  const pulled = canEdit && canPick(tool) && only && only.unit.kind !== "filler" ? { rect: unitRect(only), run: only.run, unit: only.run.units.find((u) => u.id === only.unit.id)! } : null;
   const isUpper = only?.run.level === "upper";
   const start = gesture?.base;
-  const before = useMemo(() => (start ? wallView(ctx, start, kitchenRuns(ctx, start).filter((r) => r.frame.wallId === frame.wallId), frame) : null), [ctx, start, frame]);
+  const before = useMemo(() => (start ? wallView(ctx, start, kitchenRuns(ctx, start).filter((r) => r.frame.wallId === frame.wallId && sameDirection(r.frame.rotationDeg, frame.rotationDeg)), frame) : null), [ctx, start, frame]);
   const dragged = gesture ? (gesture.drag.kind === "move" || gesture.drag.kind === "copy" ? [gesture.drag.id, ...gesture.drag.ids] : [gesture.drag.id]) : [];
 
   return (
     <svg
       ref={svg}
+      data-drop-key={frame.wallId ? `${frame.wallId}:base` : runs.find((r) => r.level === "base")?.key}
       viewBox={`${area.x} ${area.y} ${area.width} ${area.height}`}
       className={cn("max-h-[52vh] w-full touch-pan-y select-none", tool === "paint" && "[&_[role=button]]:cursor-copy")}
       role="group"
@@ -151,6 +152,14 @@ export function WallElevation({ ctx, layout, runs, frame, selected, allSizes }: 
             <rect key={`top-${unit.id}`} x={unit.s} y={y(heightMm + 38)} width={unit.widthMm} height={38} className="fill-wood" />
           ),
         )}
+        {view.things.map(({ id, name, s, box: thing }) => (
+          <g key={id}>
+            <rect x={s} y={y(thing.topMm)} width={thing.widthMm} height={thing.topMm - thing.bottomMm} className="fill-surface-2 stroke-ink-2" strokeWidth={10} />
+            <text x={s + thing.widthMm / 2} y={y((thing.topMm + thing.bottomMm) / 2)} textAnchor="middle" fontSize={80} className="fill-ink-2">
+              {name}
+            </text>
+          </g>
+        ))}
         {view.hoods.map(({ id, s, box: hood }) => (
           <g key={id} className="fill-card stroke-ink-2" strokeWidth={10}>
             <rect x={s + hood.widthMm / 2 - 90} y={y(hood.topMm)} width={180} height={hood.topMm - hood.bottomMm - 140} />
