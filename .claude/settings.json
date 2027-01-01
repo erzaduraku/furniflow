@@ -34,5 +34,19 @@
       "Read(./package-lock.json)",
       "Read(./tsconfig.tsbuildinfo)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/trim-output.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }
