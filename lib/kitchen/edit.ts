@@ -2,6 +2,7 @@ import { FILLER_WIDTH_RANGE, section, type CabinetConfig } from "@/engines/cabin
 import { newLayoutIssues, validateLayout, type RoomContext } from "@/features/furniture/layout/collision";
 import { objectsOf } from "@/features/furniture/layout/objects";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
+import type { UpperStyle } from "@/lib/templates/types";
 
 import { arrange, canBeWide, canTake, widthLimits, type Edge } from "./arrange";
 import { BASE_DEPTH_MM, doorsFor, kindOf, kitchenConfig, moduleName, placedCabinet, upperConfig, type CabinetKind } from "./cabinets";
@@ -16,7 +17,7 @@ import { passedBy, reordered, standAt, stepAside, wayOf } from "./reorder";
 import { floating } from "./second-row";
 import { alongOf, inwardOf, placementAt, wallRunFrame, type Interval } from "./run-frame";
 import { blockedOn, cornersOf, findUnit, gapWidth, isCornerUnit, isFillerItem, kitchenRuns, reachAt, TOUCH_MM, unitEnd, type Gap, type KitchenRun, type Unit } from "./units";
-import { planUppers } from "./uppers";
+import { planUppers, styleOf } from "./uppers";
 import { liftUppers, upperRowOf } from "./upper-row";
 
 /** One-step changes of a finished kitchen. Every change moves the neighbours, the worktop and the appliances with it. */
@@ -124,7 +125,7 @@ const withoutItem = (layout: LayoutDocument, id: string): LayoutDocument => ({
 });
 
 /** Uppers of a wall planned again around the hood and the tall units, joined to the uppers of the next walls. */
-function replanUppers(ctx: RoomContext, layout: LayoutDocument, old: KitchenRun, makeId: MakeId): LayoutDocument {
+function replanUppers(ctx: RoomContext, layout: LayoutDocument, old: KitchenRun, makeId: MakeId, style?: UpperStyle): LayoutDocument {
   const mine = layout.cabinets.filter((c) => old.units.some((u) => u.id === c.id));
   const corner = (side: "left" | "right") => mine.some((c) => c.config.type === "wall_corner" && c.config.blindCorner?.side === side);
   // Each end is looked up from its own end of the row, past a hood that now hangs in between.
@@ -136,6 +137,7 @@ function replanUppers(ctx: RoomContext, layout: LayoutDocument, old: KitchenRun,
   const covered = mine.flatMap((c) => (c.config.type === "wall_corner" && c.config.blindCorner ? [c.config.blindCorner.width] : []));
   const inset = (mm: number) => (mm < BASE_DEPTH_MM ? mm : 0);
   const planned = planUppers(ctx, rest, old.frame, makeId, {
+    style,
     cornerAt: corner("left") && corner("right") ? "both" : corner("left") ? "start" : corner("right") ? "end" : null,
     insetStartMm: first?.joinStart ? inset(first.from) : 0,
     insetEndMm: last?.joinEnd ? inset(old.frame.lengthMm - last.to) : 0,
@@ -181,8 +183,12 @@ export function finishEdit(ctx: RoomContext, before: LayoutDocument, changed: La
     else if (kept.cabinets.some((c) => componentOf(c.config) && run.units.some((u) => u.id === c.id))) {
       // Chosen one by one from the library: they step aside, and none of them is replaced by another kind.
       const aside = stepAside(run.units, blockedOn(ctx, kept, run), run.frame.lengthMm, cornersOf(kept));
-      if (!aside) return null;
-      bare = writeRun(kept, run, aside);
+      // A row of one style is hung anew in that style, when it has no room or would reach past the cabinets below.
+      const rowEnd = Math.max(...[...run.units, ...kitchenRuns(ctx, kept).filter((r) => r.level !== "upper" && r.frame.wallId === run.frame.wallId).flatMap((r) => r.units)].map(unitEnd));
+      const fits = aside?.every((u) => unitEnd(u) <= rowEnd + TOUCH_MM);
+      const alike = fits ? null : styleOf(kept.cabinets.filter((c) => run.units.some((u) => u.id === c.id)));
+      if (!aside && !alike) return null;
+      bare = alike ? replanUppers(ctx, kept, run, makeId, alike) : writeRun(kept, run, aside!);
     } else bare = replanUppers(ctx, kept, run, makeId);
   }
   return valid(bare) ? bare : null;
@@ -333,7 +339,8 @@ function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<Kitch
       const asAsked = together(reordered(upper.units, above, edit.uppers.toIndex, after, end, corners));
       if (asAsked) return asAsked;
       const alone = done(moved, unit.id, mine);
-      const inTheWay = alone && hanging.some((id) => !alone.layout.cabinets.some((c) => c.id === id));
+      const placeIn = (l: LayoutDocument, id: string) => JSON.stringify(l.cabinets.find((c) => c.id === id)?.placement);
+      const inTheWay = alone && hanging.some((id) => placeIn(alone.layout, id) !== placeIn(layout, id));
       // Only cabinets beside the hood, with nothing hanging in between, make way for it. The others go where they were sent, or nothing moves.
       const between = (x: Unit, u: Unit, [from, to]: Interval) => (x.s >= unitEnd(u) - TOUCH_MM && x.s < from - TOUCH_MM) || (unitEnd(x) <= u.s + TOUCH_MM && unitEnd(x) > to + TOUCH_MM);
       const beside = (u: Unit) => way !== null && !upper.units.some((x) => between(x, u, way));

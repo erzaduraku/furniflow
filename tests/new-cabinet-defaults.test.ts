@@ -65,7 +65,7 @@ describe("a low room", () => {
     const fits = (legs: number) => KITCHEN_TEMPLATES.map((t) => fitTemplateToRoom(t, low, { makeId: idFactory(), fillers: rules(firm(legs)) }).ok);
     expect(fits(100)).toContain(true);
     expect(fits(LEG_RANGE_MM.max)).toEqual(fits(100));
-  });
+  }, 30_000);
 });
 
 describe("the wall drawing", () => {

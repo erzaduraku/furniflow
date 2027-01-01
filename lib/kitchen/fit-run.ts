@@ -16,7 +16,7 @@ import { chooseWidths } from "./widths";
 export const HOB_SIDE_MM = 300;
 const WORKTOP_DEPTH_MM = BASE_DEPTH_MM + 20;
 const MAX_ADDED = 4;
-const COST = { moved: 40, dropped: 150, added: 80, hobSide: 800, hobSink: 150, hobTall: 600, hobWindow: 300, fridgeOven: 500, tallInside: 250, dishwasherFar: 1000, waterFreeMm: 300 };
+const COST = { moved: 40, dropped: 150, added: 80, hobSide: 800, hobSink: 150, hobTall: 600, hobWindow: 700, fridgeOven: 500, tallInside: 250, tallCorner: 700, dishwasherFar: 1000, waterFreeMm: 300 };
 
 export type RunModule = TemplateModule & {
   /** Position in the template (main 0…, sides follow); added modules have none. */
@@ -121,6 +121,8 @@ function orderCost(p: PlanContext, frame: RunFrame, items: RunItem[], tallBlocke
   // Tall units belong at the ends: in the middle they cut the worktop in two.
   const low = items.flatMap((i, at) => (isTall(i) ? [] : [at]));
   cost += items.filter((i, at) => isTall(i) && low.length > 0 && at > low[0] && at < low[low.length - 1]).length * COST.tallInside;
+  // Beside a corner they would leave its cabinet without a worktop next to it.
+  cost += [cornerNext.start && items[0], cornerNext.end && items[items.length - 1]].filter((i) => i && isTall(i)).length * COST.tallCorner;
   const fridge = items.findIndex((i) => i.role === "fridge");
   if (fridge >= 0 && [items[fridge - 1], items[fridge + 1]].some((n) => n?.role === "oven" || n?.role === "hob")) cost += COST.fridgeOven;
 
@@ -187,6 +189,8 @@ export function planRun(p: PlanContext, r: RunRequest): RunPlan | RunFailure {
       const alignEnd = r.mustTouch.end || (!wallAtStart && wallAtEnd);
       const start = alignEnd ? a + choice.leftoverMm : a;
       const base = choice.cost + v.dropped.length * COST.dropped + v.added * COST.added;
+      // The order only adds to the cost.
+      if (best && base >= best.cost) continue;
       for (const order of orders(v.modules)) {
         const items = place(order, widths, start);
         const extra = orderCost(p, r.frame, items, tallBlocked, windowAt, r.mustTouch);

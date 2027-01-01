@@ -88,14 +88,12 @@ describe("editKitchen", () => {
 });
 
 describe("adviseKitchen", () => {
-  it("has no warnings for the ready-made kitchens", () => {
+  it.each(KITCHEN_TEMPLATES.map((t) => [t.id, t] as const))("has no warnings for the ready-made kitchen %s", (_, t) => {
     for (const room of [small, large]) {
-      for (const t of KITCHEN_TEMPLATES) {
-        const f = fitTemplateToRoom(t, room, { makeId });
-        if (!f.ok) continue;
-        const warnings = adviseKitchen(roomContext(room), f.layout, makeId).filter((a) => a.severity === "warning");
-        expect(warnings.map((w) => `${t.id}: ${w.message}`)).toEqual([]);
-      }
+      const f = fitTemplateToRoom(t, room, { makeId });
+      if (!f.ok) continue;
+      const warnings = adviseKitchen(roomContext(room), f.layout, makeId).filter((a) => a.severity === "warning");
+      expect(warnings.map((w) => w.message)).toEqual([]);
     }
   });
 

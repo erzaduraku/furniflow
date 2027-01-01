@@ -3,10 +3,10 @@ import type { RoomContext } from "@/features/furniture/layout/collision";
 import { objectBox, objectsOf } from "@/features/furniture/layout/objects";
 import { cabinetBox, categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
-import { mod } from "@/lib/templates/modules";
-import { WIDTH_STEP_MM } from "@/lib/templates/types";
+import { card, mod } from "@/lib/templates/modules";
+import { WIDTH_STEP_MM, type TemplateModule, type UpperStyle } from "@/lib/templates/types";
 
-import { CORNER_OFFSET_MM, moduleName, placedCabinet, UPPER_CORNER_OFFSET_MM, UPPER_DEPTH_MM, UPPER_ELEVATION_MM, UPPER_HEIGHT_MM, upperConfig } from "./cabinets";
+import { CORNER_OFFSET_MM, moduleName, placedCabinet, templateModuleName, UPPER_CORNER_OFFSET_MM, UPPER_DEPTH_MM, UPPER_ELEVATION_MM, UPPER_HEIGHT_MM, upperConfig } from "./cabinets";
 import { DEFAULT_FILLER_RULES } from "./filler-rules";
 import type { MakeId } from "./fittings";
 import { blockedIntervals, boxInterval, freeSegments, placementAt, sameDirection, inwardOf, type Interval, type RunFrame } from "./run-frame";
@@ -17,7 +17,17 @@ const MIN_UPPER_MM = 300;
 const NEAR_MM = DEFAULT_FILLER_RULES.maxMm;
 const FULL_UPPER = { ...mod("door", 600), minMm: MIN_UPPER_MM, maxMm: 900 };
 
+/** The card each style is made of; doors are the workshop's usual upper cabinets. */
+const STYLE_CARDS: Record<Exclude<UpperStyle, "doors">, string> = { lift: "lart-ngritese", shelves: "lart-raft" };
+
+/** The style of this row; null when one of its cabinets is of another kind. Corner cabinets and fillers are part of every style. */
+export function styleOf(row: readonly PlacedCabinet[]): UpperStyle | null {
+  const cards = new Set(row.filter((c) => c.config.component || !(c.config.type === "wall_corner" || isFiller(c.config))).map((c) => c.config.component ?? ""));
+  return cards.size === 1 ? ((Object.keys(STYLE_CARDS) as (keyof typeof STYLE_CARDS)[]).find((s) => cards.has(STYLE_CARDS[s])) ?? null) : null;
+}
+
 export type UpperOptions = {
+  style?: UpperStyle;
   /** Side on which the neighbouring wall also has upper cabinets and this wall takes the corner. */
   cornerAt?: "start" | "end" | "both" | null;
   /** Length left free at an end because the other wall's corner cabinet covers it. */
@@ -63,28 +73,31 @@ export function planUppers(ctx: RoomContext, layout: LayoutDocument, f: RunFrame
   });
   for (const i of [...cabinets, ...objects]) if (i) blocked.push(i);
 
+  const own = options.style && options.style !== "doors" ? STYLE_CARDS[options.style] : undefined;
+  const unit = own ? card("door", own, 600) : FULL_UPPER;
+
   return freeSegments(from, to, blocked).flatMap(([a, b]) => {
     const atStart = cornerStart && a <= 1;
     const atEnd = cornerEnd && b >= f.lengthMm - 1;
     const toEnd = insetEndMm > 0 && b >= f.lengthMm - insetEndMm - 1;
-    return fillSegment(a, b, atStart, atEnd, toEnd, cornerOffsetMm).map(({ s, width, corner }) => {
-      const config = upperConfig(makeId(), width, height, corner, cornerOffsetMm);
-      return placedCabinet(config, moduleName("upper", width), placementAt(f, s, elevation));
+    return fillSegment(a, b, atStart, atEnd, toEnd, cornerOffsetMm, unit).map(({ s, width, corner }) => {
+      const config = upperConfig(makeId(), width, height, corner, cornerOffsetMm, own);
+      return placedCabinet(config, own && !corner ? templateModuleName({ role: "door", component: own }, width) : moduleName("upper", width), placementAt(f, s, elevation));
     });
   });
 }
 
-function fillSegment(a: number, b: number, cornerStart: boolean, cornerEnd: boolean, toEnd: boolean, cornerOffsetMm: number): { s: number; width: number; corner: "left" | "right" | null }[] {
+function fillSegment(a: number, b: number, cornerStart: boolean, cornerEnd: boolean, toEnd: boolean, cornerOffsetMm: number, unit: TemplateModule): { s: number; width: number; corner: "left" | "right" | null }[] {
   const corners = (cornerStart ? 1 : 0) + (cornerEnd ? 1 : 0);
   const free = b - a;
   const cornerMin = Math.ceil((cornerOffsetMm + MIN_UPPER_MM) / WIDTH_STEP_MM) * WIDTH_STEP_MM;
-  if (free < Math.max(MIN_UPPER_MM, corners * cornerMin)) return [];
+  if (free < Math.max(corners ? MIN_UPPER_MM : unit.minMm, corners * cornerMin)) return [];
   let best: { widths: number[]; leftoverMm: number; cost: number } | null = null;
   const guess = Math.max(corners, Math.round(free / 600));
   for (const count of [guess, guess - 1, guess + 1]) {
     if (count < Math.max(1, corners)) continue;
     const modules = Array.from({ length: count }, (_, i) =>
-      (cornerStart && i === 0) || (cornerEnd && i === count - 1) ? { ...mod("door", cornerMin), minMm: cornerMin, maxMm: 900 } : FULL_UPPER,
+      (cornerStart && i === 0) || (cornerEnd && i === count - 1) ? { ...mod("door", cornerMin), minMm: cornerMin, maxMm: 900 } : unit,
     );
     const choice = chooseWidths(modules, free);
     if (choice && (!best || choice.cost < best.cost)) best = choice;

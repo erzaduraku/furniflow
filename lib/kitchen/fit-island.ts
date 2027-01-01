@@ -18,10 +18,10 @@ const SHIFT_STEP_MM = 100;
 export type IslandPlan = { frame: RunFrame; items: { module: TemplateModule; widthMm: number; s: number }[] };
 
 /** The island in front of a wall run, facing it, with a walkway on all four sides. */
-export function planIsland(ctx: RoomContext, main: RunFrame, modules: readonly TemplateModule[]): IslandPlan | { reason: string; needMm: number; haveMm: number } {
+export function planIsland(ctx: RoomContext, main: RunFrame, modules: readonly TemplateModule[], behindMm = 0): IslandPlan | { reason: string; needMm: number; haveMm: number } {
   const depth = Math.max(...polygonOf(ctx.doc.walls).map((p) => inwardOf(main, p)));
   const front = RUN_DEPTH_MM + WALKWAY_MM;
-  const back = front + RUN_DEPTH_MM;
+  const back = front + RUN_DEPTH_MM + behindMm;
   const needDepth = back + WALKWAY_MM;
   const required = modules.filter((m) => !m.optional);
   const minLength = required.reduce((s, m) => s + m.minMm, 0);
@@ -39,7 +39,7 @@ export function planIsland(ctx: RoomContext, main: RunFrame, modules: readonly T
   if (!best) return { reason: FIT_LABELS.noIsland(needWidth, "width"), needMm: needWidth, haveMm: main.lengthMm };
   const length = best.choice.widths.reduce((s, w) => s + w, 0);
 
-  const frame = islandFrame(ctx, main, length);
+  const frame = islandFrame(ctx, main, length, behindMm);
   if (frame) {
     let s = 0;
     const items = best.list.map((module, i) => {

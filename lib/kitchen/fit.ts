@@ -1,12 +1,13 @@
 import { isFiller } from "@/engines/cabinet";
 import { roomContext, validateLayout, type RoomContext } from "@/features/furniture/layout/collision";
 import { objectsOf } from "@/features/furniture/layout/objects";
+import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 import type { RoomDocument } from "@/features/rooms/types";
-import type { KitchenTemplate } from "@/lib/templates/types";
+import type { Accent, KitchenTemplate, TemplateModule, UpperStyle } from "@/lib/templates/types";
 
-import { BASE_BOX_MM, cornerOffset, kindOf, kitchenConfig, moduleName, placedCabinet, upperCornerOffset, UPPER_CORNER_OFFSET_MM, WORKTOP_THICKNESS_MM } from "./cabinets";
-import { applyFinishes, withHandle } from "./finishes";
+import { BASE_BOX_MM, cornerOffset, kindOf, kitchenConfig, placedCabinet, templateModuleName, upperCornerOffset, UPPER_CORNER_OFFSET_MM, WORKTOP_THICKNESS_MM } from "./cabinets";
+import { applyFinishes, FRONT_FINISHES, withHandle } from "./finishes";
 import { DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import { fillerPlaces, fillGaps } from "./fillers";
 import { STANDARD_LEG_MM } from "./leg-limits";
@@ -14,10 +15,12 @@ import { withEdging } from "./new-cabinets";
 import { fitBadge, fitChanges, fitModules, type FitChange, type FitModule } from "./fit-changes";
 import { planIsland, RUN_DEPTH_MM, WALKWAY_MM, type IslandPlan } from "./fit-island";
 import { isFailure, planRun, waterPoints, type PlanContext, type RunFailure, type RunPlan } from "./fit-run";
-import { defaultAppliances, dishwasherAt, EXTRACTOR_HOB, DISHWASHER_ID, hostedAppliances, withAppliances, withWorktops, type MakeId } from "./fittings";
+import { defaultAppliances, dishwasherAt, EXTRACTOR_HOB, DISHWASHER_ID, HOBS, hostedAppliances, withAppliances, withWorktops, type MakeId } from "./fittings";
 import { FIT_LABELS } from "./labels";
 import { wallLetter } from "./room-shapes";
-import { placementAt } from "./run-frame";
+import { paintFronts } from "./paint";
+import { freeFrame, placementAt, pointAt } from "./run-frame";
+import { SEAT_DEPTH_MM, seatsAtIslands, withSeats } from "./seats";
 import { planUppers, type UpperOptions } from "./uppers";
 import { assignments, modulesFor, runRequest, sidesOf, wallSets, type Pins, type WallSet, type WallSide } from "./wall-sets";
 
@@ -38,11 +41,14 @@ export type FitOptions = {
 export type KitchenFit = { ok: true; layout: LayoutDocument; changes: FitChange[]; modules: FitModule[]; badge: string; exact: boolean };
 export type KitchenNoFit = { ok: false; reason: string };
 
-export type FitPlan = { set: WallSet; plans: Partial<Record<WallSide, RunPlan>>; island: IslandPlan | null; uppers: Set<WallSide>; moves: number };
+export type FitPlan = { set: WallSet; plans: Partial<Record<WallSide, RunPlan>>; island: IslandPlan | null; uppers: Map<WallSide, UpperStyle>; moves: number };
 
 const MOVED_WALL_COST = 120;
 /** Shortest legs that still take a plinth: base cabinets may be lowered this far for a window. */
 const LOWEST_BASE_MM = 840;
+
+/** The worktop of an island with seats reaches this far behind its cabinets, for the knees. */
+const SEAT_OVERHANG_MM = 300;
 
 /** Base cabinet height that puts the worktop just under the lowest window it can still fit under. */
 export function baseHeightFor(doc: RoomDocument, legHeightMm = STANDARD_LEG_MM): number {
@@ -80,7 +86,7 @@ function choosePlan(p: PlanContext, template: KitchenTemplate, options: FitOptio
       fail({ reason: FIT_LABELS.noWalkway(needBetween), missingMm: needBetween - set.main.lengthMm });
       continue;
     }
-    const island = islandRun ? planIsland(ctx, set.main, islandRun.modules) : null;
+    const island = islandRun ? planIsland(ctx, set.main, islandRun.modules, islandRun.seats ? SEAT_OVERHANG_MM + SEAT_DEPTH_MM : 0) : null;
     if (island && "reason" in island) {
       fail({ reason: island.reason, missingMm: island.needMm - island.haveMm });
       continue;
@@ -117,27 +123,28 @@ function buildBase(ctx: RoomContext, plan: FitPlan, template: KitchenTemplate, b
   const hosted = new Map<string, readonly string[]>();
   const byItem = new Map<object, string>();
   const common = { baseHeightMm, cornerOffsetMm: cornerOffset(rules.cornerMm), ceilingMm: ctx.doc.ceilingHeightMm, legHeightMm: rules.newCabinets?.legHeightMm };
-  const add = (role: RunPlan["items"][number]["role"], widthMm: number, placement: PlacedCabinet["placement"], item: object, cornerSide?: "left" | "right") => {
+  const add = (module: TemplateModule, widthMm: number, placement: PlacedCabinet["placement"], item: object, cornerSide?: "left" | "right") => {
+    const { role, component } = module;
     const id = makeId();
     byItem.set(item, id);
     if (role === "dishwasher") {
       objects.push(dishwasherAt(id, placement));
       return;
     }
-    const cabinet = placedCabinet(withHandle(kitchenConfig(role, id, widthMm, { ...common, cornerSide }), template.handle), moduleName(role, widthMm), placement);
+    const cabinet = placedCabinet(withHandle(kitchenConfig(role, id, widthMm, { ...common, cornerSide }, component), template.handle), templateModuleName(module, widthMm), placement);
     cabinets.push(cabinet);
     hosted.set(id, role === "cooktop" ? [EXTRACTOR_HOB] : defaultAppliances(ctx, cabinet));
   };
   for (const side of sidesOf(plan.set)) {
     const run = plan.plans[side]!;
-    run.items.forEach((item, i) => add(item.role, item.widthMm, placementAt(run.frame, item.s), item, i === 0 ? "left" : "right"));
+    run.items.forEach((item, i) => add(item, item.widthMm, placementAt(run.frame, item.s), item, i === 0 ? "left" : "right"));
   }
-  for (const item of plan.island?.items ?? []) add(item.module.role, item.widthMm, placementAt(plan.island!.frame, item.s), item);
+  for (const item of plan.island?.items ?? []) add(item.module, item.widthMm, placementAt(plan.island!.frame, item.s), item);
   return { layout: { ...layout, cabinets, objects }, hosted, byItem };
 }
 
 /** Upper cabinet options of a side: the main wall takes the corner, the neighbours start after it. */
-export function upperOptions(set: WallSet, uppers: ReadonlySet<WallSide>, side: WallSide, cornerOffsetMm = UPPER_CORNER_OFFSET_MM): UpperOptions {
+export function upperOptions(set: WallSet, uppers: Pick<ReadonlyMap<WallSide, UpperStyle>, "has">, side: WallSide, cornerOffsetMm = UPPER_CORNER_OFFSET_MM): UpperOptions {
   const main = uppers.has("main");
   if (side === "left") return { insetEndMm: main ? cornerOffsetMm : 0 };
   if (side === "right") return { insetStartMm: main ? cornerOffsetMm : 0 };
@@ -161,7 +168,7 @@ export function fitTemplateToRoom(template: KitchenTemplate, room: RoomDocument,
   const plan = choosePlan({ ctx, baseHeightMm, water: waterPoints(ctx), ignoreWater: options.ignoreWater ?? false, fillers: rules }, template, options);
   if ("reason" in plan) return { ok: false, reason: plan.reason };
 
-  const empty: LayoutDocument = { projectId: room.projectId, roomId: room.id, cabinets: [], countertops: [], objects: keptObjects(options.current), materialDefaults: { ...options.current?.materialDefaults } };
+  const empty: LayoutDocument = { projectId: room.projectId, roomId: room.id, cabinets: [], countertops: [], objects: keptObjects(ctx, options.current), materialDefaults: { ...options.current?.materialDefaults } };
   const built = buildBase(ctx, plan, template, baseHeightMm, rules, makeId, empty);
   let layout = withWorktops(ctx, fillGaps(ctx, built.layout, { rules, makeId }), makeId);
   layout = withAppliances(ctx, layout, layout, makeId, built.hosted);
@@ -169,7 +176,7 @@ export function fitTemplateToRoom(template: KitchenTemplate, room: RoomDocument,
   const count = (ignoreOpenings: boolean) =>
     sidesOf(plan.set)
       .filter((side) => plan.uppers.has(side))
-      .reduce((acc, side) => ({ ...acc, cabinets: [...acc.cabinets, ...planUppers(ctx, acc, plan.set[side]!, makeId, { ...upperOptions(plan.set, plan.uppers, side, upperCornerOffset(rules.cornerMm)), ignoreOpenings })] }), layout);
+      .reduce((acc, side) => ({ ...acc, cabinets: [...acc.cabinets, ...planUppers(ctx, acc, plan.set[side]!, makeId, { ...upperOptions(plan.set, plan.uppers, side, upperCornerOffset(rules.cornerMm)), style: plan.uppers.get(side), ignoreOpenings })] }), layout);
   const withUppers = count(false);
   const nominalUppers = count(true).cabinets.length - layout.cabinets.length;
   layout = applyFinishes(
@@ -177,8 +184,12 @@ export function fitTemplateToRoom(template: KitchenTemplate, room: RoomDocument,
     { fronts: template.fronts, worktop: template.worktop },
   );
 
-  const valid = withoutProblems(ctx, layout);
-  if (!valid) return { ok: false, reason: FIT_LABELS.noPlace };
+  const islandIds = new Set((plan.island?.items ?? []).map((item) => built.byItem.get(item)!));
+  layout = withIslandSeats(ctx, layout, plan, template, islandIds, makeId);
+  const fitting = withoutProblems(ctx, layout);
+  // A window low over the worktop can leave no place for the hob.
+  if (!fitting || !objectsOf(fitting).some((o) => HOBS.includes(o.catalogId))) return { ok: false, reason: FIT_LABELS.noPlace };
+  const valid = template.accent ? withAccent(fitting, template.accent, islandIds) : fitting;
   // The upper row is only known now.
   const checked = fillGaps(ctx, valid, { rules, makeId });
   const uppers = checked.cabinets.filter((c) => kindOf(c.config) === "upper").length;
@@ -187,11 +198,29 @@ export function fitTemplateToRoom(template: KitchenTemplate, room: RoomDocument,
   return { ok: true, layout: checked, changes, modules: fitModules(info), ...fitBadge(info, changes) };
 }
 
-/** Furniture and lamps of the old layout; appliances belong to the kitchen and are placed again. */
-function keptObjects(current: LayoutDocument | undefined) {
+/** The second colour, on the cabinets it is meant for. */
+function withAccent(layout: LayoutDocument, { fronts, on }: Accent, islandIds: ReadonlySet<string>): LayoutDocument {
+  const ids = layout.cabinets.filter((c) => (on === "island" ? islandIds.has(c.id) : on === "upper" ? kindOf(c.config) === "upper" : categoryOf(c.config) === "tall")).map((c) => c.id);
+  return paintFronts(layout, ids, FRONT_FINISHES.find((f) => f.id === fronts)!.materialId);
+}
+
+/** A deeper worktop behind the island, with chairs along it. */
+function withIslandSeats(ctx: RoomContext, layout: LayoutDocument, { island }: FitPlan, template: KitchenTemplate, islandIds: ReadonlySet<string>, makeId: MakeId): LayoutDocument {
+  const seats = template.runs.find((r) => r.side === "island")?.seats;
+  if (!island || !seats) return layout;
+  const countertops = layout.countertops.map((t) => (t.cabinetIds.some((id) => islandIds.has(id)) ? { ...t, overhang: { ...t.overhang, back: SEAT_OVERHANG_MM } } : t));
+  const length = island.items.reduce((sum, i) => sum + i.widthMm, 0);
+  // The back line of the island, seen from behind.
+  const rear = freeFrame(pointAt(island.frame, length), island.frame.rotationDeg + 180, length);
+  return withSeats(ctx, { ...layout, countertops }, rear, SEAT_OVERHANG_MM, seats, makeId);
+}
+
+/** Furniture and lamps of the old layout; appliances and the chairs of its island belong to the kitchen and are placed again. */
+export function keptObjects(ctx: RoomContext, current: LayoutDocument | undefined) {
   if (!current) return [];
   const hosted = new Set([...hostedAppliances(current).values()].flat());
-  return objectsOf(current).filter((o) => o.catalogId !== DISHWASHER_ID && !hosted.has(o.catalogId));
+  const seats = seatsAtIslands(ctx, current);
+  return objectsOf(current).filter((o) => o.catalogId !== DISHWASHER_ID && !hosted.has(o.catalogId) && !seats.has(o.id));
 }
 
 /** Leaves out upper cabinets, fillers and loose objects that are in the way; null when the kitchen itself does not fit. */

@@ -12,6 +12,7 @@ import { currentFinishes, FRONT_FINISHES, HANDLE_FINISHES, WORKTOP_FINISHES } fr
 import { wallName, wallsByName } from "@/lib/kitchen/room-shapes";
 import { kitchenSummary } from "@/lib/kitchen/summary";
 import { templateById } from "@/lib/templates";
+import type { KitchenLook } from "@/lib/templates/types";
 
 import { KITCHEN_LABELS as L, PRICE_LABELS } from "../../labels";
 import { estimateKitchen } from "../../price";
@@ -56,13 +57,13 @@ export function KitchenStep() {
     setAsking(result.status === "confirm" ? { action, body: result.body ?? L.replaceBody } : null);
     setMessage(result.status === "failed" ? result.reason : result.status === "done" ? (result.note ?? null) : null);
   };
-  const chooseFilter = (next: ShapeFilter) => {
+  const chooseFilter = (next: ShapeFilter, look: KitchenLook | "all") => {
     setFilter(next);
     setMessage(null);
     if (next === "all" || disabled) return;
     // The kitchen of that shape already stands here: only the cards are filtered, unless the room has changed under it.
     if (next === template?.shape && validateLayout(roomContext(room), layout).length === 0) return;
-    run((confirmed) => pickShape(next, confirmed));
+    run((confirmed) => pickShape(next, confirmed, look));
   };
 
   return (

@@ -12,7 +12,8 @@ type Choice = { cost: number; widths: number[] };
 
 const widthCost = (m: TemplateModule, w: number) => Math.abs(w - m.preferredMm) * 0.5 + (STANDARD_WIDTHS_MM.has(w) ? 0 : 25);
 
-function options(m: TemplateModule): number[] {
+function options(m: TemplateModule): readonly number[] {
+  if (m.widths) return m.widths;
   const out: number[] = [];
   for (let w = m.minMm; w <= m.maxMm; w += WIDTH_STEP_MM) out.push(w);
   return out;

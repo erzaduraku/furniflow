@@ -7,7 +7,8 @@ import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { componentOf, KITCHEN_COMPONENTS } from "@/lib/kitchen/components";
 import { canDuplicate, editKitchen } from "@/lib/kitchen/edit";
 import { DEFAULT_FILLER_RULES } from "@/lib/kitchen/filler-rules";
-import { componentConfig, itemLevel } from "@/lib/kitchen/library-item";
+import { componentConfig } from "@/lib/kitchen/cabinets";
+import { itemLevel } from "@/lib/kitchen/library-item";
 import { placeItem } from "@/lib/kitchen/places";
 import { findUnit, kitchenRuns } from "@/lib/kitchen/units";
 

@@ -45,7 +45,7 @@ export function ElevationUnit({ unit, cabinet, heightMm: height, y, selected, co
   const frontHeight = height - plinth;
   const section = cabinet?.config.sections[0];
   const kind = unit.kind === "dishwasher" || !cabinet ? "dishwasher" : kindOf(cabinet.config);
-  const drawers = kind === "drawer" ? (section?.drawerCount ?? 3) : 0;
+  const drawers = kind === "drawer" || kind === "cooktop" ? (section?.drawerCount ?? 3) : 0;
   const doors = section?.front === "doors" ? section.doorCount : 0;
   const name = cabinet?.name ?? "";
   const label = name || L.kinds.appliance;
@@ -78,6 +78,7 @@ export function ElevationUnit({ unit, cabinet, heightMm: height, y, selected, co
           (doors === 2 ? [w / 2 - 50, w / 2 + 50] : [w - 70]).map((dx) => <line key={dx} x1={x + dx} x2={x + dx} y1={top + 80} y2={top + 260} />)}
         {kind === "dishwasher" && <line x1={x + w * 0.2} x2={x + w * 0.8} y1={top + 90} y2={top + 90} />}
         {(kind === "hob" || kind === "oven") && <rect x={x + 60} y={top + (kind === "oven" ? frontHeight * 0.35 : 80)} width={w - 120} height={Math.min(420, frontHeight - 240)} className="fill-foreground/80" />}
+        {kind === "cooktop" && <rect x={x + 60} y={top - 30} width={w - 120} height={30} className="fill-foreground/80" />}
         {kind === "fridge" && <line x1={x} x2={x + w} y1={top + frontHeight * 0.3} y2={top + frontHeight * 0.3} strokeWidth={8} />}
         {kind === "open" && <line x1={x} x2={x + w} y1={top + frontHeight / 2} y2={top + frontHeight / 2} strokeWidth={8} />}
       </g>

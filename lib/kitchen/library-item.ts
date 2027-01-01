@@ -3,7 +3,7 @@ import type { RoomContext } from "@/features/furniture/layout/collision";
 import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 
-import { BASE_BOX_MM, BASE_HEIGHT_MM, cornerOffset, tallHeight, UPPER_ELEVATION_MM, upperCornerOffset, withBaseHeight } from "./cabinets";
+import { BASE_BOX_MM, BASE_HEIGHT_MM, componentConfig, cornerOffset, tallHeight, UPPER_ELEVATION_MM, upperCornerOffset, withBaseHeight } from "./cabinets";
 import { componentName, componentOf, findComponent, ROW_HEIGHTS_MM, widthsOf, type KitchenComponent } from "./components";
 import type { FillerRules } from "./filler-rules";
 import { currentFinishes, withHandle } from "./finishes";
@@ -38,26 +38,6 @@ export function fitsIsland(item: KitchenItem): boolean {
   if (isDishwasher(item)) return true;
   const type = "config" in item ? item.config.type : findComponent(item.componentId)?.type(item.widthMm);
   return !isCornerItem(item) && type !== undefined && CABINET_DEFINITIONS[type].category === "base";
-}
-
-/** The component as the workshop builds it, before it is fitted to a room. */
-export function componentConfig(c: KitchenComponent, id: string, widthMm: number, heightMm?: number): CabinetConfig {
-  const type = c.type(widthMm);
-  const config = createDefaultConfig(type, id);
-  const { category } = CABINET_DEFINITIONS[type];
-  const height = heightMm ?? c.heights?.[0] ?? (category === "base" ? BASE_HEIGHT_MM : config.height);
-  return {
-    ...config,
-    component: c.id,
-    profileId: WORKSHOP_PROFILE_ID,
-    width: widthMm,
-    height,
-    depth: c.depthMm ?? config.depth,
-    backThickness: 3,
-    base: { ...(c.base ?? (category === "wall" ? { type: "none", height: 0 } : { type: "legs", height: 100 })) },
-    sections: c.sections(widthMm, height).map((s) => ({ ...s })),
-    handle: { ...config.handle, type: config.handle.type === "none" ? "none" : "edge-profile" },
-  };
 }
 
 /** A new base cabinet is as high as the ones that stand there, whatever legs the firm uses today. */

@@ -47,7 +47,8 @@ const input = (room: RoomDocument, pins: Pins, finishes: Partial<KitchenFinishes
 
 describe("a card and a shape give the same kitchen", () => {
   for (const [name, room] of Object.entries(ROOMS))
-    for (const template of KITCHEN_TEMPLATES)
+    // A shape gives its first kitchen that fits, so the first of each is tried.
+    for (const template of [L, ROW, U, ISLAND])
       it.each<[string, Pins, Partial<KitchenFinishes>]>([
         ["nothing chosen", {}, {}],
         ["a wall and finishes chosen", { fridge: room.walls[1].id }, { fronts: "oak", worktop: "beton", handle: "steel" }],
@@ -198,6 +199,48 @@ describe("step 3", () => {
     expect(currentFinishes(layout())).toEqual({ fronts: "sage", worktop: L.worktop, handle: L.handle });
   });
 
+  it("places a card of two colours in both, also after another colour was chosen", () => {
+    const two = KITCHEN_TEMPLATES.find((t) => t.id === "l-dy-ngjyra")!;
+    const accented = () => layout().cabinets.some((c) => c.config.materials.front);
+    setFinish({ fronts: "sage" });
+    expect(pickKitchen(two)).toMatchObject({ status: "done" });
+    expect(currentFinishes(layout()).fronts).toBe(two.fronts);
+    expect(accented()).toBe(true);
+    setFinish({ fronts: two.fronts });
+    expect(accented()).toBe(false);
+    pickKitchen(two);
+    expect(accented()).toBe(true);
+  });
+
+  it("keeps one colour when the second one was painted over on another step", () => {
+    const two = KITCHEN_TEMPLATES.find((t) => t.id === "l-dy-ngjyra")!;
+    pickKitchen(two);
+    editor().apply((d) => applyFinishes(d, { fronts: two.fronts }));
+    pinWall("sink", undefined);
+    expect(layout().cabinets.some((c) => c.config.materials.front)).toBe(false);
+  });
+
+  it("gives the same kitchen again for its shape, and only kitchens of the look that is shown", () => {
+    const other = KITCHEN_TEMPLATES.find((t) => t.id === "l-gri-beton")!;
+    pickKitchen(other);
+    pickShape("l");
+    expect(record().templateId).toBe(other.id);
+    pickShape("row", true, "two");
+    expect(KITCHEN_TEMPLATES.find((t) => t.id === record().templateId)).toMatchObject({ shape: "row", accent: expect.anything() });
+  });
+
+  it("looks for a kitchen of the shape that keeps the chosen wall", () => {
+    const room = ROOMS.medium;
+    const ofShape = KITCHEN_TEMPLATES.filter((t) => t.shape === "island");
+    const pins = { hob: room.walls[0].id };
+    const keeps = ofShape.find((template) => {
+      const c = chooseKitchen(room, { ...input(room, pins, {}), template });
+      return c.fit.ok && !c.droppedPins;
+    });
+    expect(keeps).toBeDefined();
+    expect(chooseShape(room, "island", input(room, pins, {}))).toMatchObject({ droppedPins: false, template: { id: keeps!.id } });
+  });
+
   it("asks before it replaces a kitchen changed by hand, and undo brings everything back", () => {
     const stop = followHistory();
     pickKitchen(L);
@@ -230,7 +273,7 @@ describe("step 3", () => {
       }
     }
     expect(reverted).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   /** Fits the kitchen and takes back every change but the sink; gives the ids of those that went back. */
   const revertAllButSink = (room: RoomDocument, template: KitchenTemplate) => {

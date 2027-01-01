@@ -11,6 +11,10 @@ export type TemplateModule = {
   minMm: number;
   preferredMm: number;
   maxMm: number;
+  /** A card of "Shto" that is built here instead of the workshop's usual cabinet for the role. */
+  component?: string;
+  /** The only widths it is made in; without them every step between the limits. */
+  widths?: readonly number[];
   /** May be left out when the wall is too short. */
   optional?: boolean;
 };
@@ -18,7 +22,16 @@ export type TemplateModule = {
 /** `main` is the wall with the corner cabinets; `left`/`right` meet it at its left/right end. */
 export type RunSide = "main" | "left" | "right" | "island";
 
-export type TemplateRun = { side: RunSide; modules: TemplateModule[]; uppers: boolean };
+/** Upper cabinets with doors, with one lifting door each, or open shelves in their place. */
+export type UpperStyle = "doors" | "lift" | "shelves";
+
+export type TemplateRun = { side: RunSide; modules: TemplateModule[]; uppers: false | UpperStyle; /** Places behind an island, under a deeper worktop. */ seats?: number };
+
+/** How a kitchen looks, for the filter of the cards. */
+export type KitchenLook = "light" | "wood" | "dark" | "color" | "two";
+
+/** A second colour for a part of the kitchen. */
+export type Accent = { fronts: SwatchId; on: "upper" | "tall" | "island" };
 
 export type KitchenTemplate = {
   id: string;
@@ -28,6 +41,8 @@ export type KitchenTemplate = {
   fronts: SwatchId;
   worktop: WorktopId;
   handle: HandleId;
+  looks: readonly KitchenLook[];
+  accent?: Accent;
   runs: TemplateRun[];
 };
 

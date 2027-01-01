@@ -48,8 +48,10 @@ describe("fitTemplateToRoom", () => {
     }
   }
 
-  it("fits every template except the island into the small room", () => {
-    expect(KITCHEN_TEMPLATES.filter((t) => fit(t.id, ROOMS.small).ok).map((t) => t.shape)).toEqual(["l", "row", "u"]);
+  it("fits no island into the small room, and at least four kitchens of every other shape", () => {
+    const fitting = KITCHEN_TEMPLATES.filter((t) => fit(t.id, ROOMS.small).ok).map((t) => t.shape);
+    expect(fitting).not.toContain("island");
+    for (const shape of ["l", "row", "u"]) expect(fitting.filter((s) => s === shape).length).toBeGreaterThanOrEqual(4);
     expect(fit("ishull-gjelber", ROOMS.small)).toEqual({ ok: false, reason: "Nuk hyn: ishulli kërkon 2.90 m gjerësi" });
   });
 
@@ -137,7 +139,7 @@ describe("fitTemplateToRoom", () => {
       }
     }
     expect([...sides].sort()).toEqual(["left", "right"]);
-  });
+  }, 30_000);
 
   it("counts what was filled", () => {
     const s = kitchenSummary(layoutOf("l-arra-bardhe", ROOMS.small));

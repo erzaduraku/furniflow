@@ -9,8 +9,9 @@ export const L_WALNUT_WHITE: KitchenTemplate = {
   fronts: "walnut",
   worktop: "marvel",
   handle: "none",
+  looks: ["wood"],
   runs: [
-    { side: "main", modules: [mod("corner"), mod("drawer", 600, true), mod("sink"), mod("dishwasher")], uppers: true },
-    { side: "left", modules: [mod("fridge"), mod("door", 300, true), mod("hob"), mod("drawer", 300, true)], uppers: true },
+    { side: "main", modules: [mod("corner"), mod("drawer", 600, true), mod("sink"), mod("dishwasher")], uppers: "doors" },
+    { side: "left", modules: [mod("fridge"), mod("door", 300, true), mod("hob"), mod("drawer", 300, true)], uppers: "doors" },
   ],
 };

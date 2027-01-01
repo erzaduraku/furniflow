@@ -121,7 +121,7 @@ function PlanItem({ item, changed, selected, onSelect, onGrab }: { item: Item; c
   const c = boxCenter(item.box);
   const { widthMm: w, depthMm: d, rotationDeg } = item.box;
   const sink = item.kind === "sink";
-  const hob = item.kind === "hob" || item.appliances.includes(EXTRACTOR_HOB);
+  const hob = item.kind === "hob" || item.kind === "cooktop" || item.appliances.includes(EXTRACTOR_HOB);
   const filler = item.kind === "filler";
   const fill = changed ? "fill-attention-soft stroke-attention" : filler ? "fill-surface-2 stroke-muted-2" : item.kind === "fridge" || item.kind === "oven" || item.kind === "tall" ? "fill-muted stroke-ink-2" : "fill-wood/20 stroke-wood";
   return (
@@ -162,7 +162,7 @@ function PlanLabel({ item, font }: { item: Item; font: number }) {
   const [word, size] = item.name.split(/ (?=\d+$)/);
   const fitted = (lines: string[]) => Math.min(font, (width * 0.92) / (Math.max(...lines.map((l) => l.length)) * GLYPH), (height * 0.9) / (lines.length * 1.2));
   // The sink and the hob are drawn in the middle, so their name stays on one line at the front.
-  const symbol = item.kind === "sink" || item.kind === "hob" || item.appliances.includes(EXTRACTOR_HOB);
+  const symbol = item.kind === "sink" || item.kind === "hob" || item.kind === "cooktop" || item.appliances.includes(EXTRACTOR_HOB);
   const full = symbol || !size ? [item.name] : [word, size];
   const lines = fitted(full) >= font * 0.55 ? full : [size ?? word];
   const fontSize = fitted(lines);

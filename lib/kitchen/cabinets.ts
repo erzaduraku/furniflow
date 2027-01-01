@@ -1,11 +1,11 @@
-import { createDefaultConfig, createPresetConfig, isFiller, section, WORKSHOP_PROFILE_ID, type CabinetConfig, type CabinetTypeId } from "@/engines/cabinet";
+import { CABINET_DEFINITIONS, createDefaultConfig, createPresetConfig, isFiller, section, WORKSHOP_PROFILE_ID, type CabinetConfig, type CabinetTypeId } from "@/engines/cabinet";
 import type { PlacedCabinet, Placement } from "@/features/furniture/layout/types";
 import type { ModuleRole } from "@/lib/templates/types";
 
-import { componentOf } from "./components";
+import { componentName, componentOf, findComponent, type KitchenComponent } from "./components";
 import { DEFAULT_FILLER_RULES } from "./filler-rules";
 import { KITCHEN_WORDS as W } from "./labels";
-import { STANDARD_LEG_MM } from "./leg-limits";
+import { BASE_HEIGHT_MM, STANDARD_LEG_MM } from "./leg-limits";
 
 export { BASE_BOX_MM, BASE_HEIGHT_MM } from "./leg-limits";
 
@@ -83,11 +83,43 @@ function tallConfig(kind: "fridge" | "oven" | "tall", id: string, width: number,
   return { ...workshopConfig("tall_pantry", id), width, height, base };
 }
 
-export function kitchenConfig(kind: CabinetKind, id: string, width: number, o: BuildOptions): CabinetConfig {
+/** The component as the workshop builds it, before it is fitted to a room. */
+export function componentConfig(c: KitchenComponent, id: string, widthMm: number, heightMm?: number): CabinetConfig {
+  const type = c.type(widthMm);
+  const config = createDefaultConfig(type, id);
+  const { category } = CABINET_DEFINITIONS[type];
+  const height = heightMm ?? c.heights?.[0] ?? (category === "base" ? BASE_HEIGHT_MM : config.height);
+  return {
+    ...config,
+    component: c.id,
+    profileId: WORKSHOP_PROFILE_ID,
+    width: widthMm,
+    height,
+    depth: c.depthMm ?? config.depth,
+    backThickness: 3,
+    base: { ...(c.base ?? (category === "wall" ? { type: "none", height: 0 } : { type: "legs", height: 100 })) },
+    sections: c.sections(widthMm, height).map((s) => ({ ...s })),
+    handle: { ...config.handle, type: config.handle.type === "none" ? "none" : "edge-profile" },
+  };
+}
+
+/** A ready-made kitchen's own card in this room: on the legs and as high as its row. */
+function cardConfig(c: KitchenComponent, id: string, width: number, o: BuildOptions): CabinetConfig {
+  if (CABINET_DEFINITIONS[c.type(width)].category === "base") return withBaseHeight(componentConfig(c, id, width), o.baseHeightMm);
+  const { height, base } = tallConfig("tall", id, width, o);
+  const config = componentConfig(c, id, width, Math.min(c.heights?.[0] ?? height, height));
+  return c.base ? config : { ...config, base };
+}
+
+export function kitchenConfig(kind: CabinetKind, id: string, width: number, o: BuildOptions, component?: string): CabinetConfig {
+  const own = findComponent(component);
+  if (own) return cardConfig(own, id, width, o);
   return kind === "fridge" || kind === "oven" || kind === "tall" ? tallConfig(kind, id, width, o) : baseConfig(kind, id, width, o);
 }
 
-export function upperConfig(id: string, width: number, heightMm: number, cornerSide: "left" | "right" | null, cornerOffsetMm = UPPER_CORNER_OFFSET_MM): CabinetConfig {
+export function upperConfig(id: string, width: number, heightMm: number, cornerSide: "left" | "right" | null, cornerOffsetMm = UPPER_CORNER_OFFSET_MM, component?: string): CabinetConfig {
+  const own = findComponent(component);
+  if (own && !cornerSide) return componentConfig(own, id, width, heightMm);
   const shelfCount = heightMm > 500 ? 2 : 1;
   if (cornerSide) {
     return { ...workshopConfig("wall_corner", id), width, height: heightMm, blindCorner: { side: cornerSide, width: cornerOffsetMm }, sections: [section({ front: "doors", doorCount: 1, shelfCount })] };
@@ -130,6 +162,12 @@ const cm = (mm: number) => String(Math.round(mm / 10));
 /** "Sirtarë 60": the short label on plans, also the cabinet's name. */
 export function moduleName(kind: CabinetKind | "upper" | "dishwasher", widthMm: number): string {
   return kind === "corner" ? W.kinds.corner : `${W.kinds[kind]} ${cm(widthMm)}`;
+}
+
+/** The same for a module of a ready-made kitchen, by the name of its card when it has one. */
+export function templateModuleName({ role, component }: { role: ModuleRole; component?: string }, widthMm: number): string {
+  const own = findComponent(component);
+  return own ? componentName(own, widthMm) : moduleName(role, widthMm);
 }
 
 export function placedCabinet(config: CabinetConfig, name: string, placement: Placement): PlacedCabinet {

@@ -48,7 +48,7 @@ function cornerLines(doc: RoomDocument, layout: LayoutDocument, look: KitchenLoo
     return cabinet ? boxCenter(cabinetBox(cabinet)) : null;
   };
   const sink = centre("sink");
-  const hob = centre("hob");
+  const hob = centre("hob") ?? centre("cooktop");
   const freestanding = objectsOf(layout).find((o) => o.catalogId.startsWith("frigorifer"));
   const fridgeBox = freestanding ? objectBox(freestanding) : null;
   const fridge = centre("fridge") ?? (fridgeBox && boxCenter(fridgeBox));
@@ -77,7 +77,7 @@ function countLine(layout: LayoutDocument): string | null {
   const { base, uppers, tall } = kitchenSummary(layout);
   const boxes = lines(base > 0 && L.below(base), uppers > 0 && L.above(uppers), tall > 0 && L.tall(tall));
   if (boxes.length === 0) return null;
-  const appliances = layout.cabinets.some((c) => ["sink", "hob", "oven", "fridge"].includes(kindOf(c.config)));
+  const appliances = layout.cabinets.some((c) => ["sink", "hob", "cooktop", "oven", "fridge"].includes(kindOf(c.config)));
   const rest = lines(layout.countertops.length > 0 && L.andTop, appliances && L.andAppliances);
   const all = [...boxes, ...rest];
   return `${all.slice(0, -1).join(", ")}${all.length > 1 ? " dhe " : ""}${all.at(-1)}.`;
