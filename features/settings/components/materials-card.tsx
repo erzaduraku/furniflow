@@ -8,14 +8,16 @@ import { Chip, designButton, Hint } from "@/components/layout/design";
 import { Input } from "@/components/ui/input";
 import { codeLabel } from "@/features/manufacturing/labels";
 import { readRows } from "@/lib/import/read-rows";
+import { cn } from "@/lib/utils";
 
 import { addMaterials } from "../actions";
 import { SETTINGS_LABELS } from "../labels";
-import { isMaterialReady, MATERIAL_CATEGORIES, readMaterialRows, type MaterialImport, type NewMaterial } from "../materials";
+import { isMaterialReady, MATERIAL_CATEGORIES, materialKind, readMaterialRows, type MaterialImport, type NewMaterial } from "../materials";
 import type { SettingsMaterial } from "../queries";
+import { Field, FIELD } from "./settings-cards";
 
 const L = SETTINGS_LABELS.materials;
-const FIELD = "h-11.5 rounded-lg border-line-strong bg-card px-3 text-[15px] md:text-[15px]";
+const CELL = "px-1.5 py-3 first:pl-4.5 last:pr-4.5";
 
 /** The firm's materials with "+ Shto material" and "Importo nga Excel". */
 export function MaterialsCard({ materials }: { materials: SettingsMaterial[] }) {
@@ -68,8 +70,8 @@ export function MaterialsCard({ materials }: { materials: SettingsMaterial[] }) 
   };
 
   return (
-    <section className="min-w-0 space-y-4 rounded-card border bg-card p-4.5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="min-w-0 overflow-hidden rounded-card border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 px-4.5 py-3.5">
         <h2 className="font-bold">{L.title}</h2>
         <div className="flex flex-wrap gap-2">
           <input ref={file} type="file" accept=".xlsx,.csv" className="hidden" aria-label={L.import} onChange={(e) => (void choose(e.target.files?.[0]), (e.target.value = ""))} />
@@ -84,7 +86,7 @@ export function MaterialsCard({ materials }: { materials: SettingsMaterial[] }) 
       </div>
 
       {adding && (
-        <form onSubmit={submit} className="grid gap-3 rounded-lg bg-surface-2/60 p-4 sm:grid-cols-2 lg:grid-cols-3">
+        <form onSubmit={submit} className="mx-4.5 mb-4 grid gap-3 rounded-lg bg-surface-2/60 p-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label={L.columns.name}>
             <Input name="name" required maxLength={200} className={FIELD} />
           </Field>
@@ -122,7 +124,7 @@ export function MaterialsCard({ materials }: { materials: SettingsMaterial[] }) 
       )}
 
       {found && (
-        <div className="space-y-3 rounded-lg bg-surface-2/60 p-4 text-sm">
+        <div className="mx-4.5 mb-4 space-y-3 rounded-lg bg-surface-2/60 p-4 text-sm">
           <p className="font-semibold">{L.found(found.materials.length, found.known)}</p>
           <ul className="divide-y divide-line-soft">
             {found.materials.slice(0, 8).map((m) => (
@@ -144,32 +146,32 @@ export function MaterialsCard({ materials }: { materials: SettingsMaterial[] }) 
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="px-4.5 pb-4 text-sm text-destructive">
           {error}
         </p>
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-left text-sm">
-          <thead className="text-[13px] text-muted-foreground">
-            <tr className="border-b">
-              {Object.values(L.columns).map((label) => (
-                <th key={label} scope="col" className="py-2 pr-3 font-semibold">
+        <table className="w-full min-w-[620px] table-fixed text-left text-sm">
+          <thead className="text-xs tracking-[0.03em] text-muted-foreground uppercase">
+            <tr>
+              {Object.entries(L.columns).map(([key, label]) => (
+                <th key={key} scope="col" className={cn(CELL, "py-2 font-semibold", key === "name" && "w-[36%]", key === "state" && "w-[146px]")}>
                   {label}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line-soft">
+          <tbody>
             {materials.map((m) => {
               const ready = isMaterialReady(m);
               return (
-                <tr key={m.id}>
-                  <td className="py-2.5 pr-3 font-semibold">{m.name}</td>
-                  <td className="py-2.5 pr-3">{codeLabel(m.category)}</td>
-                  <td className="py-2.5 pr-3 whitespace-nowrap tabular-nums">{L.size(m.lengthMm, m.widthMm)}</td>
-                  <td className="py-2.5 pr-3 whitespace-nowrap tabular-nums">{L.mm(m.thicknessMm)}</td>
-                  <td className="py-2.5">
+                <tr key={m.id} className="border-t border-line-soft">
+                  <td className={cn(CELL, "font-bold")}>{m.name}</td>
+                  <td className={CELL}>{L.kinds[materialKind(m)]}</td>
+                  <td className={cn(CELL, "whitespace-nowrap text-muted-foreground tabular-nums")}>{L.size(m.lengthMm, m.widthMm)}</td>
+                  <td className={cn(CELL, "whitespace-nowrap tabular-nums")}>{L.mm(m.thicknessMm)}</td>
+                  <td className={CELL}>
                     <Chip tone={ready ? "success" : "attention"}>{ready ? L.ready : L.incomplete}</Chip>
                   </td>
                 </tr>
@@ -177,17 +179,8 @@ export function MaterialsCard({ materials }: { materials: SettingsMaterial[] }) 
             })}
           </tbody>
         </table>
-        {materials.length === 0 && <Hint className="py-3">{L.empty}</Hint>}
+        {materials.length === 0 && <Hint className="border-t border-line-soft px-4.5 py-3">{L.empty}</Hint>}
       </div>
     </section>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="grid gap-1.5 text-[13px] font-semibold text-ink-2">
-      {label}
-      {children}
-    </label>
   );
 }

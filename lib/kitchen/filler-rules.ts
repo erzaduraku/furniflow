@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { NewCabinetDefaults } from "./new-cabinets";
+
 /** Workshop rules for fillers (`workshop_settings.hardware_rules.fillers`); these are the defaults. */
 export type FillerRules = {
   /** Smaller gaps are ordinary installation tolerance. */
@@ -14,6 +16,8 @@ export type FillerRules = {
   cornerMm: number;
   battenMm: number;
   screws: number;
+  /** Not about fillers: the firm's legs and edging travel with the rules to every place that makes a cabinet. */
+  newCabinets?: NewCabinetDefaults;
 };
 
 export const DEFAULT_FILLER_RULES: FillerRules = { ignoreBelowMm: 3, minMm: 20, maxMm: 150, scribeMm: 10, cornerMm: 50, battenMm: 60, screws: 4 };

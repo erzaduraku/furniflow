@@ -4,15 +4,17 @@ import { Loader2, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { Chip } from "@/components/layout/design";
+import { Chip, designButton } from "@/components/layout/design";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Field, FIELD } from "@/features/settings/components/settings-cards";
+import { cn } from "@/lib/utils";
 
 import { saveCatalogPrice, saveWorkshopSettings } from "../actions/pricing-actions";
 import { PRICING_LABELS as L } from "../labels";
 import type { CatalogPriceRow, WorkshopSettings } from "../queries/quotation-queries";
+import { AUTO_PRICING_FIELDS } from "../schemas";
 import { CATEGORY_LABELS, UNIT_LABELS } from "../status";
 
 const labelIn = (labels: Record<string, string>, key: string) => labels[key] ?? key;
@@ -38,7 +40,8 @@ const FIELDS: { key: keyof SettingsForm; label: string; textarea?: boolean }[] =
   { key: "quotationTerms", label: L.fields.quotationTerms, textarea: true },
 ];
 
-export function WorkshopSettingsForm({ settings }: { settings: WorkshopSettings }) {
+/** `auto`: automatic pricing is on, so its seven fields are shown too. */
+export function WorkshopSettingsForm({ settings, auto }: { settings: WorkshopSettings; auto: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ error: boolean; text: string }>();
@@ -60,22 +63,23 @@ export function WorkshopSettingsForm({ settings }: { settings: WorkshopSettings 
   return (
     <form onSubmit={submit} className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        {FIELDS.map(({ key, label, textarea }) => (
-          <div key={key} className={textarea ? "space-y-1 sm:col-span-2" : "space-y-1"}>
-            <Label htmlFor={`ws-${key}`}>{label}</Label>
-            {textarea ? (
-              <Textarea id={`ws-${key}`} value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} />
-            ) : (
-              <Input id={`ws-${key}`} value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} />
-            )}
+        {FIELDS.filter(({ key }) => auto || !(key in AUTO_PRICING_FIELDS)).map(({ key, label, textarea }) => (
+          <div key={key} className={textarea ? "sm:col-span-2" : undefined}>
+            <Field label={label}>
+              {textarea ? (
+                <Textarea value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} className={cn(FIELD, "h-auto min-h-20 py-2.5")} />
+              ) : (
+                <Input value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} className={FIELD} />
+              )}
+            </Field>
           </div>
         ))}
       </div>
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
+        <button type="submit" disabled={pending} className={designButton("primary", "gap-1.5")}>
+          {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}
           {L.save}
-        </Button>
+        </button>
         {message && (
           <p role={message.error ? "alert" : "status"} className={message.error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
             {message.text}

@@ -14,6 +14,7 @@ import { defaultPricingConfig, getWorkshopSettings, listCatalogPrices } from "@/
 import { getRoomDocument, listRooms } from "@/features/rooms/queries/room-queries";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
+import { DEFAULT_FILLER_RULES } from "@/lib/kitchen/filler-rules";
 import { createClient } from "@/lib/supabase/server";
 
 import type { KitchenPricing } from "./price";
@@ -71,7 +72,8 @@ export async function loadPricing(supabase: Awaited<ReturnType<typeof createClie
     loadHardwareRules(supabase),
     project.isAdmin ? offerHrefForProject(supabase, project.id) : undefined,
   ]);
-  const base = { catalog, offerHref, ...(rules?.fillers ? { fillers: rules.fillers } : {}), ...(list && rules ? { priceList: project.isAdmin ? list.items : list.items.map((i) => ({ ...i, price: null })), choice: rules.choice, ...(rules.hinges ? { hinges: rules.hinges } : {}) } : {}) };
+  const fillers = rules?.newCabinets ? { ...(rules.fillers ?? DEFAULT_FILLER_RULES), newCabinets: rules.newCabinets } : rules?.fillers;
+  const base = { catalog, offerHref, ...(fillers ? { fillers } : {}), ...(list && rules ? { priceList: project.isAdmin ? list.items : list.items.map((i) => ({ ...i, price: null })), choice: rules.choice, ...(rules.hinges ? { hinges: rules.hinges } : {}) } : {}) };
   if (!(await isAutoPricing(supabase))) return { ...base, offer: null, manual: { canQuote: project.isAdmin } };
   if (!project.isAdmin) return { ...base, offer: null };
   const [settings, prices, quotation] = await Promise.all([

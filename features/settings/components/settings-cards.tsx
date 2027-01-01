@@ -1,14 +1,24 @@
 import type { ReactNode } from "react";
 
 import { Hint } from "@/components/layout/design";
-import type { WorkshopSettings } from "@/features/quotations/queries/quotation-queries";
 import { cn } from "@/lib/utils";
 
 import { SETTINGS_LABELS as L } from "../labels";
 import type { SpaceUsage, StaffUser } from "../queries";
 import { formatBytes, FREE_PLAN_LIMITS, spaceMeter } from "../space";
 import type { StandardRow } from "../standard";
-import { StandardRatesForm } from "./standard-rates-form";
+
+/** 46 px field of the settings cards. */
+export const FIELD = "h-11.5 rounded-lg border-line-strong bg-card px-3 text-[15px] font-normal text-foreground md:text-[15px]";
+
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="grid gap-1.5 text-[13px] font-semibold text-ink-2">
+      {label}
+      {children}
+    </label>
+  );
+}
 
 export function SettingsCard({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -22,7 +32,8 @@ export function SettingsCard({ title, hint, children }: { title: string; hint?: 
   );
 }
 
-function Rows({ rows }: { rows: readonly { key: string; label: string; value: string }[] }) {
+/** What every new project starts with (Punëtoria tab). */
+export function StandardRows({ rows }: { rows: readonly StandardRow[] }) {
   return (
     <dl className="divide-y divide-line-soft text-sm">
       {rows.map((row) => (
@@ -32,24 +43,6 @@ function Rows({ rows }: { rows: readonly { key: string; label: string; value: st
         </div>
       ))}
     </dl>
-  );
-}
-
-/** Rates every quotation starts from; `rows` adds the default materials (Punëtoria tab). */
-/** `rates`: margin, labour and installation prices, which only automatic pricing uses. */
-export function StandardCard({ rows, settings, rates = true }: { rows?: StandardRow[]; settings: WorkshopSettings; rates?: boolean }) {
-  return (
-    <SettingsCard title={L.standardTitle} hint={L.standardHint}>
-      {rows && <Rows rows={rows} />}
-      {rates ? (
-        <>
-          <StandardRatesForm settings={settings} />
-          <Hint>{L.noPriceHint}</Hint>
-        </>
-      ) : (
-        <Hint>{L.noAutoPrice}</Hint>
-      )}
-    </SettingsCard>
   );
 }
 

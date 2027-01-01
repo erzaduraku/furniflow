@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { WORKSHOP_MATERIALS } from "@/engines/cabinet";
-import { isMaterialReady, readMaterialRows } from "@/features/settings/materials";
+import { byKindAndName, isEdging, isMaterialReady, materialKind, readMaterialRows, standardSchema } from "@/features/settings/materials";
 import { formatBytes, FREE_PLAN_LIMITS, spaceMeter } from "@/features/settings/space";
 import { workshopStandardRows } from "@/features/settings/standard";
 
@@ -21,14 +21,33 @@ describe("space meter", () => {
 });
 
 describe("workshop standard", () => {
-  it("names the body board and lists the five parts in order", () => {
+  it("names the body board and lists the four parts in order", () => {
     const rows = workshopStandardRows((id) => (id === WORKSHOP_MATERIALS.body ? "Iverica e bardhë" : null));
-    expect(rows.map((r) => r.label)).toEqual(["Trupi", "Frontet", "Banaku", "Bazamenti", "Kantimi"]);
+    expect(rows.map((r) => r.label)).toEqual(["Trupi", "Frontet", "Banaku", "Bazamenti"]);
     expect(rows[0].value).toBe("Iverica e bardhë");
   });
 
   it("shows a dash when the board is not in the catalog", () => {
     expect(workshopStandardRows(() => null)[0].value).toBe("—");
+  });
+});
+
+describe("materials table", () => {
+  const material = (name: string, category: string) => ({ name, category });
+
+  it("orders boards, back, worktops, edging, profiles and the rest, by name inside a group", () => {
+    const list = [
+      material("Evora Marvel", "worktop"), material("Silikon", "other"), material("Profil gola", "other"), material("Kant ABS 1 mm", "edge_banding"), material("Mediapan 18 mm", "mdf"),
+      material("Lesonit 3 mm", "hdf"), material("Evora Arra", "worktop"), material("Iverica gri 18 mm", "melamine"), material("Iverica e bardhë 18 mm", "melamine"),
+    ].sort(byKindAndName);
+    expect(list.map((m) => m.name)).toEqual(["Iverica e bardhë 18 mm", "Iverica gri 18 mm", "Mediapan 18 mm", "Lesonit 3 mm", "Evora Arra", "Evora Marvel", "Kant ABS 1 mm", "Profil gola", "Silikon"]);
+    expect(list.map(materialKind)).toEqual(["board", "board", "board", "back", "worktop", "worktop", "edging", "profile", "other"]);
+  });
+
+  it("takes only edging with a thickness a cabinet accepts, and legs a kitchen can stand on", () => {
+    expect([1, 3, 0, null, 4].map((thicknessMm) => isEdging({ category: "edge_banding", thicknessMm }))).toEqual([true, true, false, false, false]);
+    expect(isEdging({ category: "melamine", thicknessMm: 1 })).toBe(false);
+    expect([59, 60, 180, 181, 100.5].map((legHeightMm) => standardSchema.safeParse({ edgeBandingId: "x", legHeightMm }).success)).toEqual([false, true, true, false, false]);
   });
 });
 

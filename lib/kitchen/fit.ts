@@ -5,10 +5,11 @@ import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/
 import type { RoomDocument } from "@/features/rooms/types";
 import type { KitchenTemplate } from "@/lib/templates/types";
 
-import { BASE_HEIGHT_MM, cornerOffset, kindOf, kitchenConfig, moduleName, placedCabinet, upperCornerOffset, UPPER_CORNER_OFFSET_MM, WORKTOP_THICKNESS_MM } from "./cabinets";
+import { BASE_BOX_MM, cornerOffset, kindOf, kitchenConfig, moduleName, placedCabinet, upperCornerOffset, UPPER_CORNER_OFFSET_MM, WORKTOP_THICKNESS_MM } from "./cabinets";
 import { applyFinishes, withHandle } from "./finishes";
 import { DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import { fillerPlaces, fillGaps } from "./fillers";
+import { STANDARD_LEG_MM, withEdging } from "./new-cabinets";
 import { fitBadge, fitChanges, fitModules, type FitChange, type FitModule } from "./fit-changes";
 import { planIsland, RUN_DEPTH_MM, WALKWAY_MM, type IslandPlan } from "./fit-island";
 import { isFailure, planRun, waterPoints, type PlanContext, type RunFailure, type RunPlan } from "./fit-run";
@@ -43,9 +44,9 @@ const MOVED_WALL_COST = 120;
 const LOWEST_BASE_MM = 840;
 
 /** Base cabinet height that puts the worktop just under the lowest window it can still fit under. */
-export function baseHeightFor(doc: RoomDocument): number {
+export function baseHeightFor(doc: RoomDocument, legHeightMm = STANDARD_LEG_MM): number {
   const sills = doc.openings.filter((o) => o.type === "window").map((o) => o.sillHeightMm - WORKTOP_THICKNESS_MM);
-  return Math.min(BASE_HEIGHT_MM, ...sills.filter((h) => h >= LOWEST_BASE_MM));
+  return Math.min(BASE_BOX_MM + legHeightMm, ...sills.filter((h) => h >= LOWEST_BASE_MM));
 }
 
 /** The hob of an island kitchen stands on the island, so no wall can be chosen for it. */
@@ -109,12 +110,12 @@ function choosePlan(p: PlanContext, template: KitchenTemplate, options: FitOptio
   return best?.plan ?? closest ?? { reason: sets.length > 0 && pinned ? FIT_LABELS.pinsApart : FIT_LABELS.noWall, missingMm: 0 };
 }
 
-function buildBase(ctx: RoomContext, plan: FitPlan, template: KitchenTemplate, baseHeightMm: number, cornerOffsetMm: number, makeId: MakeId, layout: LayoutDocument) {
+function buildBase(ctx: RoomContext, plan: FitPlan, template: KitchenTemplate, baseHeightMm: number, rules: FillerRules, makeId: MakeId, layout: LayoutDocument) {
   const cabinets: PlacedCabinet[] = [];
   const objects = [...objectsOf(layout)];
   const hosted = new Map<string, readonly string[]>();
   const byItem = new Map<object, string>();
-  const common = { baseHeightMm, cornerOffsetMm, ceilingMm: ctx.doc.ceilingHeightMm };
+  const common = { baseHeightMm, cornerOffsetMm: cornerOffset(rules.cornerMm), ceilingMm: ctx.doc.ceilingHeightMm, legHeightMm: rules.newCabinets?.legHeightMm };
   const add = (role: RunPlan["items"][number]["role"], widthMm: number, placement: PlacedCabinet["placement"], item: object, cornerSide?: "left" | "right") => {
     const id = makeId();
     byItem.set(item, id);
@@ -153,13 +154,14 @@ export function fitTemplateToRoom(template: KitchenTemplate, room: RoomDocument,
   if (options.pins?.hob && !hasWallHob(template)) return { ok: false, reason: FIT_LABELS.hobOnIsland };
   const makeId = options.makeId ?? (() => crypto.randomUUID());
   const ctx = roomContext(room);
-  const baseHeightMm = baseHeightFor(room);
   const rules = options.fillers ?? DEFAULT_FILLER_RULES;
+  const legHeightMm = rules.newCabinets?.legHeightMm ?? STANDARD_LEG_MM;
+  const baseHeightMm = baseHeightFor(room, legHeightMm);
   const plan = choosePlan({ ctx, baseHeightMm, water: waterPoints(ctx), ignoreWater: options.ignoreWater ?? false, fillers: rules }, template, options);
   if ("reason" in plan) return { ok: false, reason: plan.reason };
 
   const empty: LayoutDocument = { projectId: room.projectId, roomId: room.id, cabinets: [], countertops: [], objects: keptObjects(options.current), materialDefaults: { ...options.current?.materialDefaults } };
-  const built = buildBase(ctx, plan, template, baseHeightMm, cornerOffset(rules.cornerMm), makeId, empty);
+  const built = buildBase(ctx, plan, template, baseHeightMm, rules, makeId, empty);
   let layout = withWorktops(ctx, fillGaps(ctx, built.layout, { rules, makeId }), makeId);
   layout = withAppliances(ctx, layout, layout, makeId, built.hosted);
 
@@ -170,7 +172,7 @@ export function fitTemplateToRoom(template: KitchenTemplate, room: RoomDocument,
   const withUppers = count(false);
   const nominalUppers = count(true).cabinets.length - layout.cabinets.length;
   layout = applyFinishes(
-    { ...withUppers, cabinets: withUppers.cabinets.map((c) => ({ ...c, config: withHandle(c.config, template.handle) })) },
+    { ...withUppers, cabinets: withUppers.cabinets.map((c) => ({ ...c, config: withEdging(withHandle(c.config, template.handle), rules.newCabinets) })) },
     { fronts: template.fronts, worktop: template.worktop },
   );
 
@@ -179,7 +181,7 @@ export function fitTemplateToRoom(template: KitchenTemplate, room: RoomDocument,
   // The upper row is only known now.
   const checked = fillGaps(ctx, valid, { rules, makeId });
   const uppers = checked.cabinets.filter((c) => kindOf(c.config) === "upper").length;
-  const info = { doc: room, plan, template, idOf: (item: object) => built.byItem.get(item)!, removedUppers: Math.max(0, nominalUppers - uppers), uppers, loweredMm: BASE_HEIGHT_MM - baseHeightMm };
+  const info = { doc: room, plan, template, idOf: (item: object) => built.byItem.get(item)!, removedUppers: Math.max(0, nominalUppers - uppers), uppers, loweredMm: BASE_BOX_MM + legHeightMm - baseHeightMm };
   const changes = fitChanges(info, fillerPlaces(ctx, checked));
   return { ok: true, layout: checked, changes, modules: fitModules(info), ...fitBadge(info, changes) };
 }

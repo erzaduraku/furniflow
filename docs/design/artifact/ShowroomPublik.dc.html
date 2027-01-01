@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<title>Showroom-i i klientit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; font-family: Archivo, system-ui, sans-serif; color: #1F2523; background: #ECEDEA; display: flex; flex-direction: column; overflow: hidden">
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+  <header style="flex: 0 0 auto; background: #FFFFFF; border-bottom: 1px solid #D9DCD7; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><strong style="font-size: 17px">[EMRI I PUNËTORISË]</strong><a href="#" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; font-family: Archivo, sans-serif; cursor: pointer; box-sizing: border-box; text-decoration: none; border: 1px solid #C3C8C2; background: #FFFFFF; color: #1F2523; font-weight: 500; min-height: 44px; padding: 0 14px; font-size: 15px">Telefono</a></header>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 20px 0 28px">
+    <h1 style="margin: 0; font-stretch: 88%; letter-spacing: -0.01em; font-weight: 700; font-size: 30px; line-height: 1.08; padding: 0 16px">Zgjidhni modelin, ne e përshtatim për dhomën tuaj</h1>
+    <p style="margin: 8px 0 16px; padding: 0 16px; font-size: 15px; line-height: 1.4; color: #5B6460">Hapeni në 3D dhe provoni materialet që kemi në stok.</p>
+    <div role="group" aria-label="Kategoritë" style="display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 16px; gap: 6px"><sc-for list="{{ cats }}" as="c" hint-placeholder-count="6"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+    <sc-if value="{{ hasSubs }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="Llojet" style="display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 16px; gap: 4px; margin-top: 6px"><sc-for list="{{ subs }}" as="c" hint-placeholder-count="3"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></sc-if>
+    <div style="display: flex; flex-direction: column; gap: 22px; padding: 16px 16px 0">
+      <sc-for list="{{ cards }}" as="m" hint-placeholder-count="2"><button type="button" onClick="{{ m.open }}" style="display: block; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; color: #1F2523; font-family: Archivo, sans-serif; cursor: pointer">
+        <span style="display: block; border: 1px solid #D9DCD7; border-radius: 10px; overflow: hidden; background: #FFFFFF"><dc-import name="ShowroomPamja" model="{{ m.model }}" front="{{ m.front }}" top="{{ m.top }}" handle="{{ m.handle }}" real="{{ m.photo }}" label="{{ m.name }}" h="236" hint-size="100%,236px"></dc-import>
+        <sc-if value="{{ m.photo }}" hint-placeholder-val="{{ true }}"><span style="display: block; padding: 8px 12px; font-size: 12px; line-height: 1.4; color: #3D4542">Pamje ilustruese · ngjyrat dhe masat janë ato te plani<br><strong>{{ m.codes }}</strong></span></sc-if></span>
+        <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 9px"><strong style="font-size: 18px; font-stretch: 88%">{{ m.name }}</strong><strong style="font-size: 15px; white-space: nowrap">nga [ÇMIMI] €</strong></span>
+        <span style="display: block; margin-top: 2px; font-size: 14px; color: #5B6460">{{ m.sub }}, nga {{ m.min }}</span>
+      </button></sc-for>
+    </div>
+  </div>
+</sc-if>
+<sc-if value="{{ isModel }}" hint-placeholder-val="{{ false }}">
+  <header style="flex: 0 0 auto; background: #FFFFFF; border-bottom: 1px solid #D9DCD7; padding: 6px 16px 6px 6px; display: flex; align-items: center; gap: 4px"><button type="button" aria-label="Kthehu te modelet" onClick="{{ toList }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; font-family: Archivo, sans-serif; cursor: pointer; box-sizing: border-box; text-decoration: none; width: 44px; height: 44px; border: 0; background: transparent; color: #1E5B47"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1 style="margin: 0; font-stretch: 88%; letter-spacing: -0.01em; font-weight: 700; font-size: 18px">{{ m.name }}</h1></header>
+  <div style="flex: 0 0 auto; position: relative">
+    <sc-if value="{{ real }}" hint-placeholder-val="{{ false }}"><dc-import name="ShowroomPamja" model="{{ m.model }}" front="{{ photo.front }}" top="{{ photo.top }}" handle="{{ photo.handle }}" real="{{ true }}" label="Pamje reale e modelit" h="304" hint-size="100%,304px"></dc-import></sc-if>
+    <sc-if value="{{ not_real }}" hint-placeholder-val="{{ true }}"><dc-import name="ShowroomPamja" model="{{ m.model }}" front="{{ now.front }}" top="{{ now.top }}" handle="{{ now.handle }}" drag="{{ true }}" label="Pamje 3D e modelit, rrotullohet me gisht" h="304" hint-size="100%,304px"></dc-import></sc-if>
+    <sc-if value="{{ m.photo }}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Pamja" style="position: absolute; left: 12px; bottom: 12px; display: flex; gap: 2px; padding: 3px; border: 1px solid #D9DCD7; border-radius: 8px; background: #FFFFFF"><button type="button" aria-pressed="{{ not_real }}" onClick="{{ to3d }}" style="{{ s3d }}">Pamja 3D</button><button type="button" aria-pressed="{{ real }}" onClick="{{ toReal }}" style="{{ sReal }}">Pamje reale</button></div></sc-if>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 12px 0 18px; background: #FFFFFF; border-top: 1px solid #D9DCD7">
+    <sc-if value="{{ real }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 0 16px; font-size: 13px; line-height: 1.4; color: #3D4542">Pamje ilustruese · ngjyrat dhe masat janë ato te plani<br><strong>Dekoret në foto: {{ photoCodes }}</strong></p></sc-if>
+    <sc-if value="{{ differs }}" hint-placeholder-val="{{ false }}"><div style="margin: 0 16px; padding: 10px 12px; border-radius: 8px; background: #FCEFC9; color: #7A4A00; font-size: 14px; line-height: 1.4">Fotoja është me dekoret më lart, jo me zgjedhjen tuaj.<br><button type="button" onClick="{{ to3d }}" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #7A4A00; font: 600 14px Archivo, sans-serif; text-decoration: underline; cursor: pointer">Shiko zgjedhjen në 3D</button></div></sc-if>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 16px"><strong style="font-size: 20px; white-space: nowrap">nga [ÇMIMI] €</strong><span style="font-size: 13px; color: #5B6460; text-align: right">Dhoma nga {{ m.min }}</span></div>
+    <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3"><section>
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 16px 6px"><h2 style="margin: 0; font-stretch: 88%; letter-spacing: -0.01em; font-weight: 700; font-size: 16px">{{ g.title }}</h2><span style="font-size: 13px; color: #5B6460">{{ g.chosen }}</span></div>
+      <div style="display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 16px; gap: 8px; padding-top: 3px; padding-bottom: 3px"><sc-for list="{{ g.options }}" as="o" hint-placeholder-count="5"><button type="button" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}" style="{{ o.style }}"><span aria-hidden="true" style="display: block; flex: 0 0 44px; background: {{ o.color }}"></span><span style="display: block; min-height: 32px; padding: 5px 6px">{{ o.name }}</span></button></sc-for></div>
+    </section></sc-for>
+  </div>
+  <footer style="flex: 0 0 auto; background: #FFFFFF; border-top: 1px solid #D9DCD7; padding: 12px 16px 22px"><button type="button" onClick="{{ toForm }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; font-family: Archivo, sans-serif; cursor: pointer; box-sizing: border-box; text-decoration: none; border: 0; background: #1E5B47; color: #FFFFFF; font-weight: 600; width: 100%; min-height: 52px; padding: 0 8px; font-size: 16px">Ma përshtat këtë për dhomën time</button></footer>
+</sc-if>
+<sc-if value="{{ isForm }}" hint-placeholder-val="{{ false }}">
+  <header style="flex: 0 0 auto; background: #FFFFFF; border-bottom: 1px solid #D9DCD7; padding: 6px 16px 14px"><button type="button" onClick="{{ toModel }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; font-family: Archivo, sans-serif; cursor: pointer; box-sizing: border-box; text-decoration: none; min-height: 44px; padding: 0 8px; margin-left: -8px; border: 0; background: transparent; color: #1E5B47; font-weight: 600; font-size: 14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Kthehu te modeli</button><h1 style="margin: 0; font-stretch: 88%; letter-spacing: -0.01em; font-weight: 700; font-size: 24px; line-height: 1.12">Ma përshtat këtë për dhomën time</h1><p style="margin: 0; font-size: 13px; line-height: 1.45; color: #5B6460; margin-top: 5px">Ju telefonojmë për ta caktuar matjen. Dërgimi nuk ju obligon për asgjë.</p></header>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 0 0 auto"><label for="sr-name" style="font-size: 14px; font-weight: 600">Emri</label><input id="sr-name" autocomplete="name" onChange="{{ setName }}" style="height: 48px; width: 100%; box-sizing: border-box; border: 1px solid #C3C8C2; border-radius: 8px; padding: 0 12px; font: 400 16px Archivo, sans-serif; color: #1F2523; background: #FFFFFF"><sc-if value="{{ noName }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 13px; color: #8C2318">Shkruani emrin.</p></sc-if></div>
+    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 0 0 auto"><label for="sr-phone" style="font-size: 14px; font-weight: 600">Telefoni ose WhatsApp</label><input id="sr-phone" type="tel" autocomplete="tel" placeholder="044 123 456" onChange="{{ setPhone }}" style="height: 48px; width: 100%; box-sizing: border-box; border: 1px solid #C3C8C2; border-radius: 8px; padding: 0 12px; font: 400 16px Archivo, sans-serif; color: #1F2523; background: #FFFFFF"><sc-if value="{{ noPhone }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 13px; color: #8C2318">Shkruani numrin, p.sh. 044 123 456.</p></sc-if></div>
+    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 0 0 auto"><label for="sr-city" style="font-size: 14px; font-weight: 600">Qyteti</label><input id="sr-city" autocomplete="address-level2" onChange="{{ setCity }}" style="height: 48px; width: 100%; box-sizing: border-box; border: 1px solid #C3C8C2; border-radius: 8px; padding: 0 12px; font: 400 16px Archivo, sans-serif; color: #1F2523; background: #FFFFFF"><sc-if value="{{ noCity }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 13px; color: #8C2318">Shkruani qytetin.</p></sc-if></div>
+    <div><p style="margin: 0 0 6px; font-size: 13px; color: #5B6460">Masat e përafërta, nëse i dini</p><div style="display: flex; gap: 12px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1"><label for="sr-w" style="font-size: 14px; font-weight: 600">Gjerësia (cm)</label><input id="sr-w" inputmode="decimal" style="height: 48px; width: 100%; box-sizing: border-box; border: 1px solid #C3C8C2; border-radius: 8px; padding: 0 12px; font: 400 16px Archivo, sans-serif; color: #1F2523; background: #FFFFFF"></div><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1"><label for="sr-h" style="font-size: 14px; font-weight: 600">Lartësia (cm)</label><input id="sr-h" inputmode="decimal" style="height: 48px; width: 100%; box-sizing: border-box; border: 1px solid #C3C8C2; border-radius: 8px; padding: 0 12px; font: 400 16px Archivo, sans-serif; color: #1F2523; background: #FFFFFF"></div></div></div>
+    <section style="background: #FFFFFF; border: 1px solid #D9DCD7; border-radius: 10px; overflow: hidden; display: flex"><div style="flex: 0 0 128px"><dc-import name="ShowroomPamja" model="{{ m.model }}" front="{{ now.front }}" top="{{ now.top }}" handle="{{ now.handle }}" label="Modeli i zgjedhur" h="112" hint-size="128px,112px"></dc-import></div><div style="padding: 10px 12px; min-width: 0"><strong style="font-size: 15px">{{ m.name }}</strong><p style="margin: 0; font-size: 13px; line-height: 1.45; color: #5B6460; margin-top: 3px">{{ codes }}</p></div></section>
+  </div>
+  <footer style="flex: 0 0 auto; background: #FFFFFF; border-top: 1px solid #D9DCD7; padding: 12px 16px 22px"><button type="button" onClick="{{ send }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; font-family: Archivo, sans-serif; cursor: pointer; box-sizing: border-box; text-decoration: none; border: 0; background: #1E5B47; color: #FFFFFF; font-weight: 600; width: 100%; min-height: 52px; font-size: 16px">Dërgo kërkesën</button></footer>
+</sc-if>
+<sc-if value="{{ isSent }}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 24px; background: #FFFFFF">
+    <span style="width: 52px; height: 52px; border-radius: 10px; background: #E1EDE6; color: #1E5B47; display: inline-flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+    <h1 style="margin: 0; font-stretch: 88%; letter-spacing: -0.01em; font-weight: 700; font-size: 28px">Kërkesa u dërgua</h1><p style="margin: 0; font-size: 16px; line-height: 1.45; color: #3D4542">Punëtoria ju telefonon për ta caktuar matjen e dhomës.</p>
+    <button type="button" onClick="{{ toList }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; font-family: Archivo, sans-serif; cursor: pointer; box-sizing: border-box; text-decoration: none; border: 1px solid #C3C8C2; background: #FFFFFF; color: #1F2523; font-weight: 500; min-height: 48px; font-size: 15px; margin-top: 8px">Shiko modelet e tjera</button>
+  </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const start = p.start ?? 'list';
+    this.state = { screen: start === 'photo' ? 'model' : start, view: start === 'photo' ? 'real' : '3d', cat: 'all', sub: 'all', model: 0, mats: {}, form: {}, tried: false };
+  }
+  renderVals() {
+    const s = this.state, set = (c) => this.setState(c);
+    // The same list Admin → Showroom → Materialet keeps. Only what is in stock is here.
+    const M = {
+      front: [['Dekor arre 18 mm', '#5A3A24'], ['Dekor lisi natyral 18 mm', '#C49A6C'], ['Melaminë e bardhë 18 mm', '#F2F0EA'], ['Mediapan i lyer gjelbër 18 mm', '#6B7558'], ['Melaminë antracit 18 mm', '#3A3C40'], ['Melaminë gri 18 mm', '#8C8F8E']],
+      top: [['Evora Marvel', '#EAEAE4'], ['Evora Beton', '#B4B1AA'], ['Evora Belgian Fossil', '#29282A'], ['Evora Miracle', '#E2DFD6'], ['Evora Desert Anthracite', '#54504D']],
+      handle: [['Dorezë e zezë mat', '#1E1E1E'], ['Dorezë inoks', '#B8BBBE'], ['Dorezë bronzi', '#8A6A43']],
+    };
+    const T = { front: 'Frontet', top: 'Banaku', handle: 'Dorezat' };
+    const CATS = [['all', 'Të gjitha'], ['kitchen', 'Kuzhina'], ['wardrobe', 'Dollapë'], ['bedroom', 'Dhoma gjumi'], ['living', 'Dhoma ndenjeje'], ['bathroom', 'Banjo']];
+    // Photo decors = the materials the model is published with: [front, top, handle].
+    const MODELS = [
+      { name: 'Kuzhinë në L, arrë', cat: 'kitchen', sub: 'Në L', model: 'kuzhina_l', d: [0, 0, 0], min: '3,2 × 2,4 m, lartësi 2,4 m', photo: true },
+      { name: 'Dollap me tri palë dyer', cat: 'wardrobe', sub: 'Me dyer që hapen', model: 'dollap', d: [1, null, 0], min: '2,7 × 0,6 m, lartësi 2,3 m', photo: true },
+      { name: 'Kuzhinë me ishull', cat: 'kitchen', sub: 'Me ishull', model: 'kuzhina_ishull', d: [3, 2, 2], min: '3,8 × 3,2 m, lartësi 2,4 m', photo: true },
+      { name: 'Muri i krevatit', cat: 'bedroom', sub: 'Mur i krevatit', model: 'gjumi', d: [3, null, 1], min: '2,8 × 2,9 m, lartësi 2,4 m', photo: false },
+      { name: 'Mur televizori me raft', cat: 'living', sub: 'Mur televizori', model: 'ndenja', d: [0, null, 0], min: '3,3 × 0,5 m, lartësi 2,3 m', photo: true },
+      { name: 'Dollap me dyer rrëshqitëse', cat: 'wardrobe', sub: 'Me dyer rrëshqitëse', model: 'dollap_rreshqites', d: [5, null, 0], min: '3,0 × 0,7 m, lartësi 2,4 m', photo: false },
+      { name: 'Mobilie për lavaman', cat: 'bathroom', sub: 'Nën lavaman', model: 'banjo', d: [2, 1, 0], min: '1,9 × 0,5 m, lartësi 2,1 m', photo: false },
+    ];
+    const KEYS = ['front', 'top', 'handle'];
+    const own = (m) => Object.fromEntries(KEYS.map((k, i) => [k, m.d[i]]));
+    const colors = (m, at) => Object.fromEntries(KEYS.map((k) => [k, M[k][at[k] ?? 0][1]]));
+    const codes = (at) => KEYS.filter((k) => at[k] !== null && at[k] !== undefined).map((k) => M[k][at[k]][0]).join(', ');
+    const tab = (on) => `flex: 0 0 auto; min-height: 44px; padding: 0 15px; border-radius: 8px; border: 1px solid ${on ? '#1E5B47' : '#C3C8C2'}; background: ${on ? '#1E5B47' : '#FFFFFF'}; color: ${on ? '#FFFFFF' : '#1F2523'}; font: 600 15px Archivo, sans-serif; cursor: pointer; white-space: nowrap`;
+    const small = (on) => `flex: 0 0 auto; min-height: 44px; padding: 0 13px; border-radius: 8px; border: 0; background: ${on ? '#D5E5DC' : 'transparent'}; color: ${on ? '#1E5B47' : '#3D4542'}; font: 600 14px Archivo, sans-serif; cursor: pointer; white-space: nowrap`;
+    const seg = (on) => `min-height: 44px; padding: 0 14px; border-radius: 6px; border: 0; background: ${on ? '#1E5B47' : 'transparent'}; color: ${on ? '#FFFFFF' : '#1F2523'}; font: 600 14px Archivo, sans-serif; cursor: pointer`;
+
+    const inCat = MODELS.map((m, i) => ({ ...m, i })).filter((m) => s.cat === 'all' || m.cat === s.cat);
+    const subs = s.cat === 'all' ? [] : [...new Set(inCat.map((m) => m.sub))];
+    const cards = inCat.filter((m) => s.sub === 'all' || m.sub === s.sub).map((m) => ({ ...m, ...colors(m, own(m)), codes: codes(own(m)), open: () => set({ screen: 'model', model: m.i, mats: {}, view: '3d' }) }));
+
+    const m = MODELS[s.model], at = { ...own(m), ...s.mats }, now = colors(m, at), photo = colors(m, own(m));
+    const changed = KEYS.some((k) => s.mats[k] !== undefined && s.mats[k] !== own(m)[k]);
+    const real = s.view === 'real' && m.photo;
+    const groups = KEYS.filter((k) => own(m)[k] !== null).map((k) => ({
+      title: T[k],
+      chosen: M[k][at[k]][0],
+      options: M[k].map(([name, color], i) => ({
+        name, color, on: i === at[k],
+        style: `flex: 0 0 86px; width: 86px; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 0; overflow: hidden; border-radius: 6px; border: 1px solid ${i === at[k] ? '#1E5B47' : '#C3C8C2'}; box-shadow: ${i === at[k] ? '0 0 0 2px #1E5B47' : 'none'}; background: #FFFFFF; text-align: left; color: #1F2523; font: 600 12px/1.25 Archivo, sans-serif; cursor: pointer`,
+        pick: () => set({ mats: { ...s.mats, [k]: i }, view: '3d' }),
+      })),
+    }));
+    const bad = (k) => s.tried && !(s.form[k] ?? '').trim();
+    const type = (k) => (e) => set({ form: { ...s.form, [k]: e.target.value } });
+    return {
+      isList: s.screen === 'list', isModel: s.screen === 'model', isForm: s.screen === 'form', isSent: s.screen === 'sent',
+      cats: CATS.map(([id, label]) => ({ label, on: s.cat === id, style: tab(s.cat === id), pick: () => set({ cat: id, sub: 'all' }) })),
+      hasSubs: subs.length > 1,
+      subs: ['all', ...subs].map((x) => ({ label: x === 'all' ? 'Çdo lloj' : x, on: s.sub === x, style: small(s.sub === x), pick: () => set({ sub: x }) })),
+      cards,
+      m, real, not_real: !real, now, photo, photoCodes: codes(own(m)), codes: codes(at), groups,
+      differs: real && changed,
+      s3d: seg(!real), sReal: seg(real), to3d: () => set({ view: '3d' }), toReal: () => set({ view: 'real' }),
+      toList: () => set({ screen: 'list' }), toModel: () => set({ screen: 'model' }), toForm: () => set({ screen: 'form', tried: false }),
+      noName: bad('name'), noPhone: bad('phone'), noCity: bad('city'),
+      setName: type('name'), setPhone: type('phone'), setCity: type('city'),
+      send: () => (['name', 'phone', 'city'].every((k) => (s.form[k] ?? '').trim()) ? set({ screen: 'sent' }) : set({ tried: true })),
+    };
+  }
+}
+</script>
+</body>
+</html>

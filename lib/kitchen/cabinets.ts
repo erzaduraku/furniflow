@@ -4,10 +4,13 @@ import type { ModuleRole } from "@/lib/templates/types";
 
 import { DEFAULT_FILLER_RULES } from "./filler-rules";
 import { KITCHEN_WORDS as W } from "./labels";
+import { STANDARD_LEG_MM } from "./new-cabinets";
 
 /** Turns kitchen modules into the workshop's cabinet configurations. */
 
 export const BASE_HEIGHT_MM = 880;
+/** The box of a base cabinet, without its legs. */
+export const BASE_BOX_MM = BASE_HEIGHT_MM - STANDARD_LEG_MM;
 export const WORKTOP_THICKNESS_MM = 38;
 /** Carcass depth 560 mm plus the 18 mm front. */
 export const BASE_DEPTH_MM = 578;
@@ -27,7 +30,7 @@ const FRIDGE_NICHE_MM = 1780;
 
 export type CabinetKind = Exclude<ModuleRole, "dishwasher"> | "open";
 
-export type BuildOptions = { baseHeightMm: number; ceilingMm: number; cornerSide?: "left" | "right"; cornerOffsetMm?: number };
+export type BuildOptions = { baseHeightMm: number; ceilingMm: number; cornerSide?: "left" | "right"; cornerOffsetMm?: number; /** Legs of tall cabinets; base cabinets get theirs from the height. */ legHeightMm?: number };
 
 export const doorsFor = (width: number) => (width > SINGLE_DOOR_MAX_MM ? 2 : 1);
 
@@ -67,18 +70,19 @@ function baseConfig(kind: CabinetKind, id: string, width: number, o: BuildOption
 
 export const tallHeight = (ceilingMm: number) => Math.min(TALL_HEIGHT_MM, Math.floor((ceilingMm - 50) / 10) * 10);
 
-function tallConfig(kind: "fridge" | "oven" | "tall", id: string, width: number, ceilingMm: number): CabinetConfig {
+function tallConfig(kind: "fridge" | "oven" | "tall", id: string, width: number, { ceilingMm, legHeightMm = STANDARD_LEG_MM }: BuildOptions): CabinetConfig {
   const height = tallHeight(ceilingMm);
-  if (kind === "oven") return { ...createPresetConfig("kutia-furres", id)!, width, height };
+  const base: CabinetConfig["base"] = { type: "legs", height: legHeightMm };
+  if (kind === "oven") return { ...createPresetConfig("kutia-furres", id)!, width, height, base };
   if (kind === "fridge") {
     const c = createPresetConfig("kutia-frigoriferit", id)!;
-    return { ...c, width, height, sections: [section({ front: "doors", doorCount: 1, height: FRIDGE_NICHE_MM, appliance: "fridge" }), section({ front: "doors", doorCount: 1 })] };
+    return { ...c, width, height, base, sections: [section({ front: "doors", doorCount: 1, height: FRIDGE_NICHE_MM, appliance: "fridge" }), section({ front: "doors", doorCount: 1 })] };
   }
-  return { ...workshopConfig("tall_pantry", id), width, height, base: { type: "legs", height: 100 } };
+  return { ...workshopConfig("tall_pantry", id), width, height, base };
 }
 
 export function kitchenConfig(kind: CabinetKind, id: string, width: number, o: BuildOptions): CabinetConfig {
-  return kind === "fridge" || kind === "oven" || kind === "tall" ? tallConfig(kind, id, width, o.ceilingMm) : baseConfig(kind, id, width, o);
+  return kind === "fridge" || kind === "oven" || kind === "tall" ? tallConfig(kind, id, width, o) : baseConfig(kind, id, width, o);
 }
 
 export function upperConfig(id: string, width: number, heightMm: number, cornerSide: "left" | "right" | null, cornerOffsetMm = UPPER_CORNER_OFFSET_MM): CabinetConfig {

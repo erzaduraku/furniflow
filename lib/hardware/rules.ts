@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { readFillerRules, type FillerRules } from "@/lib/kitchen/filler-rules";
+import { readNewCabinetDefaults, type NewCabinetDefaults } from "@/lib/kitchen/new-cabinets";
 
 /** Workshop rules for choosing hardware (`workshop_settings.hardware_rules`); these are the defaults. */
 export type ChoiceRules = {
@@ -36,7 +37,7 @@ const stored = z.object({
 });
 
 /** Stored rules over the defaults; anything missing or invalid keeps its default. Hinges and fillers stay undefined unless set. */
-export function readHardwareRules(value: unknown): { choice: ChoiceRules; hinges?: z.infer<typeof hingeRow>[]; fillers?: FillerRules } {
+export function readHardwareRules(value: unknown): { choice: ChoiceRules; hinges?: z.infer<typeof hingeRow>[]; fillers?: FillerRules; newCabinets?: NewCabinetDefaults } {
   const source = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
   const pick = <K extends keyof typeof stored.shape>(key: K) => {
     const parsed = stored.shape[key].safeParse(source[key]);
@@ -44,6 +45,7 @@ export function readHardwareRules(value: unknown): { choice: ChoiceRules; hinges
   };
   const hinges = pick("hinges");
   const fillers = readFillerRules(source.fillers);
+  const newCabinets = readNewCabinetDefaults(source.newCabinets);
   return {
     choice: {
       handleLengths: pick("handleLengths") ?? DEFAULT_CHOICE_RULES.handleLengths,
@@ -52,6 +54,7 @@ export function readHardwareRules(value: unknown): { choice: ChoiceRules; hinges
     },
     ...(hinges ? { hinges } : {}),
     ...(fillers ? { fillers } : {}),
+    ...(newCabinets ? { newCabinets } : {}),
   };
 }
 

@@ -12,9 +12,10 @@ import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { PriceList, WorkshopSettingsForm } from "@/features/quotations/components/pricing-settings";
 import { getWorkshopSettings, listPriceList } from "@/features/quotations/queries/quotation-queries";
 import { MaterialsCard } from "@/features/settings/components/materials-card";
-import { SettingsCard, SpaceCard, StaffList, StandardCard } from "@/features/settings/components/settings-cards";
+import { SettingsCard, SpaceCard, StaffList, StandardRows } from "@/features/settings/components/settings-cards";
+import { StandardCard } from "@/features/settings/components/standard-card";
 import { SETTINGS_LABELS as L } from "@/features/settings/labels";
-import { getSpaceUsage, listMaterials, listStaffUsers } from "@/features/settings/queries";
+import { getSpaceUsage, getWorkshopStandard, listMaterials, listStaffUsers } from "@/features/settings/queries";
 import { workshopStandardRows } from "@/features/settings/standard";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -67,20 +68,25 @@ async function TabContent({ tab }: { tab: SettingsTab }) {
   const settings = await getWorkshopSettings(supabase);
   if (!settings) return <p className="text-sm text-muted-foreground">{L.settingsMissing}</p>;
 
-  if (tab === "quotation") {
+  if (tab === "workshop") {
+    const [catalog, usage] = await Promise.all([loadMaterialCatalog(supabase), getSpaceUsage(supabase)]);
     return (
-      <SettingsCard title={L.quotationTitle} hint={L.quotationHint}>
-        <WorkshopSettingsForm settings={settings} />
-      </SettingsCard>
+      <div className="grid items-start gap-5.5 xl:grid-cols-[1fr_360px]">
+        <SettingsCard title={L.partsTitle} hint={L.partsHint}>
+          <StandardRows rows={workshopStandardRows((id) => findMaterial(catalog, id)?.name ?? null)} />
+        </SettingsCard>
+        <SpaceCard usage={usage} />
+      </div>
     );
   }
-  const [catalog, auto] = await Promise.all([loadMaterialCatalog(supabase), isAutoPricing(supabase)]);
-  const standard = <StandardCard rows={workshopStandardRows((id) => findMaterial(catalog, id)?.name ?? null)} settings={settings} rates={auto} />;
+
+  const auto = await isAutoPricing(supabase);
   if (tab === "materials") {
+    const [materials, standard] = await Promise.all([listMaterials(supabase), getWorkshopStandard(supabase)]);
     return (
       <div className="grid items-start gap-5.5 xl:grid-cols-[1fr_300px]">
         <div className="min-w-0 space-y-5.5">
-          <MaterialsCard materials={await listMaterials(supabase)} />
+          <MaterialsCard materials={materials} />
           {/* Only automatic pricing uses the price lists. */}
           {auto && (
             <SettingsCard title={L.materialsTitle} hint={L.materialsHint}>
@@ -89,15 +95,14 @@ async function TabContent({ tab }: { tab: SettingsTab }) {
             </SettingsCard>
           )}
         </div>
-        {standard}
+        <StandardCard standard={standard} materials={materials} auto={auto} />
       </div>
     );
   }
 
   return (
-    <div className="grid items-start gap-5.5 xl:grid-cols-[1fr_360px]">
-      {standard}
-      <SpaceCard usage={await getSpaceUsage(supabase)} />
-    </div>
+    <SettingsCard title={L.quotationTitle} hint={auto ? L.quotationHintAuto : L.quotationHint}>
+      <WorkshopSettingsForm settings={settings} auto={auto} />
+    </SettingsCard>
   );
 }

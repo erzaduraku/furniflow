@@ -35,11 +35,20 @@ body{font-family:Archivo,sans-serif}
 h1,h2,h3{font-stretch:88%;letter-spacing:-0.01em}
 h1{font-weight:750}
 [style*="tabular-nums"]{font-stretch:75%;letter-spacing:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.kc{display:flex;align-items:center;gap:12px;text-align:left;padding:10px;border:1px solid #C3C8C2;border-radius:10px;background:#fff;color:#1F2523;font:500 14px Archivo,sans-serif;cursor:pointer;min-width:0;box-sizing:border-box}
+.kc.on{border:2px solid #1E5B47;background:#E1EDE6;padding:9px}
+.kc:disabled{cursor:not-allowed;background:#F4F4F1}
+.kc img{width:96px;height:72px;object-fit:cover;border-radius:6px;flex:0 0 96px;display:block}
+.kc:disabled img{opacity:.55}
+.sel{min-height:44px;border:0;background:transparent;font:500 14px Archivo,sans-serif;color:#3D4542;text-align:right;cursor:pointer;max-width:200px}
+.fin{display:inline-flex;align-items:center;gap:8px;font-size:14px;padding:0 11px}
+.fin i{width:16px;height:16px;border-radius:4px;border:1px solid #A9B0AA;flex:0 0 16px}
 :focus-visible{outline:2px solid #1E5B47;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </helmet>
-<div style="font-family: Archivo, system-ui, sans-serif; color: #1F2523; background: #ECEDEA; min-height: 800px; display: flex; flex-direction: column">
+<div style="font-family: Archivo, system-ui, sans-serif; color: #1F2523; background: #ECEDEA; min-height: 900px; display: flex; flex-direction: column">
   <header class="top">
     <div style="font-weight: 700; font-size: 18px; color: #1E5B47">FurniFlow</div>
     <nav class="steps" aria-label="Hapat">
@@ -52,99 +61,174 @@ h1{font-weight:750}
     <div style="font-size: 13px; color: #5B6460">P26-0012 · Kuzhina · Ruajtur</div>
   </header>
 
-  <main style="display: flex; flex-wrap: wrap; gap: 20px; padding: 20px 24px; flex: 1">
-    <section class="side" aria-label="Kuzhina" style="gap: 18px">
-      <div>
-        <h1 style="margin: 0 0 6px; font-size: 24px">Kuzhina</h1>
-        <p class="hint">Zgjidh formën dhe ku shkojnë 3 gjërat kryesore. Pjesën tjetër e mbush sistemi.</p>
-      </div>
-      <a href="Gatshme.dc.html" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 14px; border-radius: 8px; background: #E1EDE6; color: #1E5B47; text-decoration: none; font-weight: 600; font-size: 15px; box-sizing: border-box"><span>Më shpejt: nis nga një kuzhinë e gatshme<br><span style="font-weight: 400; font-size: 13px; color: #3D4542">4 kuzhina, të provuara në këtë dhomë</span></span><span aria-hidden="true">→</span></a>
-
-      <div>
-        <span class="lbl">Forma e kuzhinës</span>
-        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
-          <button class="pill" style="padding: 0 6px; font-size: 14px">Rresht</button>
-          <button class="pill on" style="padding: 0 6px; font-size: 14px">L</button>
-          <button class="pill" style="padding: 0 6px; font-size: 14px">U</button>
-          <button class="pill" style="padding: 0 6px; font-size: 14px">Ishull</button>
-        </div>
-      </div>
-
-      <div>
-        <span class="lbl">Pikat fikse</span>
-        <div style="display: flex; flex-direction: column; border: 1px solid #D9DCD7; border-radius: 8px">
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid #D9DCD7"><span style="font-weight: 600">Lavamani</span><span class="hint">te uji · Muri A</span></div>
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid #D9DCD7"><span style="font-weight: 600">Soba</span><span class="hint">Muri A · djathtas</span></div>
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px"><span style="font-weight: 600">Frigoriferi</span><span class="hint">Muri B · në fund</span></div>
-        </div>
-      </div>
-
-      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+  <main style="display: flex; flex-direction: column; gap: 16px; padding: 20px 24px; flex: 1">
+    <section aria-label="Zgjidh kuzhinën" style="background: #fff; border: 1px solid #D9DCD7; border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap">
         <div>
-          <span class="lbl">Frontet</span>
-          <div style="display: flex; gap: 5px; flex-wrap: wrap">
-            <button aria-label="E bardhë mat" style="width: 28px; height: 28px; border-radius: 50%; border: 3px solid #1E5B47; background: #F2F0EA"></button>
-            <button aria-label="Gri" style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid #C3C8C2; background: #8C8F8E"></button>
-            <button aria-label="Lis" style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid #C3C8C2; background: #C49A6C"></button>
-            <button aria-label="Gjelbër" style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid #C3C8C2; background: #4F6B58"></button>
-          </div>
+          <h1 style="margin: 0 0 4px; font-size: 24px">Kuzhina</h1>
+          <p class="hint" style="font-size: 14px">Zgjidh nga cila nis. Sistemi e vendos në dhomën tuaj 3.20 × 2.45 m, pastaj ndrysho çfarë të duash.</p>
         </div>
-        <div>
-          <span class="lbl">Banaku</span>
-          <div style="display: flex; gap: 5px; flex-wrap: wrap">
-            <button aria-label="Lis" style="width: 28px; height: 28px; border-radius: 50%; border: 3px solid #1E5B47; background: #B88A5A"></button>
-            <button aria-label="Mermer" style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid #C3C8C2; background: #E9E7E2"></button>
-            <button aria-label="Antracit" style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid #C3C8C2; background: #3B3C3E"></button>
-          </div>
+        <div role="group" aria-label="Forma" style="display: flex; gap: 6px; flex-wrap: wrap">
+          <sc-for list="{{ shapes }}" as="s" hint-placeholder-count="5"><button class="{{ s.cls }}" type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}">{{ s.label }}</button></sc-for>
         </div>
       </div>
-
-      <button class="btn" style="border: 0; font-family: Archivo, sans-serif; cursor: pointer; min-height: 52px; font-size: 16px">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"></path></svg>
-        Mbush automatikisht
-      </button>
-
-      <div style="margin-top: auto; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap">
-        <a class="btn2" href="Dyer.dc.html">← Mbrapa</a>
-        <a class="btn" href="Rregullo.dc.html">Vazhdo: rregullo →</a>
+      <div class="cards">
+        <sc-for list="{{ cards }}" as="k" hint-placeholder-count="4">
+          <button class="{{ k.cls }}" type="button" aria-pressed="{{ k.on }}" disabled="{{ k.off }}" onClick="{{ k.pick }}">
+            <img src="{{ k.img }}" alt="">
+            <span style="min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 650; font-size: 15px; line-height: 1.25">{{ k.name }}</span>
+            <sc-if value="{{ k.fits }}" hint-placeholder-val="{{ true }}"><span style="display: flex; gap: 5px; align-items: center; font-size: 13px; line-height: 1.3; color: #1E5B47"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 14px"><path d="M5 12l5 5L20 7"></path></svg>{{ k.badge }}</span></sc-if>
+            <sc-if value="{{ k.off }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; line-height: 1.3; color: #991B1B">{{ k.badge }}</span></sc-if></span>
+          </button>
+        </sc-for>
       </div>
     </section>
 
-    <section class="main" aria-label="Kuzhina e mbushur">
-      <div style="display: flex; align-items: center; gap: 10px; background: #E1EDE6; color: #1E5B47; border-radius: 8px; padding: 10px 14px; font-size: 14px; flex-wrap: wrap">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
-        <span><strong>U mbush:</strong> 8 kabinete poshtë · 2 sipër · aspirator · 1 mbushës · banaku 4.25 m</span>
-      </div>
-      <svg viewBox="0 0 700 500" style="width: 100%; height: auto; max-height: 600px" role="img" aria-label="Plani i kuzhinës në formë L">
-        <defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#E6E8E4" stroke-width="1"></path></pattern></defs>
-        <rect width="700" height="500" fill="url(#g)"></rect>
-        <rect x="110" y="70" width="480" height="367" fill="#FBFAF7" stroke="#2C3330" stroke-width="14"></rect>
-        <rect x="260" y="62" width="180" height="16" fill="#E1EDE6" stroke="#1E5B47" stroke-width="2"></rect>
-        <rect x="395" y="429" width="135" height="16" fill="#FBFAF7"></rect>
-        <path d="M395 437A135 135 0 0 1 530 302" fill="none" stroke="#6A736E" stroke-width="1.5" stroke-dasharray="5 4"></path>
-        <line x1="530" y1="437" x2="530" y2="302" stroke="#2C3330" stroke-width="3"></line>
-        <g font-size="12" text-anchor="middle" fill="#2C3330" stroke-width="1.5">
-          <rect x="117" y="77" width="87" height="88" fill="#EAD9C3" stroke="#7A6A55"></rect><text x="160" y="125">Kënd</text>
-          <rect x="204" y="77" width="87" height="88" fill="#EAD9C3" stroke="#7A6A55"></rect><text x="247" y="118">Sirtarë</text><text x="247" y="134">60</text>
-          <rect x="291" y="77" width="117" height="88" fill="#EAD9C3" stroke="#7A6A55"></rect><rect x="314" y="92" width="72" height="44" rx="8" fill="#fff" stroke="#7A6A55"></rect><text x="350" y="153">Lavaman 80</text>
-          <rect x="408" y="77" width="87" height="88" fill="#EAD9C3" stroke="#7A6A55"></rect><text x="451" y="118">Pjatalarëse</text><text x="451" y="134">60</text>
-          <rect x="495" y="77" width="88" height="88" fill="#EAD9C3" stroke="#7A6A55"></rect><circle cx="525" cy="105" r="11" fill="none" stroke="#2C3330"></circle><circle cx="555" cy="105" r="11" fill="none" stroke="#2C3330"></circle><circle cx="525" cy="137" r="11" fill="none" stroke="#2C3330"></circle><circle cx="555" cy="137" r="11" fill="none" stroke="#2C3330"></circle>
-          <rect x="117" y="165" width="88" height="87" fill="#EAD9C3" stroke="#7A6A55"></rect><text x="161" y="206">Dyer</text><text x="161" y="222">60</text>
-          <rect x="117" y="252" width="88" height="65" fill="#EAD9C3" stroke="#7A6A55"></rect><text x="161" y="281">Dyer</text><text x="161" y="297">45</text>
-          <rect x="117" y="317" width="88" height="87" fill="#D3D7D6" stroke="#5E6463"></rect><text x="161" y="358">Frigorifer</text><text x="161" y="374">60</text>
-          <rect x="117" y="404" width="88" height="26" fill="#F2F0EA" stroke="#7A6A55"></rect><text x="161" y="421" font-size="11">Mbushës</text>
-        </g>
-        <text x="539" y="186" text-anchor="middle" font-size="12" fill="#5B6460">Sobë 60</text>
-        <text x="400" y="300" text-anchor="middle" font-size="15" fill="#6A736E">Kliko çdo kabinet për ta ndryshuar</text>
-      </svg>
-    </section>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; flex: 1">
+      <section class="main" aria-label="Kuzhina në dhomën tuaj">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <div><h2 style="margin: 0 0 2px; font-size: 19px">{{ name }}</h2><p class="hint">{{ summary }}</p></div>
+          <a class="btn2" href="Dizajni3D.dc.html" style="min-height: 44px">Shiko në 3D</a>
+        </div>
+        <svg viewBox="0 0 708 575" style="width: 100%; height: auto; max-height: 500px; display: block" role="img" aria-label="{{ planLabel }}">
+          <rect x="34" y="40" width="620" height="477.5" fill="#FBFAF7" stroke="#3F3D39" stroke-width="12"></rect>
+          <rect x="211" y="31" width="190" height="18" fill="#DCEBF5" stroke="#7BA7C4" stroke-width="2"></rect>
+          <rect x="467.5" y="508.5" width="152" height="18" fill="#FBFAF7"></rect>
+          <path d="M467.5 511.5A152 152 0 0 1 619.5 359.5" fill="none" stroke="#A9B0AA" stroke-width="1.5" stroke-dasharray="5 4"></path>
+          <line x1="619.5" y1="511.5" x2="619.5" y2="359.5" stroke="#5B6460" stroke-width="3"></line>
+          <sc-for list="{{ boxes }}" as="b" hint-placeholder-count="9">
+            <g>
+              <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" fill="{{ b.fill }}" stroke="{{ b.stroke }}" stroke-width="{{ b.sw }}"></rect>
+              <rect x="{{ b.fx }}" y="{{ b.fy }}" width="{{ b.fw }}" height="{{ b.fh }}" fill="{{ b.front }}"></rect>
+            </g>
+          </sc-for>
+          <sc-for list="{{ uppers }}" as="u" hint-placeholder-count="4"><rect x="{{ u.x }}" y="{{ u.y }}" width="{{ u.w }}" height="{{ u.h }}" fill="none" stroke="#1E5B47" stroke-width="1.5" stroke-dasharray="6 4"></rect></sc-for>
+          <sc-for list="{{ boxes }}" as="b" hint-placeholder-count="9">
+            <g>
+              <text x="{{ b.tx }}" y="{{ b.ty }}" text-anchor="middle" font-family="Archivo, sans-serif" font-size="14" font-weight="600" fill="#1F2523" stroke="{{ b.fill }}" stroke-width="5" stroke-linejoin="round" style="paint-order: stroke">{{ b.label }}</text>
+              <text x="{{ b.tx }}" y="{{ b.ty2 }}" text-anchor="middle" font-family="Archivo, sans-serif" font-size="13" fill="#3D4542" stroke="{{ b.fill }}" stroke-width="5" stroke-linejoin="round" style="paint-order: stroke">{{ b.cm }}</text>
+            </g>
+          </sc-for>
+          <text x="344" y="18" text-anchor="middle" font-family="Archivo, sans-serif" font-size="15" font-weight="600" fill="#3D4542">Muri A · 3.20 m</text>
+          <text x="16" y="279" text-anchor="middle" font-family="Archivo, sans-serif" font-size="15" font-weight="600" fill="#3D4542" transform="rotate(-90 16 279)">Muri B · 2.45 m</text>
+          <text x="543.5" y="548" text-anchor="middle" font-family="Archivo, sans-serif" font-size="14" font-weight="500" fill="#5B6460">Dera</text>
+          <text x="306" y="190" text-anchor="middle" font-family="Archivo, sans-serif" font-size="14" font-weight="500" fill="#4A7896">↑ dritarja</text>
+        </svg>
+        <div style="display: flex; gap: 18px; flex-wrap: wrap">
+          <p class="hint" style="display: flex; align-items: center; gap: 7px"><span style="width: 16px; height: 16px; box-sizing: border-box; border-radius: 4px; background: #FDE7C2; border: 2px solid #C98A0A"></span>ndryshoi që të hyjë në dhomë</p>
+          <p class="hint" style="display: flex; align-items: center; gap: 7px"><span style="width: 20px; border-top: 2px dashed #1E5B47"></span>kutitë lart</p>
+        </div>
+        <div style="border-top: 1px solid #E3E5E1; padding-top: 12px">
+          <h3 style="margin: 0 0 8px; font-size: 16px">Çfarë ndryshoi që të hyjë</h3>
+          <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 20px">
+            <sc-for list="{{ changes }}" as="c" hint-placeholder-count="3"><li style="font-size: 14px; line-height: 1.4"><b>{{ c.t }}</b><br><span style="color: #5B6460">{{ c.why }}</span><sc-if value="{{ c.can }}" hint-placeholder-val="{{ false }}"><br><button type="button" onClick="{{ c.undo }}" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #1E5B47; font: 600 14px Archivo, sans-serif; cursor: pointer">{{ c.act }}</button></sc-if></li></sc-for>
+          </ul>
+        </div>
+      </section>
+
+      <section class="side" aria-label="Ndrysho kuzhinën" style="gap: 18px">
+        <div><h2 style="margin: 0 0 2px; font-size: 19px">Ndrysho çfarë të duash</h2><p class="hint">Plani ndryshon menjëherë. Zgjedhjet mbeten edhe nëse merr një kuzhinë tjetër.</p></div>
+        <div><span class="lbl">Ku shkojnë</span><div style="border: 1px solid #D9DCD7; border-radius: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 2px 8px 2px 14px; border-bottom: 1px solid #D9DCD7"><label for="p-sink" style="font-weight: 600; font-size: 15px">Lavamani</label><select id="p-sink" class="sel" value="{{ sinkV }}" onChange="{{ setSink }}"><sc-for list="{{ sinkOpts }}" as="o" hint-placeholder-count="1"><option value="{{ o.v }}">{{ o.t }}</option></sc-for></select></div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 2px 8px 2px 14px; border-bottom: 1px solid #D9DCD7"><label for="p-hob" style="font-weight: 600; font-size: 15px">Soba</label><select id="p-hob" class="sel" value="{{ hobV }}" onChange="{{ setHob }}"><sc-for list="{{ hobOpts }}" as="o" hint-placeholder-count="1"><option value="{{ o.v }}">{{ o.t }}</option></sc-for></select></div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 2px 8px 2px 14px;"><label for="p-fr" style="font-weight: 600; font-size: 15px">Frigoriferi</label><select id="p-fr" class="sel" value="{{ frV }}" onChange="{{ setFr }}"><sc-for list="{{ frOpts }}" as="o" hint-placeholder-count="1"><option value="{{ o.v }}">{{ o.t }}</option></sc-for></select></div>
+        </div></div>
+        <div role="group" aria-label="Frontet"><span class="lbl">Frontet</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ fronts }}" as="f" hint-placeholder-count="4"><button class="{{ f.cls }}" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}"><i style="background: {{ f.color }}"></i>{{ f.label }}</button></sc-for></div></div>
+        <div role="group" aria-label="Banaku"><span class="lbl">Banaku</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ tops }}" as="f" hint-placeholder-count="4"><button class="{{ f.cls }}" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}"><i style="background: {{ f.color }}"></i>{{ f.label }}</button></sc-for></div></div>
+        <div role="group" aria-label="Dorezat"><span class="lbl">Dorezat</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ handles }}" as="f" hint-placeholder-count="4"><button class="{{ f.cls }}" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}"><i style="background: {{ f.color }}"></i>{{ f.label }}</button></sc-for></div></div>
+        <div style="margin-top: auto; display: flex; gap: 10px">
+          <a class="btn2" href="Dyer.dc.html">← Mbrapa</a>
+          <a class="btn" href="Rregullo.dc.html" style="flex: 1">Vazhdo: rregullo →</a>
+        </div>
+      </section>
+    </div>
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":880}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1110}}'>
+// Modules in cm along each wall: [label, width, role, changed]
+const FR = [['walnut','Arra','#5A3A24'],['white','E bardhë','#F2F0EA'],['anthracite','Antracit','#3A3C40'],['sage','Gjelbër','#6B7558']];
+const TP = [['marvel','Marvel','#ECEBE7'],['oak','Lisi','#E3C9A4'],['beton','Beton','#C9C7C1']];
+const HN = [['none','Pa doreza','#FFFFFF'],['black','Shufër e zezë','#1F2523'],['inox','Inoks','#B8BBBE']];
+const WIN = { t: 'Asnjë kuti lart para dritares', why: 'Drita mbetet e lirë; kutitë lart u ndanë anash.' };
+const K = {
+  l: { shape: 'l', name: 'Forma L · Arra dhe e bardhë', img: '/_blob/0d682d2a6775555ec7601d56b8cd4721', badge: 'Hyn, me 4 ndryshime të vogla', front: 'walnut', top: 'marvel', handle: 'none', sum: 'Banaku 4.40 m · 8 kuti poshtë · 4 lart',
+    A: [['Qoshe',60],['Sirtarë',60],['Lavaman',60,'sink',1],['Pjatalarëse',60,'dish',1],['Sobë',60,'hob'],['',20,'',1]],
+    B: [['Derë',60],['Derë',60],['Frigorifer',60,'fridge',1]], D: [],
+    up: [['A',0,60],['A',60,30],['A',190,50],['A',300,20]],
+    ch: [{ t: 'Kutia në fund u bë 20 cm (ishte 30)', why: 'Kështu mbushet muri A deri në cep.' }, { sink: 1 }, { t: 'Frigoriferi në fund të murit B', why: 'Larg sobës dhe pa zënë derën.' }, WIN] },
+  row: { shape: 'row', name: 'Në një rresht · E bardhë mat', img: '/_blob/dfe03488ee02bab911eaf2c9096b76a2', badge: 'U përshtat: 3.60 → 3.20 m', front: 'white', top: 'oak', handle: 'inox', sum: 'Banaku 2.60 m · 6 kuti poshtë dhe frigoriferi · 3 lart',
+    A: [['Frigorifer',60,'fridge'],['Derë',30],['Lavaman',60,'sink'],['Pjatalarëse',60,'dish'],['Sobë',60,'hob'],['Sirt.',30,'',1],['',20,'',1]],
+    B: [], D: [], up: [['A',60,30],['A',270,30],['A',300,20]],
+    ch: [{ t: 'Sirtarët u bënë 30 cm (ishin 60)', why: 'Muri A është 40 cm më i shkurtër se kuzhina.' }, { t: 'Kutia në fund u bë 20 cm (ishte 30)', why: 'Mbush murin deri në cep.' }, WIN] },
+  u: { shape: 'u', name: 'Forma U · Antracit', img: '/_blob/ffd076d96bb5882214d8ec470e8d6bee', badge: 'U përshtat: krahu 1.80 → 1.20 m', front: 'anthracite', top: 'beton', handle: 'black', sum: 'Banaku 5.00 m · 9 kuti poshtë dhe frigoriferi · 6 lart',
+    A: [['Qoshe',60],['Derë',30],['Lavaman',60,'sink'],['Pjatalarëse',60,'dish'],['Sirtarë',50],['Qoshe',60]],
+    B: [['Sirtarë',60],['Derë',60],['Frigorifer',60,'fridge']], D: [['Sobë',60,'hob',1]],
+    up: [['A',0,60],['A',60,30],['A',210,50],['A',260,60],['B',60,60],['B',120,60]],
+    ch: [{ t: 'Krahu i djathtë u bë 1.20 m (ishte 1.80)', why: 'Që dera të hapet lirshëm.' }, WIN] },
+  island: { shape: 'island', name: 'Me ishull · Gjelbër ulliri', img: '/_blob/d5e0756d22d728e1ba04bec36b49afbb', badge: 'Nuk hyn: kërkon 3.80 m gjerësi', off: true },
+};
+const WALL = { A: 'Muri A', B: 'Muri B', D: 'Muri D' };
+
+// The kitchen with the sink and hob moved to the chosen walls, or null when there is no room there.
+function place(k, sink, hob, home) {
+  const w = {};
+  ['A', 'B', 'D'].forEach((id) => { w[id] = k[id].map(([label, cm, role, changed]) => ({ label, cm, role: role || '', changed: !!changed })); });
+  const at = (role) => { for (const id of ['A', 'B', 'D']) { const i = w[id].findIndex((m) => m.role === role); if (i >= 0) return [id, i]; } };
+  const move = (role, to) => {
+    const [from, i] = at(role);
+    if (from === to) return true;
+    const j = w[to].findIndex((m) => m.cm === w[from][i].cm && (m.label === 'Derë' || m.label === 'Sirtarë'));
+    if (j < 0) return false;
+    const t = w[to][j]; w[to][j] = { ...w[from][i], changed: false }; w[from][i] = { ...t, changed: false };
+    return true;
+  };
+  if (home) { const d = w.A.splice(1, 1)[0]; w.A.splice(3, 0, d); w.A[1].changed = w.A[2].changed = false; }
+  if (sink && !(move('sink', sink) && move('dish', sink))) return null;
+  if (hob && !move('hob', hob)) return null;
+  return { w, sink: at('sink')[0], hob: at('hob')[0], fridge: at('fridge')[0] };
+}
+
 class Component extends DCLogic {
+  state = { kit: 'l', filter: 'all', sink: '', hob: '', home: false, front: '', top: '', handle: '' };
+
   renderVals() {
-    return {};
+    const s = this.state, k = K[s.kit];
+    const choose = (id) => { const n = K[id]; this.setState({ kit: id, home: false, sink: s.sink && place(n, s.sink, '') ? s.sink : '', hob: '' }); if (s.hob && place(n, s.sink && place(n, s.sink, '') ? s.sink : '', s.hob)) this.setState({ hob: s.hob }); };
+    const p = place(k, s.sink, s.hob, s.home);
+    const pick = (list, key) => { const v = s[key] || k[key]; return list.map(([id, label, color]) => ({ label, color, on: v === id, cls: v === id ? 'pill fin on' : 'pill fin', pick: () => this.setState({ [key]: id }) })); };
+    const col = (list, key) => list.find((x) => x[0] === (s[key] || k[key]))[2];
+    const front = col(FR, 'front'), top = col(TP, 'top');
+    const X = 40, Y = 46, S = 1.9, D = 60 * S;
+    const boxes = [];
+    ['A', 'B', 'D'].forEach((id) => {
+      let c = id === 'A' ? 0 : 60;
+      p.w[id].forEach((m) => {
+        const len = m.cm * S, a = id === 'A';
+        const x = a ? X + c * S : id === 'B' ? X : X + 260 * S, y = a ? Y : Y + c * S, w = a ? len : D, h = a ? D : len;
+        const corner = m.label === 'Qoshe', fr = m.role === 'fridge';
+        boxes.push({ x, y, w, h, label: m.label, cm: String(m.cm), fill: m.changed ? '#FDE7C2' : fr ? '#DDE1E0' : top, stroke: m.changed ? '#C98A0A' : '#5B6460', sw: m.changed ? 2.5 : 1.5,
+          fx: a ? x + 2 : id === 'B' ? x + w - 9 : x + 2, fy: a ? y + h - 9 : y + 2, fw: corner ? 0 : a ? w - 4 : 7, fh: corner ? 0 : a ? 7 : h - 4, front,
+          tx: x + w / 2, ty: y + h / 2 + 23, ty2: y + h / 2 + 39 });
+        c += m.cm;
+      });
+    });
+    const uppers = k.up.map(([id, c, len]) => id === 'A' ? { x: X + c * S, y: Y, w: len * S, h: 33 * S } : { x: X, y: Y + c * S, w: 33 * S, h: len * S });
+    const opts = (role, auto) => ['A', 'B', 'D'].filter((id) => k[id].length && place(k, role === 'sink' ? id : s.sink, role === 'sink' ? '' : id, false)).map((id) => ({ v: id, t: WALL[id] + (id === auto ? ' · e zgjedh sistemi' : '') }));
+    const base = place(k, '', '', false);
+    const undoSink = { t: s.home ? 'Lavamani si në kuzhinën e gatshme' : 'Lavamani nën dritare', why: s.home ? 'Uji duhet zgjatur deri aty.' : 'Aty është uji; pjatalarësja ngjitur me të.', can: true, act: s.home ? 'Vendose nën dritare' : 'Ktheje si ishte', undo: () => this.setState({ home: !s.home }) };
+    const names = [['all', 'Të gjitha'], ['row', 'Rresht'], ['l', 'L'], ['u', 'U'], ['island', 'Ishull']];
+    return {
+      name: k.name, summary: k.sum, planLabel: 'Plani i dhomës 3.20 × 2.45 m me kuzhinën: ' + k.name,
+      shapes: names.map(([id, label]) => ({ label, on: s.filter === id, cls: s.filter === id ? 'pill on' : 'pill', pick: () => { this.setState({ filter: id }); if (K[id] && !K[id].off && id !== s.kit) choose(id); } })),
+      cards: Object.keys(K).filter((id) => s.filter === 'all' || K[id].shape === s.filter).map((id) => ({ ...K[id], off: !!K[id].off, fits: !K[id].off, on: id === s.kit, cls: id === s.kit ? 'kc on' : 'kc', pick: () => { if (id !== s.kit) choose(id); } })),
+      boxes, uppers,
+      changes: k.ch.filter((c) => !(c.sink && s.sink && s.sink !== base.sink)).map((c) => c.sink ? undoSink : { ...c, can: false }),
+      sinkOpts: opts('sink', base.sink), sinkV: p.sink, setSink: (e) => this.setState({ sink: e.target.value === base.sink ? '' : e.target.value, home: false, hob: place(k, e.target.value, s.hob) ? s.hob : '' }),
+      hobOpts: opts('hob', base.hob), hobV: p.hob, setHob: (e) => this.setState({ hob: e.target.value === base.hob ? '' : e.target.value }),
+      frOpts: [{ v: p.fridge, t: WALL[p.fridge] + ' · e zgjedh sistemi' }], frV: p.fridge, setFr: () => {},
+      fronts: pick(FR, 'front'), tops: pick(TP, 'top'), handles: pick(HN, 'handle'),
+    };
   }
 }
 </script>

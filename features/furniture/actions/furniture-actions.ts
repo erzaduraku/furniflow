@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { createDefaultConfig, createPresetConfig, generateCabinet } from "@/engines/cabinet";
+import { loadHardwareRules } from "@/features/hardware/queries";
 import { getCurrentUser } from "@/lib/auth/session";
+import { withNewCabinetDefaults } from "@/lib/kitchen/new-cabinets";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 import type { Json } from "@/types/database";
@@ -45,10 +47,10 @@ export async function createFurnitureItem(projectId: string, input: unknown): Pr
   const { type, preset } = parsed.data;
   const config = preset ? createPresetConfig(preset, id) : type ? createDefaultConfig(type, id) : null;
   if (!config) return { error: "Korrigjo fushat e shënuara.", fieldErrors: { type: "Zgjidh llojin e kutisë." } };
-  const result = generateCabinet(config);
+  const supabase = await createClient();
+  const result = generateCabinet(withNewCabinetDefaults(config, (await loadHardwareRules(supabase)).newCabinets));
   if (!result.ok) return { error: "Konfigurimi standard i këtij lloji kutie nuk është i vlefshëm." };
 
-  const supabase = await createClient();
   const { error } = await furnitureTable(supabase).insert({ id, project_id: projectId, name: parsed.data.name, ...rowFor(result.cabinet) });
   if (error) return { error: error.code === "42501" ? NOT_ALLOWED : "Kutia nuk u krijua. Provo përsëri." };
 

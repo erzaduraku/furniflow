@@ -11,6 +11,7 @@ import {
 import type { Point, RoomDocument } from "@/features/rooms/types";
 import { editKitchen, type KitchenEdit } from "@/lib/kitchen/edit";
 import { DEFAULT_FILLER_RULES, type FillerRules } from "@/lib/kitchen/filler-rules";
+import { withNewCabinetDefaults } from "@/lib/kitchen/new-cabinets";
 import { followFillers, upgradeFillers, withoutFillers } from "@/lib/kitchen/fillers";
 import { FILLER_LABELS } from "@/lib/kitchen/labels";
 import { isFillerItem } from "@/lib/kitchen/units";
@@ -237,16 +238,19 @@ export function introducedIssues(room: RoomContext, before: LayoutDocument, afte
 export const useLayoutEditor = create<LayoutState>()((set, get) => {
   /** Cabinet for a library entry (new from the type defaults, or an existing unplaced one). */
   const cabinetFor = (source: LibrarySource): PlacedCabinet | null => {
-    const { doc, unplaced } = get();
+    const { doc, unplaced, fillers } = get();
     if (!doc) return null;
-    if ("type" in source) return newCabinet(source.type, newId(), nextName(doc, source.type));
+    if ("type" in source) {
+      const made = newCabinet(source.type, newId(), nextName(doc, source.type));
+      return { ...made, config: withNewCabinetDefaults(made.config, fillers.newCabinets) };
+    }
     if ("presetId" in source) {
       const preset = getWorkshopPreset(source.presetId);
       const id = newId();
       const config = createPresetConfig(source.presetId, id);
       if (!preset || !config) return null;
       const base = newCabinet(preset.type, id, nextName(doc, preset.type, preset.name));
-      return { ...base, config };
+      return { ...base, config: withNewCabinetDefaults(config, fillers.newCabinets) };
     }
     const u = unplaced.find((x) => x.id === source.unplacedId);
     if (!u || doc.cabinets.some((c) => c.id === u.id)) return null;

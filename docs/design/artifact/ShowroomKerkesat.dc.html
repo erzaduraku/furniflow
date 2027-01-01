@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<title>Showroom: kërkesat nga klientët</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECEDEA}
+a{color:#1E5B47}a:hover{color:#15443A}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius: 8px;color:#3D4542;text-decoration:none;font-size:15px;font-weight:500}
+.nav.on{background:#E1EDE6;color:#1E5B47;font-weight:600}
+.card{background:#fff;border:1px solid #D9DCD7;border-radius: 8px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius: 8px;background:#1E5B47;color:#fff !important;font-weight:600;font-size:15px;text-decoration:none;border:0;font-family:Archivo,sans-serif;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius: 8px;border:1px solid #C3C8C2;color:#1F2523 !important;font-weight:500;font-size:15px;text-decoration:none;background:#fff;font-family:Archivo,sans-serif;cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
+.hint{font-size:13px;color:#5B6460;margin:0;line-height:1.45}
+.lbl{font-size:13px;font-weight:600;color:#3D4542;margin:0 0 6px;display:block}
+.inp{height:46px;border:1px solid #C3C8C2;border-radius: 8px;padding:0 12px;font:400 15px Archivo,sans-serif;width:100%;box-sizing:border-box;color:#1F2523}
+.tile{min-height:96px;border:1px solid #C3C8C2;border-radius: 8px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:500 14px Archivo,sans-serif;color:#1F2523;cursor:pointer}
+.tile.on{border:2px solid #1E5B47;background:#E1EDE6;color:#1E5B47;font-weight:600}
+
+/* Iverica & laps: radius hierarchy, Archivo widths, measurement numerals */
+body{font-family:Archivo,sans-serif}
+.card{border-radius:10px}.tile{border-radius:10px}
+.btn,.btn2,.inp,.nav{border-radius:8px}
+.chip{border-radius:6px}
+h1,h2,h3{font-stretch:88%;letter-spacing:-0.01em}
+h1{font-weight:750}
+[style*="tabular-nums"]{font-stretch:75%;letter-spacing:0}
+:focus-visible{outline:2px solid #1E5B47;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</helmet>
+<div style="font-family: Archivo, system-ui, sans-serif; color: #1F2523; background: #ECEDEA; min-height: 900px; display: flex; flex-wrap: wrap">
+  <aside style="flex: 0 0 232px; background: #fff; border-right: 1px solid #D9DCD7; padding: 18px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="font-weight: 700; font-size: 20px; color: #1E5B47; padding: 4px 12px 18px">FurniFlow</div>
+    <nav aria-label="Menyja" style="display: flex; flex-direction: column; gap: 4px">
+<a class="nav" href="Ballina.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>Ballina</a>
+<a class="nav" href="Projektet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18"></path></svg>Projektet</a>
+<a class="nav" href="Klientet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><path d="M16 5a3 3 0 010 6"></path><path d="M18 14.5c1.8.6 3 2.4 3.5 5.5"></path></svg>Klientët</a>
+<a class="nav" href="Kalendari.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Kalendari</a>
+<a class="nav" href="Punetoria.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V10l5 3V10l5 3V6h8v14z"></path><path d="M7 17h2M12 17h2M17 17h2"></path></svg>Punëtoria</a>
+<a class="nav on" href="Showroom.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10"></path><path d="M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"></path><path d="M10 20v-5h4v5"></path></svg>Showroom</a>
+<a class="nav" href="Cilesimet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Cilësimet</a>
+    </nav>
+    <a class="btn" href="ProjektIRi.dc.html" style="margin-top: 18px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Projekt i ri</a>
+  </aside>
+  <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; align-items: center; gap: 12px; padding: 12px 28px; background: #fff; border-bottom: 1px solid #D9DCD7">
+      <div style="flex: 1; max-width: 460px; position: relative; display: flex; align-items: center">
+        <span style="position: absolute; left: 12px; color: #6A736E; display: flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span>
+        <label for="s" style="position: absolute; left: -9999px">Kërko</label>
+        <input id="s" class="inp" placeholder="Kërko projekt, klient, ofertë…" style="padding-left: 40px">
+      </div>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 10px">
+        <button class="btn2" aria-label="Njoftimet" style="position: relative; padding: 0 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg><span style="position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #C98A0A"></span></button>
+        <span style="width: 40px; height: 40px; border-radius: 50%; background: #1E5B47; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">EA</span>
+      </div>
+    </header>
+    <main style="padding: 26px 28px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap"><div><h1 style="margin: 0 0 4px; font-size: 28px">Showroom</h1><p class="hint" style="font-size: 15px">Modelet që klientët i shohin pa llogari, dhe kërkesat e tyre</p></div><a class="btn2" href="ShowroomPublik.dc.html">Hap showroom-in</a></div>
+<div role="group" aria-label="Seksionet e showroom-it" style="display: flex; gap: 4px; align-self: flex-start; background: #E4E6E2; border-radius: 8px; padding: 3px; flex-wrap: wrap"><a class="btn2" href="Showroom.dc.html" style="min-height: 40px; border: 0; background: transparent">Modelet</a><a class="btn2" href="ShowroomMaterialet.dc.html" style="min-height: 40px; border: 0; background: transparent">Materialet</a><span class="btn2" aria-current="page" style="min-height: 40px; border: 0">Kërkesat (2)</span></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><sc-for list="{{ leads }}" as="l" hint-placeholder-count="3"><section class="card" style="padding: 18px; display: flex; flex-wrap: wrap; gap: 18px">
+  <div style="flex: 0 0 200px; border-radius: 8px; overflow: hidden; align-self: flex-start"><dc-import name="ShowroomPamja" model="{{ l.model }}" front="{{ l.front }}" top="{{ l.top }}" handle="{{ l.handle }}" label="{{ l.title }}" h="150" hint-size="200px,150px"></dc-import></div>
+  <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap"><div><h2 style="margin: 0 0 3px; font-size: 19px">{{ l.name }}</h2><p style="margin: 0; font-size: 15px">{{ l.contact }}</p></div><div style="display: flex; align-items: center; gap: 10px; align-self: flex-start"><span class="hint">{{ l.when }}</span><sc-if value="{{ l.isNew }}" hint-placeholder-val="{{ true }}"><span class="chip" style="background: #FCEFC9; color: #7A4A00">E re</span></sc-if><sc-if value="{{ l.done }}" hint-placeholder-val="{{ false }}"><span class="chip" style="background: #E1EDE6; color: #1E5B47">Projekt</span></sc-if></div></div>
+    <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 20px; font-size: 15px"><div><dt class="hint">Modeli</dt><dd style="margin: 2px 0 0; font-weight: 600">{{ l.title }}</dd></div><div><dt class="hint">Dhoma</dt><dd style="margin: 2px 0 0; font-weight: 600">{{ l.room }}</dd></div><div><dt class="hint">Materialet e zgjedhura</dt><dd style="margin: 2px 0 0; font-weight: 600">{{ l.codes }}</dd></div></dl>
+    <sc-if value="{{ l.done }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: #E1EDE6; color: #15443A; font-size: 14px">Projekti u krijua me statusin «Kërkesë, pret matjen». Modeli dhe materialet janë brenda.</p></sc-if>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-if value="{{ l.isNew }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ l.convert }}">Ktheje në projekt</button></sc-if><sc-if value="{{ l.done }}" hint-placeholder-val="{{ false }}"><a class="btn" href="Projekti.dc.html">Hap projektin</a></sc-if><a class="btn2" href="#">Telefono</a><a class="btn2" href="#">WhatsApp</a><sc-if value="{{ l.isNew }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ l.drop }}" style="min-height: 46px; padding: 0 14px; border: 0; background: transparent; color: #5B6460; font: 600 14px Archivo, sans-serif; cursor: pointer">Largoje</button></sc-if></div>
+  </div>
+</section></sc-for></div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { done: { 2: true }, gone: {} }; }
+  renderVals() {
+    const L = [
+      ['[KLIENTI 1]', '044 [NUMRI], Prishtinë', 'Sot, 10:24', 'Kuzhinë në L, arrë', '3,4 m gjerësi, 2,6 m lartësi', 'Mediapan i lyer gjelbër 18 mm, Evora Marvel, Dorezë bronzi', 'kuzhina_l', '#6B7558', '#EAEAE4', '#8A6A43'],
+      ['[KLIENTI 2]', '049 [NUMRI], Ferizaj', 'Dje, 19:02', 'Dollap me tri palë dyer', 'Pa masa', 'Dekor lisi natyral 18 mm, Dorezë e zezë mat', 'dollap', '#C49A6C', '#EAEAE4', '#1E1E1E'],
+      ['[KLIENTI 3]', '045 [NUMRI], Gjilan', '14 dhjetor, 13:40', 'Mur televizori me raft', '3,6 m gjerësi', 'Melaminë antracit 18 mm, Dorezë inoks', 'ndenja', '#3A3C40', '#EAEAE4', '#B8BBBE'],
+    ];
+    const { done, gone } = this.state;
+    return { leads: L.map(([name, contact, when, title, room, codes, model, front, top, handle], i) => ({ i, name, contact, when, title, room, codes, model, front, top, handle, isNew: !done[i], done: !!done[i], convert: () => this.setState({ done: { ...done, [i]: true } }), drop: () => this.setState({ gone: { ...gone, [i]: true } }) })).filter((l) => !gone[l.i]) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // User-facing strings of the global staff search in the header.
 
 export const SEARCH_LABELS = {
-  placeholder: "Kërko projekte, klientë, oferta…",
+  placeholder: "Kërko projekt, klient, ofertë…",
   label: "Kërko në FurniFlow",
   projects: "Projektet",
   customers: "Klientët",

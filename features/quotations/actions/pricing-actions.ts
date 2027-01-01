@@ -7,7 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 
 import { PRICING_LABELS } from "../labels";
-import { catalogPriceSchema, workshopRatesSchema, workshopSettingsSchema } from "../schemas";
+import { isAutoPricing } from "../auto-pricing";
+import { AUTO_PRICING_FIELDS, catalogPriceSchema, workshopSettingsSchema } from "../schemas";
 
 export type PricingActionResult = { ok: true } | { ok: false; error: string };
 
@@ -24,31 +25,16 @@ async function isAdmin() {
   return !!user?.isActive && user.roles.includes("admin");
 }
 
-/** Saves only the three rates of "Standardi i punëtorisë", so edits made elsewhere to the other settings survive. */
-export async function saveWorkshopRates(input: unknown): Promise<PricingActionResult> {
-  if (!(await isAdmin())) return NOT_ALLOWED;
-  const parsed = workshopRatesSchema.safeParse(input);
-  if (!parsed.success) return invalidField(parsed.error.issues[0]?.path[0]);
-  const rates = parsed.data;
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("workshop_settings")
-    .update({
-      default_margin_pct: num(rates.defaultMarginPct),
-      labor_hourly_rate: num(rates.laborHourlyRate),
-      installation_per_cabinet: num(rates.installationPerCabinet),
-    })
-    .eq("singleton", true);
-  if (error) return { ok: false, error: error.code === "42501" ? NOT_ALLOWED.error : PRICING_LABELS.errors.settingsFailed };
-  revalidatePath("/admin");
-  return { ok: true };
-}
+/** The values of automatic pricing are written only while it is on, so hiding them never clears them. */
 export async function saveWorkshopSettings(input: unknown): Promise<PricingActionResult> {
   if (!(await isAdmin())) return NOT_ALLOWED;
-  const parsed = workshopSettingsSchema.safeParse(input);
-  if (!parsed.success) return invalidField(parsed.error.issues[0]?.path[0]);
-  const s = parsed.data;
   const supabase = await createClient();
+  const parsed = workshopSettingsSchema.omit(AUTO_PRICING_FIELDS).safeParse(input);
+  if (!parsed.success) return invalidField(parsed.error.issues[0]?.path[0]);
+  const rates = (await isAutoPricing(supabase)) ? workshopSettingsSchema.pick(AUTO_PRICING_FIELDS).safeParse(input) : null;
+  if (rates && !rates.success) return invalidField(rates.error.issues[0]?.path[0]);
+  const s = parsed.data;
+  const r = rates?.data;
   const { error } = await supabase
     .from("workshop_settings")
     .update({
@@ -58,16 +44,18 @@ export async function saveWorkshopSettings(input: unknown): Promise<PricingActio
       company_phone: s.companyPhone ?? null,
       company_tax_id: s.companyTaxId ?? null,
       currency: s.currency,
-      default_margin_pct: s.defaultMarginPct === null ? null : Number(s.defaultMarginPct),
       default_tax_rate: s.defaultTaxRate === null ? null : Number(s.defaultTaxRate),
-      labor_hourly_rate: num(s.laborHourlyRate),
-      labor_minutes_per_part: num(s.laborMinutesPerPart),
-      labor_minutes_per_cabinet: num(s.laborMinutesPerCabinet),
-      installation_per_cabinet: num(s.installationPerCabinet),
-      installation_per_countertop: num(s.installationPerCountertop),
-      transport_cost: num(s.transportCost),
       quotation_validity_days: s.quotationValidityDays,
       quotation_terms: s.quotationTerms ?? null,
+      ...(r && {
+        default_margin_pct: num(r.defaultMarginPct),
+        labor_hourly_rate: num(r.laborHourlyRate),
+        labor_minutes_per_part: num(r.laborMinutesPerPart),
+        labor_minutes_per_cabinet: num(r.laborMinutesPerCabinet),
+        installation_per_cabinet: num(r.installationPerCabinet),
+        installation_per_countertop: num(r.installationPerCountertop),
+        transport_cost: num(r.transportCost),
+      }),
     })
     .eq("singleton", true);
   if (error) return { ok: false, error: error.code === "42501" ? NOT_ALLOWED.error : PRICING_LABELS.errors.settingsFailed };

@@ -101,11 +101,11 @@ export function GlobalSearch() {
 
   const offsets = GROUPS.map((_, groupIndex) => GROUPS.slice(0, groupIndex).reduce((sum, group) => sum + visible[group.key].length, 0));
   return (
-    <div ref={rootRef} className="relative w-full max-w-md">
+    <div ref={rootRef} className="relative w-full max-w-[460px]">
       <label htmlFor={`${listId}-input`} className="sr-only">
         {SEARCH_LABELS.label}
       </label>
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
       <input
         id={`${listId}-input`}
         type="search"
@@ -123,7 +123,7 @@ export function GlobalSearch() {
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className="h-11 w-full rounded-lg border border-input bg-card pr-10 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden"
+        className="h-11.5 w-full rounded-lg border border-line-strong bg-card pr-10 pl-10 text-[15px] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden"
       />
       {query && (
         <button

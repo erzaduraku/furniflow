@@ -1,6 +1,7 @@
 // User-facing strings of the settings screen ("K · Cilësimet" in docs/design).
 
 import { TERMS } from "@/lib/i18n/terms";
+import { LEG_RANGE_MM } from "@/lib/kitchen/new-cabinets";
 
 export const SETTINGS_LABELS = {
   title: "Cilësimet",
@@ -9,24 +10,38 @@ export const SETTINGS_LABELS = {
   tabs: { workshop: "Punëtoria", materials: "Materialet", users: "Përdoruesit", quotation: "Oferta" },
   settingsMissing: "Cilësimet e punëtorisë mungojnë (migrimi nuk është bërë ende).",
 
-  standardTitle: "Standardi i punëtorisë",
-  standardHint: "Iverica 18 · lesonit 3 në kanal · lidhëse 10 cm · gola · këmbëza 10 cm",
+  standard: {
+    title: "Standardi i punëtorisë",
+    summary: (legsMm: number) => `Iverica 18 · lesonit 3 në kanal · lidhëse 10 cm · gola · këmbëza ${String(legsMm / 10).replace(".", ",")} cm`,
+    edging: "Kantimi standard",
+    edgingOption: (name: string) => `${name}, buzët e dukshme`,
+    noEdging: "Zgjidh kantimin",
+    legs: "Lartësia e këmbëve",
+    onlyNew: "Vlen për kabinetet e reja. Kabinetet e ruajtura mbeten siç janë.",
+    noAutoPrice: "Çmimin e ofertës e shkruan admini për çdo projekt. FurniFlow nuk llogarit çmime.",
+    noPriceHint: 'Materialet "pa çmim" nuk llogariten në ofertë derisa t\'u vendosësh çmimin.',
+    save: "Ruaj",
+    saving: "Po ruhet…",
+    saved: "U ruajt.",
+    errors: {
+      notAllowed: "Vetëm administratori mund ta ndryshojë standardin.",
+      legs: `Lartësia e këmbëve është nga ${LEG_RANGE_MM.min} deri në ${LEG_RANGE_MM.max} mm.`,
+      edging: "Zgjidh një material kantimi me trashësi.",
+      failed: "Standardi nuk u ruajt. Provo përsëri.",
+    },
+  },
+
+  partsTitle: "Materialet standarde",
+  partsHint: "Me këto nis çdo projekt i ri.",
   standardRows: {
     body: TERMS.carcass,
     fronts: TERMS.fronts,
     countertop: TERMS.countertop,
     plinth: TERMS.plinth,
-    edgeBanding: TERMS.edgeBanding,
   },
   perRoom: "Zgjidhet në çdo dhomë",
   sameAsBody: `Si ${TERMS.carcass.toLowerCase()}`,
-  edgeBanding: (mm: number) => `${mm} mm në skajet e dukshme`,
   unknownMaterial: "—",
-  margin: "Fitimi i paracaktuar",
-  labor: "Puna (për orë)",
-  installation: "Montimi (për kabinet)",
-  noAutoPrice: "Çmimin e ofertës e shkruan admini për çdo projekt. FurniFlow nuk llogarit çmime.",
-  noPriceHint: 'Materialet "pa çmim" nuk llogariten në ofertë derisa t\'u vendosësh çmimin.',
 
   spaceTitle: "Hapësira",
   spaceHint: "Plani falas: 500 MB databaza dhe 1 GB skedarë.",
@@ -44,6 +59,7 @@ export const SETTINGS_LABELS = {
     import: "Importo nga Excel",
     add: "Shto material",
     columns: { name: "Emri", category: "Lloji", size: "Madhësia", thickness: "Trashësia", state: "Gjendja" },
+    kinds: { board: "Pllakë", back: "Shpinë", worktop: TERMS.countertop, edging: "Kantim", profile: "Profil", other: "Tjetër" },
     length: "Gjatësia e pllakës (mm)",
     width: "Gjerësia e pllakës (mm)",
     thickness: "Trashësia (mm)",
@@ -77,5 +93,6 @@ export const SETTINGS_LABELS = {
   noUsers: "Asnjë përdorues.",
 
   quotationTitle: "Oferta",
-  quotationHint: "Të dhënat e kompanisë, fitimi, tarifat, afati dhe kushtet që dalin në çdo ofertë.",
+  quotationHint: "Të dhënat e kompanisë, TVSH-ja, afati dhe kushtet që dalin në çdo ofertë.",
+  quotationHintAuto: "Të dhënat e kompanisë, fitimi, tarifat, afati dhe kushtet që dalin në çdo ofertë.",
 } as const;

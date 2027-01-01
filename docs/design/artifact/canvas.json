@@ -90,16 +90,6 @@
       "x": 4560,
       "y": 1484
     },
-    "Gatshme.dc.html": {
-      "expand": "fill",
-      "h": 800,
-      "is_interactive": true,
-      "page": "furniflow",
-      "title": "3a · Kuzhinat e gatshme (provuar në këtë dhomë)",
-      "w": 1280,
-      "x": 4080,
-      "y": 4444
-    },
     "Harta.dc.html": {
       "h": 884,
       "page": "furniflow",
@@ -214,10 +204,10 @@
     },
     "Kuzhina.dc.html": {
       "expand": "fill",
-      "h": 880,
+      "h": 1110,
       "is_interactive": true,
       "page": "furniflow",
-      "title": "3 · Kuzhina",
+      "title": "3 · Kuzhina (një rrugë e vetme)",
       "w": 1280,
       "x": 2720,
       "y": 4444
@@ -297,16 +287,6 @@
       "is_interactive": true,
       "page": "furniflow",
       "title": "5 · Përfundo",
-      "w": 1280,
-      "x": 8160,
-      "y": 4444
-    },
-    "Pershtate.dc.html": {
-      "expand": "fill",
-      "h": 900,
-      "is_interactive": true,
-      "page": "furniflow",
-      "title": "3b · Përshtatja në dhomë + ndrysho shpejt",
       "w": 1280,
       "x": 5440,
       "y": 4444
@@ -397,7 +377,7 @@
       "page": "furniflow",
       "title": "4 · Rregullo + Këshilltari",
       "w": 1280,
-      "x": 6800,
+      "x": 4080,
       "y": 4444
     },
     "SiTaBesh.dc.html": {
@@ -409,6 +389,101 @@
       "w": 1440,
       "x": 3040,
       "y": 9828
+    },
+    "Integrimet.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "page": "furniflow",
+      "title": "K5 · Integrimet AI",
+      "w": 1440,
+      "x": 1520,
+      "y": 11888
+    },
+    "Showroom.dc.html": {
+      "expand": "fill",
+      "h": 1012,
+      "is_interactive": true,
+      "page": "furniflow",
+      "title": "S1 · Showroom: publiko një model me një klik",
+      "w": 1440,
+      "x": 0,
+      "y": 13248
+    },
+    "ShowroomDetajet.dc.html": {
+      "expand": "fill",
+      "h": 1120,
+      "is_interactive": true,
+      "page": "furniflow",
+      "title": "S2 · Detajet dhe pamjet e modelit",
+      "w": 1440,
+      "x": 1520,
+      "y": 13248
+    },
+    "ShowroomMaterialet.dc.html": {
+      "expand": "fill",
+      "h": 1030,
+      "is_interactive": true,
+      "page": "furniflow",
+      "title": "S3 · Materialet: në stok ose jo",
+      "w": 1440,
+      "x": 3040,
+      "y": 13248
+    },
+    "ShowroomKerkesat.dc.html": {
+      "expand": "fill",
+      "h": 940,
+      "is_interactive": true,
+      "page": "furniflow",
+      "title": "S4 · Kërkesat nga klientët",
+      "w": 1440,
+      "x": 4560,
+      "y": 13248
+    },
+    "ShowroomPublik.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "furniflow",
+      "title": "S5 · Showroom-i i klientit (telefon)",
+      "w": 390,
+      "x": 6080,
+      "y": 13248
+    },
+    "ShowroomModeli.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "furniflow",
+      "title": "S6 · Modeli në 3D, provo materialet",
+      "w": 390,
+      "x": 6550,
+      "y": 13248
+    },
+    "ShowroomReale.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "furniflow",
+      "title": "S7 · Pamje reale",
+      "w": 390,
+      "x": 7020,
+      "y": 13248
+    },
+    "ShowroomKerkesa.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "furniflow",
+      "title": "S8 · Ma përshtat këtë për dhomën time",
+      "w": 390,
+      "x": 7490,
+      "y": 13248
+    },
+    "ShowroomPamja.dc.html": {
+      "h": 300,
+      "is_interactive": true,
+      "page": "furniflow",
+      "title": "Vizatimi 3D i modeleve (përdoret te S1–S8)",
+      "w": 400,
+      "x": 7960,
+      "y": 13248
     }
   },
   "createdOnFiles": {
@@ -431,7 +506,9 @@
     "klienti_ide",
     "t_pun",
     "sitabesh_flow",
-    "t_cil"
+    "t_cil",
+    "t_showroom",
+    "showroom_rrjedha"
   ],
   "notes": {
     "klienti_ecja": {
@@ -538,6 +615,23 @@
       "w": 240,
       "x": 0,
       "y": 9688
+    },
+    "t_showroom": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "furniflow",
+      "text": "9 · Showroom: modelet për klientët, pa llogari",
+      "w": 240,
+      "x": 0,
+      "y": 13108
+    },
+    "showroom_rrjedha": {
+      "fill": "teal",
+      "page": "furniflow",
+      "w": 400,
+      "x": 7960,
+      "y": 13648,
+      "text": "Si punon Showroom\n\n1 · Admini publikon një projekt (S1) dhe shkruan detajet (S2).\n2 · Stoku te S3 vendos cilat materiale sheh klienti.\n3 · Klienti zgjedh modelin, e rrotullon në 3D dhe ndërron materialet (S5, S6).\n4 · «Ma përshtat këtë» dërgon kërkesën te S4.\n5 · Admini e kthen në projekt, gati për matje.\n\nPamjen reale e krijon vetëm admini. Klienti nuk harxhon kredite AI."
     }
   },
   "order": [
@@ -555,8 +649,6 @@
     "Main.dc.html",
     "Dyer.dc.html",
     "Kuzhina.dc.html",
-    "Gatshme.dc.html",
-    "Pershtate.dc.html",
     "Rregullo.dc.html",
     "Perfundo.dc.html",
     "Editori.dc.html",
@@ -582,7 +674,17 @@
     "Prerja.dc.html",
     "Montimi.dc.html",
     "Dorezimi.dc.html",
-    "Cilesimet.dc.html"
+    "Cilesimet.dc.html",
+    "Integrimet.dc.html",
+    "Showroom.dc.html",
+    "ShowroomDetajet.dc.html",
+    "ShowroomMaterialet.dc.html",
+    "ShowroomKerkesat.dc.html",
+    "ShowroomPublik.dc.html",
+    "ShowroomModeli.dc.html",
+    "ShowroomReale.dc.html",
+    "ShowroomKerkesa.dc.html",
+    "ShowroomPamja.dc.html"
   ],
   "pages": [
     {

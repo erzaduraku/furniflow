@@ -1,6 +1,6 @@
-// Rows of "Standardi i punëtorisë": the materials every new project starts with. Pure: no React, no database.
+// Rows of "Materialet standarde": the materials every new project starts with. Pure: no React, no database.
 
-import { CONFIG_DEFAULTS, WORKSHOP_MATERIALS } from "@/engines/cabinet";
+import { WORKSHOP_MATERIALS } from "@/engines/cabinet";
 
 import { SETTINGS_LABELS as L } from "./labels";
 
@@ -16,6 +16,5 @@ export function workshopStandardRows(materialName: (id: string) => string | null
     { key: "fronts", label: L.standardRows.fronts, value: L.perRoom },
     { key: "countertop", label: L.standardRows.countertop, value: L.perRoom },
     { key: "plinth", label: L.standardRows.plinth, value: L.sameAsBody },
-    { key: "edgeBanding", label: L.standardRows.edgeBanding, value: L.edgeBanding(CONFIG_DEFAULTS.edgeBandingThickness) },
   ];
 }

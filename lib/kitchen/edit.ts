@@ -5,12 +5,13 @@ import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 
 import { arrange, isFlexible, NEIGHBOUR_MAX_MM, NEIGHBOUR_MIN_MM, widthLimits, type Edge } from "./arrange";
-import { BASE_DEPTH_MM, BASE_HEIGHT_MM, doorsFor, kindOf, kitchenConfig, moduleName, placedCabinet, upperConfig, type CabinetKind } from "./cabinets";
+import { BASE_BOX_MM, BASE_DEPTH_MM, BASE_HEIGHT_MM, doorsFor, kindOf, kitchenConfig, moduleName, placedCabinet, upperConfig, type CabinetKind } from "./cabinets";
 import { currentFinishes, withHandle } from "./finishes";
 import { baseHeightFor } from "./fit";
 import { defaultAppliances, DISHWASHER_WIDTH_MM, dishwasherAt, hostedAppliances, withAppliances, withWorktops, type MakeId } from "./fittings";
 import { classifyGap, DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import { addFiller, kitchenGaps, refitFillers, withoutFillers } from "./fillers";
+import { withEdging } from "./new-cabinets";
 import { passedBy, reordered, standAt } from "./reorder";
 import { alongOf, inwardOf, placementAt } from "./run-frame";
 import { blockedOn, findUnit, gapWidth, isFillerItem, kitchenRuns, reachAt, TOUCH_MM, unitEnd, type Gap, type KitchenRun, type Unit } from "./units";
@@ -66,11 +67,12 @@ function renamed(cabinet: PlacedCabinet, before: { kind: Unit["kind"]; widthMm: 
   return kind === "filler" ? cabinet : { ...cabinet, name: moduleName(kind, cabinet.config.width) };
 }
 
-const heightOfBase = (ctx: RoomContext, layout: LayoutDocument) =>
-  layout.cabinets.find((c) => categoryOf(c.config) === "base" && c.config.height <= BASE_HEIGHT_MM)?.config.height ?? baseHeightFor(ctx.doc);
+/** A new cabinet is as high as the ones that stand there, whatever legs the firm uses today. */
+const heightOfBase = (ctx: RoomContext, layout: LayoutDocument, rules: FillerRules) =>
+  layout.cabinets.find(({ config: c }) => categoryOf(c) === "base" && (c.height <= BASE_HEIGHT_MM || c.height - c.base.height === BASE_BOX_MM))?.config.height ?? baseHeightFor(ctx.doc, rules.newCabinets?.legHeightMm);
 
-function newConfig(ctx: RoomContext, layout: LayoutDocument, kind: CabinetKind, id: string, width: number): CabinetConfig {
-  const config = kitchenConfig(kind, id, width, { baseHeightMm: heightOfBase(ctx, layout), ceilingMm: ctx.doc.ceilingHeightMm });
+function newConfig(ctx: RoomContext, layout: LayoutDocument, kind: CabinetKind, id: string, width: number, rules: FillerRules): CabinetConfig {
+  const config = kitchenConfig(kind, id, width, { baseHeightMm: heightOfBase(ctx, layout, rules), ceilingMm: ctx.doc.ceilingHeightMm });
   const handle = currentFinishes(layout).handle;
   return handle ? withHandle(config, handle) : config;
 }
@@ -98,14 +100,14 @@ function writeRun(layout: LayoutDocument, run: KitchenRun, units: readonly Unit[
 }
 
 /** Adds a unit's cabinet (or dishwasher) at the place of the row, before the row is written back. */
-function withItem(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun, unit: Unit, copyOf?: PlacedCabinet): LayoutDocument {
+function withItem(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun, unit: Unit, rules: FillerRules, copyOf?: PlacedCabinet): LayoutDocument {
   if (unit.kind === "dishwasher") return { ...layout, objects: [...objectsOf(layout), dishwasherAt(unit.id, placementAt(run.frame, unit.s))] };
   const neighbour = layout.cabinets.find((c) => run.units.some((u) => u.id === c.id) && (unit.kind === "upper") === (kindOf(c.config) === "upper"));
   const elevation = copyOf?.placement.elevationMm ?? (unit.kind === "upper" ? (neighbour?.placement.elevationMm ?? 0) : 0);
-  const base = copyOf ? { ...copyOf.config, id: unit.id } : unit.kind === "upper" ? upperConfig(unit.id, unit.widthMm, neighbour?.config.height ?? 720, null) : newConfig(ctx, layout, unit.kind, unit.id, unit.widthMm);
+  const base = copyOf ? { ...copyOf.config, id: unit.id } : unit.kind === "upper" ? upperConfig(unit.id, unit.widthMm, neighbour?.config.height ?? 720, null) : newConfig(ctx, layout, unit.kind, unit.id, unit.widthMm, rules);
   const handle = currentFinishes(layout).handle;
   const config = !copyOf && unit.kind === "upper" && handle ? withHandle(base, handle) : base;
-  return { ...layout, cabinets: [...layout.cabinets, placedCabinet(config, copyOf?.name ?? moduleName(unit.kind, unit.widthMm), placementAt(run.frame, unit.s, elevation))] };
+  return { ...layout, cabinets: [...layout.cabinets, placedCabinet(copyOf ? config : withEdging(config, rules.newCabinets), copyOf?.name ?? moduleName(unit.kind, unit.widthMm), placementAt(run.frame, unit.s, elevation))] };
 }
 
 const withoutItem = (layout: LayoutDocument, id: string): LayoutDocument => ({
@@ -234,14 +236,14 @@ export function editKitchen(ctx: RoomContext, layout: LayoutDocument, edit: Kitc
     if (edit.type === "resize") return resizeFiller(ctx, layout, filler, edit.widthMm, makeId, rules);
     return edit.type === "remove" ? { layout: withWorktops(ctx, withoutItem(layout, filler.id), makeId), selectId: null } : null;
   }
-  const result = editUnits(ctx, withoutFillers(layout), edit, makeId);
+  const result = editUnits(ctx, withoutFillers(layout), edit, makeId, rules);
   const next = result && withFillers(ctx, layout, result.layout, makeId, rules);
   return next ? { layout: next, selectId: result.selectId } : null;
 }
 
-function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<KitchenEdit, { type: "filler" }>, makeId: MakeId): EditResult | null {
+function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<KitchenEdit, { type: "filler" }>, makeId: MakeId, rules: FillerRules): EditResult | null {
   const runs = kitchenRuns(ctx, layout);
-  if (edit.type === "insert") return insert(ctx, layout, runs, edit, makeId);
+  if (edit.type === "insert") return insert(ctx, layout, runs, edit, makeId, rules);
   const found = findUnit(runs, edit.id);
   if (!found) return null;
   const { run, unit, index } = found;
@@ -276,7 +278,7 @@ function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<Kitch
       const units = arrange(run.units.map((u) => (u === unit ? next : u)), index, unit.widthMm, reach);
       if (!units) return null;
       const old = layout.cabinets.find((c) => c.id === unit.id);
-      let swapped = withItem(ctx, withoutItem(layout, unit.id), run, units[index]);
+      let swapped = withItem(ctx, withoutItem(layout, unit.id), run, units[index], rules);
       if (old) swapped = { ...swapped, cabinets: swapped.cabinets.map((c) => (c.id === id ? keepLook(c, old) : c)) };
       return done(writeRun(swapped, run, units), id);
     }
@@ -289,7 +291,7 @@ function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<Kitch
       const copy: Unit = { ...unit, id: makeId(), s: at === 0 ? beside.s : unitEnd(beside) };
       const units = arrange([...run.units.slice(0, at), copy, ...run.units.slice(at)], at, 0, room);
       const source = layout.cabinets.find((c) => c.id === unit.id)!;
-      return done(units && writeRun(withItem(ctx, layout, run, units[at], source), run, units), copy.id);
+      return done(units && writeRun(withItem(ctx, layout, run, units[at], rules, source), run, units), copy.id);
     }
     case "move": {
       const ids = new Set([unit.id, ...(edit.ids ?? [])]);
@@ -320,16 +322,16 @@ function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<Kitch
   }
 }
 
-/** Front and body materials stay when only the kind of a cabinet changes. */
+/** Front and body materials and the edging stay when only the kind of a cabinet changes. */
 function keepLook(cabinet: PlacedCabinet, old: PlacedCabinet): PlacedCabinet {
-  const { cabinetMaterial, materials } = old.config;
+  const { cabinetMaterial, materials, edgeBanding } = old.config;
   const colors = { ...old.config.colors };
   delete colors.handle;
   if (cabinet.config.colors.handle) colors.handle = cabinet.config.colors.handle;
-  return { ...cabinet, config: { ...cabinet.config, cabinetMaterial, materials, colors } };
+  return { ...cabinet, config: { ...cabinet.config, cabinetMaterial, materials, edgeBanding, colors } };
 }
 
-function insert(ctx: RoomContext, layout: LayoutDocument, runs: KitchenRun[], edit: Extract<KitchenEdit, { type: "insert" }>, makeId: MakeId): EditResult | null {
+function insert(ctx: RoomContext, layout: LayoutDocument, runs: KitchenRun[], edit: Extract<KitchenEdit, { type: "insert" }>, makeId: MakeId, rules: FillerRules): EditResult | null {
   const run = runs.find((r) => r.key === edit.runKey);
   if (!run) return null;
   const reach = reachAt(ctx, layout, run, edit.s + 1);
@@ -339,6 +341,6 @@ function insert(ctx: RoomContext, layout: LayoutDocument, runs: KitchenRun[], ed
   const at = run.units.filter((u) => u.s + u.widthMm / 2 < edit.s + 1).length;
   const units = arrange([...run.units.slice(0, at), unit, ...run.units.slice(at)], at, 0, reach);
   if (!units) return null;
-  const next = finishEdit(ctx, layout, writeRun(withItem(ctx, layout, run, units[at]), run, units), makeId);
+  const next = finishEdit(ctx, layout, writeRun(withItem(ctx, layout, run, units[at], rules), run, units), makeId);
   return next ? { layout: next, selectId: unit.id } : null;
 }

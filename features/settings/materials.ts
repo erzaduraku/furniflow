@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { plain } from "@/lib/hardware/price-item";
+import { EDGING_MAX_MM, LEG_RANGE_MM } from "@/lib/kitchen/new-cabinets";
 
 import { SETTINGS_LABELS } from "./labels";
 
@@ -31,6 +32,27 @@ export function isMaterialReady(m: Pick<NewMaterial, "lengthMm" | "thicknessMm">
   if (m.thicknessMm === null) return false;
   return m.category === "worktop" || m.category === "edge_banding" || m.lengthMm !== null;
 }
+
+/** Edging a cabinet can be given: its thickness goes into the cut list. */
+export const isEdging = (m: { category: string; thicknessMm: number | null }) => m.category === "edge_banding" && m.thicknessMm !== null && m.thicknessMm > 0 && m.thicknessMm <= EDGING_MAX_MM;
+
+/** Kinds of the materials table, in its order. The stored categories are finer and stay as they are. */
+export const MATERIAL_KINDS = ["board", "back", "worktop", "edging", "profile", "other"] as const;
+export type MaterialKind = (typeof MATERIAL_KINDS)[number];
+
+export function materialKind(m: { name: string; category: string }): MaterialKind {
+  if (m.category === "hdf") return "back";
+  if (m.category === "worktop") return "worktop";
+  if (m.category === "edge_banding") return "edging";
+  if (m.category === "other") return /\b(profil|gola)/.test(plain(m.name)) ? "profile" : "other";
+  return "board";
+}
+
+/** Boards first, then by name; "18 mm" stands after "3 mm". */
+export const byKindAndName = (a: { name: string; category: string }, b: { name: string; category: string }) =>
+  MATERIAL_KINDS.indexOf(materialKind(a)) - MATERIAL_KINDS.indexOf(materialKind(b)) || a.name.localeCompare(b.name, "sq", { numeric: true });
+
+export const standardSchema = z.object({ edgeBandingId: z.string().min(1).max(100), legHeightMm: z.number().int().min(LEG_RANGE_MM.min).max(LEG_RANGE_MM.max) });
 
 const HEADERS = {
   name: /^(emri|emertimi|materiali|artikulli|name)/,
