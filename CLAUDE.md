@@ -1,71 +1,74 @@
 # Global rules (all projects)
 
 ## Output
-- Be brief. No intros, recaps or "here's what I did" summaries unless asked.
-- Don't explain code unless asked. Show only changed parts, never whole files.
-- If the request is ambiguous, ask ONE short question instead of guessing and redoing work.
+- Be brief: no intros, recaps or "what I did" summaries unless asked.
+- No code explanations unless asked. Show changed parts only, never whole files.
+- Ambiguous request → ask ONE short question; don't guess.
 
 ## Reading files
-- Start from the project's AGENTS.md / README / status file, then go where the task points. Don't scan the whole repo.
-- Search first (`rg`/grep, glob), then read only the needed lines. Never read a whole large file "to understand it".
-- Never read: `node_modules/`, `.next/`, `out/`, `build/`, `dist/`, `coverage/`, `.turbo/`, `.vercel/`,
-  lock files, `*.map`, `*.tsbuildinfo`, minified files, images/fonts in `public/`, `.env*` files.
-- Exception: `node_modules/next/dist/docs/` — one relevant page at a time, when a Next.js API is unclear.
-- Generated files (DB types, API clients): grep for what you need, never read whole, never edit by hand.
-- Don't re-read a file you just read or edited.
+- Start at AGENTS.md / README / status file, then follow the task. No repo-wide scans.
+- Search first (`rg`, glob), read only needed lines; never a whole large file.
+- Never read: `node_modules/`, `.next/`, `out/`, `build/`, `dist/`, `coverage/`, `.turbo/`, `.vercel/`, lock files, `*.map`, `*.tsbuildinfo`, minified files, images/fonts in `public/`, `.env*`.
+  - Exception: `node_modules/next/dist/docs/`, one relevant page at a time, when a Next.js API is unclear.
+- Generated files (DB types, API clients): grep only; never read whole or hand-edit.
+- Don't re-read files just read or edited.
 
 ## Editing
 - Smallest change that solves the task. Edit in place; no full-file rewrites.
-- Don't refactor, rename, reformat or "clean up" code you weren't asked to touch.
-- No extra comments, docs, README changes or tests unless asked.
-- Follow the patterns already in the codebase (folders, naming, imports, styling).
-- Don't install, upgrade or remove packages without asking.
+- No unasked refactors, renames, reformatting or cleanup.
+- No unasked comments, docs, README changes or tests.
+- Follow codebase patterns (folders, naming, imports, styling).
+- Ask before installing, upgrading or removing packages.
 
 ## Commands
-- I work on Windows PowerShell; write commands for it unless the project says otherwise.
-- Verify with typecheck (`tsc --noEmit` or the project's script), lint on changed files only, and tests if they exist.
-- Don't run the dev server unless asked. Run build only at phase end or when asked.
-- Keep output short (`| Select-Object -Last 30`, or `| tail -n 30` in bash). Never dump full logs.
-- If a command fails twice the same way, stop and report instead of looping.
-- Never run commands that change remote things (deploy, `db push`, `git push`, migrations on a cloud DB) without asking.
+- Windows PowerShell unless the project says otherwise.
+- Verify: typecheck (`tsc --noEmit` or project script), lint changed files only, related tests if any.
+- NEVER dump long terminal/test output:
+  - Always use quiet flags (`--silent`, `--onlyFailures`, `-q`, `check:quiet`).
+  - Pipe long output: `| Select-String -Pattern "error|fail|ERR|FAIL" -Context 1,3` or `| Select-Object -Last 30` (bash: `| tail -n 30`).
+  - Huge build/test logs: `> .tmp.log 2>&1`, then grep errors only; never read the whole log. Delete it after.
+  - Tests: only the file related to the change; full suite only at phase end.
+  - `git diff --stat` or `git diff -- <file>`, never bare `git diff`.
+- No dev server unless asked. Build only at phase end or when asked.
+- Command fails twice the same way → stop and report.
+- Ask before anything that changes remote state (deploy, `db push`, `git push`, cloud DB migrations).
 
 ## Next.js / React
-- App Router. Server Components by default; `"use client"` only for state, effects or browser APIs, at leaf level.
-- Fetch data in Server Components; mutate with Server Functions (Server Actions). No data fetching in `useEffect`.
-- Use `next/image`, `next/link`, `next/font`. Route handlers only when a Server Function won't do.
-- Next 16+: `proxy.ts`, not `middleware.ts`. If an API looks unfamiliar, check the bundled docs instead of guessing.
+- App Router; Server Components by default. `"use client"` only for state, effects or browser APIs, at leaf level.
+- Fetch in Server Components; mutate with Server Actions. No data fetching in `useEffect`.
+- Use `next/image`, `next/link`, `next/font`. Route handlers only if a Server Action won't do.
+- Next 16+: `proxy.ts`, not `middleware.ts`. Unfamiliar API → check bundled docs, don't guess.
 - TypeScript strict; no `any` unless unavoidable.
 
 ## shadcn/ui, Tailwind
-- Add components with `npx shadcn add <name>`; don't hand-edit `components/ui/`. Check `components.json` for the style/base library.
-- Use `cn()` for class merging. Tailwind 4: config lives in CSS (`globals.css`), not `tailwind.config.js`.
+- Add via `npx shadcn add <name>`; don't hand-edit `components/ui/`. Check `components.json` for style/base library.
+- Merge classes with `cn()`. Tailwind 4: config in CSS (`globals.css`), not `tailwind.config.js`.
 
 ## Supabase (when used)
-- Server client created per request; browser client only in client components.
-- Schema changes only through migration files; every new table gets RLS + policies. Regenerate types after.
+- Server client per request; browser client only in client components.
+- Schema changes only via migration files; every new table gets RLS + policies. Regenerate types after.
 - Secret/service-role keys never in `NEXT_PUBLIC_` vars or client code.
 
 ## Token budget
-- Never read types/database.ts in full; grep for the table name and read only that range.
-- Design screens: in the main conversation, use furniflow-design-reader instead of reading .dc.html files directly. The furniflow-design-reader agent itself does read them.
-- Tests: furniflow-tester with check:quiet; full check only at phase end.
-- End of every phase: `npm run build` must pass (slow — phase end only, after the checks).
-- Run only one test/check process at a time.
+- `types/database.ts`: never read in full; grep the table name, read that range only.
+- Design screens: in main conversation use furniflow-design-reader, not `.dc.html` files (that agent does read them).
+- Tests via furniflow-tester: related test file while working; `check:quiet` before PR; full `check` only at phase end.
+- Phase end: after checks, `npm run build` must pass (slow; phase end only).
+- One test/check process at a time.
 - Migrations: furniflow-db-reviewer before showing me SQL. Before commit: furniflow-reviewer.
 - Short replies, no recaps. One phase per session.
 
 ## Branches and pull requests
-- One branch per prompt or feature: feat/<n>-<short-english-name> (fixes: fix/<short-english-name>).
-  Branch names must be English, lowercase kebab-case.
-  Start from an up-to-date main: git switch main && git pull && git switch -c <branch>.
-- At the end (check:quiet + build + review green) ask me exactly: "Push and open PR?"
-  Only after I say yes: git push -u origin <branch>, then gh pr create --base main with:
-  what was built (bullets), migrations (file names + whether pushed to the remote DB),
-  test results and how it was tested (only what really ran; say what was not tested),
-  how to test (3-5 steps), what differs from the design.
-- Fill the PR template in English; the 'What changed' block is added by GitHub Actions, never write or edit it.
-- Never merge, never push to main, never force-push. I merge on GitHub after the Vercel preview is green.
-- One prompt per PR; split if a PR would touch more than ~60 files.
+- One branch per prompt/feature: `feat/<n>-<name>` (fixes: `fix/<name>`), short English lowercase kebab-case, from up-to-date main: `git switch main && git pull && git switch -c <branch>`.
+- When check:quiet + build + review are green, ask exactly: "Push and open PR?" Only after yes: `git push -u origin <branch>`, then `gh pr create --base main` with:
+  - what was built (bullets)
+  - migrations (file names + whether pushed to remote DB)
+  - test results and how tested (only what really ran; say what wasn't)
+  - how to test (3-5 steps)
+  - differences from design
+- Fill the PR template in English; never write or edit the 'What changed' block (GitHub Actions adds it).
+- Never merge, push to main or force-push. I merge on GitHub after the Vercel preview is green.
+- One prompt per PR; split if >~60 files.
 
 # Compact instructions
 When compacting, keep: current phase, files changed, open questions, test status. Drop file contents and logs.
