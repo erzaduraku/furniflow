@@ -8,7 +8,8 @@ import { uuidSchema } from "@/lib/validation/common";
 
 import { PRICING_LABELS } from "../labels";
 import { isAutoPricing } from "../auto-pricing";
-import { AUTO_PRICING_FIELDS, catalogPriceSchema, workshopSettingsSchema } from "../schemas";
+import { AUTO_PRICING_FIELDS } from "../auto-pricing-fields";
+import { catalogPriceSchema, workshopSettingsSchema } from "../schemas";
 
 export type PricingActionResult = { ok: true } | { ok: false; error: string };
 

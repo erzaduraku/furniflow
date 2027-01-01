@@ -3,7 +3,7 @@
 import type { PointerEvent } from "react";
 
 import type { PlacedCabinet } from "@/features/furniture/layout/types";
-import { kindOf } from "@/lib/kitchen/cabinets";
+import { BASE_BOX_MM, kindOf } from "@/lib/kitchen/cabinets";
 import type { Shown } from "@/lib/kitchen/wall-view";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +18,7 @@ export const isPress = (key: string) => key === "Enter" || (key === " " && useTo
 type Props = {
   unit: Shown;
   cabinet: PlacedCabinet | undefined;
+  heightMm: number;
   y: (mm: number) => number;
   selected: boolean;
   /** Colour of the fronts, from the material. */
@@ -35,10 +36,9 @@ function isDark(color: string | null): boolean {
 }
 
 /** One cabinet or dishwasher as its front looks. */
-export function ElevationUnit({ unit, cabinet, y, selected, color, named, onSelect, onGrab }: Props) {
-  const height = cabinet?.config.height ?? 880;
+export function ElevationUnit({ unit, cabinet, heightMm: height, y, selected, color, named, onSelect, onGrab }: Props) {
   const bottom = cabinet?.placement.elevationMm ?? 0;
-  const plinth = cabinet?.config.base?.height ?? (unit.kind === "dishwasher" ? 100 : 0);
+  const plinth = cabinet?.config.base?.height ?? (unit.kind === "dishwasher" ? Math.max(0, height - BASE_BOX_MM) : 0);
   const x = unit.s;
   const w = unit.widthMm;
   const top = y(bottom + height);

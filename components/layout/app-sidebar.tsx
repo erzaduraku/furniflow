@@ -103,7 +103,7 @@ export function AppSidebar({ roles }: { roles: readonly Role[] }) {
   if (isMobile) {
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
-        <SheetContent side="left" showCloseButton={false} className="w-72 gap-0 bg-sidebar p-0 text-sidebar-foreground">
+        <SheetContent side="left" showCloseButton={false} onClick={(e) => (e.target as Element).closest("a") && setOpenMobile(false)} className="data-[side=left]:w-72 gap-0 bg-sidebar p-0 text-sidebar-foreground">
           <SheetTitle className="sr-only">{NAV_LABELS.mainNavigation}</SheetTitle>
           {content}
         </SheetContent>

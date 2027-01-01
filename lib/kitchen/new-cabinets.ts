@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 import { CABINET_DEFINITIONS, WORKSHOP_PROFILE_ID, type CabinetConfig } from "@/engines/cabinet";
+import type { LayoutDocument } from "@/features/furniture/layout/types";
+
+import { BASE_BOX_MM } from "./cabinets";
+import { EDGING_MAX_MM, LEG_RANGE_MM } from "./leg-limits";
 
 /** What a firm sets once for every new cabinet (Cilësimet › Materialet). Saved cabinets keep what they were made with. */
 export type NewCabinetDefaults = {
@@ -8,12 +12,6 @@ export type NewCabinetDefaults = {
   /** Null: the edging every cabinet has without a choice. */
   edgeBanding: { materialId: string; thicknessMm: number } | null;
 };
-
-export const STANDARD_LEG_MM = 100;
-/** Shorter legs take no plinth; taller ones leave less than 400 mm between the worktop and the upper cabinets. */
-export const LEG_RANGE_MM = { min: 60, max: 180 } as const;
-/** Thickest band a cabinet accepts. */
-export const EDGING_MAX_MM = 3;
 
 const stored = z.object({
   legHeightMm: z.number().int().min(LEG_RANGE_MM.min).max(LEG_RANGE_MM.max),
@@ -28,13 +26,24 @@ export function withEdging(config: CabinetConfig, defaults: NewCabinetDefaults |
   return band ? { ...config, materials: { ...config.materials, edgeBanding: band.materialId }, edgeBanding: { ...config.edgeBanding, thickness: band.thicknessMm } } : config;
 }
 
-/** A cabinet from the library on the firm's legs and with its edging. */
-export function withNewCabinetDefaults(config: CabinetConfig, defaults: NewCabinetDefaults | undefined): CabinetConfig {
+const isA = (category: "base" | "tall", c: CabinetConfig) => c.profileId === WORKSHOP_PROFILE_ID && CABINET_DEFINITIONS[c.type].category === category;
+
+/** Legs a new cabinet shares with the ones in the room: one worktop lies on all base cabinets, and a tall one follows the other tall ones first. */
+function legsInRoom(layout: LayoutDocument, category: "base" | "tall"): number | undefined {
+  const configs = layout.cabinets.map((c) => c.config);
+  const tall = category === "tall" ? configs.find((c) => isA("tall", c) && c.base.type === "legs") : undefined;
+  return (tall ?? configs.find((c) => isA("base", c) && c.height - c.base.height === BASE_BOX_MM))?.base.height;
+}
+
+/** A cabinet from the library with the firm's edging, on the legs of the cabinets already there or else on the firm's. */
+export function withNewCabinetDefaults(config: CabinetConfig, defaults: NewCabinetDefaults | undefined, layout?: LayoutDocument): CabinetConfig {
   const edged = withEdging(config, defaults);
   // The generic types stand on a plinth of their own height.
-  if (!defaults || config.profileId !== WORKSHOP_PROFILE_ID || config.base.type === "none") return edged;
-  const legs = defaults.legHeightMm;
+  if (config.profileId !== WORKSHOP_PROFILE_ID || config.base.type === "none") return edged;
+  const base = isA("base", config);
+  const legs = (layout && legsInRoom(layout, base ? "base" : "tall")) ?? defaults?.legHeightMm;
+  if (legs === undefined) return edged;
   // Under a worktop the box keeps its size; a tall cabinet keeps its height under the ceiling.
-  const taller = CABINET_DEFINITIONS[config.type].category === "base" ? legs - config.base.height : 0;
+  const taller = base ? legs - config.base.height : 0;
   return { ...edged, height: config.height + taller, base: { ...config.base, height: legs } };
 }

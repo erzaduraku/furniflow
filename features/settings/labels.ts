@@ -1,7 +1,7 @@
 // User-facing strings of the settings screen ("K · Cilësimet" in docs/design).
 
 import { TERMS } from "@/lib/i18n/terms";
-import { LEG_RANGE_MM } from "@/lib/kitchen/new-cabinets";
+import { LEG_RANGE_MM } from "@/lib/kitchen/leg-limits";
 
 export const SETTINGS_LABELS = {
   title: "Cilësimet",

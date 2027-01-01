@@ -242,7 +242,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
     if (!doc) return null;
     if ("type" in source) {
       const made = newCabinet(source.type, newId(), nextName(doc, source.type));
-      return { ...made, config: withNewCabinetDefaults(made.config, fillers.newCabinets) };
+      return { ...made, config: withNewCabinetDefaults(made.config, fillers.newCabinets, doc) };
     }
     if ("presetId" in source) {
       const preset = getWorkshopPreset(source.presetId);
@@ -250,7 +250,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       const config = createPresetConfig(source.presetId, id);
       if (!preset || !config) return null;
       const base = newCabinet(preset.type, id, nextName(doc, preset.type, preset.name));
-      return { ...base, config: withNewCabinetDefaults(config, fillers.newCabinets) };
+      return { ...base, config: withNewCabinetDefaults(config, fillers.newCabinets, doc) };
     }
     const u = unplaced.find((x) => x.id === source.unplacedId);
     if (!u || doc.cabinets.some((c) => c.id === u.id)) return null;

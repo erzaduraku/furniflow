@@ -9,7 +9,8 @@ import { BASE_BOX_MM, cornerOffset, kindOf, kitchenConfig, moduleName, placedCab
 import { applyFinishes, withHandle } from "./finishes";
 import { DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import { fillerPlaces, fillGaps } from "./fillers";
-import { STANDARD_LEG_MM, withEdging } from "./new-cabinets";
+import { STANDARD_LEG_MM } from "./leg-limits";
+import { withEdging } from "./new-cabinets";
 import { fitBadge, fitChanges, fitModules, type FitChange, type FitModule } from "./fit-changes";
 import { planIsland, RUN_DEPTH_MM, WALKWAY_MM, type IslandPlan } from "./fit-island";
 import { isFailure, planRun, waterPoints, type PlanContext, type RunFailure, type RunPlan } from "./fit-run";

@@ -4,7 +4,7 @@ import type { ModuleRole } from "@/lib/templates/types";
 
 import { DEFAULT_FILLER_RULES } from "./filler-rules";
 import { KITCHEN_WORDS as W } from "./labels";
-import { STANDARD_LEG_MM } from "./new-cabinets";
+import { STANDARD_LEG_MM } from "./leg-limits";
 
 /** Turns kitchen modules into the workshop's cabinet configurations. */
 
@@ -27,6 +27,8 @@ export const UPPER_CORNER_OFFSET_MM = upperCornerOffset(DEFAULT_FILLER_RULES.cor
 /** Widest single door; wider cabinets get two. */
 const SINGLE_DOOR_MAX_MM = 600;
 const FRIDGE_NICHE_MM = 1780;
+/** What the fridge and oven cabinets need above their legs; in a low room long legs get shorter for it. */
+const MIN_TALL_BOX_MM = 2050;
 
 export type CabinetKind = Exclude<ModuleRole, "dishwasher"> | "open";
 
@@ -72,7 +74,7 @@ export const tallHeight = (ceilingMm: number) => Math.min(TALL_HEIGHT_MM, Math.f
 
 function tallConfig(kind: "fridge" | "oven" | "tall", id: string, width: number, { ceilingMm, legHeightMm = STANDARD_LEG_MM }: BuildOptions): CabinetConfig {
   const height = tallHeight(ceilingMm);
-  const base: CabinetConfig["base"] = { type: "legs", height: legHeightMm };
+  const base: CabinetConfig["base"] = { type: "legs", height: Math.min(legHeightMm, Math.max(STANDARD_LEG_MM, height - MIN_TALL_BOX_MM)) };
   if (kind === "oven") return { ...createPresetConfig("kutia-furres", id)!, width, height, base };
   if (kind === "fridge") {
     const c = createPresetConfig("kutia-frigoriferit", id)!;
