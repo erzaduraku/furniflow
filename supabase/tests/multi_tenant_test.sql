@@ -76,6 +76,7 @@ begin
       values (proj, rev, proj || '/' || rev || '/film.mp4', proj || '/' || rev || '/poster.webp', '{}');
     insert into public.change_requests (project_id, category, title, description, created_by) values (proj, 'other', 'Change', 'Please', firm.cli) returning id into cr;
 
+    insert into public.kitchen_components (name, items) values ('Component ' || firm.tag, '[{}]');
     insert into public.materials (id, name, category) values ('mt:board', 'Board ' || firm.tag, 'melamine');
     insert into public.hardware_items (id, name, category) values ('mt:hinge', 'Hinge ' || firm.tag, 'hinge');
     insert into public.catalog_prices (material_id, unit, unit_cost, currency) values ('mt:board', 'sheet', 10, 'EUR');

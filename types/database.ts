@@ -14,6 +14,100 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_image_requests: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          requested_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          requested_by?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          requested_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_image_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_image_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_integrations: {
+        Row: {
+          base_url: string | null
+          created_at: string
+          has_key: boolean
+          id: string
+          key_ciphertext: string | null
+          key_last4: string | null
+          kind: string
+          model: string
+          monthly_limit: number | null
+          organization_id: string
+          provider: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_url?: string | null
+          created_at?: string
+          has_key?: never
+          id?: string
+          key_ciphertext?: string | null
+          key_last4?: string | null
+          kind: string
+          model: string
+          monthly_limit?: number | null
+          organization_id?: string
+          provider: string
+          updated_at?: string
+        }
+        Update: {
+          base_url?: string | null
+          created_at?: string
+          has_key?: never
+          id?: string
+          key_ciphertext?: string | null
+          key_last4?: string | null
+          kind?: string
+          model?: string
+          monthly_limit?: number | null
+          organization_id?: string
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_integrations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -878,6 +972,49 @@ export type Database = {
             columns: ["production_order_id"]
             isOneToOne: true
             referencedRelation: "production_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kitchen_components: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          items: NonNullable<Json>
+          name: string
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          items: NonNullable<Json>
+          name: string
+          organization_id?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          items?: NonNullable<Json>
+          name?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kitchen_components_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kitchen_components_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -2888,6 +3025,8 @@ export type Database = {
           company_tax_id: string | null
           created_at: string
           currency: string
+          default_edge_banding_id: string | null
+          default_leg_height_mm: number
           default_margin_pct: number | null
           default_tax_rate: number | null
           hardware_rules: Json | null
@@ -2915,6 +3054,8 @@ export type Database = {
           company_tax_id?: string | null
           created_at?: string
           currency?: string
+          default_edge_banding_id?: string | null
+          default_leg_height_mm?: number
           default_margin_pct?: number | null
           default_tax_rate?: number | null
           hardware_rules?: Json | null
@@ -2941,6 +3082,8 @@ export type Database = {
           company_tax_id?: string | null
           created_at?: string
           currency?: string
+          default_edge_banding_id?: string | null
+          default_leg_height_mm?: number
           default_margin_pct?: number | null
           default_tax_rate?: number | null
           hardware_rules?: Json | null
@@ -2959,6 +3102,13 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "workshop_settings_default_edge_banding_fkey"
+            columns: ["organization_id", "default_edge_banding_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["organization_id", "id"]
+          },
           {
             foreignKeyName: "workshop_settings_organization_id_fkey"
             columns: ["organization_id"]
@@ -2987,6 +3137,25 @@ export type Database = {
         Returns: {
           database_bytes: number
           storage_bytes: number
+        }[]
+      }
+      ai_image_finish: {
+        Args: { p_ok: boolean; p_request_id: string }
+        Returns: undefined
+      }
+      ai_image_start: { Args: Record<PropertyKey, never>; Returns: string }
+      ai_images_this_month: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      ai_runtime_config: {
+        Args: { p_kind: string }
+        Returns: {
+          base_url: string
+          key_ciphertext: string
+          model: string
+          organization_id: string
+          provider: string
         }[]
       }
       create_project: {

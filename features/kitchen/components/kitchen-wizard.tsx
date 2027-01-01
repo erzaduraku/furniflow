@@ -14,8 +14,10 @@ import { readBackup, useAutosave } from "@/features/rooms/hooks/use-room-persist
 import { useRoomEditor } from "@/features/rooms/store/editor-store";
 import type { RoomDocument } from "@/features/rooms/types";
 import { DEFAULT_ROOM, defaultDims, shapeWalls } from "@/lib/kitchen/room-shapes";
+import type { SavedComponent } from "@/lib/kitchen/saved-components";
 import { cn } from "@/lib/utils";
 
+import { useLibrary } from "../editor/library";
 import { WIZARD_LABELS as L } from "../labels";
 import type { KitchenPricing } from "../price";
 import type { WizardProject } from "../queries";
@@ -24,7 +26,7 @@ import { kitchenPath, STEP_SLUGS, stepOf, stepPath, type StepSlug } from "../ste
 import { useRecordHistory } from "../step-actions";
 import { useKitchenWizard } from "../store";
 
-export type SavedKitchen = { room: { doc: RoomDocument; updatedAt: string }; layout: StoredLayout; catalog: MaterialCatalog; unreadable: number; pricing: KitchenPricing; upgradeFillers: boolean };
+export type SavedKitchen = { room: { doc: RoomDocument; updatedAt: string }; layout: StoredLayout; catalog: MaterialCatalog; unreadable: number; pricing: KitchenPricing; upgradeFillers: boolean; own: SavedComponent[] | null };
 
 type WizardContext = { project: WizardProject; pricing: KitchenPricing | null; go: (slug: StepSlug) => void; leaving: boolean };
 
@@ -46,6 +48,7 @@ function loadStores(project: WizardProject, saved: SavedKitchen | null) {
   useKitchenWizard.getState().reset(saved ? doc.id : null);
   useRoomEditor.getState().load(doc, saved?.room.updatedAt ?? "", project.canEdit);
   if (saved) useLayoutEditor.getState().load(doc, saved.layout, project.canEdit, project.id, saved.catalog, { fillers: saved.pricing.fillers, upgradeFillers: saved.upgradeFillers });
+  useLibrary.setState({ own: saved?.own ?? null });
   // The wizard only looks at the 3D scene; editing there belongs to the professional editor.
   useViewer.getState().load(doc.id);
   useViewer.getState().setMode("presentation");
