@@ -1,7 +1,7 @@
 import type { RoomDocument } from "@/features/rooms/types";
-import type { KitchenTemplate } from "@/lib/templates/types";
+import type { KitchenTemplate, TemplateModule } from "@/lib/templates/types";
 
-import { moduleName } from "./cabinets";
+import { moduleName, templateModuleName } from "./cabinets";
 import type { FitPlan } from "./fit";
 import type { RunItem, RunPlan } from "./fit-run";
 import type { FillerPlace } from "./fillers";
@@ -31,10 +31,12 @@ type Info = {
 
 /** "Sirtarë": the name of a cabinet without its width. */
 export const kindLabel = (kind: Parameters<typeof moduleName>[0]) => moduleName(kind, 0).replace(/ \d+$/, "");
+/** The same for a module of the ready-made kitchen, or a cabinet made from a card. */
+export const labelOf = (m: Pick<TemplateModule, "role" | "component">) => templateModuleName(m, 0).replace(/ \d+$/, "");
 const widthId = (item: RunItem) => `width:${item.home}`;
 
 export const fitModules = ({ plan, idOf }: Pick<Info, "plan" | "idOf">): FitModule[] =>
-  sidesOf(plan.set).flatMap((side) => plan.plans[side]!.items.filter((i) => i.templateIndex !== null).map((i) => ({ id: widthId(i), itemId: idOf(i), label: kindLabel(i.role), widthMm: i.preferredMm })));
+  sidesOf(plan.set).flatMap((side) => plan.plans[side]!.items.filter((i) => i.templateIndex !== null).map((i) => ({ id: widthId(i), itemId: idOf(i), label: labelOf(i), widthMm: i.preferredMm })));
 
 /**
  * The id a change has in every fit. Lists saved before that carried the id of the cabinet: their width changes are
@@ -44,7 +46,7 @@ export function lastingId(template: KitchenTemplate, change: FitChange): string 
   if (/^(width:\d+|add:(main|side|left|right):\d+)$/.test(change.id)) return change.id;
   const { revert } = change;
   if (revert?.kind !== "width" || !change.id.startsWith("width:")) return null;
-  const same = template.runs.filter((r) => r.side !== "island").flatMap((r) => r.modules).flatMap((m, home) => (m.preferredMm === revert.widthMm && change.title.startsWith(`${kindLabel(m.role)}: `) ? [home] : []));
+  const same = template.runs.filter((r) => r.side !== "island").flatMap((r) => r.modules).flatMap((m, home) => (m.preferredMm === revert.widthMm && change.title.startsWith(`${labelOf(m)}: `) ? [home] : []));
   return same.length === 1 ? `width:${same[0]}` : null;
 }
 
@@ -85,7 +87,7 @@ export function fitChanges(info: Info, fillers: readonly FillerPlace[]): FitChan
         continue;
       }
       if (item.widthMm !== item.preferredMm) {
-        out.push({ id: widthId(item), title: L.widthTitle(kindLabel(item.role), item.preferredMm, item.widthMm), reason: L.widthReason(wall), itemIds, revert: { kind: "width", itemId: itemIds[0], widthMm: item.preferredMm } });
+        out.push({ id: widthId(item), title: L.widthTitle(labelOf(item), item.preferredMm, item.widthMm), reason: L.widthReason(wall), itemIds, revert: { kind: "width", itemId: itemIds[0], widthMm: item.preferredMm } });
       }
       if (!moved(info, side, run, item)) continue;
       if (item.role === "sink" && doc.obstacles.some((o) => o.type === "water_connection" || o.type === "drainage")) {
@@ -104,7 +106,7 @@ export function fitChanges(info: Info, fillers: readonly FillerPlace[]): FitChan
       }
     }
     for (const m of run.dropped) {
-      const name = m.role === "dishwasher" ? moduleName("dishwasher", m.preferredMm) : moduleName(m.role, m.preferredMm);
+      const name = templateModuleName(m, m.preferredMm);
       out.push({ id: `drop:${m.home}`, title: L.droppedTitle(name), reason: L.droppedReason(wall), itemIds: [], revert: null });
     }
   }

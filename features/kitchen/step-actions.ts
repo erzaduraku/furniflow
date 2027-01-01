@@ -7,7 +7,7 @@ import { roomContext } from "@/features/furniture/layout/collision";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { useRoomEditor } from "@/features/rooms/store/editor-store";
 import { kindOf } from "@/lib/kitchen/cabinets";
-import { chooseKitchen, chooseShape, fitKitchen, validPins, type KitchenChoice } from "@/lib/kitchen/choose";
+import { chooseFirst, chooseKitchen, fitKitchen, validPins, type KitchenChoice } from "@/lib/kitchen/choose";
 import { editKitchen } from "@/lib/kitchen/edit";
 import { applyFinishes, keptFinishes, type KitchenFinishes } from "@/lib/kitchen/finishes";
 import { lastingId, type FitChange } from "@/lib/kitchen/fit-changes";
@@ -16,7 +16,7 @@ import { isEditedByHand, kitchenSignature } from "@/lib/kitchen/signature";
 import { kitchenShape } from "@/lib/kitchen/summary";
 import type { PinnedRole } from "@/lib/kitchen/wall-sets";
 import { KITCHEN_TEMPLATES, templateById } from "@/lib/templates";
-import type { KitchenShape, KitchenTemplate } from "@/lib/templates/types";
+import type { KitchenLook, KitchenShape, KitchenTemplate } from "@/lib/templates/types";
 
 import { applyLayout } from "./apply";
 import { KITCHEN_LABELS as L } from "./labels";
@@ -73,23 +73,38 @@ function place(template: KitchenTemplate, choice: KitchenChoice, confirmed: bool
 }
 
 /** The finishes the kitchen has now, also those given on another step: the same kitchen fitted again keeps them. */
-const colours = ({ layout, record }: NonNullable<ReturnType<typeof open>>) => ({ ...record.finishes, ...keptFinishes(layout) });
+const colours = ({ layout, record }: NonNullable<ReturnType<typeof open>>) => {
+  const { fronts, ...others } = keptFinishes(layout);
+  const template = record.templateId ? templateById(record.templateId) : null;
+  // Its own colour was not chosen by anybody, so its second colour stays too, unless that one was painted over.
+  const own = record.finishes.fronts === undefined && template?.fronts === fronts && (!template?.accent || layout.cabinets.some((c) => c.config.materials.front));
+  return { ...record.finishes, ...others, ...(fronts && !own ? { fronts } : {}) };
+};
 
 export function pickKitchen(template: KitchenTemplate, confirmed = false): StepResult {
   const state = open();
   if (!state) return DONE;
   const { layout, room, fillers, record } = state;
   const again = shownRecord(layout, record).templateId === template.id;
-  return place(template, chooseKitchen(room, { template, pins: record.pins, finishes: again ? colours(state) : record.finishes, current: layout, fillers }), confirmed, record.finishes);
+  // The card shows two colours, so it is placed in both: the colour chosen for another kitchen ends here.
+  const own = ({ fronts, ...others }: KitchenRecord["finishes"]) => (fronts && !template.accent ? { ...others, fronts } : others);
+  const finishes = own(again ? colours(state) : record.finishes);
+  return place(template, chooseKitchen(room, { template, pins: record.pins, finishes, current: layout, fillers }), confirmed, own(record.finishes));
 }
 
-export function pickShape(shape: KitchenShape, confirmed = false): StepResult {
+/** `look`: only the kitchens that the cards show. */
+export function pickShape(shape: KitchenShape, confirmed = false, look: KitchenLook | "all" = "all"): StepResult {
   const state = open();
   if (!state) return DONE;
   const { layout, room, fillers, record } = state;
   const { templateId } = shownRecord(layout, record);
-  const again = templateId !== null && templateById(templateId)?.shape === shape;
-  const { template, ...choice } = chooseShape(room, shape, { pins: record.pins, finishes: again ? colours(state) : record.finishes, current: layout, fillers });
+  const standing = KITCHEN_TEMPLATES.find((t) => t.id === templateId && t.shape === shape);
+  const input = { pins: record.pins, current: layout, fillers };
+  // The room has changed under it: the same kitchen again, when it still fits.
+  const same = standing && { template: standing, ...chooseKitchen(room, { ...input, template: standing, finishes: colours(state) }) };
+  const shown = KITCHEN_TEMPLATES.filter((t) => t.shape === shape && (look === "all" || t.looks.includes(look)));
+  if (!same?.fit.ok && shown.length === 0) return DONE;
+  const { template, ...choice } = same?.fit.ok ? same : chooseFirst(room, shown, { ...input, finishes: record.finishes });
   return place(template, choice, confirmed, record.finishes);
 }
 

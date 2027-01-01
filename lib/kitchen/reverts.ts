@@ -1,3 +1,4 @@
+import type { CabinetConfig } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 
@@ -6,12 +7,15 @@ import { editKitchen } from "./edit";
 import type { FillerRules } from "./filler-rules";
 import { fillerPlaces } from "./fillers";
 import type { KitchenFit } from "./fit";
-import { fillerChanges, kindLabel, type FitChange, type FitModule, type FitRevert } from "./fit-changes";
+import { fillerChanges, kindLabel, labelOf, type FitChange, type FitModule, type FitRevert } from "./fit-changes";
 import type { MakeId } from "./fittings";
 import { FIT_LABELS as L } from "./labels";
 
 const widthOf = (layout: LayoutDocument, id: string) => layout.cabinets.find((c) => c.id === id)?.config.width;
 const isLast = (c: FitChange) => c.id === "uppers" || c.id === "low";
+
+/** The name on its card, for a cabinet made from one. */
+const nameOf = (config: CabinetConfig, kind: Parameters<typeof kindLabel>[0]) => (config.component ? labelOf({ role: "door", component: config.component }) : kindLabel(kind));
 
 /**
  * The list after something was taken back: each line with the width that stands in the room now, and a line for every
@@ -25,7 +29,7 @@ export function changesNow(ctx: RoomContext, changes: readonly FitChange[], befo
     const kind = config && kindOf(config);
     if (!config || !kind || kind === "filler") return [];
     if (revert.kind === "remove") return [{ ...c, title: L.addedTitle(moduleName(kind, config.width)) }];
-    return config.width === revert.widthMm ? [] : [{ ...c, title: L.widthTitle(kindLabel(kind), revert.widthMm, config.width) }];
+    return config.width === revert.widthMm ? [] : [{ ...c, title: L.widthTitle(nameOf(config, kind), revert.widthMm, config.width) }];
   });
   const listed = new Set(changes.flatMap((c) => (c.revert && c.revert.kind !== "sink" ? [c.revert.itemId] : [])));
   const beside = after.cabinets.flatMap(({ id, config }): FitChange[] => {
@@ -35,7 +39,7 @@ export function changesNow(ctx: RoomContext, changes: readonly FitChange[], befo
     const unit = modules.find((m) => m.itemId === id);
     const widthMm = unit?.widthMm ?? was;
     if (widthMm === config.width) return [];
-    return [{ id: unit?.id ?? `beside:${id}`, title: L.widthTitle(kindLabel(kind), widthMm, config.width), reason: L.besideReason, itemIds: [id], revert: { kind: "width", itemId: id, widthMm } }];
+    return [{ id: unit?.id ?? `beside:${id}`, title: L.widthTitle(nameOf(config, kind), widthMm, config.width), reason: L.besideReason, itemIds: [id], revert: { kind: "width", itemId: id, widthMm } }];
   });
   return [...lines, ...beside, ...fillerChanges(fillerPlaces(ctx, after)), ...changes.filter(isLast)];
 }

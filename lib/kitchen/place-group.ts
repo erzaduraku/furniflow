@@ -1,8 +1,6 @@
 import type { RoomContext } from "@/features/furniture/layout/collision";
-import { validateItem } from "@/features/furniture/layout/collision";
-import { addObject, newRoomObject, objectsOf, placementForBox } from "@/features/furniture/layout/objects";
+import { objectsOf } from "@/features/furniture/layout/objects";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
-import { getCatalogObject, objectSize } from "@/features/furniture/objects/catalog";
 
 import { placedCabinet } from "./cabinets";
 import { componentName, findComponent } from "./components";
@@ -15,6 +13,7 @@ import { KITCHEN_WORDS, LIBRARY_LABELS as L } from "./labels";
 import { itemWidth, makeItem, type KitchenItem } from "./library-item";
 import { freeFor, hoodsOn, wallKeys, type PlaceOptions } from "./places";
 import { freeFrame, placementAt, pointAt, type Interval, type RunFrame } from "./run-frame";
+import { SEAT_DEPTH_MM, withSeats } from "./seats";
 import { findUnit, kitchenRuns, TOUCH_MM } from "./units";
 
 /** Several library cabinets as one change. */
@@ -22,11 +21,6 @@ import { findUnit, kitchenRuns, TOUCH_MM } from "./units";
 /** An item at its distance from the left end of the group. */
 export type GroupPart = { item: KitchenItem; atMm: number };
 export type Placed = { layout: LayoutDocument; ids: string[]; /** Names of what had no room. */ dropped: string[] };
-
-const SEAT = "karrige";
-const SEAT_PITCH_MM = 550;
-/** Seats stand a little away from the cabinets, so that somebody can sit down. */
-const SEAT_GAP_MM = 50;
 
 const widthsFor = ({ id, widthMm }: GroupItem) => (id === DISHWASHER_ITEM ? [DISHWASHER_WIDTH_MM] : (findComponent(id)?.widths ?? []).filter((w) => w <= widthMm));
 const nameOf = ({ id, widthMm }: GroupItem) => (id === DISHWASHER_ITEM ? KITCHEN_WORDS.kinds.dishwasher : componentName(findComponent(id)!, widthMm).replace(/ \d+$/, ""));
@@ -153,7 +147,7 @@ function placeIsland(ctx: RoomContext, layout: LayoutDocument, group: KitchenGro
     const behind = back && fitRow(back.items, length);
     if (back && !behind) continue;
     const depthOf = (row: GroupRow) => (findComponent(row.items[0].id)?.depthMm ?? 560) + 18;
-    const seatDepth = group.seats ? SEAT_GAP_MM + objectSize(getCatalogObject(SEAT)!).depth : 0;
+    const seatDepth = group.seats ? SEAT_DEPTH_MM : 0;
     const frame = islandFrame(ctx, main, length, back ? depthOf(back) + seatDepth : 0);
     if (!frame) continue;
     const rear = back ? freeFrame(pointAt(frame, length), frame.rotationDeg + 180, length) : null;
@@ -174,21 +168,4 @@ function placeIsland(ctx: RoomContext, layout: LayoutDocument, group: KitchenGro
     return { layout: seated, ids, dropped: [...fitted.dropped, ...(behind?.dropped ?? []), ...(missing > 0 ? [L.seats(missing)] : [])] };
   }
   return { reason: L.noIsland };
-}
-
-/** Chairs along the shallow side of an island, as many as have room. */
-function withSeats(ctx: RoomContext, layout: LayoutDocument, rear: RunFrame, depthMm: number, seats: number, makeId: () => string): LayoutDocument {
-  const entry = getCatalogObject(SEAT)!;
-  const { width, depth } = objectSize(entry);
-  const count = Math.min(seats, Math.floor(rear.lengthMm / SEAT_PITCH_MM));
-  const pitch = rear.lengthMm / Math.max(1, count);
-  let next = layout;
-  for (let i = 0; i < count; i++) {
-    // Turned towards the island.
-    const origin = pointAt(rear, pitch * (i + 0.5) + width / 2, depthMm + SEAT_GAP_MM + depth);
-    const seat = newRoomObject(SEAT, makeId(), `${entry.name} ${i + 1}`, ctx.doc.ceilingHeightMm, placementForBox(entry, origin, (rear.rotationDeg + 180) % 360, 0));
-    const candidate = seat && addObject(next, seat);
-    if (seat && candidate && validateItem(ctx, candidate, seat.id).length === 0) next = candidate;
-  }
-  return next;
 }

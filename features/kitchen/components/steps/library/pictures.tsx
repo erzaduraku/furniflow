@@ -10,7 +10,8 @@ import { UPPER_ELEVATION_MM } from "@/lib/kitchen/cabinets";
 import { findComponent } from "@/lib/kitchen/components";
 import { DISHWASHER_ITEM, type KitchenGroup } from "@/lib/kitchen/components/groups";
 import { DISHWASHER_WIDTH_MM } from "@/lib/kitchen/fittings";
-import { componentConfig, itemLevel, type KitchenItem } from "@/lib/kitchen/library-item";
+import { componentConfig } from "@/lib/kitchen/cabinets";
+import { itemLevel, type KitchenItem } from "@/lib/kitchen/library-item";
 import type { LibraryCard } from "@/lib/kitchen/place-card";
 import { savedParts } from "@/lib/kitchen/saved-components";
 

@@ -1,0 +1,82 @@
+import { card, mod } from "./modules";
+import type { KitchenTemplate } from "./types";
+
+export const U_SHAPES: readonly KitchenTemplate[] = [
+  {
+    id: "u-bardhe-lis",
+    shape: "u",
+    name: "Forma U · E bardhë me kolona lisi",
+    detail: "Furrë e ngritur · dyer ngritëse",
+    fronts: "white",
+    worktop: "oak",
+    handle: "none",
+    looks: ["two", "light"],
+    accent: { fronts: "oak", on: "tall" },
+    runs: [
+      { side: "main", modules: [mod("corner"), mod("sink", 600), mod("dishwasher", undefined, true), mod("corner")], uppers: "lift" },
+      { side: "left", modules: [card("fridge", "frigorifer-inkaso", 600), card("tall", "ushqime-1", 450), card("oven", "kolone-furre", 600), card("drawer", "sirtare-3", 600)], uppers: false },
+      { side: "right", modules: [card("drawer", "sirtare-2", 600, true), card("hob", "pllake-sirtare", 800), card("drawer", "sirtare-2", 600, true)], uppers: "lift" },
+    ],
+  },
+  {
+    id: "u-gjelber-lis",
+    shape: "u",
+    name: "Forma U · Gjelbër me lis",
+    detail: "Rafte të hapura te lavamani",
+    fronts: "sage",
+    worktop: "oak",
+    handle: "bar",
+    looks: ["color", "wood"],
+    runs: [
+      { side: "main", modules: [mod("corner"), mod("sink", 600), mod("dishwasher", undefined, true), mod("corner")], uppers: "shelves" },
+      { side: "left", modules: [card("fridge", "frigorifer-inkaso", 600), card("tall", "ushqime-1", 600, true), card("drawer", "sirtare-3", 600, true)], uppers: false },
+      { side: "right", modules: [card("drawer", "sirtare-1-2", 400, true), card("hob", "furre-sirtar", 600), card("drawer", "sirtare-1-2", 600, true)], uppers: false },
+    ],
+  },
+  {
+    id: "u-arra",
+    shape: "u",
+    name: "Forma U · Arra me gur të çelët",
+    detail: "Kolonë ushqimesh · kuti lart në dy mure",
+    fronts: "walnut",
+    worktop: "marvel",
+    handle: "none",
+    looks: ["wood"],
+    runs: [
+      { side: "main", modules: [mod("corner"), mod("sink", 600), mod("dishwasher", undefined, true), mod("corner")], uppers: "doors" },
+      { side: "left", modules: [card("fridge", "frigorifer-inkaso", 600), card("tall", "kolone-sirtare-dyer", 600, true), card("door", "poshte-1-dere", 600, true)], uppers: false },
+      { side: "right", modules: [card("drawer", "nxjerrese-shishe", 300, true), card("hob", "furre-sirtar", 600), card("drawer", "sirtare-3", 600, true)], uppers: "doors" },
+    ],
+  },
+  {
+    id: "u-gri-beton",
+    shape: "u",
+    name: "Forma U e hapur · Gri me beton",
+    detail: "Pa kuti lart · soba në mes",
+    fronts: "grey",
+    worktop: "beton",
+    handle: "steel",
+    looks: ["light"],
+    runs: [
+      { side: "main", modules: [mod("corner"), card("hob", "furre-sirtar", 600), mod("corner")], uppers: false },
+      { side: "left", modules: [card("fridge", "frigorifer-inkaso", 600), card("drawer", "sirtare-3", 600, true)], uppers: false },
+      { side: "right", modules: [mod("sink", 600), mod("dishwasher", undefined, true), card("drawer", "sirtare-4", 400, true)], uppers: false },
+    ],
+  },
+  {
+    id: "u-dy-ngjyra",
+    shape: "u",
+    name: "Forma U · Antracit poshtë, e bardhë lart",
+    detail: "Dy kolona · kuti lart në dy mure",
+    fronts: "anthracite",
+    worktop: "fossil",
+    handle: "steel",
+    looks: ["two", "dark"],
+    accent: { fronts: "white", on: "upper" },
+    runs: [
+      { side: "main", modules: [mod("corner"), mod("sink", 600), mod("dishwasher", undefined, true), mod("corner")], uppers: "doors" },
+      { side: "left", modules: [card("fridge", "frigorifer-inkaso", 600), card("tall", "ushqime-1", 600), card("door", "poshte-1-dere", 600, true)], uppers: false },
+      { side: "right", modules: [card("drawer", "sirtare-3", 600, true), card("hob", "furre-sirtar", 600), card("drawer", "nxjerrese-mbeturina", 450, true)], uppers: "doors" },
+    ],
+  },
+];

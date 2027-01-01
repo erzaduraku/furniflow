@@ -99,7 +99,7 @@ function beside(v: View, run: KitchenRun, index: number, step: -1 | 1): Side {
 
 function hob(v: View): Finding[] {
   const hosted = hostedAppliances(v.layout);
-  const found = baseUnits(v).filter((x) => x.unit.kind === "hob" || hosted.get(x.unit.id)?.includes(EXTRACTOR_HOB));
+  const found = baseUnits(v).filter((x) => x.unit.kind === "hob" || x.unit.kind === "cooktop" || hosted.get(x.unit.id)?.includes(EXTRACTOR_HOB));
   return found.map(({ run, unit }) => {
     const index = run.units.indexOf(unit);
     const sides = ([-1, 1] as const).map((step) => ({ step, ...beside(v, run, index, step) }));

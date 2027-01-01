@@ -38,7 +38,7 @@ function frontUnit(cabinet: PlacedCabinet, s: number): FrontUnit {
     width: config.width,
     height: config.height,
     plinth: baseHeight(config),
-    drawers: kind === "drawer" ? (section?.drawerCount ?? 3) : 0,
+    drawers: kind === "drawer" || kind === "cooktop" ? (section?.drawerCount ?? 3) : 0,
     doors: section?.front === "doors" ? section.doorCount : 0,
   };
 }

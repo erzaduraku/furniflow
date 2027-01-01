@@ -9,11 +9,12 @@ export const ROW_WHITE: KitchenTemplate = {
   fronts: "white",
   worktop: "oak",
   handle: "none",
+  looks: ["light"],
   runs: [
     {
       side: "main",
       modules: [mod("fridge"), mod("door", 400, true), mod("sink"), mod("dishwasher", undefined, true), mod("drawer", 600), mod("hob"), mod("door", 400, true)],
-      uppers: true,
+      uppers: "doors",
     },
   ],
 };

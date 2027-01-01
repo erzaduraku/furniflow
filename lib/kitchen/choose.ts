@@ -31,7 +31,8 @@ export type KitchenChoice = { fit: KitchenFit | KitchenNoFit; pins: Pins; /** Ch
 export const validPins = (room: RoomDocument, pins: Pins): Pins => Object.fromEntries(Object.entries(pins).filter(([, id]) => room.walls.some((w) => w.id === id)));
 
 export function fitKitchen(room: RoomDocument, { template, pins, finishes, ...options }: KitchenInput): KitchenFit | KitchenNoFit {
-  return fitTemplateToRoom({ ...template, ...finishes }, room, { ...options, pins: validPins(room, pins) });
+  // A colour chosen for the fronts is for the whole kitchen.
+  return fitTemplateToRoom({ ...template, ...finishes, accent: finishes.fronts ? undefined : template.accent }, room, { ...options, pins: validPins(room, pins) });
 }
 
 /** Another kitchen: the chosen walls are kept when it fits with them, else given up when it fits without them. */
@@ -47,8 +48,15 @@ export function chooseKitchen(room: RoomDocument, input: KitchenInput): KitchenC
   return free.ok ? { fit: free, pins: {}, droppedPins: "all" } : { fit: free, pins: chosen, droppedPins: false };
 }
 
-/** The first kitchen of a shape that fits, or why the first one does not. */
-export function chooseShape(room: RoomDocument, shape: KitchenShape, input: Omit<KitchenInput, "template">): KitchenChoice & { template: KitchenTemplate } {
-  const choices = KITCHEN_TEMPLATES.filter((t) => t.shape === shape).map((template) => ({ template, ...chooseKitchen(room, { ...input, template }) }));
-  return choices.find((c) => c.fit.ok) ?? choices[0];
+/** The first kitchen that fits with the chosen walls, else the first that fits without them, else why the first one does not. */
+export function chooseFirst(room: RoomDocument, templates: readonly KitchenTemplate[], input: Omit<KitchenInput, "template">): KitchenChoice & { template: KitchenTemplate } {
+  let best: (KitchenChoice & { template: KitchenTemplate }) | null = null;
+  for (const template of templates) {
+    const choice = { template, ...chooseKitchen(room, { ...input, template }) };
+    if (choice.fit.ok && !choice.droppedPins) return choice;
+    if (!best || (choice.fit.ok && !best.fit.ok)) best = choice;
+  }
+  return best!;
 }
+
+export const chooseShape = (room: RoomDocument, shape: KitchenShape, input: Omit<KitchenInput, "template">) => chooseFirst(room, KITCHEN_TEMPLATES.filter((t) => t.shape === shape), input);

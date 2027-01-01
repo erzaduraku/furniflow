@@ -28,6 +28,7 @@ const HOB = "pllake-gatimi-60";
 const OVEN = "furre-60";
 const HOOD = "aspirator-60";
 export const EXTRACTOR_HOB = "pllake-me-aspirator-80";
+export const HOBS: readonly string[] = [HOB, EXTRACTOR_HOB];
 const HOSTED: ReadonlySet<string> = new Set([SINK, HOB, OVEN, HOOD, EXTRACTOR_HOB]);
 
 export type HostedMap = ReadonlyMap<string, readonly string[]>;

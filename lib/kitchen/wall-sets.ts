@@ -1,6 +1,6 @@
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { cross, dot, wallDirection } from "@/features/rooms/calculations/geometry";
-import type { KitchenShape, RunSide, TemplateModule, TemplateRun } from "@/lib/templates/types";
+import type { KitchenShape, RunSide, TemplateModule, TemplateRun, UpperStyle } from "@/lib/templates/types";
 
 import { CORNER_OFFSET_MM } from "./cabinets";
 import type { RunModule, RunRequest } from "./fit-run";
@@ -65,13 +65,13 @@ const indexed = (runs: readonly TemplateRun[], mirrored: boolean): SideModules =
 };
 
 /** The template's modules on the sides of this wall set; an L drawn to the left is mirrored for a right corner. */
-export function modulesFor(runs: readonly TemplateRun[], set: WallSet): { modules: SideModules; uppers: Set<WallSide>; mirrored: boolean } {
+export function modulesFor(runs: readonly TemplateRun[], set: WallSet): { modules: SideModules; uppers: Map<WallSide, UpperStyle>; mirrored: boolean } {
   const templateSide = runs.find((r) => r.side === "left" || r.side === "right")?.side;
   const isU = runs.some((r) => r.side === "left") && runs.some((r) => r.side === "right");
   const mirrored = !isU && templateSide !== undefined && !set[templateSide as WallSide];
   const flip = (side: RunSide): RunSide => (side === "left" ? "right" : side === "right" ? "left" : side);
   const used = mirrored ? runs.map((r) => ({ ...r, side: flip(r.side), modules: [...r.modules].reverse() })) : runs;
-  return { modules: indexed(used, mirrored), uppers: new Set(used.filter((r) => r.uppers && r.side !== "island").map((r) => r.side as WallSide)), mirrored };
+  return { modules: indexed(used, mirrored), uppers: new Map(used.flatMap((r) => (r.uppers && r.side !== "island" ? [[r.side, r.uppers] as const] : []))), mirrored };
 }
 
 const ROLE_GROUPS: Record<PinnedRole, ReadonlySet<TemplateModule["role"]>> = {

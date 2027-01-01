@@ -1,3 +1,5 @@
+import { findComponent } from "@/lib/kitchen/components";
+
 import type { ModuleRole, TemplateModule } from "./types";
 
 const LIMITS: Record<ModuleRole, [min: number, preferred: number, max: number]> = {
@@ -17,6 +19,12 @@ const LIMITS: Record<ModuleRole, [min: number, preferred: number, max: number]> 
 export function mod(role: ModuleRole, preferredMm?: number, optional = false): TemplateModule {
   const [minMm, preferred, maxMm] = LIMITS[role];
   return { role, minMm, preferredMm: preferredMm ?? preferred, maxMm, ...(optional ? { optional } : {}) };
+}
+
+/** A card of "Shto" as a template module: made only in the widths of the card, from `leastMm` up. */
+export function card(role: ModuleRole, component: string, preferredMm: number, optional = false, leastMm = 0): TemplateModule {
+  const widths = findComponent(component)!.widths.filter((w) => w >= leastMm);
+  return { role, component, widths, minMm: widths[0], preferredMm, maxMm: widths[widths.length - 1], ...(optional ? { optional } : {}) };
 }
 
 /** Tall units: 2.4 m high, always at the end of a run and never in front of a window. */

@@ -9,8 +9,9 @@ export const ISLAND_SAGE: KitchenTemplate = {
   fronts: "sage",
   worktop: "beton",
   handle: "bar",
+  looks: ["color"],
   runs: [
-    { side: "main", modules: [mod("fridge"), mod("door", 600, true), mod("sink"), mod("dishwasher", undefined, true), mod("drawer", 600, true), mod("oven")], uppers: true },
+    { side: "main", modules: [mod("fridge"), mod("door", 600, true), mod("sink"), mod("dishwasher", undefined, true), mod("drawer", 600, true), mod("oven")], uppers: "doors" },
     { side: "island", modules: [mod("drawer", 600, true), mod("cooktop"), mod("drawer", 600)], uppers: false },
   ],
 };
