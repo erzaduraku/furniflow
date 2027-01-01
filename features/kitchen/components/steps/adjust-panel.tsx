@@ -3,13 +3,14 @@
 import { useState } from "react";
 
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
-import { widthLimits } from "@/lib/kitchen/arrange";
-import { canChangeKind, canDuplicate, type EditKind, type KitchenEdit } from "@/lib/kitchen/edit";
+import { canBeWide, limitsOf } from "@/lib/kitchen/arrange";
+import { canChangeKind, canDuplicate, hasDrawerCount, type EditKind, type KitchenEdit } from "@/lib/kitchen/edit";
 import { sameCabinets } from "@/lib/kitchen/edit-many";
 import { HANDLE_FINISHES, handleOf } from "@/lib/kitchen/finishes";
 import { moduleName } from "@/lib/kitchen/cabinets";
+import { inUpperRow } from "@/lib/kitchen/library-item";
 import { frontMaterial, hasFront, setHandles } from "@/lib/kitchen/paint";
-import type { Unit } from "@/lib/kitchen/units";
+import { isCornerUnit, type Unit } from "@/lib/kitchen/units";
 
 import { changeLook, editRow, paint } from "../../editor/actions";
 import { ADJUST_LABELS as L, TOOL_LABELS, WIZARD_LABELS } from "../../labels";
@@ -40,7 +41,7 @@ export function AdjustPanel({ layout, unit, filler }: Props) {
   if (!unit) return <p className="text-sm text-muted-foreground">{L.none}</p>;
 
   const cabinet = layout.cabinets.find((c) => c.id === unit.id);
-  const [min, max] = widthLimits(unit.kind);
+  const [min, max] = limitsOf(unit);
   const kind = unit.kind === "hob" || unit.kind === "dishwasher" ? "appliance" : unit.kind === "door" || unit.kind === "drawer" || unit.kind === "open" ? unit.kind : null;
   const changeKind = (next: EditKind) => edit({ type: "kind", id: unit.id, kind: next });
   const same = cabinet ? sameCabinets(layout, cabinet.id) : [];
@@ -58,23 +59,25 @@ export function AdjustPanel({ layout, unit, filler }: Props) {
         <div>
           <FieldLabel>{L.width}</FieldLabel>
           <div className="grid grid-cols-4 gap-2">
-            {WIDTHS_MM.map((w) => (
+            {(unit.widths ?? WIDTHS_MM).map((w) => (
               <button
                 key={w}
                 type="button"
                 aria-pressed={unit.widthMm === w}
-                disabled={disabled || w < min || w > max}
+                disabled={disabled || !canBeWide(unit, w)}
                 onClick={() => unit.widthMm !== w && edit({ type: "resize", id: unit.id, widthMm: w })}
                 className="min-h-11 rounded-lg border border-line-strong text-[15px] aria-pressed:border-2 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary disabled:opacity-40"
               >
                 {w / 10}
               </button>
             ))}
-            <button type="button" aria-expanded={custom} disabled={disabled} onClick={() => setCustom(!custom)} className="min-h-11 rounded-lg border border-line-strong text-[15px]">
-              …
-            </button>
+            {!unit.widths && (
+              <button type="button" aria-expanded={custom} disabled={disabled} onClick={() => setCustom(!custom)} className="min-h-11 rounded-lg border border-line-strong text-[15px]">
+                …
+              </button>
+            )}
           </div>
-          {custom && (
+          {custom && !unit.widths && (
             <div className="mt-2">
               <MmField key={unit.id} label={WIZARD_LABELS.mm} value={unit.widthMm} min={min} max={max} disabled={disabled} onChange={(widthMm) => widthMm % 50 === 0 && widthMm !== unit.widthMm && edit({ type: "resize", id: unit.id, widthMm })} />
             </div>
@@ -106,13 +109,13 @@ export function AdjustPanel({ layout, unit, filler }: Props) {
           )}
         </div>
       )}
-      {unit.kind === "drawer" && (
+      {unit.kind === "drawer" && cabinet && hasDrawerCount(cabinet.config) && (
         <div>
           <FieldLabel>{L.drawers}</FieldLabel>
           <Choices label={L.drawers} value={drawersOf(unit.id)} disabled={disabled} onChange={(count) => editRow(targets.filter((id) => drawersOf(id) !== count).map((id) => ({ type: "count", id, count })), [unit.id])} options={[2, 3, 4].map((value) => ({ value, label: value }))} itemClassName="flex-1" />
         </div>
       )}
-      {unit.kind === "upper" && <RowHeight key={cabinet?.placement.elevationMm} id={unit.id} layout={layout} disabled={disabled} />}
+      {unit.kind === "upper" && cabinet && inUpperRow(cabinet) && <RowHeight key={cabinet.placement.elevationMm} id={unit.id} layout={layout} disabled={disabled} />}
       {cabinet && cabinet.config.handle.type !== "none" && (
         <div>
           <FieldLabel>{TOOL_LABELS.handle}</FieldLabel>
@@ -147,8 +150,8 @@ export function AdjustPanel({ layout, unit, filler }: Props) {
       )}
       {!disabled && (
         <>
-          {unit.kind !== "corner" && <PlaceButtons ids={[unit.id]} />}
-          <CopyAndRemove ids={[unit.id]} copyable={canDuplicate(unit.kind)} />
+          {!isCornerUnit(unit) && <PlaceButtons ids={[unit.id]} />}
+          <CopyAndRemove ids={[unit.id]} copyable={canDuplicate(unit)} />
           <AddToSelection />
         </>
       )}

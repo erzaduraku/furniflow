@@ -7,13 +7,13 @@ import { BASE_BOX_MM, kindOf } from "@/lib/kitchen/cabinets";
 import type { Shown } from "@/lib/kitchen/wall-view";
 import { cn } from "@/lib/utils";
 
-import { useTools } from "../../editor/tools-store";
+import { canPick, useTools } from "../../editor/tools-store";
 import { ADJUST_LABELS as L } from "../../labels";
 
 const MIN_HIT_MM = 200;
 
 /** Enter always; the space bar only selects, because it also leaves the other tools. */
-export const isPress = (key: string) => key === "Enter" || (key === " " && useTools.getState().tool === "select");
+export const isPress = (key: string) => key === "Enter" || (key === " " && canPick(useTools.getState().tool));
 
 type Props = {
   unit: Shown;

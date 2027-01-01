@@ -75,7 +75,7 @@ describe.each(KITCHENS)("direct changes of %s", (_, layout) => {
 
   it("copies up to four times and says how many fit", () => {
     let some = 0;
-    for (const unit of runsOf(layout).flatMap((r) => r.units).filter((u) => canDuplicate(u.kind))) {
+    for (const unit of runsOf(layout).flatMap((r) => r.units).filter((u) => canDuplicate(u))) {
       const copies = copyTimes(ctx, layout, [unit.id], 4, makeId);
       if (!copies) continue;
       some++;

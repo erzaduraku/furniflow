@@ -6,7 +6,7 @@ import { getCatalogObject } from "@/features/furniture/objects/catalog";
 import { add, distance, scale } from "@/features/rooms/calculations/geometry";
 import { WIDTH_STEP_MM } from "@/lib/templates/types";
 
-import { widthLimits } from "./arrange";
+import { canBeWide, limitsOf } from "./arrange";
 import type { KitchenEdit } from "./edit";
 import { WALKWAY_MM } from "./fit-island";
 import { HOB_SIDE_MM, waterPoints } from "./fit-run";
@@ -177,9 +177,8 @@ function gapTries(v: View, gap: Gap): KitchenEdit[][] {
   const mm = gapWidth(gap);
   const neighbours = [gap.left, gap.right].filter((u): u is Unit => u !== null);
   const resize = (u: Unit, by: number): KitchenEdit[][] => {
-    const [min, max] = widthLimits(u.kind);
-    const widthMm = Math.min(max, steps(u.widthMm + by));
-    return widthMm >= min && widthMm !== u.widthMm ? [[{ type: "resize", id: u.id, widthMm }]] : [];
+    const widthMm = Math.min(limitsOf(u)[1], steps(u.widthMm + by));
+    return canBeWide(u, widthMm) && widthMm !== u.widthMm ? [[{ type: "resize", id: u.id, widthMm }]] : [];
   };
   if (!gapIsMakeable(mm, v.rules)) return neighbours.flatMap((u) => [...resize(u, -WIDTH_STEP_MM), ...resize(u, -2 * WIDTH_STEP_MM)]);
   const fill: KitchenEdit[][] = mm >= CABINET_GAP_MM ? [[{ type: "insert", runKey: gap.run.key, s: gap.from, widthMm: Math.min(900, steps(mm)), kind: "door" }]] : [];

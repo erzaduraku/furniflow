@@ -62,6 +62,8 @@ export function section(partial: Partial<CabinetSection> & Pick<CabinetSection, 
 const doors = (doorCount: number, shelfCount: number, extra: Partial<CabinetSection> = {}) => section({ front: "doors", doorCount, shelfCount, ...extra });
 
 const DOOR_FRONTS: CabinetSection["front"][] = ["doors", "open"];
+/** Base cabinets with doors may also have a drawer above them. */
+const DOOR_AND_DRAWER: CabinetSection["front"][] = ["doors", "drawers", "open"];
 
 function def(
   id: CabinetTypeId,
@@ -90,8 +92,8 @@ const fillerDef = (id: CabinetTypeId, category: CabinetCategory) =>
   def(id, category, "Mbushës", "Front strip that closes a gap, on a batten.", { width: 50, sections: [doors(1, 0)], handle: "none" }, { allowedFronts: ["doors"], filler: true });
 
 export const CABINET_DEFINITIONS: Record<CabinetTypeId, CabinetDefinition> = {
-  base_single_door: def("base_single_door", "base", "Base, single door", "One door with an adjustable shelf.", { width: 450, sections: [doors(1, 1)] }),
-  base_double_door: def("base_double_door", "base", "Base, double door", "Two doors with an adjustable shelf.", { width: 800, sections: [doors(2, 1)] }),
+  base_single_door: def("base_single_door", "base", "Base, single door", "One door with an adjustable shelf.", { width: 450, sections: [doors(1, 1)] }, { allowedFronts: DOOR_AND_DRAWER }),
+  base_double_door: def("base_double_door", "base", "Base, double door", "Two doors with an adjustable shelf.", { width: 800, sections: [doors(2, 1)] }, { allowedFronts: DOOR_AND_DRAWER }),
   base_drawer: def(
     "base_drawer",
     "base",

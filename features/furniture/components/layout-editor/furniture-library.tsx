@@ -3,7 +3,7 @@
 import { Plus, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { memo, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import {
@@ -20,9 +20,9 @@ import { cn } from "@/lib/utils";
 import { useLayoutEditor, type LibrarySource } from "../../editor/layout-store";
 import { LIBRARY_GROUP_CHIPS, filterLibrary, groupOfConfig, sizeInCm, type LibraryGroupFilter, type LibraryTab } from "../../editor/library-filter";
 import { CABINET_TYPE_LABELS } from "../../labels";
-import { generateCached } from "../../layout/placement";
 import { objectSize, type CatalogObject } from "../../objects/catalog";
 import { groupObjectsForLibrary } from "../../objects/library";
+import { Thumbnail } from "./cabinet-thumbnail";
 
 type Source = LibrarySource;
 
@@ -66,31 +66,6 @@ const presetConfig = (preset: WorkshopPreset) => {
   }
   return c;
 };
-
-/** Front elevation drawn from the engine's generated panels (the real geometry, not an icon). */
-const Thumbnail = memo(function Thumbnail({ config }: { config: CabinetConfig }) {
-  const result = generateCached(config);
-  if (!result.ok) return <div className="size-full rounded bg-muted" aria-hidden />;
-  const { width, height } = result.cabinet.dimensions.external;
-  const parts = result.cabinet.parts.filter((p) => p.kind === "panel" && p.group !== "back" && p.group !== "drawers").sort((a, b) => a.position.z + a.size.z - (b.position.z + b.size.z));
-  const pad = Math.max(width, height) * 0.04;
-  return (
-    <svg viewBox={`${-pad} ${-pad} ${width + 2 * pad} ${height + 2 * pad}`} className="size-full" aria-hidden>
-      {parts.map((p) => (
-        <rect
-          key={p.key}
-          x={p.position.x}
-          y={height - p.position.y - p.size.y}
-          width={p.size.x}
-          height={p.size.y}
-          fill={p.group === "fronts" ? "#f1f5f9" : "#d6d3cd"}
-          stroke="#64748b"
-          strokeWidth={Math.max(width, height) / 120}
-        />
-      ))}
-    </svg>
-  );
-});
 
 function isPlacing(source: Source, p: { id: string; name: string; config: CabinetConfig }, unplacedIds: string[]) {
   if ("unplacedId" in source) return p.id === source.unplacedId;

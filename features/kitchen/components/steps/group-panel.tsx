@@ -30,7 +30,7 @@ export function GroupPanel({ layout, units, disabled }: { layout: LayoutDocument
       {!disabled && (
         <>
           <PlaceButtons ids={ids} />
-          <CopyAndRemove ids={ids} copyable={units.every((u) => canDuplicate(u.kind))} />
+          <CopyAndRemove ids={ids} copyable={units.every((u) => canDuplicate(u))} />
           <AddToSelection />
         </>
       )}

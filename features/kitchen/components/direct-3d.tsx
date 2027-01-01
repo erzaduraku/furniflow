@@ -11,7 +11,7 @@ import { findUnit, kitchenRuns, type KitchenRun } from "@/lib/kitchen/units";
 
 import { clickUnit, select } from "../editor/actions";
 import { pointerDrag, wasDragged } from "../editor/pointer-drag";
-import { useTools } from "../editor/tools-store";
+import { canPick, useTools } from "../editor/tools-store";
 
 const CLICK_PX = 4;
 
@@ -68,7 +68,7 @@ export function Direct3d({ selected }: { selected: readonly string[] }) {
       if (e.button !== 0) return;
       press = { x: e.clientX, y: e.clientY };
       const { room, doc, canEdit } = useLayoutEditor.getState();
-      if (!room || !doc || !canEdit || useTools.getState().tool !== "select" || e.shiftKey) return;
+      if (!room || !doc || !canEdit || !canPick(useTools.getState().tool) || e.shiftKey) return;
       const { id, point } = itemAt(e.clientX, e.clientY);
       const found = id && marked.current.includes(id) ? findUnit(kitchenRuns(room, doc), id) : null;
       const controls = get().controls as { enabled: boolean } | null;
@@ -84,7 +84,7 @@ export function Direct3d({ selected }: { selected: readonly string[] }) {
       if (!click || wasDragged() || !room || !doc || !canEdit) return;
       const { id } = itemAt(e.clientX, e.clientY);
       if (id && (findUnit(kitchenRuns(room, doc), id) || doc.cabinets.some((c) => c.id === id))) clickUnit(id, { shift: e.shiftKey, alt: e.altKey }, marked.current);
-      else if (useTools.getState().tool === "select" && !e.shiftKey) select([]);
+      else if (canPick(useTools.getState().tool) && !e.shiftKey) select([]);
     };
     // In the capture phase of the parent: before the camera controls hear of it.
     const host = canvas.parentElement ?? canvas;

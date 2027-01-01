@@ -2,7 +2,7 @@ import type { RoomContext } from "@/features/furniture/layout/collision";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { WIDTH_STEP_MM } from "@/lib/templates/types";
 
-import { widthLimits, type Edge } from "./arrange";
+import { canBeWide, limitsOf, type Edge } from "./arrange";
 import type { KitchenEdit } from "./edit";
 import { runEdits } from "./edit-many";
 import { DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
@@ -21,7 +21,7 @@ export type Drag =
 
 /** Sides of a cabinet that can be pulled: none for fixed widths, one for a corner cabinet. */
 export function pullableEdges(run: KitchenRun, unit: Unit, layout: LayoutDocument): Edge[] {
-  const [min, max] = widthLimits(unit.kind);
+  const [min, max] = limitsOf(unit);
   if (min === max || !run.units.includes(unit)) return [];
   const corner = layout.cabinets.find((c) => c.id === unit.id)?.config.blindCorner;
   return corner ? [corner.side === "left" ? "right" : "left"] : ["left", "right"];
@@ -57,7 +57,7 @@ type RowMove = { run: KitchenRun; /** Cabinets of the row, in their order. */ id
 
 /** Moves in several rows as edits. The uppers go in one step with the row under them. */
 export function moveEdits(rows: readonly RowMove[]): KitchenEdit[] {
-  const partner = (row: RowMove) => rows.find((r) => r !== row && row.run.frame.wallId !== null && r.run.frame.wallId === row.run.frame.wallId && r.run.level !== row.run.level);
+  const partner = (row: RowMove) => rows.find((r) => r !== row && row.run.frame.wallId !== null && r.run.frame.wallId === row.run.frame.wallId && [row, r].every((x) => x.run.level === "base" || x.run.level === "upper") && r.run.level !== row.run.level);
   const changes = (row: RowMove) => !standAt(row.run.units, new Set(row.ids), row.toIndex);
   return rows.flatMap((row): KitchenEdit[] => {
     const other = partner(row);
@@ -78,7 +78,9 @@ export function planDrag(ctx: RoomContext, layout: LayoutDocument, drag: Drag, d
   if (!unit) return { edits: [], valueMm: null };
   if (drag.kind === "width") {
     const grown = drag.edge === "right" ? deltaMm : -deltaMm;
-    return planValue(ctx, layout, drag, Math.abs(grown) < WIDTH_STEP_MM / 2 ? unit.widthMm : Math.max(WIDTH_STEP_MM, steps(unit.widthMm + grown, WIDTH_STEP_MM)));
+    const wanted = Math.abs(grown) < WIDTH_STEP_MM / 2 ? unit.widthMm : Math.max(WIDTH_STEP_MM, steps(unit.widthMm + grown, WIDTH_STEP_MM));
+    // A library cabinet jumps from one of its widths to the next.
+    return planValue(ctx, layout, drag, unit.widths && !canBeWide(unit, wanted) ? unit.widths.reduce((a, b) => (Math.abs(b - wanted) < Math.abs(a - wanted) ? b : a)) : wanted);
   }
   if (drag.kind === "height") {
     const top = worktopTop(layout);

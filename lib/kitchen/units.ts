@@ -6,6 +6,7 @@ import { cabinetBox, categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet, PlanBox } from "@/features/furniture/layout/types";
 
 import { BASE_DEPTH_MM, CORNER_OFFSET_MM, kindOf, UPPER_CORNER_OFFSET_MM, UPPER_DEPTH_MM, WORKTOP_THICKNESS_MM, type CabinetKind } from "./cabinets";
+import { componentOf, widthsOf, type HighRow } from "./components";
 import { DISHWASHER_WIDTH_MM } from "./fittings";
 import { alongOf, blockedIntervals, boxInterval, freeFrame, freeSegments, inwardOf, sameDirection, wallRunFrame, type Interval, type RunFrame } from "./run-frame";
 import { cabinetsOn } from "./uppers";
@@ -13,12 +14,32 @@ import { cabinetsOn } from "./uppers";
 /** The kitchen as rows of units: what stands next to what on each wall (and on the island), left → right from the front. */
 
 export type UnitKind = CabinetKind | "dishwasher" | "upper";
-export type Unit = { id: string; kind: UnitKind; s: number; widthMm: number };
-export type RunLevel = "base" | "upper";
-export type KitchenRun = { key: string; level: RunLevel; frame: RunFrame; units: Unit[] };
+export type Unit = {
+  id: string;
+  kind: UnitKind;
+  s: number;
+  widthMm: number;
+  /** The only widths it is made in, when it comes from the library. */
+  widths?: readonly number[];
+  /** An upper cabinet in the corner: it stays there, like one of kind `corner`. */
+  corner?: true;
+};
+/** `second`: on top of the upper row; `over`: deep cabinets above a fridge. Both are rows of their own. */
+export type RunLevel = "base" | "upper" | HighRow;
+export type KitchenRun = {
+  key: string;
+  level: RunLevel;
+  frame: RunFrame;
+  units: Unit[];
+  /** Heights a cabinet needs that is not in the row yet. */
+  span?: { bottomMm: number; topMm: number };
+};
 
 /** Free length around a unit. `joinStart`/`joinEnd`: other cabinets stand right there, so the row must stay against them. */
 export type Reach = { from: number; to: number; joinStart: boolean; joinEnd: boolean };
+
+/** A fridge that stands on its own between the cabinets. */
+const isFreeFridge = (o: { catalogId: string }) => o.catalogId.startsWith("frigorifer-");
 
 /** Units closer than this touch each other. */
 export const TOUCH_MM = 3;
@@ -27,6 +48,7 @@ const ISLAND_ROOM_MM = 600;
 const RUN_DEPTH_MM = BASE_DEPTH_MM + 20;
 
 export const unitEnd = (u: Unit) => u.s + u.widthMm;
+export const isCornerUnit = (u: Pick<Unit, "kind" | "corner">) => u.kind === "corner" || u.corner === true;
 export const isTallKind = (kind: UnitKind) => kind === "fridge" || kind === "oven" || kind === "tall";
 
 export const isFillerItem = (c: PlacedCabinet) => isFiller(c.config);
@@ -44,7 +66,10 @@ export function kitchenRuns(ctx: RoomContext, layout: LayoutDocument): KitchenRu
   const out: KitchenRun[] = [];
   const onWall = new Set<string>();
   const unitsOf = (cabinets: LayoutDocument["cabinets"], f: RunFrame): Unit[] =>
-    cabinets.map((c) => ({ id: c.id, kind: kindOf(c.config) as UnitKind, s: Math.round(alongOf(f, { x: c.placement.xMm, y: c.placement.yMm })), widthMm: c.config.width }));
+    cabinets.map((c) => {
+      const widths = widthsOf(c.config);
+      return { id: c.id, kind: kindOf(c.config) as UnitKind, s: Math.round(alongOf(f, { x: c.placement.xMm, y: c.placement.yMm })), widthMm: c.config.width, ...(widths ? { widths } : {}), ...(c.config.type === "wall_corner" ? { corner: true as const } : {}) };
+    });
 
   for (const wall of ctx.frames) {
     const f = wallRunFrame(wall);
@@ -55,8 +80,10 @@ export function kitchenRuns(ctx: RoomContext, layout: LayoutDocument): KitchenRu
     for (const c of cabinets) onWall.add(c.id);
     const base = unitsOf(cabinets.filter((c) => categoryOf(c.config) !== "wall"), f);
     if (base.length) out.push({ key: `${f.wallId}:base`, level: "base", frame: f, units: [...base, ...dishwasherUnits(layout, f)].sort(byPosition) });
-    const uppers = unitsOf(cabinets.filter((c) => categoryOf(c.config) === "wall"), f);
-    if (uppers.length) out.push({ key: `${f.wallId}:upper`, level: "upper", frame: f, units: uppers.sort(byPosition) });
+    for (const level of ["upper", "second", "over"] as const) {
+      const hanging = unitsOf(cabinets.filter((c) => categoryOf(c.config) === "wall" && (componentOf(c.config)?.row ?? "upper") === level), f);
+      if (hanging.length) out.push({ key: `${f.wallId}:${level}`, level, frame: f, units: hanging.sort(byPosition) });
+    }
   }
 
   const free = layout.cabinets.filter((c) => !onWall.has(c.id) && !isFillerItem(c) && categoryOf(c.config) !== "wall");
@@ -94,10 +121,11 @@ function surroundings(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun)
   const own = new Set(run.units.map((u) => u.id));
   const f = run.frame;
   const boxes = layout.cabinets.filter((c) => own.has(c.id)).map(cabinetBox);
-  const bottom = run.level === "base" ? 0 : Math.min(...boxes.map((b) => b.bottomMm));
+  const { span } = run;
+  const bottom = run.level === "base" ? 0 : Math.min(...boxes.map((b) => b.bottomMm), ...(span ? [span.bottomMm] : []));
   const lowest = layout.cabinets.filter((c) => categoryOf(c.config) === "base").map((c) => cabinetBox(c).topMm);
-  const top = run.level === "base" ? Math.max(...(lowest.length ? lowest : [880])) + WORKTOP_THICKNESS_MM : Math.max(...boxes.map((b) => b.topMm));
-  const depth = run.level === "base" ? RUN_DEPTH_MM : UPPER_DEPTH_MM;
+  const top = Math.max(...(span ? [span.topMm] : []), ...(run.level === "base" ? [Math.max(...(lowest.length ? lowest : [880])) + WORKTOP_THICKNESS_MM] : boxes.map((b) => b.topMm)));
+  const depth = run.level === "base" ? RUN_DEPTH_MM : run.level === "over" ? BASE_DEPTH_MM : UPPER_DEPTH_MM;
   const offset = run.level === "base" ? CORNER_OFFSET_MM : UPPER_CORNER_OFFSET_MM;
   const at = (box: PlanBox, kind: Neighbour["kind"], offsetMm = offset): Neighbour[] => {
     const interval = boxInterval(f, box, depth, bottom, top);
@@ -110,7 +138,7 @@ function surroundings(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun)
         .filter((c) => !own.has(c.id) && !isFillerItem(c))
         // A corner cabinet says itself how far it is covered, so runs of older designs stay where they are.
         .flatMap((c) => at(cabinetBox(c), sameDirection(c.placement.rotationDeg, f.rotationDeg) ? "cabinet" : "corner", c.config.blindCorner?.width)),
-      ...(run.level === "upper" ? objectsOf(layout) : []).flatMap((o) => {
+      ...objectsOf(layout).filter((o) => run.level !== "base" || isFreeFridge(o)).flatMap((o) => {
         const box = objectBox(o);
         return box ? at(box, "stop") : [];
       }),
@@ -174,7 +202,7 @@ function fillersOn(layout: LayoutDocument, run: KitchenRun): { at: number; fille
 
 /** Empty stretches next to at least one unit, up to where the wall, a door or another cabinet begins, filled or not. */
 export function gapsOf(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun): Gap[] {
-  if (run.frame.wallId === null) return [];
+  if (run.frame.wallId === null || (run.level !== "base" && run.level !== "upper")) return [];
   const { fixed, others } = surroundings(ctx, layout, run);
   const things: Pick<Neighbour, "interval" | "kind">[] = [...fixed.map((interval) => ({ interval, kind: "stop" as const })), ...others];
   const fillers = fillersOn(layout, run);

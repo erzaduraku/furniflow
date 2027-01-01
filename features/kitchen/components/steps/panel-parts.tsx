@@ -118,7 +118,7 @@ export function AddToSelection() {
   return (
     <label className="flex min-h-11 items-center gap-2 text-sm">
       <input type="checkbox" checked={adding} onChange={(e) => useTools.setState({ adding: e.target.checked })} className="size-4.5 accent-primary" />
-      {L.add}
+      {L.addMore}
     </label>
   );
 }

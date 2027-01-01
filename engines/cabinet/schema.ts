@@ -71,6 +71,8 @@ export const sectionSchema = z
 export const cabinetConfigSchema = z.object({
   id: z.string().trim().min(1).max(100),
   type: z.enum(CABINET_TYPE_IDS),
+  /** Card of the kitchen library it was made from (`lib/kitchen/components`); it decides the widths it can have. */
+  component: z.string().min(1).max(60).optional(),
   profileId: z.string().min(1),
   /** External width (outside of the sides). */
   width: wholeMm(1, 3000),

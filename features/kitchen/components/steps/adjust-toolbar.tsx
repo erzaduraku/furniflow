@@ -34,6 +34,7 @@ export function AdjustToolbar({ disabled, help, onHelp, children }: ToolbarProps
     <div className="flex flex-wrap items-center gap-1.5">
       <div role="toolbar" aria-label={L.tools} className="flex flex-wrap gap-1.5">
         {button("select")}
+        {button("add")}
         {button("measure")}
         {button("paint")}
         <button type="button" disabled={!canUndo || disabled} title={L.withKey(L.undo, L.keys.undo)} onClick={undo} className={designButton("secondary")}>
