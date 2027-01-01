@@ -17,7 +17,7 @@ Differences that only come from the seed data (names, dates, amounts, room size)
 |---|---|---|---|
 | G1 | **Wall letters.** The app uses A top, **C right, D bottom**, B left. It must be A top, B left, **C bottom, D right**. The order is `LETTERS` in `lib/kitchen/room-shapes.ts`. The name is also saved with each room (`walls.name`), so a migration clears the generated names (`Muri A`–`Muri H`) and the letter is computed; names typed by users stay. Inner walls of L and U rooms keep E–H, clockwise from A | Main, Dyer, Kuzhina, Gatshme, Pershtate, Rregullo, Këshilltari, film texts | 2 |
 | G2 | **English money format** `€5,120.00`; must be `5.120,00 €` (`features/projects/format.ts`) | Projekti, the client's offer page | 2 |
-| G3 | **English text** "Toggle Sidebar" (tooltip and screen reader) | Every staff page, the client's offer page | 2 |
+| G3 | Fixed in fix/shell-and-settings. **English text** "Toggle Sidebar" (tooltip and screen reader) | Every staff page, the client's offer page | 2 |
 | G4 | Times shown as "14:44 UTC" instead of local time | PortaliStafi | 2 |
 | G5 | Thickness written twice or contradicting: "Iverica e bardhë 18 mm 16", "Lesonit 3 mm 8" | Porosia, Prerja | 2 |
 | G6 | No WhatsApp / Viber / SMS / Kopjo linkun card with ready message | Oferta, Ndryshimi, PortaliStafi | 4 |
@@ -34,7 +34,7 @@ Differences that only come from the seed data (names, dates, amounts, room size)
 | Projektet | /projects | 🟡 | Legend under the table: `Shiriti te "Hapi" tregon 6 fazat: …` | Date "08.01.2027" instead of "23 dhj" | – | Tab "Arkivi"; second search field; second "+ Projekt i ri" | 2 |
 | Klientet | /customers | 🟡 | First client is not opened by itself; the right side is empty until a click | Chip, see G8 | – | Second search field | 2 |
 | Kalendari | /calendar | 🟢 | – | – | – | ‹ Sot › and week title; weekend day when it has events | – |
-| Cilesimet | /admin | 🔴 | **Whole tab "Materialet"**: table (Emri, Lloji, Madhësia, Trashësia, Gjendja), "Importo nga Excel", "+ Shto material". Editable "Kantimi standard" and "Lartësia e këmbëve". Note "Çmimin e ofertës e shkruan admini për çdo projekt. FurniFlow nuk llogarit çmime." | – | Tabs must be Punëtoria, Materialet, Përdoruesit, Oferta | Card "Hapësira" | 2 |
+| Cilesimet | /admin | 🟡 | Tab "Integrimet AI" (feat/ai-integrations) | – | – | Card "Hapësira"; "Ruaj" and the note about new cabinets in the standard card | – |
 
 ## Prompt 2 · New project and kitchen steps
 

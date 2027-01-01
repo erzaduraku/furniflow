@@ -1,7 +1,7 @@
 # FurniFlow design – index
 
 Source of truth: `docs/design/artifact/*.dc.html` (copied from the design canvas
-https://claude.ai/artifact/JCjSKXDrMutJZyQnNwTbpF on 2026-12-27, version 1798383869-beac).
+https://claude.ai/artifact/JCjSKXDrMutJZyQnNwTbpF on 2026-12-31).
 Older design copies elsewhere in `docs/design/` are superseded by this folder.
 The current style (forest green, Archivo with width axis, radius 6 / 8 / 10, condensed measurement numerals) lives in
 `app/globals.css`; it replaces the colours, radii and font listed in `prompts/1-baza-dhe-listat.md`.
@@ -29,8 +29,6 @@ How to read a `.dc.html` file:
 | 2 | Main | 1 · Dhoma |
 | 2 | Dyer | 2 · Dyer & dritare |
 | 2 | Kuzhina | 3 · Kuzhina |
-| 2 | Gatshme | 3a · Kuzhinat e gatshme (provuar në këtë dhomë) |
-| 2 | Pershtate | 3b · Përshtatja në dhomë + ndrysho shpejt |
 | 2 | Rregullo | 4 · Rregullo + Këshilltari |
 | 2 | Perfundo | 5 · Përfundo |
 | 3 | Editori | Editori i mobilieve – i thjeshtuar |
@@ -57,6 +55,9 @@ How to read a `.dc.html` file:
 | 7 | Prezantimi | 7 · Prezantimi për klientin |
 | 7 | EcBrenda | 8 · Ec brenda |
 | 7 | KlientiFilmi | P8 · Hyrja e klientit: ecje në kuzhinë (linku hapet këtu) |
+| ai-integrations | Integrimet | K5 · Integrimet AI |
+| showroom | Showroom | S1 · Showroom: publiko një model me një klik |
+| showroom | ShowroomDetajet, ShowroomKerkesa, ShowroomKerkesat, ShowroomMaterialet, ShowroomModeli, ShowroomPamja, ShowroomPublik, ShowroomReale | The other Showroom screens; titles in `canvas.json` |
 | staff-users | Perdoruesit | K3 · Përdoruesit: admini shton punëtor |
 | staff-users | FtesaPunetorit | K4 · Punëtori hap ftesën (telefon) |
 | all | Harta | Flow map: staff, client, workshop |
@@ -72,14 +73,16 @@ Every screen was compared with the design in the browser on 2026-12-27; the full
 | Projektet | /projects | partly | "Të përfunduara këtë muaj" uses updated_at (no completion date stored) |
 | Klientet | /customers, /customers/[id] | partly | Aligned to a render of the design |
 | Kalendari | /calendar | done | Aligned to a render of the design |
-| Cilesimet | /admin | partly | Default materials read-only; Excel import and "+ Shto material" missing |
+| Cilesimet | /admin | partly | Tab "Integrimet AI" comes with feat/ai-integrations; "Kantimi standard" is a choice of the firm's edging and has a "Ruaj" button, which the artboard does not draw; tabs 44 px instead of 40; needs migration 20261231100000. Compared at 1440 and 390 px with sample data, not with a real account |
+| Integrimet | — | missing | Comes with feat/ai-integrations |
+| Showroom (all) | — | missing | Needs its own prompt |
 | ProjektIRi | /projects/new | partly | Kitchen opens the wizard, other types the hub |
 | Projekti | /projects/[id] | partly | No project photos in the app, so no photo documents. Kitchens continue in the wizard (Kuzhina when empty, Rregullo with cabinets); "Hap në 3D" opens the editor |
 | Main | /projects/[id]/kitchen/[roomId]/dhoma | partly | No prefill from phone measurement (prompt 6) |
 | Dyer | /projects/[id]/kitchen/[roomId]/dyer | partly | See PARITY.md |
 | Kuzhina | /projects/[id]/kitchen/[roomId]/kuzhina | partly | One screen for ready-made kitchens, shapes, walls and finishes (replaces Gatshme and Pershtate); 3D is a toggle, not beside the plan |
-| Gatshme | redirects to …/kuzhina | n/a | Merged into Kuzhina; templates are data in lib/templates (not in the database) |
-| Pershtate | redirects to …/kuzhina | n/a | Merged into Kuzhina |
+| Gatshme | redirects to …/kuzhina | n/a | No longer in the design. Merged into Kuzhina; templates are data in lib/templates (not in the database) |
+| Pershtate | redirects to …/kuzhina | n/a | No longer in the design. Merged into Kuzhina |
 | Rregullo | /projects/[id]/kitchen/[roomId]/rregullo | partly | Fillers are real parts: selected in the plan or on the wall; gaps offer "Shto mbushës" / "Shto kuti". Not in the artboard: edges to pull with the size by the pointer, moving and Ctrl+copying in the plan, on the wall and in 3D, "Mat", "Ngjyros", ×2/×3/×4, several cabinets at once, the height of the upper row, the "?" list of keys, fronts drawn in their real colour |
 | Perfundo | /projects/[id]/kitchen/[roomId]/perfundo | partly | "Shkruaj çmimin" only for admins; saves before it opens the client page, warns about a worktop without a material |
 | Editori | /projects/[id]/rooms/[roomId]/furniture | partly | "Hap ofertën" instead of the running total; the KUJDES card for gaps ("Shto mbushës" / "Shto kuti") stands under the Banaku row; generic cabinets listed under Punëtoria as "Të tjera" |

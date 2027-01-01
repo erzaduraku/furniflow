@@ -14,7 +14,7 @@ export const SETTINGS_LABELS = {
     title: "Standardi i punëtorisë",
     summary: (legsMm: number) => `Iverica 18 · lesonit 3 në kanal · lidhëse 10 cm · gola · këmbëza ${String(legsMm / 10).replace(".", ",")} cm`,
     edging: "Kantimi standard",
-    edgingOption: (name: string) => `${name}, buzët e dukshme`,
+    edgingOption: (name: string) => `${name.replace(/^kant\s+/i, "")}, buzët e dukshme`,
     noEdging: "Zgjidh kantimin",
     legs: "Lartësia e këmbëve",
     onlyNew: "Vlen për kabinetet e reja. Kabinetet e ruajtura mbeten siç janë.",
