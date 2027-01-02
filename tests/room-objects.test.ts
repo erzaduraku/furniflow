@@ -102,9 +102,9 @@ function glbBounds(path: string): { min: number[]; max: number[] } {
 describe("object catalog", () => {
   const json = JSON.parse(readFileSync(join(process.cwd(), "public/models/objekte/catalog.json"), "utf8")) as CatalogJson;
 
-  it("has the 14 generated objects with unique ids, Albanian names and files on disk", () => {
-    expect(OBJECT_CATALOG).toHaveLength(14);
-    expect(new Set(OBJECT_CATALOG.map((o) => o.id)).size).toBe(14);
+  it("has the 38 generated objects with unique ids, Albanian names and files on disk", () => {
+    expect(OBJECT_CATALOG).toHaveLength(38);
+    expect(new Set(OBJECT_CATALOG.map((o) => o.id)).size).toBe(38);
     for (const o of OBJECT_CATALOG) {
       expect(existsSync(join(process.cwd(), "public", o.glb)), o.glb).toBe(true);
       expect(existsSync(join(process.cwd(), "public", o.thumbnail)), o.thumbnail).toBe(true);
@@ -140,7 +140,7 @@ describe("object catalog", () => {
 
   it("groups the library by category and searches without diacritics", () => {
     expect(groupObjectsForLibrary("").map((g) => g.label)).toEqual(["Pajisje", "Mobilie", "Dekor", "Ndriçim"]);
-    expect(groupObjectsForLibrary("furre").flatMap((g) => g.objects.map((o) => o.id))).toEqual(["furre-60"]);
+    expect(groupObjectsForLibrary("furre").flatMap((g) => g.objects.map((o) => o.id))).toEqual(["furre-60", "furre-zeze-60", "furre-kompakte-45"]);
     expect(groupObjectsForLibrary("zzz")).toEqual([]);
   });
 });

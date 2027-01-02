@@ -143,7 +143,7 @@ describe("cards of Shto", () => {
     expect(Math.max(...ids.map((id) => k.unit(id).unit.s))).toBeLessThan(1700);
   });
 
-  it.each(["frigorifer-60", "frigorifer-amerikan", "tv-65", "karrige", "tavoline-buke-180", "llambe-varur", "spot"])("object %s finds a place", (id) => {
+  it.each(["frigorifer-60", "frigorifer-70", "verore-15", "verore-60", "lavatrice-60", "aspirator-tavani-90", "frigorifer-amerikan", "tv-65", "karrige", "tavoline-buke-180", "llambe-varur", "spot"])("object %s finds a place", (id) => {
     const k = kitchen();
     k.add(group("larje"));
     k.add(object(id));

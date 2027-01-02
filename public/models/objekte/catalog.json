@@ -180,5 +180,317 @@
       "depth": 120
     },
     "origin": "back-left corner at the ceiling (the object hangs below, negative y)"
+  },
+  {
+    "id": "induksion-60",
+    "name": "Pllakë me induksion 60",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/induksion-60.glb",
+    "sizeMm": {
+      "width": 600,
+      "height": 58,
+      "depth": 520
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "induksion-80",
+    "name": "Pllakë me induksion 80",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/induksion-80.glb",
+    "sizeMm": {
+      "width": 800,
+      "height": 58,
+      "depth": 520
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "induksion-90",
+    "name": "Pllakë me induksion 90",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/induksion-90.glb",
+    "sizeMm": {
+      "width": 900,
+      "height": 58,
+      "depth": 520
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "aspirator-90",
+    "name": "Aspirator me oxhak 90",
+    "category": "appliance",
+    "mounting": "wall",
+    "file": "/models/objekte/aspirator-90.glb",
+    "sizeMm": {
+      "width": 900,
+      "height": 760,
+      "depth": 502
+    },
+    "origin": "back-left-bottom corner against the wall"
+  },
+  {
+    "id": "aspirator-inkaso-60",
+    "name": "Aspirator inkaso 60",
+    "category": "appliance",
+    "mounting": "wall",
+    "file": "/models/objekte/aspirator-inkaso-60.glb",
+    "sizeMm": {
+      "width": 598,
+      "height": 42,
+      "depth": 300
+    },
+    "origin": "back-left-bottom corner against the wall"
+  },
+  {
+    "id": "aspirator-inkaso-90",
+    "name": "Aspirator inkaso 90",
+    "category": "appliance",
+    "mounting": "wall",
+    "file": "/models/objekte/aspirator-inkaso-90.glb",
+    "sizeMm": {
+      "width": 898,
+      "height": 42,
+      "depth": 300
+    },
+    "origin": "back-left-bottom corner against the wall"
+  },
+  {
+    "id": "aspirator-tavani-90",
+    "name": "Aspirator tavani 90",
+    "category": "appliance",
+    "mounting": "ceiling",
+    "file": "/models/objekte/aspirator-tavani-90.glb",
+    "sizeMm": {
+      "width": 900,
+      "height": 94,
+      "depth": 600
+    },
+    "origin": "back-left corner at the ceiling (the object hangs below, negative y)"
+  },
+  {
+    "id": "furre-zeze-60",
+    "name": "Furrë e zezë 60",
+    "category": "appliance",
+    "mounting": "niche",
+    "file": "/models/objekte/furre-zeze-60.glb",
+    "sizeMm": {
+      "width": 595,
+      "height": 595,
+      "depth": 600
+    },
+    "origin": "back-left-bottom corner of the appliance (fits a cabinet niche)"
+  },
+  {
+    "id": "furre-kompakte-45",
+    "name": "Furrë kompakte 45",
+    "category": "appliance",
+    "mounting": "niche",
+    "file": "/models/objekte/furre-kompakte-45.glb",
+    "sizeMm": {
+      "width": 595,
+      "height": 450,
+      "depth": 600
+    },
+    "origin": "back-left-bottom corner of the appliance (fits a cabinet niche)"
+  },
+  {
+    "id": "makine-kafeje-45",
+    "name": "Makinë kafeje inkaso 45",
+    "category": "appliance",
+    "mounting": "niche",
+    "file": "/models/objekte/makine-kafeje-45.glb",
+    "sizeMm": {
+      "width": 595,
+      "height": 450,
+      "depth": 600
+    },
+    "origin": "back-left-bottom corner of the appliance (fits a cabinet niche)"
+  },
+  {
+    "id": "frigorifer-70",
+    "name": "Frigorifer 70",
+    "category": "appliance",
+    "mounting": "floor",
+    "file": "/models/objekte/frigorifer-70.glb",
+    "sizeMm": {
+      "width": 700,
+      "height": 2000,
+      "depth": 715
+    },
+    "origin": "back-left-bottom corner on the floor"
+  },
+  {
+    "id": "verore-15",
+    "name": "Frigorifer vere 15",
+    "category": "appliance",
+    "mounting": "floor",
+    "file": "/models/objekte/verore-15.glb",
+    "sizeMm": {
+      "width": 145,
+      "height": 815,
+      "depth": 572
+    },
+    "origin": "back-left-bottom corner on the floor"
+  },
+  {
+    "id": "verore-30",
+    "name": "Frigorifer vere 30",
+    "category": "appliance",
+    "mounting": "floor",
+    "file": "/models/objekte/verore-30.glb",
+    "sizeMm": {
+      "width": 295,
+      "height": 815,
+      "depth": 572
+    },
+    "origin": "back-left-bottom corner on the floor"
+  },
+  {
+    "id": "verore-60",
+    "name": "Frigorifer vere 60",
+    "category": "appliance",
+    "mounting": "floor",
+    "file": "/models/objekte/verore-60.glb",
+    "sizeMm": {
+      "width": 595,
+      "height": 815,
+      "depth": 572
+    },
+    "origin": "back-left-bottom corner on the floor"
+  },
+  {
+    "id": "pjatalarese-45",
+    "name": "Pjatalarëse inkaso 45",
+    "category": "appliance",
+    "mounting": "niche",
+    "file": "/models/objekte/pjatalarese-45.glb",
+    "sizeMm": {
+      "width": 448,
+      "height": 815,
+      "depth": 553
+    },
+    "origin": "back-left-bottom corner of the appliance (fits a cabinet niche)"
+  },
+  {
+    "id": "lavatrice-60",
+    "name": "Lavatriçe 60",
+    "category": "appliance",
+    "mounting": "floor",
+    "file": "/models/objekte/lavatrice-60.glb",
+    "sizeMm": {
+      "width": 600,
+      "height": 850,
+      "depth": 605
+    },
+    "origin": "back-left-bottom corner on the floor"
+  },
+  {
+    "id": "lavaman-1",
+    "name": "Lavaman me një govatë",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/lavaman-1.glb",
+    "sizeMm": {
+      "width": 760,
+      "height": 552,
+      "depth": 536
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "lavaman-1-5",
+    "name": "Lavaman me një govatë e gjysmë",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/lavaman-1-5.glb",
+    "sizeMm": {
+      "width": 690,
+      "height": 552,
+      "depth": 536
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "lavaman-2",
+    "name": "Lavaman me dy govata",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/lavaman-2.glb",
+    "sizeMm": {
+      "width": 810,
+      "height": 552,
+      "depth": 536
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "lavaman-nen-banak",
+    "name": "Lavaman nën banak",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/lavaman-nen-banak.glb",
+    "sizeMm": {
+      "width": 500,
+      "height": 462,
+      "depth": 519
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "lavaman-i-zi",
+    "name": "Lavaman i zi",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/lavaman-i-zi.glb",
+    "sizeMm": {
+      "width": 530,
+      "height": 462,
+      "depth": 534
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "rubinet-larte",
+    "name": "Rubinet i lartë",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/rubinet-larte.glb",
+    "sizeMm": {
+      "width": 106,
+      "height": 352,
+      "depth": 208
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "rubinet-drejte",
+    "name": "Rubinet i drejtë",
+    "category": "appliance",
+    "mounting": "worktop",
+    "file": "/models/objekte/rubinet-drejte.glb",
+    "sizeMm": {
+      "width": 48,
+      "height": 262,
+      "depth": 224
+    },
+    "origin": "back-left corner on the worktop surface (parts below the worktop have negative y)"
+  },
+  {
+    "id": "shirit-led-60",
+    "name": "Shirit LED 60",
+    "category": "lighting",
+    "mounting": "wall",
+    "file": "/models/objekte/shirit-led-60.glb",
+    "sizeMm": {
+      "width": 600,
+      "height": 12,
+      "depth": 18
+    },
+    "origin": "back-left-bottom corner against the wall"
   }
 ]

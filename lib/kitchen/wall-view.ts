@@ -19,12 +19,12 @@ export type FreeObject = { id: string; name: string; box: PlanBox; onCeiling: bo
 export type WallThing = FreeObject & { s: number };
 export type WallView = { lengthMm: number; ceilingMm: number; units: WallUnit[]; openings: WallOpening[]; hoods: WallHood[]; /** A free fridge, a TV: what stands or hangs at this wall on its own. */ things: WallThing[] };
 
-/** Objects that belong to no cabinet: free fridges, furniture and decor. */
+/** Objects that belong to no cabinet: free fridges and other machines, furniture and decor. */
 export const freeObjects = (layout: LayoutDocument): FreeObject[] =>
   objectsOf(layout).flatMap((o) => {
     const entry = getCatalogObject(o.catalogId);
     const box = objectBox(o);
-    const free = entry && (o.catalogId.startsWith("frigorifer-") || entry.category === "furniture" || entry.category === "decor" || entry.category === "lighting");
+    const free = entry && (entry.category !== "appliance" || entry.mounting === "floor" || entry.mounting === "ceiling");
     return free && box ? [{ id: o.id, name: entry.name, box, onCeiling: entry.mounting === "ceiling" }] : [];
   });
 
@@ -38,7 +38,7 @@ export function wallView(ctx: RoomContext, layout: LayoutDocument, runs: readonl
   const forward = wall ? frame.origin.x === wall.start.x && frame.origin.y === wall.start.y : true;
   const openings = room.openings.filter((o) => o.wallId === frame.wallId).map((o) => ({ ...o, s: forward ? o.offsetMm : length - o.offsetMm - o.widthMm }));
   const hoods = objectsOf(layout).flatMap((o) => {
-    const box = o.catalogId.startsWith("aspirator") ? objectBox(o) : null;
+    const box = o.catalogId.startsWith("aspirator") && getCatalogObject(o.catalogId)?.mounting === "wall" ? objectBox(o) : null;
     if (!box || !sameDirection(box.rotationDeg, frame.rotationDeg)) return [];
     const s = alongOf(frame, box.origin);
     return s > -1 && s < length ? [{ id: o.id, s, box }] : [];

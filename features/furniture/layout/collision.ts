@@ -39,7 +39,7 @@ export function wallBox(f: WallFrame, along0: number, along1: number, depth: num
   return { origin, rotationDeg: f.rotationDeg, widthMm: along1 - along0, depthMm: depth, bottomMm, topMm };
 }
 
-export type KeepClear = { id: string; label: string; kind: "opening" | "obstacle"; box: PlanBox };
+export type KeepClear = { id: string; label: string; kind: "opening" | "obstacle"; /** A window: a tap may stand in front of it. */ window?: boolean; box: PlanBox };
 
 export type RoomContext = { doc: RoomDocument; orient: 1 | -1 | 0; polygon: Point[]; frames: WallFrame[]; keepClear: KeepClear[] };
 
@@ -61,7 +61,7 @@ export function roomContext(doc: RoomDocument): RoomContext {
   const keepClear: KeepClear[] = [];
   for (const o of doc.openings) {
     const f = frames.find((x) => x.wall.id === o.wallId);
-    if (f) keepClear.push({ id: o.id, kind: "opening", label: OPENING_LABELS[o.type], box: openingZone(o, f) });
+    if (f) keepClear.push({ id: o.id, kind: "opening", window: o.type === "window", label: OPENING_LABELS[o.type], box: openingZone(o, f) });
   }
   for (const o of doc.obstacles) {
     if (!BLOCKING_OBSTACLES.has(o.type)) continue;
@@ -182,8 +182,9 @@ function placementIssues(ctx: RoomContext, e: Entry): LayoutIssue[] {
   if (e.box.topMm > ctx.doc.ceilingHeightMm + TOLERANCE_MM) {
     issues.push({ key: `ceiling:${e.id}`, kind: "outside", itemId: e.id, message: `"${e.name}" është më lart se tavani (${ctx.doc.ceilingHeightMm} mm).` });
   }
+  const tap = e.kind === "object" && /^(lavaman|rubinet)-/.test(e.object.catalogId);
   for (const k of ctx.keepClear) {
-    if (boxesOverlap(e.box, k.box)) {
+    if (!(k.window && tap) && boxesOverlap(e.box, k.box)) {
       issues.push({ key: `${k.kind}:${e.id}:${k.id}`, kind: k.kind, itemId: e.id, message: k.kind === "opening" ? `"${e.name}" bllokon ${k.label}.` : `"${e.name}" përplaset me pengesën "${k.label}".` });
     }
   }
