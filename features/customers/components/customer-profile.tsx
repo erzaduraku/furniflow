@@ -59,7 +59,7 @@ export function CustomerProfile({ customer, projects, portalAccess, isAdmin, act
                 >
                   <span className="font-semibold">{project.name}</span>
                   <JourneyBar journey={project.journey} />
-                  <span className={cn("text-sm sm:text-right", FINISHED.has(project.status) ? "text-success" : "text-attention-foreground")}>{statusLabel(shownStatus(project.status, project.productionOrderId !== null))}</span>
+                  <span className={cn("text-sm sm:text-right", FINISHED.has(project.status) ? "text-success" : "text-attention-foreground")}>{statusLabel(shownStatus(project.status, project.productionOrderId !== null, project.journey.current))}</span>
                 </Link>
               </li>
             ))}

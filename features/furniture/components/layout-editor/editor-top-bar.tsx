@@ -331,7 +331,7 @@ export function EditorTopBar({
 
   return (
     <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-background px-2 py-1">
-      <Link href={backHref} className="flex h-11 min-w-0 items-center gap-1.5 justify-self-start rounded-md px-2 text-sm hover:bg-muted" aria-label={`Kthehu te dhoma ${roomName}`}>
+      <Link href={backHref} className="flex h-11 min-w-0 items-center gap-1.5 justify-self-start rounded-md px-2 text-sm hover:bg-muted" aria-label={`Kthehu te projekti (${roomName})`}>
         <ArrowLeft className="size-4 shrink-0" aria-hidden />
         <span className="truncate font-medium">{roomName}</span>
       </Link>

@@ -61,8 +61,12 @@ export function statusLabel(value: string): string {
   return isProjectStatus(value) ? STATUS_LABELS[value] : value;
 }
 
-/** The status people see: an approved project with a running production order is in production. */
-export function shownStatus(status: string, hasOrder: boolean): string {
+/**
+ * The status people see: an approved project with a running production order is in production, and one back at
+ * "Dizajni" (journey step 1) no longer waits for the client.
+ */
+export function shownStatus(status: string, hasOrder: boolean, step?: number): string {
+  if (step === 1 && status === "waiting_for_client_approval") return "designing";
   return status === "approved" && hasOrder ? "in_production" : status;
 }
 

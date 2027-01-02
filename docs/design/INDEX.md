@@ -69,7 +69,7 @@ Every screen was compared with the design in the browser on 2026-12-27; the full
 | File | Route | Status (done / partly / missing) | Gap |
 |---|---|---|---|
 | Hyrja | /login | done | Compared in the browser at 1440 px |
-| Ballina | / | partly | Extra card "Presin miratimin e klientit" |
+| Ballina | / | partly | Extra card "Presin miratimin e klientit"; rows open where the work is done (prompt 11.1) |
 | Projektet | /projects | partly | "Të përfunduara këtë muaj" uses updated_at (no completion date stored) |
 | Klientet | /customers, /customers/[id] | partly | Aligned to a render of the design |
 | Kalendari | /calendar | done | Aligned to a render of the design |
@@ -77,7 +77,7 @@ Every screen was compared with the design in the browser on 2026-12-27; the full
 | Integrimet | — | missing | Comes with feat/ai-integrations |
 | Showroom (all) | — | missing | Needs its own prompt |
 | ProjektIRi | /projects/new | partly | Kitchen opens the wizard, other types the hub |
-| Projekti | /projects/[id] | partly | No project photos in the app, so no photo documents. Kitchens continue in the wizard (Kuzhina when empty, Rregullo with cabinets); "Hap në 3D" opens the editor |
+| Projekti | /projects/[id] | partly | No project photos in the app, so no photo documents. Kitchens continue in the wizard (Kuzhina when empty, Rregullo with cabinets); "Hap në 3D" opens the editor; "Hapi tjetër" follows the newest design version and shows the client's request (prompt 11.1) |
 | Main | /projects/[id]/kitchen/[roomId]/dhoma | partly | No prefill from phone measurement (prompt 6) |
 | Dyer | /projects/[id]/kitchen/[roomId]/dyer | partly | See PARITY.md |
 | Kuzhina | /projects/[id]/kitchen/[roomId]/kuzhina | partly | One screen for ready-made kitchens, shapes, walls and finishes (replaces Gatshme and Pershtate); 3D is a toggle, not beside the plan. 24 ready-made kitchens (six per shape) instead of 4, with a filter by look, colour dots, and those that fit first |
@@ -91,7 +91,7 @@ Every screen was compared with the design in the browser on 2026-12-27; the full
 | Hekurishtet | /projects/[id]/rooms/[roomId]/furniture | partly | Option cards without pictures; 3D shows bar/knob handles only (no gola or edge profile); no prices in the panel |
 | Cmimet | /admin/pricing | n/a | No longer in the design; route and code are kept |
 | Oferta | /quotations/[id] | partly | Editor split into smaller components |
-| Porosia | /production/[id] | partly | ticks follow the stage |
+| Porosia | /production/[id] | partly | ticks follow the stage; the way back is to the project (prompt 11.1) |
 | Ndryshimi | /projects/[id]/ndryshimi | partly | Needs the prompt 4 migration; no 3D side-by-side compare (opens the editor); no new installation date |
 | KontrolliPara | /projects/[id]/kontrolli | partly | Six checks (design five + materials); needs the prompt 4 migration; portal shows requests as notifications only |
 | Punetoria | /production | partly | Board is the default view, the old list with filters is `?view=list` |

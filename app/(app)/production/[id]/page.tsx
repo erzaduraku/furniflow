@@ -74,8 +74,8 @@ export default async function ProductionOrderPage({ params, searchParams }: Page
     <div className="space-y-[22px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <Link href="/production" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
-            {L.back}
+          <Link href={`/projects/${project.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+            ← {project.name}
           </Link>
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight sm:text-[28px]">
             {L.title(order.order_number, project.name)} <PriorityBadge priority={order.priority} />

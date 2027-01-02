@@ -88,8 +88,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             {[project.code, project.customer.name, hub.siteAddress].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <span className={cn("rounded-sm px-3 py-1.5 text-[13px] font-semibold", STATUS_CHIP[shownStatus(project.status, hub.order !== null)] ?? "bg-attention-soft text-attention-foreground")}>
-          {statusLabel(shownStatus(project.status, hub.order !== null))}
+        <span className={cn("rounded-sm px-3 py-1.5 text-[13px] font-semibold", STATUS_CHIP[shownStatus(project.status, hub.order !== null, hub.journey.current)] ?? "bg-attention-soft text-attention-foreground")}>
+          {statusLabel(shownStatus(project.status, hub.order !== null, hub.journey.current))}
         </span>
       </div>
 

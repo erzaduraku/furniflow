@@ -24,7 +24,7 @@ export function buildTodoItems(input: TodoInput): TodoItem[] {
       kind: "changed" as const,
       sentence: L.sentences.changed(row.projectName, row.version),
       action: L.actions.changed,
-      href: `/projects/${row.projectId}/client`,
+      href: `/projects/${row.projectId}/ndryshimi`,
       sortAt: row.decidedAt,
     })),
     ...input.approvedWithoutOrder.map((row) => ({
@@ -32,7 +32,7 @@ export function buildTodoItems(input: TodoInput): TodoItem[] {
       kind: "approved" as const,
       sentence: L.sentences.approved(row.projectName),
       action: L.actions.approved,
-      href: `/production/new?project=${row.projectId}`,
+      href: `/projects/${row.projectId}`,
       sortAt: row.decidedAt,
     })),
     ...input.quotationsReady.map((row) => ({
@@ -48,7 +48,7 @@ export function buildTodoItems(input: TodoInput): TodoItem[] {
       kind: "request" as const,
       sentence: L.sentences.request(row.projectName, row.title),
       action: L.actions.request,
-      href: `/projects/${row.projectId}/client`,
+      href: `/projects/${row.projectId}`,
       sortAt: row.createdAt,
     })),
     ...input.measurementsSoon.map((row) => ({

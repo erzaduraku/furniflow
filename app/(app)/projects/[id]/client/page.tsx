@@ -16,7 +16,9 @@ import { getClientPortalOverview } from "@/features/portal/queries/client-manage
 import { decisionLabel, OPEN_CHANGE_REQUEST_STATUSES, type QuotationResponse, reviewStatusLabel } from "@/features/portal/status";
 import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
 import { formatDateTime } from "@/features/projects/format";
+import { asksForChange, latestReviewStatus } from "@/features/projects/journey";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
+import { shownStatus } from "@/features/projects/status";
 import { getWalkinStatus } from "@/features/walkin/queries";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
@@ -44,6 +46,13 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
   const state = overview.designState;
   const latest = overview.reviews[0];
   const awaiting = latest?.status === "awaiting_approval" ? latest : null;
+  // A request from the phone leaves the version "awaiting": the badges must not say the client is still deciding.
+  const asks = asksForChange(
+    latestReviewStatus(
+      overview.reviews.map((r) => ({ status: r.status, review_number: r.reviewNumber, published_at: r.publishedAt })),
+      overview.changeRequests,
+    ),
+  );
   const archived = Boolean(project.deleted_at);
   const canPublish = permissions.canEdit && !archived && PUBLISHABLE.has(project.status);
   const disabledReason = !permissions.canEdit
@@ -66,7 +75,7 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
         <Link href={`/projects/${project.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
           <ArrowLeft aria-hidden /> {project.name}
         </Link>
-        <ProjectStatusBadge status={project.status} />
+        <ProjectStatusBadge status={shownStatus(project.status, false, asks ? 1 : undefined)} />
       </div>
 
       <section className="space-y-1">
@@ -77,7 +86,7 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
       </section>
 
       <div className="flex flex-wrap gap-2">
-        {awaiting && <Badge>{L.awaiting(awaiting.reviewNumber)}</Badge>}
+        {awaiting && !asks && <Badge>{L.awaiting(awaiting.reviewNumber)}</Badge>}
         {state?.approval_current && <Badge variant="secondary">{L.approvedCurrent}</Badge>}
         {latest?.status === "approved" && state?.design_changed && <Badge variant="destructive">{L.changedAfterApproval}</Badge>}
         {openRequests > 0 && <Badge variant="outline">{L.openRequests(openRequests)}</Badge>}

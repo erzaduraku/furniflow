@@ -47,7 +47,7 @@ describe("project hub steps", () => {
   };
 
   it("summarises each step and marks production as current after approval", () => {
-    const journey = deriveJourney({ status: "approved", roomCount: 1, quotationStatuses: ["accepted"], reviewStatuses: ["approved"], productionStatus: null });
+    const journey = deriveJourney({ status: "approved", roomCount: 1, quotationStatuses: ["accepted"], latestReviewStatus: "approved", productionStatus: null });
     const steps = buildHubSteps(journey, facts);
     expect(steps.map((step) => step.state)).toEqual(["done", "done", "done", "done", "current", "later"]);
     expect(steps[0]?.summary).toBe("3.20 × 2.45 m · tavani 2.60");
@@ -59,7 +59,7 @@ describe("project hub steps", () => {
   });
 
   it("hides quotation links from employees", () => {
-    const journey = deriveJourney({ status: "designing", roomCount: 1, quotationStatuses: [], reviewStatuses: [], productionStatus: null });
+    const journey = deriveJourney({ status: "designing", roomCount: 1, quotationStatuses: [], latestReviewStatus: null, productionStatus: null });
     const steps = buildHubSteps(journey, { ...facts, isAdmin: false, quotation: null, latestReview: null });
     expect(steps[2]?.href).toBeNull();
   });
