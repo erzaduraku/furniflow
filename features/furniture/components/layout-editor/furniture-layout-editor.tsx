@@ -148,7 +148,7 @@ export function FurnitureLayoutEditor({ room, layout, unreadable, catalog, canEd
   const [fullscreen, setFullscreen] = useState(false);
   const [layoutSettings, setLayoutSettings] = useState(false);
   const [hardware, setHardware] = useState(false);
-  const canQuote = pricing?.manual ? pricing.manual.canQuote : !!pricing?.offer;
+  const canQuote = !!pricing?.offerHref;
   const [onlyPicked, setOnlyPicked] = useState(false);
   const [savingPhoto, setSavingPhoto] = useState(false);
   const mode = useViewer((s) => s.mode);

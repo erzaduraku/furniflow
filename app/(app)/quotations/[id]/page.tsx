@@ -4,13 +4,13 @@ import { notFound } from "next/navigation";
 import { AlertTriangle, ChevronRight } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { workshopBlockers } from "@/features/kitchen/blockers";
 import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness";
+import { loadManufacturingCatalog } from "@/features/manufacturing/queries/manufacturing-queries";
 import { personName } from "@/features/projects/format";
-import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { ManualQuotationEditor } from "@/features/quotations/components/manual-quotation-editor";
 import { ManualQuotationSummary } from "@/features/quotations/components/manual-quotation-summary";
 import { QuotationActionsBar } from "@/features/quotations/components/quotation-actions-bar";
-import { QuotationEditor } from "@/features/quotations/components/quotation-editor";
 import { QuotationEvents, QuotationItemsTable, QuotationVersions } from "@/features/quotations/components/quotation-history";
 import { QuotationLineGroups } from "@/features/quotations/components/quotation-lines";
 import { MANUAL_LABELS, moneySq, OFFER_LABELS as L } from "@/features/quotations/labels";
@@ -50,8 +50,7 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
   const q = await getQuotation(supabase, id);
   if (!q) notFound();
 
-  const [auto, versions, events, settings, previous, freshness] = await Promise.all([
-    isAutoPricing(supabase),
+  const [versions, events, settings, previous, freshness] = await Promise.all([
     listQuotationVersions(supabase, q.project.id, q.quotationNumber),
     listQuotationEvents(supabase, q.project.id, q.quotationNumber),
     getWorkshopSettings(supabase),
@@ -64,8 +63,8 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
   const diff = previous ? diffVersions(previous.items, q.items) : null;
   const pricing = q.internal.pricing ?? (settings ? defaultPricingConfig(settings) : null);
   const money = (v: string | null) => moneySq(v, q.currency);
-  // Drafts follow the switch; a released quotation keeps the form it was written in.
-  const manual = editable ? !auto : isManualQuotation(q.items);
+  // Every draft has a typed total; an older, calculated quotation is only shown as it was released.
+  const manual = editable || isManualQuotation(q.items);
 
   return (
     <div className="space-y-[22px]">
@@ -100,16 +99,32 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
           <AlertDescription>{manual ? MANUAL_LABELS.totalRequired : L.pricesMissing}</AlertDescription>
         </Alert>
       )}
-      {!auto && q.status === "pending_approval" && !isManualQuotation(q.items) && (
+      {q.status === "pending_approval" && !isManualQuotation(q.items) && (
         <Alert>
           <AlertTriangle aria-hidden />
           <AlertDescription>{MANUAL_LABELS.backToDraft}</AlertDescription>
         </Alert>
       )}
-      {freshness && !freshness.usable && (
+      {freshness && !freshness.current && (
         <Alert>
           <AlertTriangle aria-hidden />
           <AlertDescription>{L.designChanged(freshness.reason ?? "")}</AlertDescription>
+        </Alert>
+      )}
+      {freshness?.current && freshness.snapshot?.status === "blocked" && (
+        <Alert>
+          <AlertTriangle aria-hidden />
+          <AlertDescription>
+            {L.blockedRows}
+            <ul className="list-disc pl-4">
+              {workshopBlockers(freshness.snapshot.result.issues, (await loadManufacturingCatalog(supabase)).catalog.materials).map((b) => (
+                <li key={b.text}>{b.text}</li>
+              ))}
+            </ul>
+            <Link href={`/projects/${q.project.id}/manufacturing`} className="underline">
+              {L.openList}
+            </Link>
+          </AlertDescription>
         </Alert>
       )}
       {q.approvedAt && (
@@ -131,24 +146,6 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
         />
       ) : manual ? (
         <ManualQuotationSummary quotation={q} downloadable={q.pricingComplete && hasManualTotal(q.items)} />
-      ) : editable && pricing ? (
-        <QuotationEditor
-          quotationId={q.id}
-          updatedAt={q.updatedAt}
-          currency={q.currency}
-          snapshotId={q.manufacturingSnapshotId}
-          initial={{
-            items: toInputs(q.items),
-            discountType: q.discountType,
-            discountValue: q.discountValue,
-            taxRate: q.taxRate,
-            validUntil: q.validUntil,
-            notes: q.notes,
-            terms: q.terms,
-            internalNotes: q.internal.internalNotes,
-            pricing,
-          }}
-        />
       ) : (
         <div className="space-y-[22px]">
           <div className="flex flex-col gap-[22px] lg:flex-row lg:items-start">

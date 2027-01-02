@@ -20,7 +20,7 @@ import { TaskPanel } from "@/features/production/components/task-panel";
 import { DOCUMENT_LABELS, ORDER_LABELS as L } from "@/features/production/labels";
 import { canStartProduction } from "@/features/production/preproduction";
 import { loadPreproduction } from "@/features/production/queries/preproduction-queries";
-import { getLatestProjectVersion, getProductionOrder, listProjectAssignees, todayIso } from "@/features/production/queries/production-queries";
+import { getProductionOrder, listProjectAssignees, todayIso } from "@/features/production/queries/production-queries";
 import { INSTALLATION_STATUS_LABELS, isFinished, PRODUCTION_STAGES, type ProductionStage } from "@/features/production/status";
 import { formatDate, formatDateTime, personName } from "@/features/projects/format";
 import { HUB_LABELS } from "@/features/projects/labels";
@@ -42,17 +42,17 @@ export default async function ProductionOrderPage({ params, searchParams }: Page
   if (!order?.project) notFound();
   const project = order.project;
 
-  const [permissions, assignees, latestVersion, fullProject, preproduction] = await Promise.all([
+  const [permissions, assignees, fullProject, preproduction] = await Promise.all([
     getProjectPermissions(supabase, user, project.id),
     listProjectAssignees(supabase, project.id),
-    getLatestProjectVersion(supabase, project.id),
     getProject(supabase, project.id),
     loadPreproduction(supabase, project.id),
   ]);
   // The order's own snapshot (documents) and whether it still matches the current design.
   const freshness = fullProject ? await getSnapshotFreshness(supabase, fullProject, order.manufacturing_snapshot_id) : null;
   const snapshot = freshness?.snapshot ?? null;
-  const designChanged = (latestVersion !== null && order.source_project_version !== null && latestVersion > order.source_project_version) || (freshness !== null && !freshness.matchesCurrentData);
+  // By content, not by version number: an unchanged design keeps its workshop data when the version moves on.
+  const designChanged = freshness !== null && !freshness.matchesCurrentData;
 
   const canManage = permissions.isAdmin || permissions.canEdit;
   const canMoveStage = canManage || order.assigned_to === user.id;

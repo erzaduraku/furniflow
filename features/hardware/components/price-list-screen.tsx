@@ -16,8 +16,7 @@ export type PriceListView = { supplier: string; date: string; ageDays: number; i
 const FILTERS: (PriceCategory | "all")[] = ["all", "doreza", "shina", "mentesha", "kembe"];
 const PAGE = 200;
 
-export function PriceListScreen({ list, manual }: { list: PriceListView; manual: boolean }) {
-  const text = manual ? L.manual : L;
+export function PriceListScreen({ list }: { list: PriceListView }) {
   const [importing, setImporting] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<PriceCategory | "all">("all");
@@ -34,7 +33,7 @@ export function PriceListScreen({ list, manual }: { list: PriceListView; manual:
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-[28px] leading-tight font-bold tracking-tight">{L.title}</h1>
-          <p className="text-[15px] text-muted-foreground">{text.subtitle}</p>
+          <p className="text-[15px] text-muted-foreground">{L.subtitle}</p>
         </div>
         <button type="button" className={designButton()} onClick={() => setImporting(true)}>{L.upload}</button>
       </div>
@@ -45,17 +44,17 @@ export function PriceListScreen({ list, manual }: { list: PriceListView; manual:
         <section className="min-w-65 flex-1 rounded-card border bg-card p-4.5">
           <Hint>{L.supplier}</Hint>
           <p className="text-xl font-bold">{list?.supplier ?? L.noList}</p>
-          <Hint>{list ? L.listSummary(items.length, list.date) : text.noListHint}</Hint>
+          <Hint>{list ? L.listSummary(items.length, list.date) : L.noListHint}</Hint>
         </section>
         <section className="min-w-65 flex-1 rounded-card border bg-card p-4.5">
           <Hint>{L.missing}</Hint>
           <p className={cn("text-xl font-bold", missing > 0 && "text-attention-foreground")}>{L.articles(missing)}</p>
-          <Hint>{text.missingHint}</Hint>
+          <Hint>{L.missingHint}</Hint>
         </section>
         <section className="min-w-65 flex-1 rounded-card border border-attention bg-attention-soft p-4.5 text-attention-foreground">
           <p className="text-[13px]">{L.reminder}</p>
           <p className="text-xl font-bold">{old ? L.reminderOld(list.ageDays) : L.reminderTitle}</p>
-          <p className="text-[13px]">{text.reminderHint}</p>
+          <p className="text-[13px]">{L.reminderHint}</p>
         </section>
       </div>
 

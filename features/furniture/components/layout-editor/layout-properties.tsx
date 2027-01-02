@@ -348,8 +348,8 @@ function ManufacturingTab({ cabinet }: { cabinet: PlacedCabinet }) {
       )}
       <p className="rounded-md bg-muted/50 p-2 text-muted-foreground">
         <Factory className="mr-1 inline size-3.5" aria-hidden />
-        Materialet dhe ngjyrat ruhen me kutinë. Lista e materialeve, planet e prerjes, kantimi, kostot dhe ofertat llogariten nga vendosja e ruajtur: pas një
-        ndryshimi llogaritja e fundit e prodhimit shënohet e vjetruar dhe ofertat duan së pari rillogaritje.
+        Materialet dhe ngjyrat ruhen me kutinë. Lista e materialeve, planet e prerjes dhe kantimi llogariten nga vendosja e ruajtur: pas një
+        ndryshimi llogaritja e fundit e prodhimit shënohet e vjetruar dhe oferta duhet rifreskuar nga dizajni.
         {projectId && (
           <>
             {" "}

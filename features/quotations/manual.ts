@@ -6,7 +6,7 @@ import { add, compare, dec, isDecimalText, toFixed, ZERO } from "@/lib/money/dec
 import type { QuotationItemInput } from "./schemas";
 
 /*
- * Manual pricing (automatic pricing off). A quotation is still a list of items, told apart by `sourceReference`:
+ * The price is typed by the admin. A quotation is still a list of items, told apart by `sourceReference`:
  * the typed total ("manual:total"), the admin's extra lines ("manual:extra", added to it) and what is included
  * ("included:…", text only, price 0). So every version keeps its own total and the database rules stay as they are:
  * an empty total is a missing price, which blocks sending.
@@ -22,7 +22,7 @@ type PricedItem = Line & { unitPrice: string | null };
 export const isManualQuotation = (items: readonly Line[]) => items.some((i) => i.sourceReference === TOTAL_SOURCE);
 export const isTotalItem = (item: Line) => item.sourceReference === TOTAL_SOURCE;
 export const isIncludedItem = (item: Line) => item.sourceReference?.startsWith(INCLUDED_PREFIX) ?? false;
-/** Lines the admin typed; generated lines of an automatic quotation are not carried over. */
+/** Lines the admin typed; lines of an older, calculated quotation are not carried over. */
 export const isExtraItem = (item: Line) => item.sourceReference === null || (item.sourceReference.startsWith("manual") && item.sourceReference !== TOTAL_SOURCE);
 
 /** The rule of manual mode: a total above zero is required to send or download. */
@@ -76,7 +76,7 @@ export function includedLines(result: ManufacturingResult, input: Pick<Manufactu
   push(TERMS.countertop, unique(result.parts.filter((p) => p.source === "countertop").map((p) => (p.materialId ? materialName.get(p.materialId) : null))));
 
   const hardware = new Map<string, string[]>();
-  for (const line of result.bom.filter((b) => b.kind === "hardware")) {
+  for (const line of result.bom.filter((b) => b.kind === "hardware" && b.itemId)) {
     const group = HARDWARE_GROUPS[line.category];
     if (!group) continue;
     hardware.set(group, [...(hardware.get(group) ?? []), itemName(line.name)]);

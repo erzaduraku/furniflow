@@ -19,7 +19,6 @@ export const SETTINGS_LABELS = {
     legs: "Lartësia e këmbëve",
     onlyNew: "Vlen për kabinetet e reja. Kabinetet e ruajtura mbeten siç janë.",
     noAutoPrice: "Çmimin e ofertës e shkruan admini për çdo projekt. FurniFlow nuk llogarit çmime.",
-    noPriceHint: 'Materialet "pa çmim" nuk llogariten në ofertë derisa t\'u vendosësh çmimin.',
     save: "Ruaj",
     saving: "Po ruhet…",
     saved: "U ruajt.",
@@ -60,8 +59,6 @@ export const SETTINGS_LABELS = {
     after: ". Modelet janë ndryshuar: më pak detaje, tekstura më të vogla dhe kordona më të shkurtër.",
   },
 
-  materialsTitle: "Çmimet e materialeve",
-  materialsHint: "Pllakat: çmimi për pllakë ose për m². Kantimi: për metër. Hekurishtet: për copë, palë ose set.",
 
   hardwareTitle: "Hekurishtet",
   hardwareHint: "Mentesha, shina, këmbë dhe doreza për listën e prerjes zgjidhen nga lista e furnitorit.",
@@ -105,6 +102,5 @@ export const SETTINGS_LABELS = {
   noUsers: "Asnjë përdorues.",
 
   quotationTitle: "Oferta",
-  quotationHint: "Të dhënat e kompanisë, TVSH-ja, afati dhe kushtet që dalin në çdo ofertë.",
-  quotationHintAuto: "Të dhënat e kompanisë, fitimi, tarifat, afati dhe kushtet që dalin në çdo ofertë.",
+  quotationHint: "Të dhënat e kompanisë, afati dhe kushtet që dalin në çdo ofertë.",
 } as const;

@@ -17,7 +17,7 @@ import { FIELD, Field, SettingsCard } from "./settings-cards";
 const L = SETTINGS_LABELS.standard;
 
 /** "Standardi i punëtorisë": the edging and the legs of every new cabinet. */
-export function StandardCard({ standard, materials, auto }: { standard: WorkshopStandard; materials: SettingsMaterial[]; auto: boolean }) {
+export function StandardCard({ standard, materials }: { standard: WorkshopStandard; materials: SettingsMaterial[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ error: boolean; text: string }>();
@@ -66,7 +66,7 @@ export function StandardCard({ standard, materials, auto }: { standard: Workshop
         )}
       </form>
       <Hint>{L.onlyNew}</Hint>
-      <Hint>{auto ? L.noPriceHint : L.noAutoPrice}</Hint>
+      <Hint>{L.noAutoPrice}</Hint>
     </SettingsCard>
   );
 }

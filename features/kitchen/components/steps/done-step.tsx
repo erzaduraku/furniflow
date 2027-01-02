@@ -11,14 +11,12 @@ import { adviseKitchen, countAdvice } from "@/lib/kitchen/advise";
 import { currentFinishes, FRONT_FINISHES, WORKTOP_FINISHES } from "@/lib/kitchen/finishes";
 import { kitchenShape, kitchenSummary, lacksWorktopMaterial } from "@/lib/kitchen/summary";
 
-import { DONE_LABELS as L, KITCHEN_LABELS, PRICE_LABELS } from "../../labels";
-import { estimateKitchen } from "../../price";
+import { DONE_LABELS as L, KITCHEN_LABELS } from "../../labels";
 import { flushKitchen } from "../../saving";
 import { useKitchenWizard } from "../../store";
 import { useWizard } from "../kitchen-wizard";
-import { priceText } from "../price-text";
 import { Card, StepLayout } from "../wizard-ui";
-import { WorkshopBlockers } from "./workshop-blockers";
+import { WorkshopRows } from "./workshop-rows";
 
 function Tile({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -37,10 +35,6 @@ export function DoneStep() {
   const fillers = useLayoutEditor((s) => s.fillers);
   const layoutDirty = useLayoutEditor(layoutIsDirty);
   const roomDirty = useRoomEditor(roomIsDirty);
-  const edited = useLayoutEditor((s) => s.revision > 0);
-  const roomEdited = useRoomEditor((s) => s.revision > 0);
-  const roomVersion = useRoomEditor((s) => s.baseUpdatedAt);
-  const baseline = useLayoutEditor((s) => s.baseline);
   const [sending, setSending] = useState<"idle" | "saving" | "failed">("idle");
   const data = useMemo(() => {
     if (!room || !layout) return null;
@@ -52,19 +46,14 @@ export function DoneStep() {
       shape: kitchenShape(ctx, layout),
       open,
       advice,
-      estimate: pricing ? estimateKitchen(layout, pricing) : null,
     };
-  }, [room, layout, pricing, fillers]);
+  }, [room, layout, fillers]);
   if (!room || !layout || !data) return null;
 
-  const { summary, estimate } = data;
+  const { summary } = data;
   const finishes = currentFinishes(layout);
   const xs = room.walls.map((w) => w.start.x);
   const ys = room.walls.map((w) => w.start.y);
-  const offer = pricing?.offer ?? null;
-  const status = estimate?.workshop ?? "blocked";
-  const savedAt = [roomVersion, ...[baseline.cabinets, baseline.countertops, baseline.objects ?? {}].flatMap((rows) => Object.values(rows).map((r) => r.updatedAt))];
-  const stale = edited || roomEdited || savedAt.some((at) => Date.parse(at) > Date.parse(offer?.quotedAt ?? ""));
   const quotationsHref = pricing?.offerHref ?? newQuotationHref(project.id);
   const empty = layout.cabinets.length === 0;
   // The client page publishes what is saved, so nothing may be left behind here.
@@ -105,15 +94,7 @@ export function DoneStep() {
             </p>
           )}
           {link(`/projects/${project.id}/rooms/${roomId}/furniture`, L.open3d)}
-          {pricing?.manual?.canQuote && link(quotationsHref, L.openOffer)}
-          {offer && !offer.quotationId && link(`/quotations/new?project=${project.id}`, L.makeOffer)}
-          {offer?.quotationId && !stale && link(`/quotations/${offer.quotationId}/pdf`, L.downloadOffer)}
-          {offer?.quotationId && stale && (
-            <>
-              {link(`/quotations/${offer.quotationId}`, L.openOffer)}
-              <p className="text-[13px] text-attention-foreground">{L.offerStale}</p>
-            </>
-          )}
+          {project.isAdmin && link(quotationsHref, L.openOffer)}
           {link(`/projects/${project.id}/manufacturing`, L.cutting)}
           <div className="border-t pt-3">
             <p className="font-semibold text-muted-2">{L.production}</p>
@@ -136,7 +117,7 @@ export function DoneStep() {
       <Card className="space-y-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{L.title}</h1>
-          <p className="text-[13px] text-muted-foreground">{pricing?.manual ? L.hintNoPrice : L.hint}</p>
+          <p className="text-[13px] text-muted-foreground">{L.hint}</p>
         </div>
         <div className="grid gap-3.5 md:grid-cols-2">
           <Tile title={L.kitchen}>
@@ -160,27 +141,16 @@ export function DoneStep() {
             )}
           </Tile>
           <Tile title={L.workshop}>
-            {L.workshopRows.map((row) => (
-              <p key={row} className="flex justify-between gap-3 text-sm">
-                {row}
-                <span className={status === "ready" ? "font-semibold text-success" : "font-semibold text-attention-foreground"}>{L.workshopStatus[status]}</span>
-              </p>
-            ))}
-            <WorkshopBlockers blockers={estimate?.blockers ?? []} projectId={project.id} isAdmin={project.isAdmin} toKitchen={() => go("kuzhina")} />
+            <WorkshopRows projectId={project.id} isAdmin={project.isAdmin} toKitchen={() => go("kuzhina")} />
           </Tile>
           <Tile title={L.offer}>
-            {pricing?.manual?.canQuote ? (
+            {project.isAdmin ? (
               <>
                 <a href={quotationsHref} className="text-xl font-semibold text-primary hover:underline">{L.typePrice}</a>
                 <p className="text-sm text-muted-foreground">{L.typePriceHint}</p>
               </>
-            ) : offer && estimate ? (
-              <>
-                <p className="text-xl font-semibold">{priceText(estimate)}</p>
-                <p className="text-sm text-muted-foreground">{L.validity(offer.validityDays)}</p>
-              </>
             ) : (
-              <p className="text-sm text-muted-foreground">{project.isAdmin ? PRICE_LABELS.none : L.adminPrice}</p>
+              <p className="text-sm text-muted-foreground">{L.adminPrice}</p>
             )}
           </Tile>
         </div>

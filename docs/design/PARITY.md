@@ -48,7 +48,7 @@ Differences that only come from the seed data (names, dates, amounts, room size)
 | Gatshme | → …/kuzhina | – | Merged into Kuzhina; the old address redirects | – | – | – | 2 |
 | Pershtate | → …/kuzhina | – | Merged into Kuzhina; the old address redirects | – | – | – | 2 |
 | Rregullo | …/rregullo | 🟡 | "AI · Groq" chip and the line "Rregullat i kontrollon FurniFlow, Groq i shpjegon." | "Vazhdo: përfundo →" → "Vazhdo: 3D dhe materialet →"; tab "Muri C" for the right wall (G1) | Opens on "Plani", must open on "Muri A" with a cabinet selected; advice order must be MIRË, KUJDES, MË MIRË; hood and oven not drawn on the wall. Direct tools (prompt 8, part 1) go beyond the artboard: see INDEX.md; "Shto" (part 2A) too; full appliances came with part 2B; end panels, the dishwasher front and the L-shaped corner with a folding door and floating shelves with part 2C | – | 2 |
-| Perfundo | …/perfundo | 🟡 | Këshilltari line in "Kontrolli" | "kantimi dhe hekurishtet" → "kantimi dhe pajisjet" | – | Warning for a worktop without a material; "Dërgoja klientit për miratim" saves first and is off without cabinets | 2 |
+| Perfundo | …/perfundo | 🟡 | Këshilltari line in "Kontrolli" | "kantimi dhe hekurishtet" → "kantimi dhe pajisjet" | – | Warning for a worktop without a material; "Dërgoja klientit për miratim" saves first and is off without cabinets; workshop rows from the saved data (prompt 11.2) | 2 |
 
 ## Prompt 3 · Editor and 3D (`/projects/[id]/rooms/[roomId]/furniture`)
 
@@ -106,7 +106,7 @@ Differences that only come from the seed data (names, dates, amounts, room size)
 | Perdoruesit | /admin, tab Përdoruesit | 🔴 | "Ekipi · 5 veta" table with last login and status; "Ndrysho", "Dërgo prapë", "Aktivizo"; **form "Shto punëtor"** with role and "Krijo ftesën"; **table "Çka sheh secili rol"**. The app has a read-only list and only two roles (Administrator, Punëtor) instead of four (Admin, Dizajner, Punëtor në punëtori, Montues) | 5 |
 | FtesaPunetorit | none | ❌ | **Whole screen:** welcome with name and role, choose password twice, "Çka do të shohësh", "Ruaje dhe hyr". `/invite/[token]` is for clients and opens the login page when signed out | 5 |
 
-`Harta` is a flow map, not a screen. `Cmimet` is no longer in the design; `/admin/pricing` stays in the code.
+`Harta` is a flow map, not a screen. `Cmimet` is no longer in the design; `/admin/pricing` stays in the code. It holds workshop settings only: FurniFlow calculates no prices, the admin types every offer total (decision 2027-01-02).
 
 ## Found on the way, not a design difference
 

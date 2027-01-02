@@ -14,15 +14,13 @@ import { kitchenSummary } from "@/lib/kitchen/summary";
 import { templateById } from "@/lib/templates";
 import type { KitchenLook } from "@/lib/templates/types";
 
-import { KITCHEN_LABELS as L, PRICE_LABELS } from "../../labels";
-import { estimateKitchen } from "../../price";
+import { KITCHEN_LABELS as L } from "../../labels";
 import { shownRecord } from "../../record";
 import { pickKitchen, pickShape, pinWall, revertChange, setFinish, type StepResult } from "../../step-actions";
 import { useKitchenWizard } from "../../store";
 import { useWizard } from "../kitchen-wizard";
 import { Layout3d } from "../layout-3d";
 import { KitchenPlan } from "../plan/kitchen-plan";
-import { priceText } from "../price-text";
 import { Card, Choices, FieldLabel, ProLink, StepButtons, StepLayout, Swatch } from "../wizard-ui";
 import { KitchenCards, type ShapeFilter } from "./kitchen-cards";
 import { KitchenChanges } from "./kitchen-changes";
@@ -42,7 +40,6 @@ export function KitchenStep() {
   const [show3d, setShow3d] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [asking, setAsking] = useState<{ action: Action; body: string } | null>(null);
-  const estimate = useMemo(() => (layout && layout.cabinets.length > 0 && pricing ? estimateKitchen(layout, pricing) : null), [layout, pricing]);
   if (!room || !layout) return null;
 
   const filled = layout.cabinets.length > 0;
@@ -111,12 +108,6 @@ export function KitchenStep() {
             <FieldLabel>{L.handles}</FieldLabel>
             <Choices label={L.handles} value={finishes.handle} disabled={disabled} onChange={(handle) => run(() => setFinish({ handle }))} options={swatches(HANDLE_FINISHES)} />
           </div>
-          {estimate && project.isAdmin && !pricing?.manual && (
-            <p role="status" className="rounded-lg bg-surface-2/60 px-3 py-2.5 text-sm">
-              <span className="block text-[13px] text-muted-foreground">{PRICE_LABELS.title}</span>
-              <strong>{priceText(estimate)}</strong>
-            </p>
-          )}
           <ProLink roomId={room.id} />
           <StepButtons back="dyer" next="rregullo" nextLabel={L.next} disabled={!filled} />
         </>

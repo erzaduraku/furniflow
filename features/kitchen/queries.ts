@@ -8,9 +8,7 @@ import { countCabinets, getRoomFurnitureLayout } from "@/features/furniture/quer
 import { loadManufacturingCatalog } from "@/features/manufacturing/queries/manufacturing-queries";
 import { kitchenRoomOf } from "@/features/projects/hub";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
-import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { offerHrefForProject } from "@/features/quotations/offer-href";
-import { defaultPricingConfig, getWorkshopSettings, listCatalogPrices } from "@/features/quotations/queries/quotation-queries";
 import { getRoomDocument, listRooms } from "@/features/rooms/queries/room-queries";
 import { STAFF_ROLES } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
@@ -65,7 +63,7 @@ export async function isUnpublished(supabase: Awaited<ReturnType<typeof createCl
 
 export type KitchenData = Awaited<ReturnType<typeof loadKitchen>>;
 
-/** Everything the estimate needs, computed with in the browser. Prices and the quotation are admin data. */
+/** Everything the hardware list needs, computed with in the browser. Supplier prices and the quotation are admin data. */
 export async function loadPricing(supabase: Awaited<ReturnType<typeof createClient>>, project: { id: string; isAdmin: boolean }): Promise<KitchenPricing> {
   const [{ catalog }, list, rules, offerHref] = await Promise.all([
     loadManufacturingCatalog(supabase),
@@ -75,32 +73,5 @@ export async function loadPricing(supabase: Awaited<ReturnType<typeof createClie
   ]);
   const fillers = rules?.newCabinets ? { ...(rules.fillers ?? DEFAULT_FILLER_RULES), newCabinets: rules.newCabinets } : rules?.fillers;
   const base = { catalog, offerHref, ...(fillers ? { fillers } : {}), ...(list && rules ? { priceList: project.isAdmin ? list.items : list.items.map((i) => ({ ...i, price: null })), choice: rules.choice, ...(rules.hinges ? { hinges: rules.hinges } : {}) } : {}) };
-  if (!(await isAutoPricing(supabase))) return { ...base, offer: null, manual: { canQuote: project.isAdmin } };
-  if (!project.isAdmin) return { ...base, offer: null };
-  const [settings, prices, quotation] = await Promise.all([
-    getWorkshopSettings(supabase),
-    listCatalogPrices(supabase),
-    supabase
-      .from("quotations")
-      .select("id, pricing_complete, created_at")
-      .eq("project_id", project.id)
-      .is("superseded_at", null)
-      .is("archived_at", null)
-      .not("status", "in", "(cancelled,rejected)")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
-  if (!settings) return { ...base, offer: null };
-  return {
-    ...base,
-    offer: {
-      prices,
-      config: defaultPricingConfig(settings),
-      taxRate: settings.defaultTaxRate,
-      validityDays: settings.quotationValidityDays,
-      quotationId: quotation.data?.pricing_complete ? quotation.data.id : null,
-      quotedAt: quotation.data?.created_at ?? null,
-    },
-  };
+  return base;
 }

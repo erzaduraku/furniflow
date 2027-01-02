@@ -7,8 +7,7 @@ import { PREVIEW_MATERIALS } from "../preview-materials";
  *
  * The catalog is the `materials` table (`load-catalog.ts`, RLS applies) plus the preview finishes (`preview-materials.ts`,
  * IDs `preview:*`, appearance only), which stay available so stored configurations keep resolving. A table row with a
- * preview ID replaces that preview finish. Prices come from `catalog_prices`, which only admins can read: other users get
- * no prices at all.
+ * preview ID replaces that preview finish.
  */
 
 export type CatalogMaterial = {
@@ -25,8 +24,6 @@ export type CatalogMaterial = {
   /** Sheet size (length × width, mm) when the catalog has one. */
   sheet: { lengthMm: number; widthMm: number } | null;
   hasGrain: boolean;
-  /** Supplier prices configured in `catalog_prices` (admins only; empty for everyone else). */
-  prices: { unit: string; unitCost: number; currency: string }[];
   source: "preview" | "database";
 };
 
@@ -109,7 +106,6 @@ export const PREVIEW_CATALOG: MaterialCatalog = {
     thicknessMm: m.thicknessMm ?? null,
     sheet: null,
     hasGrain: false,
-    prices: [],
     source: "preview" as const,
   })),
   categories: GROUP_OPTIONS,

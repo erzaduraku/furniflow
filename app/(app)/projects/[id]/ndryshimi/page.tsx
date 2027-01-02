@@ -51,14 +51,11 @@ export default async function DesignChangePage({ params }: PageProps<"/projects/
   }
 
   const { diff } = view;
-  const prices = !view.manual && diff.totalBefore !== null;
   const rows = diff.changes.map((c) => `${c.part}: ${c.after}`);
   // No prices in the message: the whole project team can read it. The client gets them from the attached quotation.
   const message = L.clientMessage(rows).slice(0, 2000);
-  // A changed price is signed together with a new quotation; only admins see either.
-  const priceChanged = diff.delta !== null && Number(diff.delta) !== 0;
-  // With typed prices every change needs the admin's new total.
-  const blocked = permissions.isAdmin ? (view.manual || priceChanged) && !view.newQuotationId : view.quoted;
+  // Every change is signed with a new quotation: the admin types its total.
+  const blocked = permissions.isAdmin ? !view.newQuotationId : view.quoted;
   // The editor shows the current design; a room-by-room comparison view does not exist.
   const editor = `/projects/${project.id}/furniture`;
 
@@ -85,7 +82,6 @@ export default async function DesignChangePage({ params }: PageProps<"/projects/
                   <th className="py-2 pr-3 font-medium">{L.part}</th>
                   <th className="pr-3 font-medium">{L.was(view.approvedNumber)}</th>
                   <th className="pr-3 font-medium">{L.becomes(view.nextNumber)}</th>
-                  {!view.manual && <th className="text-right font-medium">{L.difference}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -94,23 +90,12 @@ export default async function DesignChangePage({ params }: PageProps<"/projects/
                     <td className="py-3 pr-3 font-semibold">{change.part}</td>
                     <td className={`py-3 pr-3 text-muted-foreground ${change.before !== change.after && change.before !== "—" ? "line-through" : ""}`}>{change.before}</td>
                     <td className="py-3 pr-3">{change.after}</td>
-                    {!view.manual && <td className={`py-3 text-right tabular-nums ${change.delta && Number(change.delta) !== 0 ? "text-primary" : "text-muted-foreground"}`}>{signed(change.delta)}</td>}
                   </tr>
                 ))}
               </tbody>
-              {prices && (
-                <tfoot>
-                  <tr className="border-t text-base font-bold tabular-nums">
-                    <td className="py-3 pr-3">{L.total}</td>
-                    <td className="pr-3">{money(view.totalBefore)}</td>
-                    <td className="pr-3">{money(view.totalAfter)}</td>
-                    <td className="text-right text-primary">{signed(diff.delta)}</td>
-                  </tr>
-                </tfoot>
-              )}
             </table>
           </div>
-          {view.manual && permissions.isAdmin && (
+          {permissions.isAdmin && (
             <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-1 border-t pt-3 text-base font-bold tabular-nums">
               <div className="flex gap-2">
                 <dt>{L.approvedTotal}</dt>
@@ -122,8 +107,6 @@ export default async function DesignChangePage({ params }: PageProps<"/projects/
               </div>
             </dl>
           )}
-          {view.incomplete && <p className="mt-2 text-[13px] text-attention-foreground">{L.missingPrices}</p>}
-          {!view.manual && !permissions.isAdmin && <p className="mt-2 text-[13px] text-muted-foreground">{L.adminOnly}</p>}
           {view.request && (
             <div className="mt-3 border-t border-line-soft pt-3 text-sm">
               <p className="font-semibold">
@@ -152,7 +135,7 @@ export default async function DesignChangePage({ params }: PageProps<"/projects/
             <p className="text-[13px] text-muted-foreground">{view.awaiting ? L.waiting(view.nextNumber) : L.sendHint}</p>
             {offerHref && blocked && (
               <p className="text-[13px] text-attention-foreground">
-                {view.manual ? L.askTotal : L.newQuotation}{" "}
+                {L.askTotal}{" "}
                 <Link href={offerHref} className="underline">
                   {L.openQuotation}
                 </Link>

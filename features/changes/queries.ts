@@ -2,62 +2,17 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { DEFAULT_MANUFACTURING_SETTINGS, generateManufacturing, type ManufacturingInput } from "@/engines/manufacturing";
-import { readRoomMaterialDefaults } from "@/features/furniture/materials/validity";
+import { DEFAULT_MANUFACTURING_SETTINGS } from "@/engines/manufacturing";
 import { getSnapshot, loadManufacturingInput } from "@/features/manufacturing/queries/manufacturing-queries";
 import { isMissingSchema } from "@/features/production/queries/preproduction-db";
 import { getApprovalInfo } from "@/features/production/queries/preproduction-queries";
-import { isAutoPricing } from "@/features/quotations/auto-pricing";
-import { calculateTotals, generateQuotationLines } from "@/features/quotations/pricing/engine";
-import { defaultPricingConfig, getQuotation, getWorkshopSettings, listCatalogPrices } from "@/features/quotations/queries/quotation-queries";
-import { add, dec, toFixed } from "@/lib/money/decimal";
+import { getQuotation } from "@/features/quotations/queries/quotation-queries";
 import type { Database } from "@/types/database";
 
-import { diffDesignVersions, type DesignDiff, type DesignSnapshot, type PricedDesign } from "./diff";
+import { diffDesignVersions, type DesignDiff, type DesignSnapshot } from "./diff";
 
 type Client = SupabaseClient<Database>;
 type Project = { id: string; name: string; code: string | null };
-
-function manufacturingInput(base: ManufacturingInput, design: PricedDesign): ManufacturingInput {
-  const roomMaterials = (value: unknown) => {
-    const defaults = readRoomMaterialDefaults(value);
-    return Object.keys(defaults).length ? { roomMaterials: defaults } : {};
-  };
-  return {
-    ...base,
-    cabinets: design.cabinets.map((c) => ({ instanceId: c.id, name: String(c.name), config: c.config, engineVersion: Number(c.engine_version), ...roomMaterials(c.roomMaterials) })),
-    countertops: design.countertops.map((c) => ({
-      id: c.id,
-      name: String(c.name),
-      lengthMm: Number(c.length_mm),
-      depthMm: Number(c.depth_mm),
-      thicknessMm: Number(c.thickness_mm),
-      overhang: { front: Number(c.overhang_front_mm), back: Number(c.overhang_back_mm), left: Number(c.overhang_left_mm), right: Number(c.overhang_right_mm) },
-      materialId: (c.material_id as string | null) ?? null,
-      ...roomMaterials(c.roomMaterials),
-    })),
-  };
-}
-
-/** Admins only: price a design with the same engines and pricing settings as the approved quotation. */
-async function pricer(supabase: Client, input: ManufacturingInput, quotationId: string | null) {
-  const [quotation, settings, prices] = await Promise.all([quotationId ? getQuotation(supabase, quotationId) : null, getWorkshopSettings(supabase), listCatalogPrices(supabase)]);
-  const config = quotation?.internal.pricing ?? (settings ? defaultPricingConfig(settings) : null);
-  let incomplete = false;
-  const price = (design: PricedDesign) => {
-    if (!config || config.marginPct === null) return null;
-    const { lines } = generateQuotationLines(generateManufacturing(manufacturingInput(input, design)), prices, config);
-    const totals = calculateTotals({
-      items: lines,
-      discountType: quotation?.discountType ?? "none",
-      discountValue: quotation?.discountValue ?? "0",
-      taxRate: quotation ? quotation.taxRate : (settings?.defaultTaxRate ?? null),
-    });
-    incomplete ||= !totals.pricingComplete;
-    return totals.total;
-  };
-  return { price, quoted: quotation?.total ?? null, isIncomplete: () => incomplete };
-}
 
 export type DesignChangeView =
   | { state: "not_applied" | "never_approved" | "none"; approvedNumber: number | null }
@@ -68,13 +23,10 @@ export type DesignChangeView =
       approvedAt: string;
       /** Published and waiting for the client's signature. */
       awaiting: boolean;
-      /** Automatic pricing is off: no price differences; the admin types the new total in a new quotation version. */
-      manual: boolean;
       diff: DesignDiff;
-      /** Approved total and new total (admins with prices). */
+      /** Typed totals of the signed quotation and of the newly shared one (admins only). */
       totalBefore: string | null;
       totalAfter: string | null;
-      incomplete: boolean;
       request: { title: string; description: string } | null;
       renderUrl: string | null;
       /** The approved version was signed with a quotation. */
@@ -104,11 +56,8 @@ export async function loadDesignChange(supabase: Client, project: Project, isAdm
 
   const settings = (await getSnapshot(supabase, project.id)).snapshot?.result.settings ?? DEFAULT_MANUFACTURING_SETTINGS;
   const { input } = await loadManufacturingInput(supabase, project, settings);
-  const manual = !(await isAutoPricing(supabase));
-  const pricing = isAdmin && !manual ? await pricer(supabase, input, approval.approvedQuotationId) : null;
   const names = new Map(input.catalog.materials.map((m) => [m.id, m.name]));
   const diff = diffDesignVersions(approved.data!.design_snapshot as unknown as DesignSnapshot, current.data as unknown as DesignSnapshot, {
-    price: pricing?.price,
     materialName: (id) => names.get(id) ?? id,
   });
 
@@ -121,18 +70,13 @@ export async function loadDesignChange(supabase: Client, project: Project, isAdm
     : { data: null };
 
   const newQuotation = quotation && quotation.id !== approval.approvedQuotationId ? quotation : null;
-  // Typed prices: the approved total is that of the signed quotation, the new one of the newly shared version.
-  const approvedQuotation = manual && isAdmin && approval.approvedQuotationId ? await getQuotation(supabase, approval.approvedQuotationId) : null;
-  const totalBefore = manual ? (approvedQuotation?.total ?? null) : (pricing?.quoted ?? diff.totalBefore);
-  const totalAfter = manual
-    ? newQuotation && String(newQuotation.total_amount)
-    : totalBefore === null || diff.delta === null
-      ? null
-      : toFixed(add(dec(totalBefore), dec(diff.delta)), 2);
+  // The approved total is that of the signed quotation, the new one of the newly shared version.
+  const approvedQuotation = isAdmin && approval.approvedQuotationId ? await getQuotation(supabase, approval.approvedQuotationId) : null;
+  const totalBefore = approvedQuotation?.total ?? null;
+  const totalAfter = newQuotation ? String(newQuotation.total_amount) : null;
 
   return {
     state: "changed",
-    manual,
     approvedNumber,
     nextNumber: published ? latest.review_number : latest.review_number + 1,
     approvedAt: approval.decidedAt!,
@@ -140,7 +84,6 @@ export async function loadDesignChange(supabase: Client, project: Project, isAdm
     diff,
     totalBefore,
     totalAfter,
-    incomplete: pricing?.isIncomplete() ?? false,
     request: request.data,
     renderUrl: signed?.data?.signedUrl ?? null,
     quoted: approval.approvedQuotationId !== null,

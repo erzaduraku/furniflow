@@ -5,12 +5,10 @@ import { DEFAULT_MANUFACTURING_SETTINGS, generateManufacturing } from "@/engines
 import { picksOfGroup } from "@/features/furniture/editor/design-changes";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { fitWithin } from "@/features/furniture/visualization/render-upload";
-import { generateQuotationLines, type PricingConfig } from "@/features/quotations/pricing/engine";
 import { applyHardware, withHardware } from "@/lib/hardware/apply";
 import { chooseHardware, type ChooseRules } from "@/lib/hardware/choose";
 import { inferAttrs, type PriceItem } from "@/lib/hardware/price-item";
 import { diffLists, guessMapping, mapRows, parseCsv, parsePrice } from "@/lib/hardware/price-list";
-import { withListPrices } from "@/lib/hardware/prices";
 import { DEFAULT_CHOICE_RULES, handleLengthFor, handlesPerFront, legsFor, readHardwareRules } from "@/lib/hardware/rules";
 
 const rules: ChooseRules = { ...DEFAULT_CHOICE_RULES, hinges: DEFAULT_MANUFACTURING_SETTINGS.hardware.hinges };
@@ -106,26 +104,6 @@ describe("chooseHardware", () => {
   it("keeps a need without an article as pa çmim", () => {
     const config = withHardware(preset("kutia-fiokeve-3", { width: 600 }), { handle: { style: "knob", finish: "inox" } });
     expect(chooseHardware(cabinet(config), rules, list).find((c) => c.slot === "handle")).toMatchObject({ code: null, price: null, name: "Pullë Ø 30 mm" });
-  });
-});
-
-describe("list hardware in the quotation", () => {
-  const config: PricingConfig = { currency: "EUR", marginPct: "0", laborHourlyRate: null, laborMinutesPerPart: null, laborMinutesPerCabinet: null, installationPerCabinet: null, installationPerCountertop: null, transportCost: null, includeInstallation: false, includeTransport: false, extras: [] };
-  const made = generateManufacturing({
-    project: { id: "p", name: "p", code: null, version: null },
-    cabinets: [{ instanceId: "c1", name: "Sirtarë", config: bar(preset("kutia-fiokeve-3", { width: 600 })), engineVersion: 1 }],
-    countertops: [],
-    catalog: { materials: [], hardware: [] },
-    settings: DEFAULT_MANUFACTURING_SETTINGS,
-    priceList: list,
-  });
-  const { lines } = generateQuotationLines(made, withListPrices([], list, [], "EUR"), config);
-  const line = (name: string) => lines.find((l) => l.description === name);
-
-  it("prices lines from the active list and flags missing prices", () => {
-    expect(line("Dorezë shufër 160 mm e zezë")).toMatchObject({ quantity: "3.000", unitPrice: "2.50" });
-    expect(line("Shinë nën sirtar 500 mm")).toMatchObject({ unit: "pair", unitPrice: "9.00" });
-    expect(line("Këmbë plastike 100 mm")?.unitPrice).toBeNull();
   });
 });
 

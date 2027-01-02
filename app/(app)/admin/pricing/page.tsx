@@ -6,7 +6,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PriceListScreen } from "@/features/hardware/components/price-list-screen";
 import { PRICE_LIST_LABELS as L } from "@/features/hardware/labels";
 import { loadPriceListView } from "@/features/hardware/queries";
-import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,6 +25,6 @@ export default function PricingPage() {
 async function PriceListContent() {
   await requireUser(["admin"]);
   const supabase = await createClient();
-  const [list, auto] = await Promise.all([loadPriceListView(supabase), isAutoPricing(supabase)]);
-  return <PriceListScreen list={list} manual={!auto} />;
+  const list = await loadPriceListView(supabase);
+  return <PriceListScreen list={list} />;
 }

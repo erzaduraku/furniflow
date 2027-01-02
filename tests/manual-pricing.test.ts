@@ -4,8 +4,6 @@ vi.mock("server-only", () => ({}));
 const catalog = vi.hoisted(() => ({ loadManufacturingCatalog: vi.fn(async () => ({ catalog: {} })) }));
 vi.mock("@/features/manufacturing/queries/manufacturing-queries", () => catalog);
 vi.mock("@/features/hardware/queries", () => ({ loadActivePriceList: vi.fn(async () => null), loadHardwareRules: vi.fn() }));
-const quotations = vi.hoisted(() => ({ defaultPricingConfig: vi.fn(() => ({})), getWorkshopSettings: vi.fn(async () => ({})), listCatalogPrices: vi.fn(async () => []) }));
-vi.mock("@/features/quotations/queries/quotation-queries", () => quotations);
 vi.mock("@/features/furniture/materials/load-catalog", () => ({ loadMaterialCatalog: vi.fn() }));
 vi.mock("@/features/furniture/queries/furniture-queries", () => ({ getRoomFurnitureLayout: vi.fn() }));
 vi.mock("@/features/projects/queries/project-queries", () => ({ getProject: vi.fn(), getProjectPermissions: vi.fn() }));
@@ -15,7 +13,6 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
 import type { ManufacturingInput, ManufacturingResult } from "@/engines/manufacturing";
 import { loadPricing } from "@/features/kitchen/queries";
-import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { extraItem, hasManualTotal, includedItems, includedLines, manualSummary, totalItem } from "@/features/quotations/manual";
 import { calculateTotals } from "@/features/quotations/pricing/engine";
 
@@ -31,23 +28,11 @@ function client(settings: Record<string, unknown> | null) {
 
 beforeEach(() => vi.clearAllMocks());
 
-describe("automatic pricing switch", () => {
-  it("is on only when the flag is true", async () => {
-    expect(await isAutoPricing(client({ auto_pricing: true }))).toBe(true);
-    // False, not migrated yet, or not readable by this user.
-    for (const row of [{ auto_pricing: false }, {}, null]) expect(await isAutoPricing(client(row))).toBe(false);
-  });
-
-  it("gives the design screens no prices when off", async () => {
-    const pricing = await loadPricing(client({ auto_pricing: false }), { id: "p", isAdmin: true });
-    expect(pricing).toMatchObject({ offer: null, manual: { canQuote: true }, offerHref: "/quotations/new?project=p" });
-    expect(quotations.listCatalogPrices).not.toHaveBeenCalled();
-  });
-
-  it("keeps the estimate when on", async () => {
-    const pricing = await loadPricing(client({ auto_pricing: true }), { id: "p", isAdmin: true });
-    expect(pricing.offer).not.toBeNull();
-    expect(pricing.manual).toBeUndefined();
+describe("design screens", () => {
+  it("give admins the way to the offer and no prices", async () => {
+    const pricing = await loadPricing(client(null), { id: "p", isAdmin: true });
+    expect(pricing).toMatchObject({ offerHref: "/quotations/new?project=p" });
+    expect(pricing).not.toHaveProperty("offer");
   });
 });
 
