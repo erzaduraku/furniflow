@@ -160,6 +160,7 @@ export const HUB_LABELS = {
       primary: "Hap kuzhinën →",
       secondary: "Hap ofertën",
     },
+    priceMissing: { title: "Çmimi mungon", body: "Klienti e miratoi dizajnin. Ofertën e përgatit admini.", primary: "Hap dizajnin" },
     createOffer: { title: "Krijo ofertën", body: "Kuzhina është gati. Krijo ofertën nga dizajni.", primary: "Krijo ofertën →", secondary: "Hap dizajnin" },
     price: { title: "Shkruaj çmimin", body: "Oferta është krijuar, por i mungon çmimi total.", primary: "Shkruaj çmimin →", secondary: "Ndaje me klientin" },
     send: {

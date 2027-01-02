@@ -3,6 +3,7 @@ import { z } from "zod";
 import { emailSchema, uuidSchema } from "@/lib/validation/common";
 
 import { CLIENT_PORTAL } from "./labels";
+import { SIGNATURE_MAX, SIGNATURE_PATTERN } from "./approval";
 import { CHANGE_REQUEST_CATEGORIES, CHANGE_REQUEST_STATUSES, DESIGN_DECISIONS } from "./status";
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
@@ -41,6 +42,7 @@ export const decisionSchema = z
     decision: z.enum(DESIGN_DECISIONS),
     comment: optional(2000),
     onBehalfOf: uuidSchema.optional().nullable(),
+    signature: z.string().max(SIGNATURE_MAX).regex(SIGNATURE_PATTERN).optional(),
   })
   .refine((v) => v.decision === "approved" || !!v.comment, { message: CLIENT_PORTAL.errors.describeChange, path: ["comment"] });
 

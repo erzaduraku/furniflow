@@ -20,6 +20,8 @@ export type JourneyInput = {
   latestReviewStatus: string | null;
   /** Status of the latest production order that is not cancelled, or null. */
   productionStatus: string | null;
+  /** The newest version was approved without an offer and none is accepted yet (`projectsAwaitingPrice`). */
+  priceMissing?: boolean;
 };
 
 export type Journey = {
@@ -84,6 +86,8 @@ export function deriveJourney(input: JourneyInput): Journey {
   // The newest design version wins over the offer and over the saved project status.
   if (asksForChange(input.latestReviewStatus)) return { current: 1, cancelled: false };
   if (input.latestReviewStatus === "awaiting_approval") return { current: 3, cancelled: false };
+  // Approved without a price: nothing goes to the workshop before the admin's offer is sent and accepted.
+  if (input.priceMissing) return { current: input.quotationStatuses.some((value) => WAITING_QUOTATION.has(value)) ? 3 : 2, cancelled: false };
   if (input.latestReviewStatus === "approved" || status === "approved") return { current: PRODUCTION_STEP, cancelled: false };
   if (status === "waiting_for_client_approval" || input.quotationStatuses.some((value) => WAITING_QUOTATION.has(value))) {
     return { current: 3, cancelled: false };

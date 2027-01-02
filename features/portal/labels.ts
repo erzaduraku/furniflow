@@ -2,6 +2,7 @@
 
 import type { InvitationStatus } from "./invitations";
 import type { NoteCategory } from "./pins";
+import type { ClientStage, OrderStep } from "./approval";
 import type { ChangeRequestCategory, ChangeRequestStatus, DesignDecision, QuotationResponse, ReviewStatus } from "./status";
 import type { ProjectStep } from "./steps";
 
@@ -109,15 +110,61 @@ export const PORTAL = {
   approve: {
     title: "Mirato kuzhinën",
     closed: "Ky version nuk pret miratim.",
-    applies: (version: number, offer: string | null) => `Vendimi juaj vlen për versionin ${version}${offer ? ` dhe ofertën ${offer}` : ""}. Nëse dizajni ndryshon më vonë, do t'ju kërkojmë ta shihni përsëri.`,
-    choices: { approved: "Mirato", changes_requested: "Kërko ndryshim", rejected: "Nuk e pranoj" } satisfies Record<DesignDecision, string>,
-    comment: "Koment (jo i detyrueshëm)",
-    why: "Çfarë duhet të ndryshojë?",
-    confirm: { approved: "Konfirmo miratimin", changes_requested: "Dërgo kërkesën", rejected: "Konfirmo" } satisfies Record<DesignDecision, string>,
-    cancel: "Anulo",
-    failed: "Vendimi nuk u ruajt. Rifreskoni faqen dhe provoni përsëri.",
+    version: (n: number) => `Versioni ${n}`,
+    sentOn: (day: string) => `dërguar më ${day}`,
+    included: "Çfarë përfshihet",
+    total: "Gjithsej me TVSH",
+    seen: { plan: "Kam parë planin me masa", materials: "Kam parë materialet dhe ngjyrat" },
+    signature: "Nënshkrimi",
+    clear: "Pastro",
+    after: "Pas miratimit fillon prodhimi. Një ndryshim më vonë mund të kushtojë dhe ta shtyjë montimin.",
+    missing: "Shënoni të dyja kutitë dhe nënshkruani.",
+    submit: "Mirato dhe dërgo",
+    priceLater: "Ky version nuk ka ende çmim. Tani miratoni vetëm dizajnin; çmimin e merrni më vonë.",
+    expired: (day: string) => `Oferta skadoi më ${day}. Kërkojini punëtorisë një ofertë të re.`,
+    changed: "Oferta ndryshoi pas këtij versioni. Punëtoria do t'ju dërgojë versionin e ri.",
+    rejected: "E refuzuat këtë ofertë. Punëtoria do t'ju dërgojë një ofertë të re.",
+    afterWithoutPrice: "Pas këtij miratimi punëtoria përgatit ofertën. Prodhimi fillon pasi ta pranoni.",
+    failed: "Miratimi nuk u ruajt. Rifreskoni faqen dhe provoni përsëri.",
+    follow: "Ndiqni porosinë",
     earlier: "Vendimet tuaja",
     decisions: { approved: "Miratuar", changes_requested: "Kërkuat ndryshim", rejected: "Nuk u pranua" } satisfies Record<DesignDecision, string>,
+  },
+
+  order: {
+    title: "Porosia",
+    heading: "Kuzhina juaj po bëhet",
+    approved: "Kuzhina juaj u miratua",
+    done: "Kuzhina juaj është gati",
+    hint: "Do t'ju njoftojmë në çdo hap.",
+    stages: {
+      preparing: "Në përgatitje",
+      materials: "Materiali po porositet",
+      production: "Në prodhim",
+      control: "Kontrolli dhe paketimi",
+      ready: "Gati për montim",
+      installing: "Po montohet",
+      done: "Përfunduar",
+    } satisfies Record<ClientStage, string>,
+    progress: "Ecuria e porosisë",
+    install: "Montimi:",
+    installLater: "Datën e montimit jua konfirmon punëtoria.",
+    calendar: "Shto në kalendar",
+    event: "Montimi i kuzhinës",
+    now: "Po punohet tani",
+    steps: {
+      approved: () => "Miratuat kuzhinën",
+      materials: (state) => (state === "done" ? "Materiali u porosit" : "Porositja e materialit"),
+      production: (state) => (state === "current" ? "Në prodhim: prerja dhe kantimi" : "Prerja dhe kantimi"),
+      control: () => "Kontrolli dhe paketimi",
+      installation: () => "Montimi te ju",
+    } satisfies Record<OrderStep["key"], (state: OrderStep["state"]) => string>,
+    before: {
+      title: "Para montimit",
+      room: "Zbrazni dhomën dhe muret ku shkon kuzhina",
+      utilities: "Uji dhe rryma të arritshme",
+      home: (time: string | null) => (time ? `Dikush në shtëpi në orën ${time}` : "Dikush në shtëpi ditën e montimit"),
+    },
   },
 } as const;
 
@@ -210,6 +257,8 @@ export const STAFF_PORTAL = {
     how: (optional: boolean) => `Si u dha vendimi? ${optional ? "(opsional)" : "(i detyrueshëm)"}`,
     placeholder: "p.sh. U miratua në takimin në sallon më 12 maj",
     submit: "Regjistro vendimin",
+    acceptsOffer: "Miratimi pranon edhe ofertën e këtij versioni. Këtë mund ta regjistrojë vetëm admini.",
+    signedBy: (name: string) => `Nënshkruar nga ${name}`,
   },
 
   requests: {
@@ -321,6 +370,7 @@ export const CLIENT_PORTAL = {
     comment: "Komenti",
     commentOptional: "(jo i detyrueshëm)",
     accept: "Prano ofertën",
+    approveDesign: "Mirato kuzhinën dhe ofertën",
     reject: "Refuzo ofertën",
     sendComment: "Dërgo komentin",
     saving: "Po ruhet",
@@ -350,6 +400,7 @@ export const CLIENT_PORTAL = {
     imageUpload: "Fotoja nuk u ngarkua.",
     requestFailed: "Kërkesa nuk u dërgua.",
     unknownRequest: "Kërkesa nuk u gjet.",
+    signature: "Nënshkrimi mungon.",
     cannotCancel: "Kjo kërkesë nuk mund të tërhiqet më.",
     noReplyNeeded: "Punëtoria nuk pret përgjigje për këtë kërkesë.",
     decisionFailed: "Vendimi nuk u ruajt.",

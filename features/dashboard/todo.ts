@@ -8,7 +8,8 @@ export type TodoItem = { key: string; kind: TodoKind; sentence: string; action: 
 
 export type TodoInput = {
   designChanged: { projectId: string; projectName: string; version: number; decidedAt: string }[];
-  approvedWithoutOrder: { projectId: string; projectName: string; decidedAt: string }[];
+  /** `needsOffer`: approved without a price, so the offer comes before the order. */
+  approvedWithoutOrder: { projectId: string; projectName: string; decidedAt: string; needsOffer?: boolean }[];
   quotationsReady: { id: string; number: string; projectName: string; updatedAt: string }[];
   openRequests: { id: string; projectId: string; projectName: string; title: string; createdAt: string }[];
   measurementsSoon: { id: string; projectId: string; projectName: string; startsAt: string; when: string }[];
@@ -31,7 +32,7 @@ export function buildTodoItems(input: TodoInput): TodoItem[] {
       key: `approved-${row.projectId}`,
       kind: "approved" as const,
       sentence: L.sentences.approved(row.projectName),
-      action: L.actions.approved,
+      action: row.needsOffer ? L.actions.offer : L.actions.approved,
       href: `/projects/${row.projectId}`,
       sortAt: row.decidedAt,
     })),

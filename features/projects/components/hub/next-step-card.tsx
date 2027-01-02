@@ -133,6 +133,16 @@ export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff, orderBlo
           {notes}
         </Shell>
       );
+    // Reached without a design action only when the client approved a version that has no price yet.
+    case 2:
+      return (
+        <Shell title={N.priceMissing.title} body={N.priceMissing.body}>
+          <div>
+            <WizardLink href={designHref(facts)} className={SECONDARY}>{N.priceMissing.primary}</WizardLink>
+          </div>
+          {notes}
+        </Shell>
+      );
     case 3:
       return (
         <Shell

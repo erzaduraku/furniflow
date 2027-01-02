@@ -104,8 +104,8 @@ Every screen was compared with the design in the browser on 2026-12-27; the full
 | PortaliStafi | /projects/[id]/client | partly | Send card (admins) with the link without an account, numbered requests, "Si e sheh klienti" shows the front of the published version, Ecuria closed (prompt 11.3); needs the project_links migration and Supabase anonymous sign-ins |
 | KlientiBallina | /portal/projects/[id]/detajet | partly | "Fotot" are the five stops of the film, so the card is missing without one; "Hap ofertën", sent requests and appointments are extra; compared with the design at 390 px with sample data, not with a real client account |
 | KlientiShenim | /portal/projects/[id]/shenim | partly | The pin is drawn on the picture and the stop's name is in the request's title; every note is its own request; looked at in Chrome at 390 px with sample data, not with a real client account |
-| KlientiMiratimi | /portal/projects/[id]/mirato, /portal/quotations/[id] | partly | The earlier decision form on its own page; no signature yet (client side PR 3); looked at in Chrome at 390 px with sample data, not with a real client account |
-| KlientiPorosia | /portal/projects/[id]/detajet | missing | "Ku jemi" steps only; no own screen, the English list of events is gone |
+| KlientiMiratimi | /portal/projects/[id]/mirato | partly | Picture, what is included, total, two checkboxes, signature, "Mirato dhe dërgo": one database function approves the design and accepts its offer (prompt 11.4); an extra "Hap ofertën" link; needs the approve_once migration; not opened in a browser |
+| KlientiPorosia | /portal/projects/[id]/porosia | partly | Progress from the real order, installation date, "Shto në kalendar", "Para montimit", call button (prompt 11.4); no sheet count ("2 nga 3 pllaka"); not opened in a browser |
 | KlientiVersionet | /portal/quotations/[id] | missing | No A/B side-by-side with prices |
 | Prezantimi | — | missing | The client's 3D viewer is removed; its own staff route comes with client side PR 3 |
 | EcBrenda | /projects/[id]/rooms/[roomId]/furniture | partly | Staff only: walkthrough in the editor's 3D; first-person room view not verified |

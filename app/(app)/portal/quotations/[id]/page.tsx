@@ -31,6 +31,8 @@ export default async function ClientQuotationPage({ params }: PageProps<"/portal
   if (!q) notFound();
   const today = new Date().toISOString().slice(0, 10);
   const canDecide = quotationOpenForDecision(q, today);
+  const awaiting = await supabase.from("design_reviews").select("id").eq("quotation_id", q.id).eq("status", "awaiting_approval").limit(1).maybeSingle();
+  if (awaiting.error) throw new Error("Failed to load the design version", { cause: awaiting.error });
   const money = (v: string | null) => (v === null ? "—" : formatMoney(v, q.currency));
 
   return (
@@ -162,7 +164,7 @@ export default async function ClientQuotationPage({ params }: PageProps<"/portal
             <CardDescription>{L.responseHint}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <QuotationResponse quotationId={q.id} projectId={q.projectId} canDecide={canDecide} />
+            <QuotationResponse quotationId={q.id} projectId={q.projectId} canDecide={canDecide} approveHref={awaiting.data ? portalHref(q.projectId, "mirato") : null} />
             {q.responses.length > 0 && (
               <ul className="space-y-2 border-t pt-3 text-sm">
                 {q.responses.map((r) => (

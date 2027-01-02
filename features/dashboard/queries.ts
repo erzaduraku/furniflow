@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { PRODUCTION_STAGE_GROUPS } from "@/features/production/status";
 import { latestReviewStatus } from "@/features/projects/journey";
+import { projectsAwaitingPrice } from "@/features/projects/queries/price-queries";
 import { formatDateSq, formatDateTimeSq, localDayKey } from "@/lib/format/date-sq";
 import type { Database } from "@/types/database";
 
@@ -87,6 +88,14 @@ export async function loadTodoInput(supabase: Client, isAdmin: boolean, now: Dat
   // Bounded: one design-state check per approved project (workshop-sized data).
   const states = await Promise.all(approved.map((review) => supabase.rpc("project_design_state", { p_project_id: review.project_id })));
 
+  // Approved without a price: the admin is asked for the offer, not for the order.
+  const unpriced = await projectsAwaitingPrice(supabase, approved.map((review) => review.project_id));
+  // A price already sent is the client's to answer: nothing for the admin to do.
+  const sent =
+    isAdmin && unpriced.size > 0
+      ? await supabase.from("quotations").select("project_id").in("project_id", [...unpriced]).in("status", ["sent", "viewed"]).is("superseded_at", null)
+      : null;
+  const answering = new Set((sent?.data ?? []).map((row) => row.project_id));
   const approvedWithoutOrder: TodoInput["approvedWithoutOrder"] = [];
   const designChanged: TodoInput["designChanged"] = [];
   approved.forEach((review, index) => {
@@ -96,7 +105,10 @@ export async function loadTodoInput(supabase: Client, isAdmin: boolean, now: Dat
     }
     const orders = review.projects.production_orders.filter((order) => order.status !== "cancelled");
     if (orders.length === 0) {
-      approvedWithoutOrder.push({ projectId: review.project_id, projectName: review.projects.name, decidedAt: review.decided_at ?? review.published_at });
+      const needsOffer = unpriced.has(review.project_id);
+      // The price is the admin's to type.
+      if (needsOffer && (!isAdmin || answering.has(review.project_id))) return;
+      approvedWithoutOrder.push({ projectId: review.project_id, projectName: review.projects.name, decidedAt: review.decided_at ?? review.published_at, needsOffer });
     }
   });
   const awaitingApproval: AwaitingApproval[] = [...latest.values()]

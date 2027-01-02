@@ -8,6 +8,7 @@ import { formatDateSq, formatDateTimeSq } from "@/lib/format/date-sq";
 import type { Database } from "@/types/database";
 
 import { asksForChange, deriveJourney, describeNextStep, latestReviewStatus, type Journey, type NextStep } from "../journey";
+import { projectsAwaitingPrice } from "./price-queries";
 
 type Client = SupabaseClient<Database>;
 
@@ -72,7 +73,7 @@ function firstInstallation(order: OverviewRow["production_orders"][number] | und
   return list.find((item) => item.status !== "cancelled") ?? null;
 }
 
-function toOverview(row: OverviewRow, measurementAt: string | null): ProjectOverview {
+function toOverview(row: OverviewRow, measurementAt: string | null, priceMissing: boolean): ProjectOverview {
   const orders = [...row.production_orders].filter((order) => order.status !== "cancelled").sort((a, b) => b.created_at.localeCompare(a.created_at));
   const order = orders[0];
   const installation = firstInstallation(order);
@@ -87,6 +88,7 @@ function toOverview(row: OverviewRow, measurementAt: string | null): ProjectOver
     quotationStatuses: offer ? [offer.status] : [],
     latestReviewStatus: reviewStatus,
     productionStatus: order?.status ?? null,
+    priceMissing,
   });
   const stageLabel = order ? (PRODUCTION_STATUS_LABELS[order.status as ProductionStatus] ?? order.status) : null;
   return {
@@ -129,8 +131,9 @@ async function nextMeasurements(supabase: Client, projectIds: readonly string[])
 }
 
 async function withMeasurements(supabase: Client, rows: OverviewRow[]): Promise<ProjectOverview[]> {
-  const measurements = await nextMeasurements(supabase, rows.map((row) => row.id));
-  return rows.map((row) => toOverview(row, measurements.get(row.id) ?? null));
+  const ids = rows.map((row) => row.id);
+  const [measurements, unpriced] = await Promise.all([nextMeasurements(supabase, ids), projectsAwaitingPrice(supabase, ids)]);
+  return rows.map((row) => toOverview(row, measurements.get(row.id) ?? null, unpriced.has(row.id)));
 }
 
 export type ProjectOverviewList = { projects: ProjectOverview[]; total: number; pageCount: number; outOfRange: boolean };

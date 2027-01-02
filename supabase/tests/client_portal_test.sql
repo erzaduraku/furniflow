@@ -202,10 +202,9 @@ begin
     if n > 0 then failures := failures || 'approval history edited'::text; end if;
   exception when insufficient_privilege then null; end;
 
-  -- quotation acceptance does not start production
-  perform public.respond_to_quotation(q1, 'accepted', null);
+  -- approving the design accepted the attached offer; that does not start production
   checks := checks + 1;
-  if (select status from public.quotations where id = q1) <> 'accepted' then failures := failures || 'quotation acceptance failed'::text; end if;
+  if (select status from public.quotations where id = q1) <> 'accepted' then failures := failures || 'approval did not accept the offer'::text; end if;
   checks := checks + 1;
   select count(*) into n from public.production_orders where project_id = proj1;
   if n <> 0 then failures := failures || 'accepting started production'::text; end if;
