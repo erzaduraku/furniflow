@@ -7,15 +7,21 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { KitchenFrontSvg } from "@/features/portal/components/kitchen-front-svg";
 import { ProjectTimeline } from "@/features/portal/components/project-timeline";
 import { PublishReviewForm, RecordDecisionForm } from "@/features/portal/components/staff/review-panel";
+import { SendCard } from "@/features/portal/components/staff/send-card";
 import { SharingPanel } from "@/features/portal/components/staff/sharing-panel";
 import { StaffChangeRequests } from "@/features/portal/components/staff/staff-change-requests";
-import { QUOTATION_RESPONSE_LABELS, STAFF_PORTAL } from "@/features/portal/labels";
+import { QUOTATION_RESPONSE_LABELS, SEND_LABELS, STAFF_PORTAL } from "@/features/portal/labels";
+import { PUBLISHABLE_STATUSES } from "@/features/portal/queries/publishable";
+import { getSendCard } from "@/features/portal/queries/send-queries";
 import { getClientPortalOverview } from "@/features/portal/queries/client-management-queries";
 import { decisionLabel, OPEN_CHANGE_REQUEST_STATUSES, type QuotationResponse, reviewStatusLabel } from "@/features/portal/status";
 import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
 import { formatDateTime } from "@/features/projects/format";
+import { kitchenPath } from "@/features/kitchen/steps";
+import { isKitchenProject } from "@/features/projects/hub";
 import { asksForChange, latestReviewStatus } from "@/features/projects/journey";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { shownStatus } from "@/features/projects/status";
@@ -28,8 +34,6 @@ const L = STAFF_PORTAL;
 
 export const metadata: Metadata = { title: L.title };
 
-const PUBLISHABLE = new Set(["draft", "designing", "waiting_for_client_approval", "approved"]);
-
 export default async function ProjectClientPage({ params }: PageProps<"/projects/[id]/client">) {
   const user = await requireUser(STAFF_ROLES);
   const { id } = await params;
@@ -38,10 +42,11 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
   if (!project) notFound();
 
   const permissions = await getProjectPermissions(supabase, user, project.id);
-  const [overview, timeline, filmStatus] = await Promise.all([
+  const [overview, timeline, filmStatus, send] = await Promise.all([
     getClientPortalOverview(supabase, project.id, permissions.isAdmin),
     supabase.rpc("project_timeline", { p_project_id: project.id }),
     permissions.canEdit && !project.deleted_at ? getWalkinStatus(supabase, project.id) : null,
+    permissions.isAdmin && !project.deleted_at ? getSendCard(supabase, project.id) : null,
   ]);
   const state = overview.designState;
   const latest = overview.reviews[0];
@@ -54,12 +59,12 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
     ),
   );
   const archived = Boolean(project.deleted_at);
-  const canPublish = permissions.canEdit && !archived && PUBLISHABLE.has(project.status);
+  const canPublish = permissions.canEdit && !archived && PUBLISHABLE_STATUSES.has(project.status);
   const disabledReason = !permissions.canEdit
     ? L.cannotPublish.role
     : archived
       ? L.cannotPublish.archived
-      : !PUBLISHABLE.has(project.status)
+      : !PUBLISHABLE_STATUSES.has(project.status)
         ? L.cannotPublish.stage
         : null;
   const reviewOptions = overview.reviews.map((r) => ({ id: r.id, label: L.version(r.reviewNumber) }));
@@ -132,6 +137,16 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
                         </div>
                         <p className="text-xs text-muted-foreground">{L.sentOn(formatDateTime(r.publishedAt))}</p>
                         {r.message && <p className="whitespace-pre-wrap break-words text-muted-foreground">{r.message}</p>}
+                        {r.design && r.design.rooms.length > 0 && (
+                          <details>
+                            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center font-medium text-primary hover:underline">{SEND_LABELS.clientView}</summary>
+                            <div className="space-y-2">
+                              {r.design.rooms.map((room) => (
+                                <KitchenFrontSvg key={room.doc.id} room={room.doc} layout={room.layout} className="w-full max-w-xl" />
+                              ))}
+                            </div>
+                          </details>
+                        )}
                         {decisions.map((a) => (
                           <p key={a.id}>
                             <span className="font-medium">{decisionLabel(a.decision)}</span> {L.from} {clientLabel(a.client_id)}
@@ -153,7 +168,7 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
               <CardDescription>{L.requests.hint}</CardDescription>
             </CardHeader>
             <CardContent>
-              <StaffChangeRequests requests={overview.changeRequests} projectId={project.id} reviews={reviewOptions} canEdit={permissions.canEdit} />
+              <StaffChangeRequests requests={overview.changeRequests} projectId={project.id} reviews={reviewOptions} canEdit={permissions.canEdit} designHref={isKitchenProject(project.project_type, undefined) ? kitchenPath(project.id) : `/projects/${project.id}/rooms`} />
             </CardContent>
           </Card>
 
@@ -180,6 +195,14 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
         </div>
 
         <div className="space-y-6">
+          {!archived && (
+            <Card id="dergo" className="scroll-mt-20">
+              <CardHeader>
+                <CardTitle>{SEND_LABELS.title}</CardTitle>
+              </CardHeader>
+              <CardContent>{send ? <SendCard {...send} /> : <p className="text-sm text-muted-foreground">{SEND_LABELS.adminOnly}</p>}</CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle>{L.access.title}</CardTitle>
@@ -189,11 +212,13 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
             </CardContent>
           </Card>
           <Card>
-            <CardHeader>
-              <CardTitle>{L.timeline}</CardTitle>
-            </CardHeader>
             <CardContent>
-              <ProjectTimeline events={timeline.data ?? []} />
+              <details>
+                <summary className="cursor-pointer text-base font-semibold">{L.timeline}</summary>
+                <div className="mt-3">
+                  <ProjectTimeline events={timeline.data ?? []} />
+                </div>
+              </details>
             </CardContent>
           </Card>
         </div>

@@ -43,7 +43,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   return {
     id: userId,
-    email: profile.email,
+    // A phone that opened a client link has no address.
+    email: profile.email ?? "",
     fullName: profile.full_name,
     isActive: profile.is_active,
     roles: parseRoles(rolesResult.data.map((row) => row.roles?.key)),

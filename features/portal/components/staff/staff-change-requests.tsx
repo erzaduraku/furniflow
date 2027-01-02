@@ -1,11 +1,12 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,20 +14,23 @@ import { formatDateTime } from "@/features/projects/format";
 
 import { updateChangeRequest } from "../../actions/client-management-actions";
 import type { Tables } from "@/types/database";
-import { CHANGE_REQUEST_STATUS_LABELS, STAFF_PORTAL } from "../../labels";
+import { CHANGE_REQUEST_STATUS_LABELS, SEND_LABELS, STAFF_PORTAL } from "../../labels";
 import { CHANGE_REQUEST_TRANSITIONS, categoryLabel, changeRequestStatusLabel, isChangeRequestStatus } from "../../status";
 
 type Request = Tables<"change_requests"> & { imageUrl: string | null };
 const NONE = "none";
 const L = STAFF_PORTAL.requests;
 
-function RequestEditor({ request, projectId, reviews, canEdit }: { request: Request; projectId: string; reviews: { id: string; label: string }[]; canEdit: boolean }) {
+type EditorProps = { request: Request; number: number; projectId: string; reviews: { id: string; label: string }[]; canEdit: boolean; designHref: string };
+
+function RequestEditor({ request, number, projectId, reviews, canEdit, designHref }: EditorProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState(request.status);
   const [response, setResponse] = useState(request.response ?? "");
   const [resolvedIn, setResolvedIn] = useState(request.resolved_in_review_id ?? NONE);
   const [error, setError] = useState<string>();
+  const [replying, setReplying] = useState(false);
   const final = isChangeRequestStatus(request.status) && CHANGE_REQUEST_TRANSITIONS[request.status].length === 0;
   const statusItems = isChangeRequestStatus(request.status)
     ? [request.status, ...CHANGE_REQUEST_TRANSITIONS[request.status].filter((s) => s !== "cancelled")].map((s) => ({ value: s, label: CHANGE_REQUEST_STATUS_LABELS[s] }))
@@ -45,7 +49,9 @@ function RequestEditor({ request, projectId, reviews, canEdit }: { request: Requ
   return (
     <li className="space-y-3 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm font-medium break-words">{request.title}</p>
+        <p className="text-sm font-medium break-words">
+          {number}. {request.title}
+        </p>
         <Badge variant="outline">{categoryLabel(request.category)}</Badge>
         <Badge variant={request.status === "submitted" ? "default" : "secondary"}>{changeRequestStatusLabel(request.status)}</Badge>
       </div>
@@ -65,7 +71,17 @@ function RequestEditor({ request, projectId, reviews, canEdit }: { request: Requ
           <p className="whitespace-pre-wrap break-words">{request.client_reply}</p>
         </div>
       )}
-      {canEdit && !final ? (
+      {canEdit && !final && (
+        <div className="flex flex-wrap gap-2">
+          <Link href={designHref} className={buttonVariants({ size: "sm" })}>
+            {SEND_LABELS.change}
+          </Link>
+          <Button size="sm" variant="outline" aria-expanded={replying} onClick={() => setReplying((open) => !open)}>
+            {replying ? SEND_LABELS.closeReply : SEND_LABELS.reply}
+          </Button>
+        </div>
+      )}
+      {canEdit && !final && replying ? (
         <div className="space-y-3 rounded-md bg-muted/40 p-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -125,12 +141,13 @@ function RequestEditor({ request, projectId, reviews, canEdit }: { request: Requ
 }
 
 /** Review and answer client change requests. Changing the design itself happens in the room and furniture editors. */
-export function StaffChangeRequests({ requests, projectId, reviews, canEdit }: { requests: Request[]; projectId: string; reviews: { id: string; label: string }[]; canEdit: boolean }) {
+export function StaffChangeRequests({ requests, projectId, reviews, canEdit, designHref }: { requests: Request[]; projectId: string; reviews: { id: string; label: string }[]; canEdit: boolean; designHref: string }) {
   if (requests.length === 0) return <p className="text-sm text-muted-foreground">{L.empty}</p>;
   return (
     <ul className="divide-y rounded-lg border">
-      {requests.map((r) => (
-        <RequestEditor key={r.id} request={r} projectId={projectId} reviews={reviews} canEdit={canEdit} />
+      {requests.map((r, i) => (
+        // The list is newest first; a request keeps its number.
+        <RequestEditor key={r.id} request={r} number={requests.length - i} projectId={projectId} reviews={reviews} canEdit={canEdit} designHref={designHref} />
       ))}
     </ul>
   );

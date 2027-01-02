@@ -1,14 +1,17 @@
+import { SendCard } from "@/features/portal/components/staff/send-card";
+import type { SendCardData } from "@/features/portal/queries/send-queries";
 import { formatDateSq } from "@/lib/format/date-sq";
 import { compare, dec, ZERO } from "@/lib/money/decimal";
 import { cn } from "@/lib/utils";
 
 import { MANUAL_LABELS as M, moneySq, OFFER_LABELS as L } from "../labels";
-import { manualSummary } from "../manual";
+import { isExtraItem, isIncludedItem, manualSummary } from "../manual";
 import type { QuotationDetails } from "../queries/quotation-queries";
+import { IncludedRows } from "./included-rows";
 import { CARD } from "./quotation-editor-shared";
 
 /** A sent or decided quotation with a typed price: what is included and what the client pays. */
-export function ManualQuotationSummary({ quotation: q, downloadable }: { quotation: QuotationDetails; downloadable: boolean }) {
+export function ManualQuotationSummary({ quotation: q, downloadable, send }: { quotation: QuotationDetails; downloadable: boolean; send: SendCardData | null }) {
   const summary = manualSummary(q.items);
   const money = (v: string | null) => moneySq(v, q.currency);
   return (
@@ -17,10 +20,11 @@ export function ManualQuotationSummary({ quotation: q, downloadable }: { quotati
         <h2 id="included" className="mb-1 text-base font-semibold">
           {M.included}
         </h2>
+        <IncludedRows lines={q.items.filter(isIncludedItem).map((i) => i.description)} />
         <ul className="text-[15px]">
-          {summary.included.map((line, i) => (
-            <li key={i} className="border-b border-line-soft py-2.5 last:border-b-0">
-              {line}
+          {q.items.filter(isExtraItem).map((i) => (
+            <li key={i.id} className="border-t border-line-soft py-2.5">
+              {i.description}
             </li>
           ))}
         </ul>
@@ -44,6 +48,12 @@ export function ManualQuotationSummary({ quotation: q, downloadable }: { quotati
           </div>
           <p className="mt-1 text-[13px] text-muted-foreground">{q.validUntil ? L.validUntil(formatDateSq(q.validUntil)) : L.noValidity}</p>
         </div>
+        {send && (
+          <div className="border-t pt-3.5">
+            <h3 className="mb-2 text-base font-semibold">{M.sendTitle}</h3>
+            <SendCard {...send} />
+          </div>
+        )}
         {downloadable ? (
           <a href={`/quotations/${q.id}/pdf`} className="inline-flex h-[46px] items-center justify-center rounded-lg border border-input bg-card text-[15px] font-medium hover:bg-muted">
             {L.downloadPdf}

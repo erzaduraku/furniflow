@@ -90,7 +90,7 @@ Every screen was compared with the design in the browser on 2026-12-27; the full
 | Materialet | /projects/[id]/rooms/[roomId]/furniture | partly | "Anësoret e dukshme" sets the side board of every cabinet, not only exposed ones; drawer/upper groups pick all fronts of those cabinets |
 | Hekurishtet | /projects/[id]/rooms/[roomId]/furniture | partly | Option cards without pictures; 3D shows bar/knob handles only (no gola or edge profile); no prices in the panel |
 | Cmimet | /admin/pricing | n/a | No longer in the design; route and code are kept |
-| Oferta | /quotations/[id] | partly | Editor split into smaller components; "Hap ofertën" from a project creates the draft at once, also with incomplete data, and the editor says which rows are empty (prompt 11.2). No automatic prices anywhere (decision 2027-01-02): the admin types the total; where an artboard shows a computed price or difference, it is not built |
+| Oferta | /quotations/[id] | partly | Editor split into smaller components; "Hap ofertën" from a project creates the draft at once, also with incomplete data, and the editor says which rows are empty (prompt 11.2). No automatic prices anywhere (decision 2027-01-02): the admin types the total; where an artboard shows a computed price or difference, it is not built Five grouped rows, send card and "Më shumë" (prompt 11.3). |
 | Porosia | /production/[id] | partly | ticks follow the stage; the way back is to the project (prompt 11.1) |
 | Ndryshimi | /projects/[id]/ndryshimi | partly | Needs the prompt 4 migration; no 3D side-by-side compare (opens the editor); no new installation date |
 | KontrolliPara | /projects/[id]/kontrolli | partly | Six checks (design five + materials); needs the prompt 4 migration; portal shows requests as notifications only |
@@ -101,7 +101,7 @@ Every screen was compared with the design in the browser on 2026-12-27; the full
 | MatjaTelefon | — | missing | No phone on-site measuring flow |
 | Dorezimi | /production/[id] | missing | Installation form exists; no phone layout |
 | Portali | /portal | partly | Outside the staff shell; the kitchen is drawn from the front from the published boxes (no hood or dishwasher: appliances are not part of a version); "Dil" is extra; several projects stand under each other; compared with the design at 390 px with sample data, not with a real client account |
-| PortaliStafi | /projects/[id]/client | partly | No WhatsApp / Viber / SMS / copy-link card; requests are answered with a form |
+| PortaliStafi | /projects/[id]/client | partly | Send card (admins) with the link without an account, numbered requests, "Si e sheh klienti" shows the front of the published version, Ecuria closed (prompt 11.3); needs the project_links migration and Supabase anonymous sign-ins |
 | KlientiBallina | /portal/projects/[id]/detajet | partly | "Fotot" are the five stops of the film, so the card is missing without one; "Hap ofertën", sent requests and appointments are extra; compared with the design at 390 px with sample data, not with a real client account |
 | KlientiShenim | /portal/projects/[id]/shenim | partly | The pin is drawn on the picture and the stop's name is in the request's title; every note is its own request; looked at in Chrome at 390 px with sample data, not with a real client account |
 | KlientiMiratimi | /portal/projects/[id]/mirato, /portal/quotations/[id] | partly | The earlier decision form on its own page; no signature yet (client side PR 3); looked at in Chrome at 390 px with sample data, not with a real client account |

@@ -108,6 +108,8 @@ Differences that only come from the seed data (names, dates, amounts, room size)
 
 `Harta` is a flow map, not a screen. `Cmimet` is no longer in the design; `/admin/pricing` stays in the code. It holds workshop settings only: FurniFlow calculates no prices, the admin types every offer total (decision 2027-01-02).
 
+Prompt 11.3 (2027-01-02) built the send card (G6) on Oferta and PortaliStafi, not yet on Ndryshimi; differences: sending is for admins only, the card first prepares the link and then shows the apps, rows 4 and 5 of the offer are marked "manual". Not compared in a browser.
+
 ## Found on the way, not a design difference
 
 - With the starter catalog, a kitchen made in the steps had production errors (no sheet sizes, no hinges, runners, legs or edge banding

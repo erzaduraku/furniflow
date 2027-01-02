@@ -95,6 +95,14 @@ export function includedLines(result: ManufacturingResult, input: Pick<Manufactu
   return lines;
 }
 
+export type IncludedRow = "cabinets" | "countertop" | "hardware";
+
+/** Which of the offer's rows an included line belongs to; lines start with what they list. */
+export function includedRow(line: string): IncludedRow {
+  if (line.startsWith(`${TERMS.countertop}:`)) return "countertop";
+  return Object.values(HARDWARE_GROUPS).some((group) => line.startsWith(`${group}:`)) ? "hardware" : "cabinets";
+}
+
 export const includedItems = (lines: readonly string[], newId: () => string) => lines.map((text, i) => item(newId(), `${INCLUDED_PREFIX}${i}`, text.slice(0, 500), "0"));
 
 export type ManualSummary = { total: string; extras: string; included: string[] };

@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database, Tables } from "@/types/database";
 
+import { parseDesignSnapshot, type PublishedDesign } from "../snapshot";
 import type { DesignStateRow } from "../types";
 
 type ChangeRequestRow = Tables<"change_requests">;
@@ -40,6 +41,8 @@ export type StaffReview = {
   message: string | null;
   publishedAt: string;
   designHash: string;
+  /** The frozen copy the client sees. */
+  design: PublishedDesign | null;
 };
 
 export type ClientPortalOverview = {
@@ -63,7 +66,7 @@ export async function getClientPortalOverview(supabase: Client, projectId: strin
       .is("revoked_at", null)
       .order("created_at"),
     isAdmin ? db.from("project_invitations").select("*").eq("project_id", projectId).order("created_at", { ascending: false }) : null,
-    db.from("design_reviews").select("id, review_number, project_version_id, quotation_id, status, message, published_at, design_hash").eq("project_id", projectId).order("review_number", { ascending: false }),
+    db.from("design_reviews").select("id, review_number, project_version_id, quotation_id, status, message, published_at, design_hash, design_snapshot").eq("project_id", projectId).order("review_number", { ascending: false }),
     db.from("design_approvals").select("*").eq("project_id", projectId).order("created_at", { ascending: false }),
     db.from("change_requests").select("*").eq("project_id", projectId).order("created_at", { ascending: false }),
     db.rpc("project_design_state", { p_project_id: projectId }),
@@ -119,6 +122,7 @@ export async function getClientPortalOverview(supabase: Client, projectId: strin
       message: r.message,
       publishedAt: r.published_at,
       designHash: r.design_hash,
+      design: parseDesignSnapshot(r.design_snapshot, r.published_at),
     })),
     approvals: approvals.data ?? [],
     changeRequests: requestRows.map((r) => ({ ...r, imageUrl: r.reference_image_path ? (images.get(r.reference_image_path) ?? null) : null })),
