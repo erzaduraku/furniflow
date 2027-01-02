@@ -18,6 +18,8 @@ import { formatPrice, personName } from "@/features/projects/format";
 import { buildHubSteps } from "@/features/projects/hub";
 import { PRODUCTION_STEP } from "@/features/projects/journey";
 import { HUB_LABELS as L } from "@/features/projects/labels";
+import { SEND_LABELS } from "@/features/portal/labels";
+import { lastSent } from "@/features/portal/queries/send-queries";
 import { loadProjectHub } from "@/features/projects/queries/hub-queries";
 import {
   getActualPrice,
@@ -64,13 +66,14 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   const permissions = await getProjectPermissions(supabase, user, project.id);
   const { isAdmin, canEdit } = permissions;
   const archived = Boolean(project.deleted_at);
-  const [hub, versions, actualPrice, history, staff, offerHref] = await Promise.all([
+  const [hub, versions, actualPrice, history, staff, offerHref, sent] = await Promise.all([
     loadProjectHub(supabase, project.id, project.status, isAdmin),
     listProjectVersions(supabase, project.id),
     isAdmin ? getActualPrice(supabase, project.id) : null,
     isAdmin ? listProjectHistory(supabase, project.id) : [],
     canEdit ? listAssignableStaff(supabase) : [],
     isAdmin ? offerHrefForProject(supabase, project.id) : null,
+    lastSent(supabase, project.id),
   ]);
   const orderBlock = canEdit && !archived && hub.journey.current === PRODUCTION_STEP && !hub.order ? await loadOrderBlock(supabase, project.id) : null;
   const steps = buildHubSteps(hub.journey, hub.facts);
@@ -112,6 +115,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         <div className="min-w-0 space-y-4">
           {!archived && <NextStepCard projectId={project.id} hub={hub} canEdit={canEdit} isAdmin={isAdmin} staff={staff} orderBlock={orderBlock} />}
           <DesignCard projectId={project.id} hub={hub} />
+          {sent && <p className="text-sm font-medium text-muted-foreground">{sent.channel === "copy" ? SEND_LABELS.copiedOn(formatDateSq(sent.at)) : SEND_LABELS.sent(SEND_LABELS.channels[sent.channel], formatDateSq(sent.at))}</p>}
 
           <details className="group rounded-xl border bg-card">
             <summary className="flex min-h-12 cursor-pointer items-center px-5 font-semibold">{L.more}</summary>

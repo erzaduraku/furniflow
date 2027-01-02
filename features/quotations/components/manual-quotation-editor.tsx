@@ -4,19 +4,21 @@ import { Loader2, Save, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { SendCard } from "@/features/portal/components/staff/send-card";
+import type { SendCardData } from "@/features/portal/queries/send-queries";
 import { cn } from "@/lib/utils";
 
-import { changeQuotationStatus, previewIncludedLines, saveQuotationDraft, setQuotationShared } from "../actions/quotation-actions";
+import { previewIncludedLines, saveQuotationDraft } from "../actions/quotation-actions";
 import { MANUAL_LABELS as M, moneySq, OFFER_LABELS as L } from "../labels";
 import { extraItem, hasManualTotal, isExtraItem, isIncludedItem, isTotalItem, totalItem } from "../manual";
 import { calculateTotals, type PricingConfig } from "../pricing/engine";
 import type { QuotationItemInput } from "../schemas";
 import { DISCOUNT_TYPES, type DiscountType } from "../status";
+import { IncludedRows } from "./included-rows";
 import { CARD, FIELD, validNumber } from "./quotation-editor-shared";
 
 type Props = {
@@ -24,6 +26,7 @@ type Props = {
   updatedAt: string;
   currency: string;
   snapshotId: string | null;
+  send: SendCardData;
   initial: {
     items: QuotationItemInput[];
     discountType: DiscountType;
@@ -41,7 +44,7 @@ type Extra = { id: string; description: string; amount: string };
 const SELECT = "h-[46px] w-full rounded-lg border border-input bg-card px-3 text-[15px]";
 
 /** Draft quotation with a typed price (admins). The included lines come from the design and carry no price. */
-export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt, currency, snapshotId: initialSnapshot, initial }: Props) {
+export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt, currency, snapshotId: initialSnapshot, send, initial }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
@@ -58,7 +61,15 @@ export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt
   const [internalNotes, setInternalNotes] = useState(initial.internalNotes ?? "");
   const [message, setMessage] = useState<{ kind: "error" | "ok"; text: string }>();
   const [dirty, setDirty] = useState(false);
-  const [sending, setSending] = useState(false);
+
+  // Sending saves on the server too, even when a later step fails: take over what it stored.
+  const [seen, setSeen] = useState(initialUpdatedAt);
+  if (initialUpdatedAt !== seen) {
+    setSeen(initialUpdatedAt);
+    setUpdatedAt(initialUpdatedAt);
+    setSnapshotId(initialSnapshot);
+    setIncluded(initial.items.filter(isIncludedItem));
+  }
 
   useEffect(() => {
     if (!dirty) return;
@@ -102,24 +113,13 @@ export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt
     });
   };
 
-  const send = () => {
-    setMessage(undefined);
-    startTransition(async () => {
-      let stamp = updatedAt;
-      if (dirty) {
-        const saved = await saveQuotationDraft(quotationId, updatedAt, draftInput(), snapshotId);
-        if (!saved.ok) return (setSending(false), setMessage({ kind: "error", text: saved.error }));
-        stamp = saved.updatedAt;
-        setUpdatedAt(stamp);
-        setDirty(false);
-      }
-      const sent = await changeQuotationStatus(quotationId, stamp, "sent");
-      if (!sent.ok) return (setSending(false), setMessage({ kind: "error", text: sent.error }));
-      const shared = await setQuotationShared(quotationId, true);
-      setSending(false);
-      if (!shared.ok) setMessage({ kind: "error", text: shared.error });
-      router.refresh();
-    });
+  const saveBeforeSend = async () => {
+    if (!dirty) return null;
+    const result = await saveQuotationDraft(quotationId, updatedAt, draftInput(), snapshotId);
+    if (!result.ok) return result.error;
+    setUpdatedAt(result.updatedAt);
+    setDirty(false);
+    return null;
   };
 
   const setExtra = (id: string, patch: Partial<Extra>) => {
@@ -148,17 +148,8 @@ export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt
                 {M.refresh}
               </Button>
             </div>
-            {included.length === 0 ? (
-              <p className="py-3 text-[15px] text-muted-foreground">{M.noIncluded}</p>
-            ) : (
-              <ul className="text-[15px]">
-                {included.map((i) => (
-                  <li key={i.id} className="border-b border-line-soft py-2.5 last:border-b-0">
-                    {i.description}
-                  </li>
-                ))}
-              </ul>
-            )}
+            {included.length === 0 && <p className="py-2 text-[15px] text-muted-foreground">{M.noIncluded}</p>}
+            <IncludedRows lines={included.map((i) => i.description)} />
           </section>
 
           <section aria-labelledby="extras" className={cn(CARD, "space-y-2 p-5")}>
@@ -180,21 +171,12 @@ export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt
             </button>
           </section>
 
+          <details className="group">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold text-primary hover:underline">{M.more}</summary>
           <section aria-labelledby="offer-terms" className={cn(CARD, "space-y-4 p-5")}>
             <h2 id="offer-terms" className="text-base font-semibold">
               {L.termsTitle}
             </h2>
-            {field("notes", L.notes, <Textarea id="notes" maxLength={5000} value={notes} onChange={(e) => (setNotes(e.target.value), touch())} />)}
-            {field("terms", L.terms, <Textarea id="terms" maxLength={10000} rows={5} value={terms} onChange={(e) => (setTerms(e.target.value), touch())} />)}
-            {field("internal-notes", L.internalNotes, <Textarea id="internal-notes" maxLength={5000} value={internalNotes} onChange={(e) => (setInternalNotes(e.target.value), touch())} />)}
-          </section>
-        </div>
-
-        <section aria-labelledby="offer-total" className={cn(CARD, "flex flex-[1_1_320px] flex-col gap-3.5 p-5 lg:max-w-[380px]")}>
-          <h2 id="offer-total" className="text-base font-semibold">
-            {L.total}
-          </h2>
-          {field("manual-total", M.total, <Input id="manual-total" required aria-required aria-invalid={!priceOk} inputMode="decimal" className={cn(FIELD, "text-right text-lg font-semibold")} value={price} onChange={(e) => (setPrice(e.target.value), touch())} />)}
           <div className="grid grid-cols-2 gap-3">
             {field(
               "discount-type",
@@ -211,6 +193,18 @@ export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt
               field("discount", L.discount, <Input id="discount" aria-invalid={!discountOk} inputMode="decimal" className={cn(FIELD, "text-right")} value={discountValue} onChange={(e) => (setDiscountValue(e.target.value), touch())} />)}
           </div>
           {field("valid-until", L.validUntilField, <Input id="valid-until" type="date" className={FIELD} value={validUntil} onChange={(e) => (setValidUntil(e.target.value), touch())} />)}
+            {field("notes", L.notes, <Textarea id="notes" maxLength={5000} value={notes} onChange={(e) => (setNotes(e.target.value), touch())} />)}
+            {field("terms", L.terms, <Textarea id="terms" maxLength={10000} rows={5} value={terms} onChange={(e) => (setTerms(e.target.value), touch())} />)}
+            {field("internal-notes", L.internalNotes, <Textarea id="internal-notes" maxLength={5000} value={internalNotes} onChange={(e) => (setInternalNotes(e.target.value), touch())} />)}
+          </section>
+          </details>
+        </div>
+
+        <section aria-labelledby="offer-total" className={cn(CARD, "flex flex-[1_1_320px] flex-col gap-3.5 p-5 lg:max-w-[380px]")}>
+          <h2 id="offer-total" className="text-base font-semibold">
+            {L.total}
+          </h2>
+          {field("manual-total", M.total, <Input id="manual-total" required aria-required aria-invalid={!priceOk} inputMode="decimal" className={cn(FIELD, "text-right text-lg font-semibold")} value={price} onChange={(e) => (setPrice(e.target.value), touch())} />)}
           <div className="border-t pt-3.5">
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-[15px] font-semibold">{L.clientTotal}</span>
@@ -225,9 +219,10 @@ export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt
               </p>
             ))}
           </div>
-          <Button className="h-[52px] rounded-lg text-base" disabled={pending || !totals || totals.errors.length > 0} onClick={() => setSending(true)}>
-            {L.send}
-          </Button>
+          <div className="border-t pt-3.5">
+            <h3 className="mb-2 text-base font-semibold">{M.sendTitle}</h3>
+            <SendCard {...send} hasTotal={Boolean(totals && totals.errors.length === 0)} beforeSend={saveBeforeSend} />
+          </div>
           {totals && !dirty ? (
             <a href={`/quotations/${quotationId}/pdf`} className="inline-flex h-[46px] items-center justify-center rounded-lg border border-input bg-card text-[15px] font-medium hover:bg-muted">
               {L.downloadPdf}
@@ -252,21 +247,6 @@ export function ManualQuotationEditor({ quotationId, updatedAt: initialUpdatedAt
         </div>
       )}
 
-      <AlertDialog open={sending} onOpenChange={(open) => !pending && setSending(open)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{L.sendTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{L.sendBody}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{L.cancel}</AlertDialogCancel>
-            <Button disabled={pending} onClick={send}>
-              {pending && <Loader2 className="animate-spin" aria-hidden />}
-              {L.sendConfirm}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

@@ -61,7 +61,7 @@ export function DoneStep() {
     setSending("saving");
     const saved = await flushKitchen();
     setSending(saved ? "idle" : "failed");
-    if (saved) window.location.assign(`/projects/${project.id}/client`);
+    if (saved) window.location.assign(`/projects/${project.id}/client#dergo`);
   };
   const link = (href: string, label: string, variant: "primary" | "secondary" = "secondary") => (
     <a href={href} className={designButton(variant, "h-13 w-full justify-center")}>

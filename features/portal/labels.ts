@@ -358,3 +358,49 @@ export const CLIENT_PORTAL = {
     writeComment: "Shkruani një koment.",
   },
 } as const;
+
+/** The page a client's link opens. It is what a chat preview sees, so it names nobody and shows no price. */
+export const LINK_LABELS = {
+  title: "Projekti juaj është gati për t’u parë",
+  body: "Shtypni butonin që ta hapni.",
+  open: "Hap kuzhinën",
+  opening: "Po hapet…",
+  dead: "Linku nuk vlen më. Kërkojini punëtorisë një link të ri.",
+  staff: "Jeni i kyçur si staf dhe linku nuk u harxhua. Për ta parë si klient, hapeni në një dritare private.",
+  failed: "Nuk u hap. Provojeni përsëri.",
+} as const;
+
+export const SEND_LABELS = {
+  title: "Dërgoja klientit",
+  phone: "Numri i klientit",
+  savePhone: "Ruaj numrin",
+  total: "Çmimi total (€)",
+  prepare: "Dërgoja klientit",
+  preparing: "Po përgatitet…",
+  whatsapp: "Dërgo linkun me WhatsApp",
+  copy: "Kopjo linkun",
+  copied: "U kopjua",
+  again: "Dërgo prapë",
+  revoke: "Revoko linqet",
+  revoked: "Linqet e këtij projekti u revokuan dhe qasja e tyre u mbyll.",
+  hint: "Linku hyn direkt te projekti i klientit, pa fjalëkalim. Vlen 7 ditë dhe hapet një herë; “Dërgo prapë” krijon link të ri.",
+  channels: { whatsapp: "WhatsApp", viber: "Viber", sms: "SMS", copy: "Kopjo linkun" },
+  sent: (channel: string, date: string) => `Dërguar me ${channel} · ${date}`,
+  copiedOn: (date: string) => `Linku u kopjua · ${date}`,
+  adminOnly: "Çmimin e shkruan admini. Linkun për klientin e dërgon admini.",
+  clientView: "Si e sheh klienti",
+  change: "Bëje ndryshim",
+  reply: "Përgjigju",
+  closeReply: "Mbyll",
+  message: (name: string, kitchen: boolean, url: string, company: string) =>
+    `Përshëndetje ${name}, oferta për ${kitchen ? "kuzhinën" : "projektin"} tuaj është gati. Hapeni këtu, shiheni dhe miratojeni nga telefoni: ${url}${company ? `\n${company}` : ""}`,
+  steps: { offer: "Oferta", save: "Ruajtja e ofertës", send: "Shënimi si e dërguar", design: "Versioni i dizajnit", link: "Linku" },
+  offerClosed: "Oferta e fundit është mbyllur. Krijo një version të ri te oferta.",
+  offerOutdated: "Dizajni ndryshoi pas kësaj oferte. Te oferta krijo një version të ri dhe dërgoje atë.",
+  offerExpired: "Oferta ka skaduar. Te oferta krijo një version të ri dhe dërgoje atë.",
+  failed: "Nuk u krye. Provo përsëri.",
+  totalInvalid: "Shkruaj çmimin total si numër.",
+  phoneInvalid: "Shkruaj numrin e telefonit.",
+  notMigrated: "Baza nuk është përgatitur ende për linqet.",
+  adminAction: "Vetëm administratori mund ta dërgojë linkun.",
+} as const;

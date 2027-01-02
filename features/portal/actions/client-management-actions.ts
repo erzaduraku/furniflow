@@ -2,8 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 
-import { countCabinets } from "@/features/furniture/queries/furniture-queries";
-import { isKitchenProject } from "@/features/projects/hub";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
@@ -11,6 +9,7 @@ import { uuidSchema } from "@/lib/validation/common";
 import { NOT_ALLOWED, portalError, type PortalActionResult } from "../errors";
 import { generateInvitationToken, hashInvitationToken, invitationExpiry, invitationPath } from "../invitations";
 import { STAFF_PORTAL } from "../labels";
+import { isEmptyKitchen } from "../queries/publishable";
 import { changeRequestUpdateSchema, decisionSchema, invitationSchema, publishSchema, shareSchema } from "../schemas";
 
 // Staff actions for the client portal. The database re-checks every permission (RLS, triggers, RPCs).
@@ -94,21 +93,6 @@ export async function revokeInvitation(id: string, projectId: string): Promise<P
   if (!data?.length) return { ok: false, error: STAFF_PORTAL.errors.invitationClosed };
   refresh(projectId);
   return { ok: true };
-}
-
-/** A kitchen project with nothing to show the client yet. */
-async function isEmptyKitchen(supabase: Awaited<ReturnType<typeof createClient>>, projectId: string): Promise<boolean> {
-  const [project, rooms] = await Promise.all([
-    supabase.from("projects").select("project_type").eq("id", projectId).maybeSingle(),
-    supabase.from("rooms").select("id, room_type").eq("project_id", projectId).is("deleted_at", null).order("sort_order").order("created_at"),
-  ]);
-  if (project.error ?? rooms.error) throw new Error("Failed to check the kitchen", { cause: project.error ?? rooms.error });
-  const list = rooms.data ?? [];
-  if (!isKitchenProject(project.data?.project_type, list[0]?.room_type)) return false;
-  // Furniture of another room does not make the kitchen ready, unless the project is about more than the kitchen.
-  const kitchens = project.data?.project_type === "kitchen" ? list.filter((r) => r.room_type === "kitchen") : [];
-  const ids = (kitchens.length > 0 ? kitchens : list).map((r) => r.id);
-  return ids.length === 0 || (await countCabinets(supabase, ids)) === 0;
 }
 
 export async function publishDesignReview(input: unknown): Promise<PortalActionResult<{ id: string }>> {

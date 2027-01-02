@@ -3,7 +3,8 @@ export const UNAUTHORIZED_PATH = "/unauthorized";
 export const HOME_PATH = "/";
 
 /** Routes reachable without a session. Everything else requires sign-in. */
-const PUBLIC_PATHS = [LOGIN_PATH, UNAUTHORIZED_PATH] as const;
+// "/k" is a client's link: the phone has no session until the client taps to open it.
+const PUBLIC_PATHS = [LOGIN_PATH, UNAUTHORIZED_PATH, "/k"] as const;
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));

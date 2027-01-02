@@ -5,6 +5,7 @@ import { AlertTriangle, ChevronRight } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { workshopBlockers } from "@/features/kitchen/blockers";
+import { getSendCard } from "@/features/portal/queries/send-queries";
 import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness";
 import { loadManufacturingCatalog } from "@/features/manufacturing/queries/manufacturing-queries";
 import { personName } from "@/features/projects/format";
@@ -65,6 +66,8 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
   const money = (v: string | null) => moneySq(v, q.currency);
   // Every draft has a typed total; an older, calculated quotation is only shown as it was released.
   const manual = editable || isManualQuotation(q.items);
+  // Sent from here only while it is the project's live offer.
+  const send = manual && isLatest && !q.archivedAt && !["cancelled", "rejected", "expired"].includes(q.status) ? await getSendCard(supabase, q.project.id, q.id) : null;
 
   return (
     <div className="space-y-[22px]">
@@ -136,16 +139,17 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
         </p>
       )}
 
-      {editable && pricing && manual ? (
+      {editable && pricing && manual && send ? (
         <ManualQuotationEditor
           quotationId={q.id}
           updatedAt={q.updatedAt}
           currency={q.currency}
           snapshotId={q.manufacturingSnapshotId}
+          send={send}
           initial={{ items: toInputs(q.items), discountType: q.discountType, discountValue: q.discountValue, validUntil: q.validUntil, notes: q.notes, terms: q.terms, internalNotes: q.internal.internalNotes, pricing }}
         />
       ) : manual ? (
-        <ManualQuotationSummary quotation={q} downloadable={q.pricingComplete && hasManualTotal(q.items)} />
+        <ManualQuotationSummary quotation={q} downloadable={q.pricingComplete && hasManualTotal(q.items)} send={send} />
       ) : (
         <div className="space-y-[22px]">
           <div className="flex flex-col gap-[22px] lg:flex-row lg:items-start">
@@ -221,10 +225,13 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
         <QuotationActionsBar id={q.id} status={q.status} updatedAt={q.updatedAt} isLatest={isLatest} archived={!!q.archivedAt} shared={q.sharedWithClient} />
       </section>
 
-      <div className="grid gap-[22px] lg:grid-cols-2">
-        <QuotationVersions versions={versions} currentId={q.id} diff={diff} />
-        <QuotationEvents events={events} />
-      </div>
+      <details>
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold text-primary hover:underline">{MANUAL_LABELS.history}</summary>
+        <div className="mt-2 grid gap-[22px] lg:grid-cols-2">
+          <QuotationVersions versions={versions} currentId={q.id} diff={diff} />
+          <QuotationEvents events={events} />
+        </div>
+      </details>
     </div>
   );
 }
