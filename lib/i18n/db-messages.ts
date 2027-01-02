@@ -90,6 +90,8 @@ export function dbDetailSq(eventType: string, detail: string): string {
 const ERRORS: Record<string, string> = {
   "A design change is waiting for the client's approval": "Një ndryshim i dizajnit pret miratimin e klientit.",
   "A newer version of this quotation exists": "Ka një version më të ri të kësaj oferte.",
+  "Approve the design to accept this offer": "Këtë ofertë e pranoni duke miratuar dizajnin.",
+  "Only an administrator can accept the offer for the client": "Vetëm admini mund ta pranojë ofertën në emër të klientit.",
   "A price list needs between 1 and 5000 items": "Lista e çmimeve duhet të ketë nga 1 deri në 5000 artikuj.",
   "All tasks must be done or cancelled before the order is completed": "Para se të përfundojë porosia, çdo detyrë duhet të jetë e kryer ose e anuluar.",
   "An installation team member is already booked in this time window": "Një anëtar i ekipit të montimit është i zënë në këtë orar.",

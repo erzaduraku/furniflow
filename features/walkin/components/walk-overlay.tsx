@@ -85,7 +85,7 @@ export function WalkOverlay({ walkin, projectId, hint, walk, send }: WalkProps) 
               {T.again}
             </button>
             {(open || walkin.reviewStatus === "approved") && (
-              <Link href={portalHref(projectId, "mirato")} className={designButton("primary", "h-13 min-w-0 flex-[1.4] px-2 text-[15px]")}>
+              <Link href={portalHref(projectId, open ? "mirato" : "porosia")} className={designButton("primary", "h-13 min-w-0 flex-[1.4] px-2 text-[15px]")}>
                 {open ? T.approve : T.approved}
               </Link>
             )}

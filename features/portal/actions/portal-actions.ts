@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { untyped } from "@/features/hardware/queries";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
@@ -111,12 +112,14 @@ export async function decideDesign(input: unknown, projectId: string): Promise<P
   if (!(await requireClient())) return { ok: false, error: NOT_ALLOWED };
   const parsed = decisionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  if (parsed.data.decision === "approved" && !parsed.data.signature) return { ok: false, error: CLIENT_PORTAL.errors.signature };
   const supabase = await createClient();
   // Clients always decide for themselves: `p_on_behalf_of` is never passed from here.
-  const { error } = await supabase.rpc("decide_design_review", {
+  const { error } = await untyped(supabase).rpc("decide_design_review", {
     p_review_id: parsed.data.reviewId,
     p_decision: parsed.data.decision,
     p_comment: parsed.data.comment ?? undefined,
+    p_signature: parsed.data.signature,
   });
   if (error) return { ok: false, error: portalError(error, CLIENT_PORTAL.errors.decisionFailed) };
   refresh(uuidSchema.safeParse(projectId).success ? projectId : undefined);

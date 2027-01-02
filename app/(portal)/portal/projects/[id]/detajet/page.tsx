@@ -73,10 +73,16 @@ export default async function PortalDetailsPage({ params, searchParams }: PagePr
             <Link href={portalHref(project.id, "shenim")} className={footerButton("secondary")}>
               {L.change}
             </Link>
-            {waiting && (
+            {waiting ? (
               <Link href={portalHref(project.id, "mirato")} className={footerButton()}>
                 {L.approve}
               </Link>
+            ) : (
+              review?.status === "approved" && (
+                <Link href={portalHref(project.id, "porosia")} className={footerButton()}>
+                  {PORTAL.approve.follow}
+                </Link>
+              )
             )}
           </>
         ) : undefined

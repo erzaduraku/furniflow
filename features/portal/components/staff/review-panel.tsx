@@ -88,10 +88,10 @@ export function PublishReviewForm({ projectId, quotations, canPublish, disabledR
   );
 }
 
-type RecordProps = { projectId: string; reviewId: string; clients: { id: string; label: string }[] };
+type RecordProps = { projectId: string; reviewId: string; clients: { id: string; label: string }[]; hasOffer: boolean };
 
 /** Records a decision the client gave outside the portal; attributed to the client and to the employee recording it. */
-export function RecordDecisionForm({ projectId, reviewId, clients }: RecordProps) {
+export function RecordDecisionForm({ projectId, reviewId, clients, hasOffer }: RecordProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [clientId, setClientId] = useState(clients[0]?.id ?? "");
@@ -150,6 +150,7 @@ export function RecordDecisionForm({ projectId, reviewId, clients }: RecordProps
         <Label htmlFor="record-comment">{R.how(decision === "approved")}</Label>
         <Textarea id="record-comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} rows={2} placeholder={R.placeholder} />
       </div>
+      {hasOffer && decision === "approved" && <p className="text-sm text-muted-foreground">{R.acceptsOffer}</p>}
       <Button variant="outline" onClick={submit} disabled={pending || !clientId || (decision !== "approved" && !comment.trim())}>
         {pending && <Loader2 className="animate-spin" aria-hidden />} {R.submit}
       </Button>

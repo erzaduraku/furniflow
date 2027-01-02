@@ -1,4 +1,4 @@
-export type PortalScreen = "ec-brenda" | "detajet" | "plani" | "shenim" | "mirato";
+export type PortalScreen = "ec-brenda" | "detajet" | "plani" | "shenim" | "mirato" | "porosia";
 
 /** Address of a client screen. Without a screen it is the project's own link, which opens the walk-in. */
 export function portalHref(projectId: string, screen?: PortalScreen, query: Record<string, string | undefined> = {}): string {

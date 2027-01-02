@@ -11,6 +11,7 @@ import type { Database } from "@/types/database";
 
 import { isKitchenProject, kitchenRoomOf, kitchenShapeOf, roomSize, type HubFacts, type HubRoom } from "../hub";
 import { asksForChange, deriveJourney, isUnanswered, latestReviewStatus, newestReview, pendingRequests, type Journey } from "../journey";
+import { projectsAwaitingPrice } from "./price-queries";
 
 type Client = SupabaseClient<Database>;
 
@@ -144,6 +145,7 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
     quotationStatuses: quotation ? [quotation.status] : [],
     latestReviewStatus: reviewStatus,
     productionStatus: order?.status ?? null,
+    priceMissing: (await projectsAwaitingPrice(supabase, [projectId])).has(projectId),
   });
 
   // The design card shows the approved version, else the one waiting for the client.

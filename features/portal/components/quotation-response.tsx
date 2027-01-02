@@ -1,10 +1,11 @@
 "use client";
 
 import { Check, Loader2, MessageSquare, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -23,10 +24,16 @@ export function MarkQuotationViewed({ quotationId, status }: { quotationId: stri
   return null;
 }
 
-type Props = { quotationId: string; projectId: string; canDecide: boolean };
+type Props = {
+  quotationId: string;
+  projectId: string;
+  canDecide: boolean;
+  /** Set while the offer belongs to a design awaiting approval: one approval accepts both. */
+  approveHref?: string | null;
+};
 
 /** Accept, reject or comment. Accepting does not start production; the workshop confirms the next steps. */
-export function QuotationResponse({ quotationId, projectId, canDecide }: Props) {
+export function QuotationResponse({ quotationId, projectId, canDecide, approveHref }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [comment, setComment] = useState("");
@@ -52,9 +59,15 @@ export function QuotationResponse({ quotationId, projectId, canDecide }: Props) 
       <div className="flex flex-wrap gap-2">
         {canDecide && (
           <>
-            <Button size="sm" onClick={() => setConfirm("accepted")} disabled={pending}>
-              <Check aria-hidden /> {L.accept}
-            </Button>
+            {approveHref ? (
+              <Link href={approveHref} className={buttonVariants({ size: "sm" })}>
+                <Check aria-hidden /> {L.approveDesign}
+              </Link>
+            ) : (
+              <Button size="sm" onClick={() => setConfirm("accepted")} disabled={pending}>
+                <Check aria-hidden /> {L.accept}
+              </Button>
+            )}
             <Button size="sm" variant="outline" onClick={() => setConfirm("rejected")} disabled={pending}>
               <X aria-hidden /> {L.reject}
             </Button>

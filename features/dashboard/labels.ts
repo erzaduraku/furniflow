@@ -42,6 +42,7 @@ export const DASHBOARD_LABELS = {
   actions: {
     changed: "Dërgo për miratim të ri",
     approved: "Krijo porosinë e prodhimit",
+    offer: "Përgatit ofertën",
     quotation: "Shiko dhe dërgoja klientit",
     request: "Hap dizajnin",
     measurement: "Shiko detajet",

@@ -287,15 +287,22 @@ describe("client actions", () => {
   it("decide only for themselves: an on-behalf id from the browser is never forwarded", async () => {
     const { rpc } = mockSupabase();
     session.getCurrentUser.mockResolvedValue(client);
-    const result = await decideDesign({ reviewId: REVIEW, decision: "approved", comment: "Great", onBehalfOf: CLIENT_ID }, PROJECT);
+    const result = await decideDesign({ reviewId: REVIEW, decision: "approved", comment: "Great", signature: "M1 2 L3 4", onBehalfOf: CLIENT_ID }, PROJECT);
     expect(result).toEqual({ ok: true });
-    expect(rpc).toHaveBeenCalledWith("decide_design_review", { p_review_id: REVIEW, p_decision: "approved", p_comment: "Great" });
+    expect(rpc).toHaveBeenCalledWith("decide_design_review", { p_review_id: REVIEW, p_decision: "approved", p_comment: "Great", p_signature: "M1 2 L3 4" });
+  });
+
+  it("do not approve without a signature", async () => {
+    const { rpc } = mockSupabase();
+    session.getCurrentUser.mockResolvedValue(client);
+    expect(await decideDesign({ reviewId: REVIEW, decision: "approved" }, PROJECT)).toMatchObject({ ok: false });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("show the database reason when a version is no longer open", async () => {
     mockSupabase({ error: { code: "55000", message: "This design version is no longer awaiting a decision" } });
     session.getCurrentUser.mockResolvedValue(client);
-    expect(await decideDesign({ reviewId: REVIEW, decision: "approved" }, PROJECT)).toEqual({ ok: false, error: "Ky version i dizajnit nuk pret më vendim." });
+    expect(await decideDesign({ reviewId: REVIEW, decision: "approved", signature: "M1 2 L3 4" }, PROJECT)).toEqual({ ok: false, error: "Ky version i dizajnit nuk pret më vendim." });
   });
 
   it("submit change requests with the session user as author and the image under the project folder", async () => {

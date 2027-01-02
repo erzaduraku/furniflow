@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SIGNATURE_BOX } from "@/features/portal/approval";
 import { KitchenFrontSvg } from "@/features/portal/components/kitchen-front-svg";
 import { ProjectTimeline } from "@/features/portal/components/project-timeline";
 import { PublishReviewForm, RecordDecisionForm } from "@/features/portal/components/staff/review-panel";
@@ -119,7 +120,7 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
               {awaiting && permissions.canEdit && (
                 <div className="space-y-2 border-t pt-4">
                   <h3 className="text-sm font-medium">{L.record.title(awaiting.reviewNumber)}</h3>
-                  <RecordDecisionForm projectId={project.id} reviewId={awaiting.id} clients={overview.shares.map((s) => ({ id: s.clientId, label: s.name ?? s.email ?? L.client }))} />
+                  <RecordDecisionForm projectId={project.id} reviewId={awaiting.id} hasOffer={Boolean(awaiting.quotationId)} clients={overview.shares.map((s) => ({ id: s.clientId, label: s.name ?? s.email ?? L.client }))} />
                 </div>
               )}
               {overview.reviews.length > 0 && (
@@ -147,13 +148,27 @@ export default async function ProjectClientPage({ params }: PageProps<"/projects
                             </div>
                           </details>
                         )}
-                        {decisions.map((a) => (
-                          <p key={a.id}>
-                            <span className="font-medium">{decisionLabel(a.decision)}</span> {L.from} {clientLabel(a.client_id)}
-                            {a.recorded_by && a.recorded_by !== a.client_id ? L.recordedByStaff : ""} · {formatDateTime(a.created_at)}
-                            {a.comment && <span className="block text-muted-foreground">{a.comment}</span>}
-                          </p>
-                        ))}
+                        {decisions.map((a) => {
+                          // Not in the generated types until they are regenerated.
+                          const { signature, signer_name } = a as typeof a & { signature?: string | null; signer_name?: string | null };
+                          return (
+                            <div key={a.id}>
+                              <p>
+                                <span className="font-medium">{decisionLabel(a.decision)}</span> {L.from} {clientLabel(a.client_id)}
+                                {a.recorded_by && a.recorded_by !== a.client_id ? L.recordedByStaff : ""} · {formatDateTime(a.created_at)}
+                                {a.comment && <span className="block text-muted-foreground">{a.comment}</span>}
+                              </p>
+                              {signature && (
+                                <figure className="mt-1 w-fit">
+                                  <svg viewBox={`0 0 ${SIGNATURE_BOX.width} ${SIGNATURE_BOX.height}`} aria-hidden className="h-16 w-50 rounded-md border bg-card">
+                                    <path d={signature} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+                                  </svg>
+                                  <figcaption className="text-xs text-muted-foreground">{L.record.signedBy(signer_name ?? clientLabel(a.client_id))}</figcaption>
+                                </figure>
+                              )}
+                            </div>
+                          );
+                        })}
                       </li>
                     );
                   })}
