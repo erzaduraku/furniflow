@@ -2,6 +2,7 @@ import { handleLengthFor, handlesPerFront } from "@/lib/hardware/rules";
 
 import { dishwasherFront, fillerFrame, fillerPanels } from "./filler";
 import { computeFronts, computeLayout, layoutDimensions, r, type FrontRect, type Layout } from "./layout";
+import { cutCornerNote, foldingLeaf, isLCorner, lCornerLegs, lCornerPanels } from "./l-corner";
 import { resolveFinishColor, resolveMaterial, WORKSHOP_EDGE_BANDING, type RoomMaterialDefaults } from "./materials";
 import type { ConstructionProfile } from "./profiles";
 import type { CabinetDefinition } from "./definitions";
@@ -17,6 +18,7 @@ import type {
   MaterialSlot,
   PartEdge,
   PartGroup,
+  PartNotch,
   PartType,
   Plane,
 } from "./types";
@@ -60,6 +62,8 @@ export type PanelSpec = {
   banded?: EdgePosition[];
   section?: number | null;
   housedIn?: string[];
+  notch?: PartNotch;
+  facing?: "left" | "right";
   notes?: string[];
 };
 
@@ -92,7 +96,7 @@ function addPanel(ctx: Ctx, s: PanelSpec) {
   ];
   const finishColor = resolveFinishColor(config, s.slot);
   const bandOn = (names: string[]) =>
-    profile.subtractBandingFromCutSize ? edges.filter((e) => names.includes(e.edge)).reduce((sum, e) => sum + (e.band?.thickness ?? 0), 0) : 0;
+    profile.subtractBandingFromCutSize && !s.notch ? edges.filter((e) => names.includes(e.edge)).reduce((sum, e) => sum + (e.band?.thickness ?? 0), 0) : 0;
 
   ctx.parts.push({
     id: `${config.id}:${s.key}`,
@@ -118,9 +122,15 @@ function addPanel(ctx: Ctx, s: PanelSpec) {
     position: { x: r(s.at[0]), y: r(s.at[1]), z: r(s.at[2]) },
     size,
     orientation: { plane: s.plane, lengthAxis: s.lengthAxis },
+    ...(s.facing ? { facing: s.facing } : {}),
+    ...(s.notch ? { notch: { ...s.notch, x: r(s.notch.x), z: r(s.notch.z) } } : {}),
     sectionIndex: s.section ?? null,
     housedIn: s.housedIn ?? [],
-    notes: finishColor ? [...(s.notes ?? []), `Finish colour ${finishColor}.`] : (s.notes ?? []),
+    notes: [
+      ...(s.notes ?? []),
+      ...(s.notch ? [cutCornerNote(s.notch, profile.subtractBandingFromCutSize && s.banded?.length ? bandThickness : 0)] : []),
+      ...(finishColor ? [`Finish colour ${finishColor}.`] : []),
+    ],
   });
 }
 
@@ -412,7 +422,7 @@ function buildFronts(ctx: Ctx, L: Layout, def: CabinetDefinition, fronts: FrontR
   }
 }
 
-function addHandle(ctx: Ctx, L: Layout, def: CabinetDefinition, f: FrontRect, frontKey: string, label: string) {
+function addHandle(ctx: Ctx, L: Layout, def: CabinetDefinition, f: FrontRect, frontKey: string, label: string, onRight?: boolean) {
   const { config } = ctx;
   const { type, auto } = config.handle;
   if (type === "none" || type === "edge-profile") return;
@@ -429,7 +439,7 @@ function addHandle(ctx: Ctx, L: Layout, def: CabinetDefinition, f: FrontRect, fr
   let cx: number;
   let cy: number;
   if (vertical) {
-    const handleOnRight = sec.doorCount === 2 ? f.index === 0 : (config.blindCorner ? config.blindCorner.side === "right" : sec.hingeSide === "left");
+    const handleOnRight = onRight ?? (sec.doorCount === 2 ? f.index === 0 : (config.blindCorner ? config.blindCorner.side === "right" : sec.hingeSide === "left"));
     cx = handleOnRight ? f.x1 - inset : f.x0 + inset;
     const half = type === "bar" ? length / 2 : HANDLE.knob / 2;
     const lo = f.y0 + inset + half;
@@ -568,6 +578,20 @@ function buildBase(ctx: Ctx, L: Layout) {
   );
 }
 
+function buildLCorner(ctx: Ctx, L: Layout, def: CabinetDefinition) {
+  const { config, profile } = ctx;
+  for (const panel of lCornerPanels(config, profile, L)) addPanel(ctx, panel);
+  const leaf = foldingLeaf(config, profile, L);
+  ctx.issues.push(
+    ...validateShelfSpacing(L.sections[0].height, config.sections[0].shelfCount, L.t, profile.shelf.minSpacing, "sections.0.shelfCount"),
+    ...validateFrontSize("door", r(leaf.x1 - leaf.x0), r(leaf.y1 - leaf.y0), profile, "sections.0"),
+  );
+  addHandle(ctx, L, def, leaf, "door-fold", "Folding leaf", config.blindCorner?.side !== "right");
+  if (config.base.type === "plinth" || config.base.type === "none") return;
+  const { legSize } = profile.plinth;
+  lCornerLegs(config, profile).forEach(({ x, z }, i) => addHardware(ctx, { key: `leg-${i}`, type: "leg", name: `Leg ${i + 1}`, at: [x, 0, z], size: [legSize, L.baseH, legSize], slot: "legs" }));
+}
+
 /**
  * Generates every component of a cabinet from its configuration. Returns structured errors instead of geometry when
  * the configuration, a derived dimension or a generated part is invalid.
@@ -596,12 +620,15 @@ export function generateCabinet(input: unknown, options: { room?: RoomMaterialDe
       cabinet: { id: config.id, engineVersion: ENGINE_VERSION, config, category: def.category, profileId: profile.id, dimensions: layoutDimensions(config, layout), parts: ctx.parts, notes: [MANUFACTURING_DISCLAIMER] },
     };
   }
-  const fronts = computeFronts(config, profile, layout);
-  buildCarcass(ctx, layout);
-  buildInterior(ctx, layout);
-  buildFronts(ctx, layout, def, fronts);
-  buildDrawerBoxes(ctx, layout, fronts);
-  buildBase(ctx, layout);
+  if (isLCorner(config)) buildLCorner(ctx, layout, def);
+  else {
+    const fronts = computeFronts(config, profile, layout);
+    buildCarcass(ctx, layout);
+    buildInterior(ctx, layout);
+    buildFronts(ctx, layout, def, fronts);
+    buildDrawerBoxes(ctx, layout, fronts);
+    buildBase(ctx, layout);
+  }
 
   issues.push(...validatePartDimensions(ctx.parts));
   if (!issues.length) issues.push(...validateCollisions(ctx.parts));

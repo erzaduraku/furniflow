@@ -35,7 +35,8 @@ function panelToPart(source: CabinetSource, p: CabinetPart): ManufacturingPart {
         materialId: e.band!.materialId,
         thicknessMm: e.band!.thickness,
         // Banding covers the finished edge: L edges run along the length, W edges along the width.
-        lengthMm: e.edge.startsWith("L") ? p.length : p.width,
+        // In an L-shaped board they run along the notch.
+        lengthMm: p.notch ? (e.position === "front" ? p.notch.x : p.notch.z) : e.edge.startsWith("L") ? p.length : p.width,
       })),
     notes: p.notes,
   };

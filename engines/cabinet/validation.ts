@@ -74,7 +74,10 @@ export function validateRules(config: CabinetConfig, def: CabinetDefinition, pro
 
   if (def.blindCorner && !config.blindCorner) out.push(issue("blindCorner", "blind_corner_required", "Corner cabinets need a blind side and width."));
   if (!def.blindCorner && config.blindCorner) out.push(issue("blindCorner", "blind_corner_not_allowed", "Only corner cabinets have a blind panel."));
-  if (config.blindCorner && config.blindCorner.width + profile.fronts.minWidth >= config.width) {
+  if (config.type === "base_l_corner") {
+    if (config.sections.length !== 1 || config.frontMounting !== "overlay") out.push(issue("sections", "l_corner_one_door", "An L-shaped corner has one folding door in front of the box."));
+    if (config.width < config.depth + config.frontThickness + profile.fronts.gap + profile.fronts.edgeGap + profile.fronts.minWidth) out.push(issue("width", "l_corner_too_small", "The arms are too short for the folding door."));
+  } else if (config.blindCorner && config.blindCorner.width + profile.fronts.minWidth >= config.width) {
     out.push(issue("blindCorner.width", "blind_too_wide", "The blind width leaves no room for a door."));
   }
 
@@ -115,8 +118,20 @@ export function validatePartDimensions(parts: CabinetPart[]): CabinetIssue[] {
   return out;
 }
 
-function overlap(a: CabinetPart, b: CabinetPart, axis: "x" | "y" | "z") {
+type Box = Pick<CabinetPart, "position" | "size">;
+
+function overlap(a: Box, b: Box, axis: "x" | "y" | "z") {
   return Math.min(a.position[axis] + a.size[axis], b.position[axis] + b.size[axis]) - Math.max(a.position[axis], b.position[axis]);
+}
+
+/** An L-shaped board as two boxes: the whole strip behind the notch, and what stands beside it. */
+export function boxesOf({ position, size, notch }: Pick<CabinetPart, "position" | "size" | "notch">): Box[] {
+  if (!notch) return [{ position, size }];
+  const behind = size.z - notch.z;
+  return [
+    { position, size: { ...size, z: behind } },
+    { position: { ...position, x: notch.side === "left" ? position.x + notch.x : position.x, z: position.z + behind }, size: { ...size, x: size.x - notch.x, z: notch.z } },
+  ];
 }
 
 /** Pairs of parts whose boxes intersect, ignoring declared housings (grooves). */
@@ -127,7 +142,7 @@ export function findCollisions(parts: CabinetPart[]): [CabinetPart, CabinetPart]
       const a = parts[i];
       const b = parts[j];
       if (a.housedIn.includes(b.key) || b.housedIn.includes(a.key)) continue;
-      if (overlap(a, b, "x") > COLLISION_TOLERANCE && overlap(a, b, "y") > COLLISION_TOLERANCE && overlap(a, b, "z") > COLLISION_TOLERANCE) hits.push([a, b]);
+      if (boxesOf(a).some((p) => boxesOf(b).some((q) => (["x", "y", "z"] as const).every((axis) => overlap(p, q, axis) > COLLISION_TOLERANCE)))) hits.push([a, b]);
     }
   }
   return hits;

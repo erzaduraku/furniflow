@@ -16,6 +16,8 @@ export type CabinetKind = {
   groovedBack: boolean;
   /** A filler whose wall edge is cut on site. */
   scribed?: boolean;
+  /** L-shaped corner with a folding door. */
+  lShaped?: boolean;
 };
 
 export type AssemblyStep = {
@@ -80,7 +82,51 @@ const PANEL_STEPS: Partial<Record<PartType, Omit<AssemblyStep, "nr" | "types">>>
   },
 };
 
-export function assemblySteps({ category, types, groovedBack, scribed }: CabinetKind): AssemblyStep[] {
+/** The L-shaped corner: the shelf goes in before the second side closes the box, and the two leaves are joined before they are hung. */
+function lCornerSteps(standard: Omit<AssemblyStep, "nr">[], groovedBack: boolean, types: ReadonlySet<PartType>): Omit<AssemblyStep, "nr">[] {
+  const [bottom, side, , , inside, door] = standard;
+  const [back, rails] = groovedBack ? [standard[2], standard[3]] : [standard[3], standard[2]];
+  const [shelf, legs, plinth] = (["shelf", "leg", "plinth"] as const).map((t) => types.has(t));
+  const text = {
+    back: groovedBack ? "Fute secilën pjesë të shpinës nga lart në kanalet e veta, me anën e bardhë nga brenda. Takohen në këndin e murit." : "Vendosi dy pjesët e shpinës mbi buzët e prapme të dy krahëve, takoji në këndin e murit dhe fiksoji rreth e rrotull.",
+    rails: "Lidhi katër shinat sipër: dy përpara, me buzën e kantuar jashtë, që takohen në këndin e brendshëm, dhe dy prapa, që takohen në këndin e murit.",
+  };
+  const backStep = { ...back, title: "Shpina me dy pjesë", text: text.back, tip: "Kontrollo me këndore që dy krahët të jenë në 90°." };
+  const railStep = { ...rails, title: "Shinat sipër", text: text.rails, minutes: 8 };
+  return [
+    { ...bottom, title: "Fundi L te anësorja majtas", text: "Prite këndin e fundit dhe kantoje. Lidhe fundin te anësorja majtas, me buzët e kantuara nga dera.", minutes: 8 },
+    {
+      ...side,
+      title: shelf ? "Rafti L dhe anësorja djathtas" : "Anësorja djathtas",
+      text: sentences(shelf && "Vendosi mbajtëset në të dy anësoret dhe ule raftin L: pasi të mbyllet kutia, rafti nuk hyn më.", "Lidhe anësoren djathtas te krahu tjetër i fundit, me buzën e kantuar nga dera."),
+      types: ["shelf", "side_right"],
+      hardware: shelf ? ["shelf_support"] : [],
+      minutes: 6,
+    },
+    ...(groovedBack ? [backStep, railStep] : [railStep, backStep]),
+    {
+      ...inside,
+      title: legs ? "Këmbët" : plinth ? "Bazamenti" : "Kontrolli i trupit",
+      text: sentences(
+        legs && "Ktheje kutinë përmbys dhe fiksoji gjashtë këmbët: dy në fund të secilit krah, një në këndin e murit dhe një në këndin e brendshëm.",
+        plinth && "Bazamenti vjen me dy pjesë, të tërhequra nga dera.",
+        !legs && !plinth && "Shtrëngo të gjitha lidhjet dhe pastro ngjitësin e mbetur.",
+      ),
+      types: ["leg", "plinth"],
+      hardware: ["legs"],
+      minutes: 6,
+    },
+    {
+      ...door,
+      title: "Dera e palosshme",
+      text: "Lidhi dy fletët me menteshat e mesit, me 3 mm mes tyre. Fikso menteshat e trupit te fleta pa dorezë dhe te anësorja, pastaj vare derën. Rregullo hapësirat rreth saj.",
+      tip: "Hape dhe mbylle disa herë: fletët nuk duhet të preken në këndin e brendshëm.",
+      minutes: 15,
+    },
+  ];
+}
+
+export function assemblySteps({ category, types, groovedBack, scribed, lShaped }: CabinetKind): AssemblyStep[] {
   if (types.has("filler")) return fillerSteps(!!scribed);
   for (const type of ["end_panel", "dishwasher_front"] as const) {
     if (types.has(type)) return [{ ...PANEL_STEPS[type]!, nr: 1, types: types.has("handle") ? [type, "handle"] : [type] }];
@@ -177,7 +223,7 @@ export function assemblySteps({ category, types, groovedBack, scribed }: Cabinet
       minutes: 3 + fronts.length * 4,
     },
   ];
-  return steps.map((s, i) => ({ ...s, nr: i + 1, types: s.types.filter((t) => types.has(t)) }));
+  return (lShaped ? lCornerSteps(steps, groovedBack, types) : steps).map((s, i) => ({ ...s, nr: i + 1, types: s.types.filter((t) => types.has(t)) }));
 }
 
 /** Whole cabinet, rounded to 5 minutes. */

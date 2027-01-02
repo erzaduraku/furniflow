@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { isLCorner } from "@/engines/cabinet";
 import { AssemblyGuide } from "@/features/workshop/components/assembly-guide";
 import { CARD, HowToPage, type HowToContext } from "@/features/workshop/components/howto-shell";
 import { ASSEMBLY_LABELS as L, HOWTO_LABELS } from "@/features/workshop/labels";
@@ -24,7 +25,7 @@ async function Assembly({ order, result, component, drawing }: HowToContext) {
 
   const { cabinet, groovedBack } = drawing;
   const hardware = componentHardware(result.hardware, component.id);
-  const steps = assemblySteps({ category: cabinet.category, types: new Set(cabinet.parts.map((p) => p.type)), groovedBack: !!groovedBack, scribed: component.parts.some((p) => !!p.note) }).map((step) => {
+  const steps = assemblySteps({ category: cabinet.category, types: new Set(cabinet.parts.map((p) => p.type)), groovedBack: !!groovedBack, lShaped: isLCorner(cabinet.config), scribed: component.parts.some((p) => !!p.note) }).map((step) => {
     const needs = stepNeeds(step, component.parts, hardware);
     const list = [
       ...needs.parts.map((p) => `${p.name.toLowerCase()} ${p.nr}${p.quantity > 1 ? ` (${p.quantity} copë)` : ""}`),

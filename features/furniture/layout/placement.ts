@@ -1,4 +1,4 @@
-import { CABINET_DEFINITIONS, generateCabinet, type CabinetCategory, type CabinetConfig, type CabinetResult, type RoomMaterialDefaults } from "@/engines/cabinet";
+import { CABINET_DEFINITIONS, generateCabinet, isLCorner, type CabinetCategory, type CabinetConfig, type CabinetResult, type RoomMaterialDefaults } from "@/engines/cabinet";
 import { add, normalizeDegrees, scale } from "@/features/rooms/calculations/geometry";
 import type { Point } from "@/features/rooms/types";
 
@@ -62,6 +62,34 @@ export function cabinetBox(cabinet: Pick<PlacedCabinet, "config" | "placement">)
   const { width, height, depth } = cabinetExtents(cabinet.config);
   const { xMm, yMm, elevationMm, rotationDeg } = cabinet.placement;
   return { origin: { x: xMm, y: yMm }, rotationDeg, widthMm: width, depthMm: depth, bottomMm: elevationMm, topMm: elevationMm + height };
+}
+
+/** What stands in the cabinet's own row: an L-shaped corner without its second arm. */
+export function rowBox(cabinet: Pick<PlacedCabinet, "config" | "placement">): PlanBox {
+  const box = cabinetBox(cabinet);
+  return isLCorner(cabinet.config) ? { ...box, depthMm: cabinet.config.depth + cabinet.config.frontThickness } : box;
+}
+
+/** The second arm of an L-shaped corner as it stands in the row of the other wall, from `fromMm` in front of the first wall. */
+export function secondArmBox(cabinet: Pick<PlacedCabinet, "config" | "placement">, fromMm: number): PlanBox {
+  const box = rowBox(cabinet);
+  const { width } = cabinet.config;
+  const right = cabinet.config.blindCorner?.side === "right";
+  return {
+    ...box,
+    origin: right ? localToPlan(cabinet.placement, width, fromMm) : localToPlan(cabinet.placement, 0, width),
+    rotationDeg: (box.rotationDeg + (right ? 90 : 270)) % 360,
+    widthMm: width - fromMm,
+  };
+}
+
+/** Outline of a cabinet in the plan. */
+export function cabinetOutline(cabinet: Pick<PlacedCabinet, "config" | "placement">): Point[] {
+  if (!isLCorner(cabinet.config)) return boxCorners(cabinetBox(cabinet));
+  const { width: w } = cabinet.config;
+  const d = cabinet.config.depth + cabinet.config.frontThickness;
+  const mirrored = cabinet.config.blindCorner?.side === "right";
+  return [[0, 0], [w, 0], [w, d], [d, d], [d, w], [0, w]].map(([x, z]) => localToPlan(cabinet.placement, mirrored ? w - x : x, z));
 }
 
 /** Slab outline including overhang. */

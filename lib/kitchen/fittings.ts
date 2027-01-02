@@ -1,7 +1,7 @@
-import { isFiller } from "@/engines/cabinet";
+import { isFiller, isLCorner } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { validateItem } from "@/features/furniture/layout/collision";
-import { cabinetRuns, COUNTERTOP_DEFAULTS, generateCountertops } from "@/features/furniture/layout/countertops";
+import { COUNTERTOP_DEFAULTS, generateCountertops } from "@/features/furniture/layout/countertops";
 import { fitsCabinetNiche, newRoomObject, objectBox, objectsOf, placementForBox, snapObject } from "@/features/furniture/layout/objects";
 import { boxCenter, boxCorners, cabinetBox, frame, localToPlan } from "@/features/furniture/layout/placement";
 import { DEFAULT_SNAP } from "@/features/furniture/layout/snapping";
@@ -107,10 +107,9 @@ export function hostedAppliances(layout: Pick<LayoutDocument, "cabinets" | "obje
 
 /** Worktops over every run, long enough to cover filler strips up to `maxFillerMm` at the walls. */
 export function withWorktops(ctx: RoomContext, layout: LayoutDocument, makeId: MakeId, maxFillerMm = 300): LayoutDocument {
-  const runs = cabinetRuns(layout);
   const countertops = generateCountertops(layout, makeId).map((top, i) => {
-    const first = runs[i][0];
-    const box = { ...cabinetBox(first), origin: { x: top.placement.xMm, y: top.placement.yMm }, widthMm: top.lengthMm };
+    const { xMm, yMm, elevationMm, rotationDeg } = top.placement;
+    const box = { origin: { x: xMm, y: yMm }, rotationDeg, widthMm: top.lengthMm, depthMm: top.depthMm, bottomMm: 0, topMm: elevationMm };
     const overhangAt = (side: "left" | "right") => Math.max(fillerAt(ctx, layout, box, side, maxFillerMm), cornerAt(layout, box, side, maxFillerMm));
     return {
       ...top,
@@ -156,8 +155,9 @@ function cornerAt(layout: LayoutDocument, box: PlanBox, side: "left" | "right", 
     const corners = boxCorners(other).map((p) => sub(p, from));
     const inward = corners.map((p) => dot(p, v));
     if (Math.max(...inward) <= 1 || Math.min(...inward) >= box.depthMm - 1) return [];
+    // The worktop on the arm of an L-shaped corner ends with the arm: it has no overhang there.
     const distance = Math.min(...corners.map((p) => dot(p, dir)));
-    return distance < -1 ? [] : [distance - (c.config.type.startsWith("base_") ? COUNTERTOP_DEFAULTS.overhang.front : 0)];
+    return distance < -1 ? [] : [distance - (c.config.type.startsWith("base_") && !isLCorner(c.config) ? COUNTERTOP_DEFAULTS.overhang.front : 0)];
   });
   const nearest = Math.min(...distances);
   return nearest <= maxMm ? Math.max(0, Math.round(nearest)) : 0;

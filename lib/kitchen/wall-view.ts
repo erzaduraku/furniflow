@@ -1,6 +1,7 @@
+import { isLCorner } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { objectBox, objectsOf } from "@/features/furniture/layout/objects";
-import { boxCorners, cabinetBox, categoryOf } from "@/features/furniture/layout/placement";
+import { cabinetOutline, categoryOf, secondArmBox } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet, PlanBox } from "@/features/furniture/layout/types";
 import { getCatalogObject } from "@/features/furniture/objects/catalog";
 
@@ -65,7 +66,14 @@ export function wallView(ctx: RoomContext, layout: LayoutDocument, runs: readonl
       ...panelsOn(layout, run).flatMap(({ panel, s }) => (panel.config.filler?.kind === "end" ? [board(panel, s)] : [])),
     ];
   });
-  return { lengthMm: length, ceilingMm: room.ceilingHeightMm, units: [...units, ...fillers], openings, hoods, things };
+  // The second arm of an L-shaped corner: its leaf is seen here, but the cabinet is moved and sized on its own wall.
+  const arms = (frame.wallId === null ? [] : bases.filter((c) => isLCorner(c.config))).flatMap((c): WallUnit[] => {
+    const box = secondArmBox(c, c.config.depth + c.config.frontThickness);
+    if (!sameDirection(box.rotationDeg, frame.rotationDeg) || Math.abs(inwardOf(frame, box.origin)) > AT_WALL_MM) return [];
+    const run = runs.find((r) => r.level === "base") ?? { key: `${frame.wallId}:base`, level: "base", frame, units: [] };
+    return [{ run, unit: { id: c.id, kind: "filler", s: Math.round(alongOf(frame, box.origin)), widthMm: box.widthMm }, cabinet: c, heightMm: c.config.height }];
+  });
+  return { lengthMm: length, ceilingMm: room.ceilingHeightMm, units: [...units, ...fillers, ...arms], openings, hoods, things };
 }
 
 export type Rect = { left: number; right: number; bottom: number; top: number };
@@ -107,7 +115,7 @@ export function planSnapLines(ctx: RoomContext, layout: LayoutDocument): SnapLin
     const length = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y);
     return [o.offsetMm, o.offsetMm + o.widthMm].map((s) => ({ x: wall.start.x + ((wall.end.x - wall.start.x) * s) / length, y: wall.start.y + ((wall.end.y - wall.start.y) * s) / length }));
   });
-  const points = [...ctx.doc.walls.map((w) => w.start), ...openings, ...layout.cabinets.flatMap((c) => boxCorners(cabinetBox(c)))];
+  const points = [...ctx.doc.walls.map((w) => w.start), ...openings, ...layout.cabinets.flatMap((c) => cabinetOutline(c))];
   return { xs: points.map((p) => p.x), ys: points.map((p) => p.y) };
 }
 

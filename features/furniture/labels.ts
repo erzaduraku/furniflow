@@ -14,6 +14,7 @@ export const CABINET_TYPE_LABELS: Record<CabinetTypeId, string> = {
   base_open_shelf: "Kuti poshtë me raft të hapur",
   base_pullout: "Kuti poshtë nxjerrëse",
   base_corner: "Kuti këndi poshtë",
+  base_l_corner: "Kënd L poshtë",
   base_oven: "Kuti poshtë për furrë",
   wall_single_door: "Kuti lart me një derë",
   wall_double_door: "Kuti lart me dy dyer",

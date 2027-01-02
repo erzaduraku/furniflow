@@ -25,7 +25,7 @@ export const LIBRARY_GROUP_CHIPS: { id: LibraryGroupFilter; label: string }[] = 
   ...WORKSHOP_PRESET_GROUPS.map((g) => ({ id: g.id, label: SHORT_GROUP_LABELS[g.id] })),
 ];
 
-const CORNER_TYPES = new Set<CabinetTypeId>(["base_corner", "wall_corner"]);
+const CORNER_TYPES = new Set<CabinetTypeId>(["base_corner", "base_l_corner", "wall_corner"]);
 
 /** Group of a generic engine type or a configured cabinet, so the same chips filter both tabs. */
 export function groupOfConfig(config: Pick<CabinetConfig, "type">): WorkshopPresetGroup {

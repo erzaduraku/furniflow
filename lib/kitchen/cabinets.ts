@@ -135,6 +135,7 @@ export function kindOf(config: CabinetConfig): CabinetKind | "upper" | "filler" 
   if (own) return own;
   switch (config.type) {
     case "base_corner":
+    case "base_l_corner":
       return "corner";
     case "base_sink":
       return "sink";

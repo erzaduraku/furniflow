@@ -1,4 +1,4 @@
-import { isPanel } from "@/engines/cabinet";
+import { isLCorner, isPanel } from "@/engines/cabinet";
 import { dot } from "@/features/rooms/calculations/geometry";
 
 import { generateCountertops, underWorktopObjects } from "../layout/countertops";
@@ -18,7 +18,7 @@ export function baseCabinetSignature(layout: LayoutDocument): string {
     .filter((c) => categoryOf(c.config) === "base")
     .map((c) => {
       const b = cabinetBox(c);
-      return `${c.id}:${b.origin.x},${b.origin.y},${b.rotationDeg},${b.widthMm},${b.depthMm},${b.topMm}`;
+      return `${c.id}:${b.origin.x},${b.origin.y},${b.rotationDeg},${b.widthMm},${b.depthMm},${b.topMm}${isLCorner(c.config) ? `,${c.config.depth},${c.config.frontThickness},${c.config.blindCorner?.side}` : ""}`;
     })
     .concat(dishwashers)
     .sort()

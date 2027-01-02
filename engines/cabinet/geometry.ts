@@ -22,6 +22,9 @@ const EXPLODE: Record<PartGroup, Vec3> = {
 
 function explodeOffset(part: CabinetPart): Vec3 {
   const base = EXPLODE[part.group];
+  // On the second arm of an L-shaped corner the parts come off sideways, and its side towards the front.
+  if (part.facing) return [Math.abs(base[2]) * (part.facing === "left" ? -1 : 1), 0, 0];
+  if (part.type.startsWith("side_") && part.size.z < part.size.x) return [0, 0, 200];
   if (part.type === "side_left") return [-200, 0, 0];
   if (part.type === "side_right") return [200, 0, 0];
   if (part.type === "top" || part.type === "rail_front" || part.type === "rail_back") return [0, 200, 0];

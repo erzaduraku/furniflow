@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import {
   CABINET_DEFINITIONS,
   CONSTRUCTION_PROFILES,
+  isLCorner,
   MATERIAL_SLOTS,
   section,
   type CabinetConfig,
@@ -142,7 +143,10 @@ export function ConfigPanel(props: Props & { hideMaterials?: boolean }) {
     <div className="grid gap-3 p-3 text-sm">
       <FieldGroup title="Përmasat (mm)">
         <div className="grid grid-cols-3 gap-2">
-          {num("width", "Gjerësia", (c) => c.width, (d, v) => (d.width = v))}
+          {num("width", "Gjerësia", (c) => c.width, (d, v) => {
+            d.width = v;
+            if (isLCorner(d) && d.blindCorner) d.blindCorner.width = v;
+          })}
           {num("height", "Lartësia", (c) => c.height, (d, v) => (d.height = v))}
           {num("depth", "Thellësia", (c) => c.depth, (d, v) => (d.depth = v))}
         </div>
@@ -209,7 +213,7 @@ export function ConfigPanel(props: Props & { hideMaterials?: boolean }) {
               disabled={disabled}
               onChange={(v) => onChange((d) => void (d.blindCorner!.side = v))}
             />
-            {num("blind-width", "Gjerësia e verbër", (c) => c.blindCorner?.width ?? 0, (d, v) => (d.blindCorner!.width = v))}
+            {!isLCorner(config) && num("blind-width", "Gjerësia e verbër", (c) => c.blindCorner?.width ?? 0, (d, v) => (d.blindCorner!.width = v))}
           </div>
         )}
       </FieldGroup>
