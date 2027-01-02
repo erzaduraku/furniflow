@@ -12,7 +12,7 @@ import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { PriceList, WorkshopSettingsForm } from "@/features/quotations/components/pricing-settings";
 import { getWorkshopSettings, listPriceList } from "@/features/quotations/queries/quotation-queries";
 import { MaterialsCard } from "@/features/settings/components/materials-card";
-import { SettingsCard, SpaceCard, StaffList, StandardRows } from "@/features/settings/components/settings-cards";
+import { ModelCredits, SettingsCard, SpaceCard, StaffList, StandardRows } from "@/features/settings/components/settings-cards";
 import { StandardCard } from "@/features/settings/components/standard-card";
 import { SETTINGS_LABELS as L } from "@/features/settings/labels";
 import { getSpaceUsage, getWorkshopStandard, listMaterials, listStaffUsers } from "@/features/settings/queries";
@@ -75,7 +75,10 @@ async function TabContent({ tab }: { tab: SettingsTab }) {
         <SettingsCard title={L.partsTitle} hint={L.partsHint}>
           <StandardRows rows={workshopStandardRows((id) => findMaterial(catalog, id)?.name ?? null)} />
         </SettingsCard>
-        <SpaceCard usage={usage} />
+        <div className="min-w-0 space-y-5.5">
+          <SpaceCard usage={usage} />
+          <ModelCredits />
+        </div>
       </div>
     );
   }

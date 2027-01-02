@@ -51,6 +51,15 @@ export const SETTINGS_LABELS = {
   spaceWarning: "Afër kufirit të planit falas. Fshi skedarët e vjetër ose kalo në një plan me pagesë.",
   spaceUnavailable: "Madhësia nuk u lexua. Rifresko faqen.",
 
+  creditsTitle: "Modelet 3D",
+  credits: {
+    before: "Stolat dhe llambat e dekorit vijnë nga ",
+    source: { label: "Amazon Berkeley Objects", url: "https://amazon-berkeley-objects.s3.amazonaws.com/index.html" },
+    between: ", autor: Amazon.com, licenca ",
+    licence: { label: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+    after: ". Modelet janë ndryshuar: më pak detaje, tekstura më të vogla dhe kordona më të shkurtër.",
+  },
+
   materialsTitle: "Çmimet e materialeve",
   materialsHint: "Pllakat: çmimi për pllakë ose për m². Kantimi: për metër. Hekurishtet: për copë, palë ose set.",
 

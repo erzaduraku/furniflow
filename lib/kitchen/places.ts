@@ -14,11 +14,12 @@ import { fitsIsland, isCornerItem, isDishwasher, itemLevel, itemWidth, makeItem,
 import { wallsByName } from "./room-shapes";
 import { boxInterval, freeSegments, pointAt, wallRunFrame, type Interval, type RunFrame } from "./run-frame";
 import { carriedBy } from "./second-row";
+import { islandPlaces } from "./seats";
 import { blockedOn, kitchenRuns, TOUCH_MM, unitEnd, type KitchenRun } from "./units";
 
 /** Where something from the library can go without moving what already stands there. */
 
-export type PlaceOptions = { makeId: MakeId; rules: FillerRules; /** The wall (or "island") that is looked at now; it is tried first. */ prefer?: string | null; /** Let go here on that wall: only that wall counts, and the free stretch under it comes first. */ nearMm?: number };
+export type PlaceOptions = { makeId: MakeId; rules: FillerRules; /** The wall (or "island") that is looked at now; it is tried first. */ prefer?: string | null; /** Let go here on that wall: only that wall counts, and the free stretch under it comes first. */ nearMm?: number; /** The same place as a point of the room. */ near?: Point };
 
 /** Every wall, the one in view first, as the key of its base row. */
 export function wallKeys(ctx: RoomContext, prefer?: string | null, only = false): { key: string; frame: RunFrame }[] {
@@ -101,11 +102,17 @@ export function dropPlace(ctx: RoomContext, layout: LayoutDocument, wall: { key:
 
 const GRID_MM = 400;
 
-/** An appliance or decor object in the first free place: along the walls, or on a grid in the room. */
-export function placeObject(ctx: RoomContext, layout: LayoutDocument, catalogId: string, { makeId, prefer, nearMm }: Pick<PlaceOptions, "makeId" | "prefer" | "nearMm">): EditResult | null {
+/** An appliance or decor object in the first free place: at the island, along the walls, or on a grid in the room. */
+export function placeObject(ctx: RoomContext, layout: LayoutDocument, catalogId: string, { makeId, prefer, nearMm, near }: Pick<PlaceOptions, "makeId" | "prefer" | "nearMm" | "near">): EditResult | null {
   const entry = getCatalogObject(catalogId);
   const start = entry && newRoomObject(catalogId, makeId(), nextObjectName(layout, entry), ctx.doc.ceilingHeightMm);
   if (!entry || !start) return null;
+  if (entry.atIsland && (nearMm === undefined || prefer === "island")) {
+    for (const placement of islandPlaces(ctx, layout, entry, start.placement.elevationMm, near)) {
+      const next = addObject(layout, { ...start, placement });
+      if (validateItem(ctx, next, start.id).length === 0) return { layout: next, selectId: null };
+    }
+  }
   const { width, depth } = objectSize(entry);
   const walls = wallKeys(ctx, prefer, nearMm !== undefined);
   const along = walls.flatMap(({ frame }) => Array.from({ length: Math.floor((frame.lengthMm - width) / 100) + 1 }, (_, i): { at: Point; rotationDeg: number } => ({ at: pointAt(frame, width / 2 + i * 100, depth / 2), rotationDeg: frame.rotationDeg })));

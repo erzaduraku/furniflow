@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { roomContext, validateLayout } from "@/features/furniture/layout/collision";
-import { objectsOf } from "@/features/furniture/layout/objects";
+import { objectBox, objectsOf } from "@/features/furniture/layout/objects";
+import { boxCenter, countertopBox } from "@/features/furniture/layout/placement";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
+import { OBJECT_CATALOG } from "@/features/furniture/objects/catalog";
 import { componentOf, KITCHEN_COMPONENTS, widthsOf } from "@/lib/kitchen/components";
 import { KITCHEN_GROUPS } from "@/lib/kitchen/components/groups";
 import { editKitchen } from "@/lib/kitchen/edit";
@@ -10,9 +12,9 @@ import { DEFAULT_FILLER_RULES } from "@/lib/kitchen/filler-rules";
 import { dropCard, placeCard, type LibraryCard } from "@/lib/kitchen/place-card";
 import { wallKeys } from "@/lib/kitchen/places";
 import { whyRefused } from "@/lib/kitchen/refusals";
-import { alongOf } from "@/lib/kitchen/run-frame";
+import { alongOf, inwardOf, sameDirection } from "@/lib/kitchen/run-frame";
 import { itemsToSave, savedItemsSchema } from "@/lib/kitchen/saved-components";
-import { findUnit, kitchenRuns } from "@/lib/kitchen/units";
+import { findUnit, kitchenRuns, unitEnd } from "@/lib/kitchen/units";
 import { freeObjects } from "@/lib/kitchen/wall-view";
 
 import { idFactory, kitchenRoom } from "./helpers/kitchen-room";
@@ -39,6 +41,7 @@ function kitchen() {
   };
   return {
     now: () => layout,
+    remove: (id: string) => void (layout = { ...layout, objects: objectsOf(layout).filter((o) => o.id !== id) }),
     add: (c: LibraryCard, prefer: string | null = wall) => good(placeCard(ctx, layout, c, { ...options, prefer }), c.name),
     drop: (c: LibraryCard, atMm: number, key = `${wall}:base`) => good(dropCard(ctx, layout, c, key, atMm, options), c.name),
     tryDrop: (c: LibraryCard, atMm: number, key = `${wall}:base`) => dropCard(ctx, layout, c, key, atMm, options),
@@ -149,6 +152,76 @@ describe("cards of Shto", () => {
     k.add(object(id));
     expect(objectsOf(k.now()).some((o) => o.catalogId === id)).toBe(true);
     expect(freeObjects(k.now())).toHaveLength(1);
+  });
+});
+
+describe("at an island", () => {
+  const island = () => {
+    const k = kitchen();
+    k.add(group("ishull-gatimi"));
+    const run = kitchenRuns(ctx, k.now()).find((r) => r.frame.wallId === null)!;
+    return { k, run, length: Math.max(...run.units.map(unitEnd)) };
+  };
+  const boxes = (k: ReturnType<typeof kitchen>, id: string) => objectsOf(k.now()).filter((o) => o.catalogId === id).map((o) => objectBox(o)!);
+  const DECOR = OBJECT_CATALOG.filter((o) => o.atIsland);
+
+  it.each(DECOR.filter((o) => o.mounting === "floor").map((o) => o.id))("%s stands behind it and looks at it", (id) => {
+    const { k, run } = island();
+    for (let i = 0; i < 3; i++) k.add(object(id));
+    const stools = boxes(k, id);
+    expect(stools).toHaveLength(3);
+    for (const s of stools) {
+      expect(sameDirection(s.rotationDeg, run.frame.rotationDeg)).toBe(true);
+      expect(inwardOf(run.frame, s.origin) + s.depthMm).toBeLessThan(0);
+      expect(inwardOf(run.frame, s.origin) + s.depthMm).toBeGreaterThan(-400);
+    }
+  });
+
+  it.each(DECOR.filter((o) => o.mounting === "ceiling").map((o) => o.id))("%s hangs above the middle of it, well over the worktop", (id) => {
+    const { k, run, length } = island();
+    k.add(object(id));
+    const [lamp] = boxes(k, id);
+    expect(Math.abs(alongOf(run.frame, lamp.origin) + lamp.widthMm / 2 - length / 2)).toBeLessThan(5);
+    expect(lamp.topMm).toBe(room.ceilingHeightMm);
+    expect(lamp.bottomMm).toBeGreaterThan(918 + 600);
+  });
+
+  it("goes near the place where it is let go over the island", () => {
+    const { k, run } = island();
+    k.drop(object("llambe-kon-gri"), 100, run.key);
+    const [lamp] = boxes(k, "llambe-kon-gri");
+    expect(alongOf(run.frame, lamp.origin)).toBeLessThan(500);
+  });
+});
+
+describe("at an island with two rows", () => {
+  const island = () => {
+    const k = kitchen();
+    k.add(group("ishull-ruajtje"));
+    return { k, runs: kitchenRuns(ctx, k.now()).filter((r) => r.frame.wallId === null) };
+  };
+  const last = (k: ReturnType<typeof kitchen>) => objectBox(objectsOf(k.now()).at(-1)!)!;
+
+  it("a stool taken away can be put back", () => {
+    const { k } = island();
+    const stool = objectsOf(k.now()).filter((o) => o.catalogId === "stol-druri-zi")[0];
+    k.remove(stool.id);
+    k.add(object("stol-druri-zi"));
+    expect(last(k).rotationDeg).toBeCloseTo(objectBox(stool)!.rotationDeg);
+    expect(Math.hypot(last(k).origin.x - objectBox(stool)!.origin.x, last(k).origin.y - objectBox(stool)!.origin.y)).toBeLessThan(60);
+  });
+
+  it("a lamp hangs over the middle of both, or at the end where it is let go", () => {
+    const { k, runs } = island();
+    k.add(object("llambe-kon-gri"));
+    const tops = k.now().countertops.map((t) => boxCenter(countertopBox(t)));
+    const centre = { x: tops.reduce((s, p) => s + p.x, 0) / tops.length, y: tops.reduce((s, p) => s + p.y, 0) / tops.length };
+    expect(Math.hypot(boxCenter(last(k)).x - centre.x, boxCenter(last(k)).y - centre.y)).toBeLessThan(200);
+    for (const run of runs) {
+      const other = island().k;
+      other.drop(object("llambe-kon-gri"), 100, run.key);
+      expect(alongOf(run.frame, boxCenter(last(other)))).toBeLessThan(700);
+    }
   });
 });
 

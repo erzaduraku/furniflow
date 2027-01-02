@@ -18,7 +18,7 @@ const fitted = (id: string, room = large, current = undefined as Parameters<type
   if (!f.ok) throw new Error(f.reason);
   return f.layout;
 };
-const chairs = (layout: ReturnType<typeof fitted>) => objectsOf(layout).filter((o) => o.catalogId === "karrige");
+const chairs = (layout: ReturnType<typeof fitted>) => objectsOf(layout).filter((o) => o.catalogId === "stol-druri-zi");
 
 describe("the style of an upper row", () => {
   it("is none when a cabinet without a card hangs in it", () => {
@@ -78,18 +78,24 @@ describe("two colours", () => {
 });
 
 describe("an island with seats", () => {
-  it.each(["ishull-ulese-antracit", "ishull-ulese-arra"])("%s has chairs under a deeper worktop", (id) => {
+  it.each(["ishull-ulese-antracit", "ishull-ulese-arra"])("%s has stools under a deeper worktop", (id) => {
     const layout = fitted(id);
     expect(chairs(layout)).toHaveLength(3);
     expect(layout.countertops.filter((t) => t.overhang.back === 300)).toHaveLength(1);
   });
 
-  it("takes its chairs along when another kitchen comes, but leaves the others", () => {
+  it("takes its stools along when another kitchen comes, but leaves the others", () => {
     const layout = fitted("ishull-ulese-arra");
     const [seat] = chairs(layout);
     const own = { ...seat, id: "own", placement: { ...seat.placement, xMm: 3600, yMm: 3200 } };
     const current = { ...layout, objects: [...objectsOf(layout), own] };
     expect(chairs(fitted("rresht-vogel-lis", large, { current })).map((c) => c.id)).toEqual(["own"]);
     expect(chairs(fitted("ishull-ulese-arra", large, { current: layout }))).toHaveLength(3);
+  });
+
+  it("also takes the chairs of an older kitchen along", () => {
+    const layout = fitted("ishull-ulese-arra");
+    const older = { ...layout, objects: objectsOf(layout).map((o) => (o.catalogId === "stol-druri-zi" ? { ...o, catalogId: "karrige" } : o)) };
+    expect(objectsOf(fitted("ishull-ulese-arra", large, { current: older })).filter((o) => o.catalogId === "karrige")).toHaveLength(0);
   });
 });

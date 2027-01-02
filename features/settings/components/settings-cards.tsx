@@ -84,6 +84,24 @@ export function SpaceCard({ usage }: { usage: SpaceUsage | null }) {
   );
 }
 
+/** Who made the 3D models that are not ours (the licence asks for it). */
+export function ModelCredits() {
+  const link = ({ label, url }: { label: string; url: string }) => (
+    <a href={url} target="_blank" rel="noreferrer" className="font-semibold text-primary underline-offset-2 hover:underline">{label}</a>
+  );
+  return (
+    <SettingsCard title={L.creditsTitle}>
+      <Hint>
+        {L.credits.before}
+        {link(L.credits.source)}
+        {L.credits.between}
+        {link(L.credits.licence)}
+        {L.credits.after}
+      </Hint>
+    </SettingsCard>
+  );
+}
+
 export function StaffList({ users }: { users: StaffUser[] }) {
   if (users.length === 0) return <p className="text-sm text-muted-foreground">{L.noUsers}</p>;
   return (

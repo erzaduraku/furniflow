@@ -102,17 +102,33 @@ function glbBounds(path: string): { min: number[]; max: number[] } {
 describe("object catalog", () => {
   const json = JSON.parse(readFileSync(join(process.cwd(), "public/models/objekte/catalog.json"), "utf8")) as CatalogJson;
 
-  it("has the 38 generated objects with unique ids, Albanian names and files on disk", () => {
-    expect(OBJECT_CATALOG).toHaveLength(38);
-    expect(new Set(OBJECT_CATALOG.map((o) => o.id)).size).toBe(38);
+  const imported = JSON.parse(readFileSync(join(process.cwd(), "scripts/models/decor.json"), "utf8")) as { id: string; name: string; source: string }[];
+
+  it("has the 38 generated and 23 imported objects with unique ids, Albanian names and files on disk", () => {
+    expect(OBJECT_CATALOG).toHaveLength(38 + 23);
+    expect(new Set(OBJECT_CATALOG.map((o) => o.id)).size).toBe(38 + 23);
     for (const o of OBJECT_CATALOG) {
       expect(existsSync(join(process.cwd(), "public", o.glb)), o.glb).toBe(true);
       expect(existsSync(join(process.cwd(), "public", o.thumbnail)), o.thumbnail).toBe(true);
     }
   });
 
-  it("matches catalog.json (name, category, mounting, size) for every model", () => {
-    expect(json.map((j) => j.id).sort()).toEqual(OBJECT_CATALOG.map((o) => o.id).sort());
+  it("gives every downloaded model a credit, and keeps it small", () => {
+    const credits = readFileSync(join(process.cwd(), "public/models/CREDITS.md"), "utf8");
+    expect(credits).toContain("Amazon.com");
+    expect(credits).toContain("https://creativecommons.org/licenses/by/4.0/");
+    for (const m of imported) {
+      expect(getCatalogObject(m.id)?.name).toBe(m.name);
+      expect(credits).toContain(`| \`objekte/${m.id}.glb\` | ${m.name} | ${m.source} |`);
+      const file = readFileSync(join(process.cwd(), "public", getCatalogObject(m.id)!.glb));
+      expect(file.byteLength, m.id).toBeLessThanOrEqual(1_000_000);
+      const { meshes, accessors } = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString("utf8")) as { meshes: { primitives: { indices: number }[] }[]; accessors: { count: number }[] };
+      expect(meshes.flatMap((x) => x.primitives).reduce((sum, p) => sum + accessors[p.indices].count / 3, 0), m.id).toBeLessThanOrEqual(20_000);
+    }
+  });
+
+  it("matches catalog.json (name, category, mounting, size) for every generated model; the others are imported", () => {
+    expect([...json, ...imported].map((j) => j.id).sort()).toEqual(OBJECT_CATALOG.map((o) => o.id).sort());
     for (const j of json) {
       const o = getCatalogObject(j.id)!;
       expect(o).toMatchObject({ name: j.name, category: j.category, mounting: MOUNTING[j.mounting], glb: j.file });

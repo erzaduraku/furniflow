@@ -1,6 +1,6 @@
 /*
  * Fixed 3D objects that are placed in a room but never manufactured: appliances, furniture, decor and lights.
- * Models live in /public/models/objekte (from scripts/models/build_generic_models.py) and may be replaced by the
+ * Models live in /public/models/objekte (from build_generic_models.py and import_decor.mjs in scripts/models) and may be replaced by the
  * client's own exports with the same id. Nothing here depends on a model's geometry beyond the stored bounds: when a
  * model is replaced, update `bounds` (tests/room-objects.test.ts compares them with the GLB files).
  *
@@ -29,6 +29,8 @@ export type CatalogObject = {
   blocksWalking: boolean;
   /** Elevation of the origin for a new object (wall objects); ceiling and worktop objects take it from the room. */
   defaultElevationMm: number;
+  /** Goes to the island first: a stool behind it, a hanging lamp above it. */
+  atIsland?: true;
 };
 
 export const OBJECT_CATEGORIES: { id: ObjectCategory; label: string }[] = [
@@ -68,7 +70,7 @@ const ENTRIES: Entry[] = [
   { id: "tv-65", name: 'TV 65"', category: "decor", mounting: "wall", bounds: b([0, 0, 0], [1450, 840, 32]), blocksWalking: true, defaultElevationMm: 1000 },
   { id: "karrige", name: "Karrige", category: "furniture", mounting: "floor", bounds: b([10, 0, 10], [450, 900, 510]), blocksWalking: true },
   { id: "tavoline-buke-180", name: "Tavolinë buke 180", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [1800, 750, 900]), blocksWalking: true },
-  { id: "llambe-varur", name: "Llambë e varur", category: "lighting", mounting: "ceiling", bounds: b([0, -920, 0], [300, 0, 300]), blocksWalking: false },
+  { id: "llambe-varur", name: "Llambë e varur", category: "lighting", mounting: "ceiling", bounds: b([0, -920, 0], [300, 0, 300]), blocksWalking: false, atIsland: true },
   { id: "spot", name: "Spot", category: "lighting", mounting: "ceiling", bounds: b([0, -252, 0], [120, 0, 120]), blocksWalking: false },
   { id: "induksion-60", name: "Pllakë me induksion 60", category: "appliance", mounting: "on-worktop", bounds: b([0, -50, 0], [600, 8, 520]), blocksWalking: false },
   { id: "induksion-80", name: "Pllakë me induksion 80", category: "appliance", mounting: "on-worktop", bounds: b([0, -50, 0], [800, 8, 520]), blocksWalking: false },
@@ -94,6 +96,30 @@ const ENTRIES: Entry[] = [
   { id: "rubinet-larte", name: "Rubinet i lartë", category: "appliance", mounting: "on-worktop", bounds: b([0, 0, 0], [106, 352, 208]), blocksWalking: false },
   { id: "rubinet-drejte", name: "Rubinet i drejtë", category: "appliance", mounting: "on-worktop", bounds: b([2, 0, 2], [50, 262, 226]), blocksWalking: false },
   { id: "shirit-led-60", name: "Shirit LED 60", category: "lighting", mounting: "wall", bounds: b([0, 0, 0], [600, 12, 18]), blocksWalking: false, defaultElevationMm: 1386 },
+  // Amazon Berkeley Objects, CC BY 4.0: scripts/models/import_decor.mjs, public/models/CREDITS.md.
+  { id: "stol-druri-zi", name: "Stol druri i zi", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [440, 615, 361]), blocksWalking: true, atIsland: true },
+  { id: "stol-dru-metal", name: "Stol dru dhe metal", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [480, 679, 401]), blocksWalking: true, atIsland: true },
+  { id: "stol-druri-natyral", name: "Stol druri natyral", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [407, 698, 322]), blocksWalking: true, atIsland: true },
+  { id: "stol-kembe-teli", name: "Stol druri, këmbë teli", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [326, 610, 326]), blocksWalking: true, atIsland: true },
+  { id: "stol-shale-kafe", name: "Stol shalë kafe", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [454, 830, 473]), blocksWalking: true, atIsland: true },
+  { id: "stol-shpine-zi", name: "Stol me shpinë, i zi", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [457, 938, 552]), blocksWalking: true, atIsland: true },
+  { id: "stol-shpine-kafe", name: "Stol i lartë me shpinë, kafe", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [463, 1065, 562]), blocksWalking: true, atIsland: true },
+  { id: "stol-shpine-gri", name: "Stol i lartë me shpinë, gri e çelët", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [459, 1033, 571]), blocksWalking: true, atIsland: true },
+  { id: "stol-gri-metal", name: "Stol gri, këmbë metalike", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [490, 960, 490]), blocksWalking: true, atIsland: true },
+  { id: "stol-shpine-hapur-gri", name: "Stol me shpinë të hapur, gri", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [536, 925, 524]), blocksWalking: true, atIsland: true },
+  { id: "stol-shpine-hapur-blu", name: "Stol me shpinë të hapur, blu-gjelbër", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [536, 939, 522]), blocksWalking: true, atIsland: true },
+  { id: "stol-shpine-bardhe", name: "Stol me shpinë, i bardhë", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [507, 973, 576]), blocksWalking: true, atIsland: true },
+  { id: "stol-ulet-gri", name: "Stol i ulët gri, këmbë të zeza", category: "furniture", mounting: "floor", bounds: b([0, 0, 0], [469, 814, 480]), blocksWalking: true, atIsland: true },
+  { id: "llambe-abazhur", name: "Llambë me abazhur pëlhure", category: "lighting", mounting: "ceiling", bounds: b([0, -950, 0], [399, 0, 399]), blocksWalking: false, atIsland: true },
+  { id: "llambe-beton-kupe", name: "Llambë betoni, kupë", category: "lighting", mounting: "ceiling", bounds: b([0, -759, 0], [170, 0, 170]), blocksWalking: false, atIsland: true },
+  { id: "llambe-beton-top", name: "Llambë betoni, top", category: "lighting", mounting: "ceiling", bounds: b([0, -764, 0], [139, 0, 139]), blocksWalking: false, atIsland: true },
+  { id: "llambe-5-globe", name: "Llambë me 5 globe", category: "lighting", mounting: "ceiling", bounds: b([0, -869, 0], [863, 0, 299]), blocksWalking: false, atIsland: true },
+  { id: "llambe-xham-zeze", name: "Llambë xhami e zezë", category: "lighting", mounting: "ceiling", bounds: b([0, -950, 0], [265, 0, 265]), blocksWalking: false, atIsland: true },
+  { id: "llambe-kupole-xhami", name: "Llambë kupolë xhami gri", category: "lighting", mounting: "ceiling", bounds: b([0, -950, 0], [569, 0, 568]), blocksWalking: false, atIsland: true },
+  { id: "llambe-kon-gri", name: "Llambë kon gri", category: "lighting", mounting: "ceiling", bounds: b([0, -683, 0], [267, 0, 267]), blocksWalking: false, atIsland: true },
+  { id: "llambe-bardhe-dru", name: "Llambë e bardhë me dru", category: "lighting", mounting: "ceiling", bounds: b([0, -966, 0], [153, 0, 153]), blocksWalking: false, atIsland: true },
+  { id: "llambe-thurur", name: "Llambë e thurur", category: "lighting", mounting: "ceiling", bounds: b([0, -950, 0], [456, 0, 456]), blocksWalking: false, atIsland: true },
+  { id: "llambe-3-koka", name: "Llambë me 3 koka, gri", category: "lighting", mounting: "ceiling", bounds: b([0, -557, 0], [582, 0, 177]), blocksWalking: false, atIsland: true },
 ];
 
 export const OBJECT_CATALOG: CatalogObject[] = ENTRIES.map((e) => ({
