@@ -73,7 +73,7 @@ Every screen was compared with the design in the browser on 2026-12-27; the full
 | Projektet | /projects | partly | "Të përfunduara këtë muaj" uses updated_at (no completion date stored) |
 | Klientet | /customers, /customers/[id] | partly | Aligned to a render of the design |
 | Kalendari | /calendar | done | Aligned to a render of the design |
-| Cilesimet | /admin | partly | Tab "Integrimet AI" comes with feat/ai-integrations; "Kantimi standard" is a choice of the firm's edging and has a "Ruaj" button, which the artboard does not draw; tabs 44 px instead of 40; needs migration 20261231100000. Compared at 1440 and 390 px with sample data, not with a real account |
+| Cilesimet | /admin | partly | Tab "Integrimet AI" comes with feat/ai-integrations; "Kantimi standard" is a choice of the firm's edging and has a "Ruaj" button, which the artboard does not draw; tabs 44 px instead of 40; needs migration 20261231100000. Compared at 1440 and 390 px with sample data, not with a real account; Materialet links to the supplier list also without automatic prices, and a worktop without a slab size shows as incomplete (prompt 10.5) |
 | Integrimet | — | missing | Comes with feat/ai-integrations |
 | Showroom (all) | — | missing | Needs its own prompt |
 | ProjektIRi | /projects/new | partly | Kitchen opens the wizard, other types the hub |
@@ -84,7 +84,7 @@ Every screen was compared with the design in the browser on 2026-12-27; the full
 | Gatshme | redirects to …/kuzhina | n/a | No longer in the design. Merged into Kuzhina; templates are data in lib/templates (not in the database) |
 | Pershtate | redirects to …/kuzhina | n/a | No longer in the design. Merged into Kuzhina |
 | Rregullo | /projects/[id]/kitchen/[roomId]/rregullo | partly | Fillers are real parts: selected in the plan or on the wall; gaps offer "Shto mbushës" / "Shto kuti". Not in the artboard: edges to pull with the size by the pointer, moving and Ctrl+copying in the plan, on the wall and in 3D, "Mat", "Ngjyros", ×2/×3/×4, several cabinets at once, the height of the upper row, the "?" list of keys, fronts drawn in their real colour. "Shto" (key A): search and cards (ready groups, cabinets with their own widths, appliances, decor, "Të miat" of the firm), a click puts a card in the first free place and a drag takes it to the wall; an empty kitchen can start there. "Panel anësor" on the free ends of a row (base, upper, tall, island) and "Front si kutitë" for a dishwasher; both are real parts that follow the row |
-| Perfundo | /projects/[id]/kitchen/[roomId]/perfundo | partly | "Shkruaj çmimin" only for admins; saves before it opens the client page, warns about a worktop without a material |
+| Perfundo | /projects/[id]/kitchen/[roomId]/perfundo | partly | "Shkruaj çmimin" only for admins; saves before it opens the client page, warns about a worktop without a material; names what is missing for the cut list, with a link (prompt 10.5) |
 | Editori | /projects/[id]/rooms/[roomId]/furniture | partly | "Hap ofertën" instead of the running total; the KUJDES card for gaps ("Shto mbushës" / "Shto kuti") stands under the Banaku row; generic cabinets listed under Punëtoria as "Të tjera" |
 | Dizajni3D | /projects/[id]/rooms/[roomId]/furniture | partly | No floor swatches or "Ruaj si variant"; "Ruaj foto" needs the prompt 3 migration; portal does not show renders yet |
 | Materialet | /projects/[id]/rooms/[roomId]/furniture | partly | "Anësoret e dukshme" sets the side board of every cabinet, not only exposed ones; drawer/upper groups pick all fronts of those cabinets |

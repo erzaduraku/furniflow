@@ -153,6 +153,7 @@ export function calculateHardware(instances: GeneratedInstance[], catalog: Manuf
           issues.push({
           severity: "error",
           code: "hardware_missing",
+          hardwareCategory: need.category,
           instanceId: inst.source.instanceId,
             message: `${inst.source.name}: ${quantity} ${need.unit === "pcs" ? "×" : need.unit + "(s) of"} ${need.slot ? HARDWARE_SLOT_LABELS[need.slot].toLowerCase() : need.category} required but no product is selected.`,
           });

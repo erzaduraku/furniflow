@@ -134,6 +134,8 @@ export type ManufacturingIssue = {
   instanceId?: string;
   partId?: string;
   materialId?: string;
+  /** Kind of hardware a `hardware_missing` issue asks for. */
+  hardwareCategory?: string;
 };
 
 // ---------------------------------------------------------------------------- parts

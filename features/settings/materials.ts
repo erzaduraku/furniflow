@@ -26,11 +26,11 @@ export const materialSchema = z
   .refine((m) => (m.lengthMm === null) === (m.widthMm === null));
 export type NewMaterial = z.infer<typeof materialSchema>;
 
-/** Boards need a thickness and a sheet size for the cutting plan; worktops are ordered to size. */
+/** Boards and worktop slabs need a thickness and a sheet size, or production blocks on them. */
 export function isMaterialReady(m: Pick<NewMaterial, "lengthMm" | "thicknessMm"> & { category: string }): boolean {
   if (m.category === "other") return true;
   if (m.thicknessMm === null) return false;
-  return m.category === "worktop" || m.category === "edge_banding" || m.lengthMm !== null;
+  return m.category === "edge_banding" || m.lengthMm !== null;
 }
 
 /** Edging a cabinet can be given: its thickness goes into the cut list. */

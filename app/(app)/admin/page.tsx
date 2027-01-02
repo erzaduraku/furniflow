@@ -90,13 +90,11 @@ async function TabContent({ tab }: { tab: SettingsTab }) {
       <div className="grid items-start gap-5.5 xl:grid-cols-[1fr_300px]">
         <div className="min-w-0 space-y-5.5">
           <MaterialsCard materials={materials} />
-          {/* Only automatic pricing uses the price lists. */}
-          {auto && (
-            <SettingsCard title={L.materialsTitle} hint={L.materialsHint}>
-              <Link href="/admin/pricing" className={designButton("secondary")}>{PRICE_LIST_LABELS.title}</Link>
-              <PriceList rows={await listPriceList(supabase)} currency={settings.currency} />
-            </SettingsCard>
-          )}
+          {/* The supplier list also picks the hardware of the cut list; only automatic pricing uses the material prices. */}
+          <SettingsCard title={auto ? L.materialsTitle : L.hardwareTitle} hint={auto ? L.materialsHint : L.hardwareHint}>
+            <Link href="/admin/pricing" className={designButton("secondary")}>{PRICE_LIST_LABELS.title}</Link>
+            {auto && <PriceList rows={await listPriceList(supabase)} currency={settings.currency} />}
+          </SettingsCard>
         </div>
         <StandardCard standard={standard} materials={materials} auto={auto} />
       </div>

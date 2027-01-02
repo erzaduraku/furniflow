@@ -70,7 +70,8 @@ describe("material import", () => {
     ]);
     expect(read.known).toBe(1);
     expect(read.errors.map((e) => e.row)).toEqual([5]);
-    expect(read.materials.every(isMaterialReady)).toBe(true);
+    // A worktop without a slab size blocks production, so it is not ready.
+    expect(read.materials.map(isMaterialReady)).toEqual([true, true, false]);
     expect(isMaterialReady({ category: "melamine", lengthMm: null, thicknessMm: 18 })).toBe(false);
     expect(readMaterialRows([["Kodi"]], [])).toBeNull();
   });
