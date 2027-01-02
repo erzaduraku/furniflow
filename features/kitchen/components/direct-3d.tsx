@@ -7,6 +7,7 @@ import { Raycaster, Vector2, Vector3, type Object3D } from "three";
 import { useLayoutEditor } from "@/features/furniture/editor/layout-store";
 import { planToWorld, worldToPlan } from "@/features/rooms/three/units";
 import { alongOf, pointAt } from "@/lib/kitchen/run-frame";
+import { itemBehind } from "@/lib/kitchen/panels";
 import { findUnit, kitchenRuns, type KitchenRun } from "@/lib/kitchen/units";
 
 import { clickUnit, select } from "../editor/actions";
@@ -43,7 +44,9 @@ export function Direct3d({ selected }: { selected: readonly string[] }) {
     };
     const itemAt = (x: number, y: number) => {
       const hit = aim(x, y).intersectObjects(get().scene.children, true).find((h) => "isMesh" in h.object && isShown(h.object));
-      return { id: hit ? itemOf(hit.object) : null, point: hit?.point ?? new Vector3() };
+      const id = hit ? itemOf(hit.object) : null;
+      const { doc } = useLayoutEditor.getState();
+      return { id: id && doc ? itemBehind(doc, id) : id, point: hit?.point ?? new Vector3() };
     };
     /** Place along the row under the pointer: where its ray comes closest to the line of the row through the pressed point. */
     const alongRow = (run: KitchenRun, pressed: Vector3) => {

@@ -313,6 +313,8 @@ export type ManufacturingSummary = {
   /** Fillers are not cabinets: they are counted apart, and only when there are any. */
   cabinets: number;
   fillers?: number;
+  /** End panels and dishwasher fronts, counted like fillers. */
+  panels?: number;
   countertops: number;
   parts: number;
   boardMaterials: number;

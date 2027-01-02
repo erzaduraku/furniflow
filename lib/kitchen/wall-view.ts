@@ -6,7 +6,7 @@ import { getCatalogObject } from "@/features/furniture/objects/catalog";
 
 import { BASE_HEIGHT_MM } from "./cabinets";
 import { alongOf, inwardOf, sameDirection, type RunFrame } from "./run-frame";
-import { gapsOf, type KitchenRun, type Unit } from "./units";
+import { gapsOf, panelsOn, TOUCH_MM, type KitchenRun, type Unit } from "./units";
 import { worktopTop } from "./upper-row";
 
 /** One wall seen from the front: `s` from left to right, heights from the floor, both in millimetres. */
@@ -51,14 +51,20 @@ export function wallView(ctx: RoomContext, layout: LayoutDocument, runs: readonl
   const bases = layout.cabinets.filter((c) => categoryOf(c.config) === "base");
   const units = runs.flatMap((run) => {
     const rowHeight = (bases.find((c) => run.units.some((u) => u.id === c.id)) ?? bases[0])?.config.height ?? BASE_HEIGHT_MM;
+    const panels = panelsOn(layout, run);
     return run.units.map((unit): WallUnit => {
-      const cabinet = layout.cabinets.find((c) => c.id === unit.id);
+      // A dishwasher looks like its front.
+      const cabinet = unit.kind === "dishwasher" ? panels.find((p) => p.panel.config.filler?.kind === "dishwasher" && Math.abs(p.s - unit.s) <= TOUCH_MM)?.panel : layout.cabinets.find((c) => c.id === unit.id);
       return { run, unit, cabinet, heightMm: cabinet?.config.height ?? rowHeight };
     });
   });
-  const fillers = runs.flatMap((run) =>
-    gapsOf(ctx, layout, run).flatMap(({ filler, from }): WallUnit[] => (filler ? [{ run, unit: { id: filler.id, kind: "filler", s: from, widthMm: filler.config.width }, cabinet: filler, heightMm: filler.config.height }] : [])),
-  );
+  const fillers = runs.flatMap((run) => {
+    const board = (c: PlacedCabinet, s: number): WallUnit => ({ run, unit: { id: c.id, kind: "filler", s, widthMm: c.config.width }, cabinet: c, heightMm: c.config.height });
+    return [
+      ...gapsOf(ctx, layout, run).flatMap(({ filler, from }) => (filler ? [board(filler, from)] : [])),
+      ...panelsOn(layout, run).flatMap(({ panel, s }) => (panel.config.filler?.kind === "end" ? [board(panel, s)] : [])),
+    ];
+  });
   return { lengthMm: length, ceilingMm: room.ceilingHeightMm, units: [...units, ...fillers], openings, hoods, things };
 }
 

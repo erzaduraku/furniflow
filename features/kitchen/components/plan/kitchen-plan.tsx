@@ -46,7 +46,8 @@ export function KitchenPlan({ room, layout, compact = false, wallLabels = false,
   const font = Math.max(box.w, box.h) / 34;
   const { orient } = view;
 
-  const cabinets = layout.cabinets.filter((c) => categoryOf(c.config) !== "wall");
+  // The front of a dishwasher is not drawn apart from the machine.
+  const cabinets = layout.cabinets.filter((c) => categoryOf(c.config) !== "wall" && c.config.filler?.kind !== "dishwasher");
   const uppers = layout.cabinets.filter((c) => categoryOf(c.config) === "wall");
   const dishwashers = (layout.objects ?? []).flatMap((o) => {
     const b = o.catalogId === DISHWASHER_ID ? objectBox(o) : null;

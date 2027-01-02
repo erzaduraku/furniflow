@@ -4,6 +4,7 @@ import type { ObstacleType, Opening, Point, RoomDocument, Wall } from "@/feature
 
 import { issueText } from "../engine-text";
 import { getCatalogObject } from "../objects/catalog";
+import { UNDER_WORKTOP_ID } from "./countertops";
 import { fitsCabinetNiche, isBelowSurface, objectBox, objectsOf, supportingCountertop } from "./objects";
 import { boxCenter, boxCorners, cabinetBox, countertopBox, frame, generateCached, originForCenter } from "./placement";
 import type { LayoutDocument, LayoutIssue, PlacedCabinet, PlanBox, RoomObject } from "./types";
@@ -155,6 +156,8 @@ function overlapAllowed(a: Entry, b: Entry, layout: LayoutDocument): boolean {
   const o = a.kind === "object" ? a : b.kind === "object" ? b : null;
   const other = o === a ? b : a;
   if (!o || o.kind !== "object") return false;
+  // The front of a dishwasher covers the machine.
+  if (other.kind === "cabinet" && other.cabinet.config.filler?.kind === "dishwasher" && o.object.catalogId === UNDER_WORKTOP_ID) return true;
   const mounting = getCatalogObject(o.object.catalogId)?.mounting;
   if (mounting === "built-in-niche") return other.kind === "cabinet" && fitsCabinetNiche(o.object, other.cabinet);
   if (mounting === "on-worktop" && supportingCountertop(o.object, layout)) {

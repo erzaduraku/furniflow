@@ -98,6 +98,8 @@ function needsFor({ source, cabinet }: GeneratedInstance, rules: HardwareRules, 
   if (shelves.length && rules.shelfSupports)
     out.push({ category: "shelf_support", slot: null, hardwareId: rules.shelfSupports.hardwareId, quantity: shelves.length * rules.shelfSupports.perShelf, unit: "pcs", rule: `Shelf supports: ${rules.shelfSupports.perShelf} per adjustable shelf`, partIds: shelves });
 
+  // What holds a dishwasher front comes with the machine.
+  if (cfg.filler?.kind === "dishwasher") return out;
   if (isFiller(cfg)) {
     const { hardwareId, quantity } = rules.fillerScrews ?? { quantity: DEFAULT_FILLER_RULES.screws };
     out.push({

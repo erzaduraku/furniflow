@@ -1,4 +1,4 @@
-import { isFiller } from "@/engines/cabinet";
+import { isFiller, isPanel } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { underWorktopObjects } from "@/features/furniture/layout/countertops";
 import { objectBox, objectsOf } from "@/features/furniture/layout/objects";
@@ -199,8 +199,21 @@ function fillersOn(layout: LayoutDocument, run: KitchenRun): { at: number; fille
   const f = run.frame;
   return layout.cabinets.flatMap((c) => {
     const p = { x: c.placement.xMm, y: c.placement.yMm };
-    const here = isFillerItem(c) && (categoryOf(c.config) === "wall") === (run.level === "upper") && sameDirection(c.placement.rotationDeg, f.rotationDeg) && Math.abs(inwardOf(f, p)) < 60;
+    const here = isFillerItem(c) && !isPanel(c.config) && (categoryOf(c.config) === "wall") === (run.level === "upper") && sameDirection(c.placement.rotationDeg, f.rotationDeg) && Math.abs(inwardOf(f, p)) < 60;
     return here ? [{ at: alongOf(f, p) + c.config.width / 2, filler: c }] : [];
+  });
+}
+
+/** End panels and dishwasher fronts of a row, each at its left edge. */
+export function panelsOn(layout: LayoutDocument, run: KitchenRun): { s: number; panel: PlacedCabinet }[] {
+  const f = run.frame;
+  return layout.cabinets.flatMap((c) => {
+    const p = { x: c.placement.xMm, y: c.placement.yMm };
+    if (!isPanel(c.config) || (categoryOf(c.config) === "wall") !== (run.level === "upper") || (run.level !== "upper" && run.level !== "base")) return [];
+    if (!sameDirection(c.placement.rotationDeg, f.rotationDeg) || Math.abs(inwardOf(f, p)) >= 60) return [];
+    const s = Math.round(alongOf(f, p));
+    // Two islands may stand on one line: the panel belongs to the row it touches.
+    return run.units.some((u) => s >= u.s - c.config.width - TOUCH_MM && s <= unitEnd(u) + TOUCH_MM) ? [{ s, panel: c }] : [];
   });
 }
 

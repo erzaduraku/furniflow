@@ -23,7 +23,7 @@ export default function PartsPage({ params, searchParams }: PageProps<"/producti
             <div className="min-w-0 space-y-[18px] xl:flex-[1_1_380px]">
               <section className={CARD}>
                 <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-base font-semibold">{component.parts[0].type === "filler" ? L.fillerDrawing : L.drawing}</h2>
+                  <h2 className="text-base font-semibold">{component.parts[0].type === "filler" ? L.fillerDrawing : component.parts[0].type === "end_panel" || component.parts[0].type === "dishwasher_front" ? L.panelDrawing : L.drawing}</h2>
                   <span className="text-[13px] text-muted-foreground">{L.drawingHint}</span>
                 </div>
                 <ExplodedView key={component.id} cabinet={drawing?.cabinet ?? null} numbers={numbers} label={L.drawingAlt(component.code, component.pieces)} />

@@ -21,6 +21,7 @@ import { lastingId } from "@/lib/kitchen/fit-changes";
 import { FIT_LABELS } from "@/lib/kitchen/labels";
 import { isEditedByHand, kitchenSignature } from "@/lib/kitchen/signature";
 import { lacksWorktopMaterial } from "@/lib/kitchen/summary";
+import { isPanel } from "@/engines/cabinet";
 import { isFillerItem, kitchenRuns } from "@/lib/kitchen/units";
 import type { Pins } from "@/lib/kitchen/wall-sets";
 import { KITCHEN_TEMPLATES, type KitchenTemplate } from "@/lib/templates";
@@ -333,6 +334,7 @@ describe("step 3", () => {
     for (const { id, config } of layout().cabinets) {
       const unit = record().modules.find((m) => m.itemId === id);
       if (unit) expect(titleOf(id)).toBe(config.width === unit.widthMm ? undefined : `${unit.label}: ${config.width / 10} cm (ishte ${unit.widthMm / 10})`);
+      else if (isPanel(config)) expect(titleOf(id)).toBeUndefined();
       else if (kindOf(config) === "filler") expect(titleOf(id)).toMatch(new RegExp(`^U shtua mbushës ${config.width} mm `));
       else if (kindOf(config) === "door" || kindOf(config) === "drawer") if (titleOf(id)) expect(titleOf(id)).toMatch(new RegExp(` ${Math.round(config.width / 10)}$`));
     }
@@ -462,7 +464,8 @@ describe("work done by hand", () => {
     ["another kind", { ...layout, cabinets: layout.cabinets.map((c) => (c.config.type === "base_drawer" ? { ...c, config: { ...c.config, type: "base_double_door" as const } } : c)) }, true],
     ["another number of drawers", { ...layout, cabinets: layout.cabinets.map((c) => (c.config.type === "base_drawer" ? { ...c, config: { ...c.config, sections: c.config.sections.map((s) => ({ ...s, drawerCount: 5 })) } } : c)) }, true],
     ["dishwasher removed", { ...layout, objects: [] }, true],
-    ["fillers changed by the room", { ...layout, cabinets: layout.cabinets.filter((c) => !isFillerItem(c)) }, false],
+    ["fillers changed by the room", { ...layout, cabinets: layout.cabinets.filter((c) => !isFillerItem(c) || isPanel(c.config)) }, false],
+    ["dishwasher front taken off", { ...layout, cabinets: layout.cabinets.filter((c) => !isPanel(c.config)) }, true],
     ["removed", { ...layout, cabinets: layout.cabinets.slice(1) }, true],
     ["coloured", first((c) => ({ ...c, config: { ...c.config, colors: { ...c.config.colors, handle: "#123456" } } })), false],
   ])("%s", (_, after, edited) => expect(isEditedByHand(after, signature)).toBe(edited));

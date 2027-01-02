@@ -4,7 +4,7 @@ import type { HardwareLine } from "@/engines/manufacturing";
 import type { ComponentHardware, WorkshopPart } from "./parts";
 
 /*
- * The six standard assembly steps of a cabinet (two for a filler). Titles and texts depend on what the cabinet really has (rails or top,
+ * The six standard assembly steps of a cabinet (two for a filler, one for a panel). Titles and texts depend on what the cabinet really has (rails or top,
  * legs or plinth, shelves, drawers, doors); part numbers and hardware counts come from the order's data.
  */
 
@@ -60,8 +60,31 @@ const fillerSteps = (toWall: boolean): AssemblyStep[] => [
   },
 ];
 
+/** One board that goes on site, once the row stands level. */
+const PANEL_STEPS: Partial<Record<PartType, Omit<AssemblyStep, "nr" | "types">>> = {
+  end_panel: {
+    title: "Paneli anësor",
+    text: "Vendose panelin te ana e dukshme, rrafsh me frontet përpara. Mbaje me morseta dhe vidhose nga brenda kutisë, që vidat të mos duken.",
+    hardware: ["screw"],
+    tool: "trapan, morseta, nivelues",
+    tip: "Kontrollo që vida të mos dalë në faqen e jashtme: duhet të jetë më e shkurtër se dy pllakat bashkë.",
+    minutes: 10,
+  },
+  dishwasher_front: {
+    title: "Fronti i pjatalarëses",
+    text: "Vendose pjatalarësen në vend dhe nivelizoje. Fiksoje frontin te dera e saj me pjesët që vijnë me makinën, në një lartësi me frontet pranë.",
+    hardware: ["handle"],
+    tool: "trapan, nivelues",
+    tip: "Hape derën deri në fund: fronti nuk duhet të prekë bazamentin dhe frontet pranë.",
+    minutes: 15,
+  },
+};
+
 export function assemblySteps({ category, types, groovedBack, scribed }: CabinetKind): AssemblyStep[] {
   if (types.has("filler")) return fillerSteps(!!scribed);
+  for (const type of ["end_panel", "dishwasher_front"] as const) {
+    if (types.has(type)) return [{ ...PANEL_STEPS[type]!, nr: 1, types: types.has("handle") ? [type, "handle"] : [type] }];
+  }
   const has = (...list: PartType[]) => list.some((t) => types.has(t));
   const rails = has("rail_front", "rail_back");
   const drawers = has("drawer_front", "drawer_side");

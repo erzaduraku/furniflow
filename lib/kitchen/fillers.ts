@@ -1,13 +1,13 @@
-import { createDefaultConfig, FILLER_WIDTH_RANGE, resolveFinishColor, resolveMaterialId, type CabinetCategory, type CabinetConfig, type CabinetTypeId, type MaterialSlot } from "@/engines/cabinet";
-import { stableStringify } from "@/engines/manufacturing";
+import { FILLER_WIDTH_RANGE, type CabinetConfig } from "@/engines/cabinet";
 import { validateItem, type RoomContext } from "@/features/furniture/layout/collision";
-import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 
 import { placedCabinet } from "./cabinets";
+import { fillerConfig } from "./filler-config";
 import { classifyGap, DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import type { MakeId } from "./fittings";
 import { FILLER_LABELS as L } from "./labels";
+import { refitPanels, unchanged } from "./panels";
 import { wallLetter } from "./room-shapes";
 import { inwardOf, placementAt } from "./run-frame";
 import { gapsOf, gapWidth, isClosed, isFillerItem, isTallKind, kitchenRuns, unitEnd, type Gap } from "./units";
@@ -17,8 +17,6 @@ import { gapsOf, gapWidth, isClosed, isFillerItem, isTallKind, kitchenRuns, unit
  * made like any other part. A filler follows the cabinet next to it (height, front material), so it is worked out again
  * after every change instead of being edited by hand.
  */
-
-const TYPES: Record<CabinetCategory, CabinetTypeId> = { base: "base_filler", wall: "wall_filler", tall: "tall_filler" };
 
 export type FillerOptions = {
   rules?: FillerRules;
@@ -30,7 +28,7 @@ export type FillerOptions = {
 export const withoutFillers = (layout: LayoutDocument): LayoutDocument =>
   layout.cabinets.some(isFillerItem) ? { ...layout, cabinets: layout.cabinets.filter((c) => !isFillerItem(c)) } : layout;
 
-export const kitchenGaps = (ctx: RoomContext, layout: LayoutDocument): Gap[] => kitchenRuns(ctx, layout).flatMap((r) => gapsOf(ctx, layout, r));
+export const kitchenGaps = (ctx: RoomContext, layout: LayoutDocument, runs = kitchenRuns(ctx, layout)): Gap[] => runs.flatMap((r) => gapsOf(ctx, layout, r));
 
 export const isCorner = (g: Pick<Gap, "start" | "end">) => g.start === "corner" || g.end === "corner";
 
@@ -50,39 +48,16 @@ function neighbourOf(layout: LayoutDocument, gap: Gap): PlacedCabinet | null {
   return layout.cabinets.find((c) => c.id === unit?.id) ?? null;
 }
 
-export const frontSlot = (config: CabinetConfig): MaterialSlot =>
-  config.sections.some((s) => s.front === "doors" || s.front === "flap") ? "door" : config.sections.some((s) => s.front === "drawers") ? "drawerFront" : "front";
-
 /** Board width on the saw list: the gap plus what is cut off along the wall. */
 export const fillerCutWidth = (config: CabinetConfig) => config.width + (config.filler?.kind === "wall" && config.filler.side !== "between" ? config.filler.scribe : 0);
 
 export function makeFiller(ctx: RoomContext, layout: LayoutDocument, gap: Gap, id: string, rules: FillerRules = DEFAULT_FILLER_RULES): PlacedCabinet | null {
   const neighbour = neighbourOf(layout, gap);
   if (!neighbour || !gap.run.frame.wallId) return null;
-  const source = neighbour.config;
-  const base = createDefaultConfig(TYPES[categoryOf(source)], id);
   const corner = isCorner(gap);
   // Next to a tall unit (or between two cabinets) there is no wall to cut to.
   const side = gap.end === "unit" && (gap.start === "wall" || gap.start === "corner") ? "left" : gap.start === "unit" && (gap.end === "wall" || gap.end === "corner") ? "right" : "between";
-  const slot = frontSlot(source);
-  const colors = { front: resolveFinishColor(source, slot), body: resolveFinishColor(source, "body") };
-  const config: CabinetConfig = {
-    ...base,
-    profileId: source.profileId,
-    width: gapWidth(gap),
-    height: source.height,
-    depth: source.depth,
-    boardThickness: source.boardThickness,
-    backThickness: source.backThickness,
-    frontThickness: source.frontThickness,
-    frontMounting: source.frontMounting,
-    base: { ...source.base },
-    edgeBanding: { ...source.edgeBanding },
-    filler: { kind: corner ? "corner" : "wall", side, scribe: rules.scribeMm, battenWidth: rules.battenMm },
-    cabinetMaterial: source.cabinetMaterial,
-    materials: { ...base.materials, front: resolveMaterialId(source, slot), body: resolveMaterialId(source, "body"), edgeBanding: source.materials.edgeBanding },
-    colors: { ...(colors.front ? { front: colors.front } : {}), ...(colors.body ? { body: colors.body } : {}) },
-  };
+  const config = fillerConfig(neighbour.config, id, gapWidth(gap), { kind: corner ? "corner" : "wall", side, scribe: rules.scribeMm, battenWidth: rules.battenMm });
   const { frame, level } = gap.run;
   const name = L.name({ wall: wallLetter(ctx.doc.walls, frame.wallId!), upper: level === "upper", place: corner ? "corner" : side === "between" ? "between" : "wall", widthMm: fillerCutWidth(config) });
   const { xMm, yMm, elevationMm } = neighbour.placement;
@@ -93,27 +68,29 @@ export function makeFiller(ctx: RoomContext, layout: LayoutDocument, gap: Gap, i
 const sameSpot = (a: Gap, b: Gap) =>
   a.run.key === b.run.key && a.start === b.start && a.end === b.end && (a.start !== "unit" || a.end !== "unit" || a.left?.id === b.left?.id || a.right?.id === b.right?.id);
 
-const unchanged = (a: PlacedCabinet, b: PlacedCabinet) => a.name === b.name && stableStringify([a.placement, a.config]) === stableStringify([b.placement, b.config]);
-
 type RefitOptions = FillerOptions & {
   /** Also fill gaps that were not there before; one the user left open on purpose stays open. */
   fill: boolean;
   /** This filler keeps its place whatever its width. */
   keepId?: string;
+  /** Dishwashers that were not there before get a front; as `fill` by default. */
+  addFronts?: boolean;
 };
 
-/** The fillers of `before` worked out again for the cabinets of `after`; one whose gap closed is taken out. */
-export function refitFillers(ctx: RoomContext, before: LayoutDocument | null, after: LayoutDocument, { rules = DEFAULT_FILLER_RULES, makeId, fill, keepId, roomBefore = ctx }: RefitOptions): LayoutDocument {
-  if (!fill && !before?.cabinets.some(isFillerItem) && !after.cabinets.some(isFillerItem)) return after;
+/** The fillers and panels of `before` worked out again for the cabinets of `after`; one whose gap closed is taken out. */
+export function refitFillers(ctx: RoomContext, before: LayoutDocument | null, after: LayoutDocument, { rules = DEFAULT_FILLER_RULES, makeId, fill, keepId, addFronts = fill, roomBefore = ctx }: RefitOptions): LayoutDocument {
+  if (!fill && !addFronts && !before?.cabinets.some(isFillerItem) && !after.cabinets.some(isFillerItem)) return after;
   const bare = withoutFillers(after);
-  const old = before ? kitchenGaps(roomBefore, before) : [];
+  const runsBefore = before ? kitchenRuns(roomBefore, before) : [];
+  const runs = kitchenRuns(ctx, after);
+  const old = before ? kitchenGaps(roomBefore, before, runsBefore) : [];
   const fillers = new Map<string, PlacedCabinet>();
   const put = (gap: Gap, id: string, previous: PlacedCabinet[] = []) => {
     const made = makeFiller(ctx, bare, gap, id, rules);
     if (!made || validateItem(ctx, { ...bare, cabinets: [...bare.cabinets, made] }, id).length > 0) return;
     fillers.set(id, previous.find((p) => unchanged(p, made)) ?? made);
   };
-  for (const gap of kitchenGaps(ctx, after)) {
+  for (const gap of kitchenGaps(ctx, after, runs)) {
     if (!canFill(gap)) continue;
     const was = old.find((g) => sameSpot(g, gap));
     const makeable = classifyGap(gapWidth(gap), rules) === "filler";
@@ -125,14 +102,16 @@ export function refitFillers(ctx: RoomContext, before: LayoutDocument | null, af
       if (makeable || chosen || filler.id === keepId) put(gap, filler.id, [filler, current]);
     } else if (fill && makeable && !(was && classifyGap(gapWidth(was), rules) === "filler")) put(gap, makeId());
   }
+  const panels = refitPanels(ctx, { before, after, bare: { ...bare, cabinets: [...bare.cabinets, ...fillers.values()] }, runs, runsBefore, makeId, addFronts });
+  for (const panel of panels) fillers.set(panel.id, panel);
   const present = new Set(after.cabinets.map((c) => c.id));
   const cabinets = after.cabinets.flatMap((c) => (isFillerItem(c) ? (fillers.get(c.id) ?? []) : c));
   cabinets.push(...[...fillers.values()].filter((f) => !present.has(f.id)));
   return cabinets.length === after.cabinets.length && cabinets.every((c, i) => c === after.cabinets[i]) ? after : { ...after, cabinets };
 }
 
-/** For the furniture editor: fillers follow the cabinets, but only the ones that are there; none is added or brought back. */
-export function followFillers(ctx: RoomContext, before: LayoutDocument, after: LayoutDocument, options: FillerOptions): LayoutDocument {
+/** For the furniture editor: fillers follow the cabinets, but only the ones that are there; none is added or brought back. With `addFronts` a new dishwasher gets its front. */
+export function followFillers(ctx: RoomContext, before: LayoutDocument, after: LayoutDocument, options: FillerOptions & Pick<RefitOptions, "addFronts">): LayoutDocument {
   const present = new Set(after.cabinets.map((c) => c.id));
   const kept = { ...before, cabinets: before.cabinets.filter((c) => !isFillerItem(c) || present.has(c.id)) };
   const next = refitFillers(ctx, kept, after, { ...options, fill: false });
@@ -173,5 +152,5 @@ export const needsFillerUpgrade = (layout: LayoutDocument) => layout.cabinets.le
 export function upgradeFillers(ctx: RoomContext, layout: LayoutDocument, options: FillerOptions): { marked: LayoutDocument; filled: LayoutDocument } | null {
   if (!needsFillerUpgrade(layout)) return null;
   const marked = { ...layout, cabinets: layout.cabinets.map((c) => ({ ...c, config: { ...c.config, fillersVersion: 1 as const } })) };
-  return { marked, filled: fillGaps(ctx, marked, options) };
+  return { marked, filled: refitFillers(ctx, null, marked, { ...options, fill: true, addFronts: false }) };
 }

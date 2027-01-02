@@ -38,7 +38,8 @@ function isDark(color: string | null): boolean {
 /** One cabinet or dishwasher as its front looks. */
 export function ElevationUnit({ unit, cabinet, heightMm: height, y, selected, color, named, onSelect, onGrab }: Props) {
   const bottom = cabinet?.placement.elevationMm ?? 0;
-  const plinth = cabinet?.config.base?.height ?? (unit.kind === "dishwasher" ? Math.max(0, height - BASE_BOX_MM) : 0);
+  // An end panel reaches the floor.
+  const plinth = cabinet?.config.filler?.kind === "end" ? 0 : cabinet?.config.base?.height ?? (unit.kind === "dishwasher" ? Math.max(0, height - BASE_BOX_MM) : 0);
   const x = unit.s;
   const w = unit.widthMm;
   const top = y(bottom + height);
@@ -46,8 +47,8 @@ export function ElevationUnit({ unit, cabinet, heightMm: height, y, selected, co
   const section = cabinet?.config.sections[0];
   const kind = unit.kind === "dishwasher" || !cabinet ? "dishwasher" : kindOf(cabinet.config);
   const drawers = kind === "drawer" || kind === "cooktop" ? (section?.drawerCount ?? 3) : 0;
-  const doors = section?.front === "doors" ? section.doorCount : 0;
-  const name = cabinet?.name ?? "";
+  const doors = section?.front === "doors" && !cabinet?.config.filler ? section.doorCount : 0;
+  const name = (unit.kind !== "dishwasher" && cabinet?.name) || "";
   const label = name || L.kinds.appliance;
   const labelWidth = Math.max(460, label.length * 40 + 80);
   return (

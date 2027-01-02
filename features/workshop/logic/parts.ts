@@ -57,6 +57,8 @@ const PART_ORDER: CuttingListRow["partType"][] = [
   "plinth",
   "filler",
   "filler_batten",
+  "end_panel",
+  "dishwasher_front",
   "countertop",
 ];
 
@@ -90,9 +92,10 @@ export function buildParts(code: string, rows: CuttingListRow[]): WorkshopPart[]
     }));
 }
 
-const CODE: Record<CabinetCategory | "countertop" | "filler", string> = { base: "K", wall: "W", tall: "T", countertop: "B", filler: "M" };
-const RANK = ["K", "W", "T", "B", "M"];
+const CODE: Record<CabinetCategory | "countertop" | "filler" | "panel", string> = { base: "K", wall: "W", tall: "T", countertop: "B", filler: "M", panel: "P" };
+const RANK = ["K", "W", "T", "B", "M", "P"];
 const isFillerRow = ({ partType }: CuttingListRow) => partType === "filler" || partType === "filler_batten";
+const isPanelRow = ({ partType }: CuttingListRow) => partType === "end_panel" || partType === "dishwasher_front";
 
 /** Cabinet categories of approved designs (`design_reviews.design_snapshot`), newest first; the newest one wins. */
 export function designCategories(designs: unknown[]): Map<string, CabinetCategory> {
@@ -103,7 +106,7 @@ export function designCategories(designs: unknown[]): Map<string, CabinetCategor
 }
 
 /**
- * Components of the order with stable codes (K = base, W = wall, T = tall, B = worktop, M = filler). Only the snapshot's names and
+ * Components of the order with stable codes (K = base, W = wall, T = tall, B = worktop, M = filler, P = panel). Only the snapshot's names and
  * ids and the never-changing cabinet category are used, so labels already glued on parts stay valid.
  */
 export function buildComponents(result: Pick<ManufacturingResult, "cuttingList">, categories: ReadonlyMap<string, CabinetCategory>): WorkshopComponent[] {
@@ -115,7 +118,7 @@ export function buildComponents(result: Pick<ManufacturingResult, "cuttingList">
     id,
     rows,
     name: rows[0].cabinetName,
-    letter: CODE[rows[0].partType === "countertop" ? "countertop" : isFillerRow(rows[0]) ? "filler" : (categories.get(id) ?? "base")],
+    letter: CODE[rows[0].partType === "countertop" ? "countertop" : isFillerRow(rows[0]) ? "filler" : isPanelRow(rows[0]) ? "panel" : (categories.get(id) ?? "base")],
   }));
   list.sort((a, b) => RANK.indexOf(a.letter) - RANK.indexOf(b.letter) || collator.compare(a.name, b.name) || compareText(a.id, b.id));
 

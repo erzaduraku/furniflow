@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { cabinetConfigSchema, createDefaultConfig, generateCabinet, type CabinetConfig } from "@/engines/cabinet";
+import { cabinetConfigSchema, createDefaultConfig, generateCabinet, isPanel, type CabinetConfig } from "@/engines/cabinet";
 import { DEFAULT_MANUFACTURING_SETTINGS, FILLER_SCREWS_ID, generateManufacturing, manufacturingInputHash, type ManufacturingInput, type ManufacturingMaterial } from "@/engines/manufacturing";
 import { diffDesignVersions, type DesignSnapshot } from "@/features/changes/diff";
 import { buildSavePayload, useLayoutEditor } from "@/features/furniture/editor/layout-store";
@@ -153,7 +153,7 @@ describe("filling a room", () => {
         if (!f.ok) continue;
         expect(validateLayout(roomContext(r), f.layout)).toEqual([]);
         const titles = f.changes.filter((c) => c.id.startsWith("filler:")).map((c) => c.title);
-        expect(titles).toHaveLength(fillersOf(f.layout).length);
+        expect(titles).toHaveLength(fillersOf(f.layout).filter((c) => !isPanel(c.config)).length);
         for (const title of titles) expect(title).toMatch(/^U shtua mbushës \d+ mm (lart )?(në qoshe )?te muri [A-D]$/);
         seen += titles.length;
       }

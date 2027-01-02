@@ -86,7 +86,7 @@ type Need = Omit<ChosenHardware, "code" | "name" | "unit" | "price"> & { item: P
 
 function handleNeeds(cabinet: GeneratedCabinet, rules: ChooseRules, list: readonly PriceItem[]): Need[] {
   const choice = handleChoiceOf(cabinet);
-  const fronts = cabinet.parts.filter((p) => p.type === "door" || p.type === "drawer_front" || p.type === "flap");
+  const fronts = cabinet.parts.filter((p) => p.type === "door" || p.type === "drawer_front" || p.type === "flap" || p.type === "dishwasher_front");
   if (!choice || !fronts.length) return [];
 
   const { style, finish } = choice;

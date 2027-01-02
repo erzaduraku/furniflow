@@ -1,6 +1,6 @@
 import { handleLengthFor, handlesPerFront } from "@/lib/hardware/rules";
 
-import { fillerFrame, fillerPanels } from "./filler";
+import { dishwasherFront, fillerFrame, fillerPanels } from "./filler";
 import { computeFronts, computeLayout, layoutDimensions, r, type FrontRect, type Layout } from "./layout";
 import { resolveFinishColor, resolveMaterial, WORKSHOP_EDGE_BANDING, type RoomMaterialDefaults } from "./materials";
 import type { ConstructionProfile } from "./profiles";
@@ -587,7 +587,8 @@ export function generateCabinet(input: unknown, options: { room?: RoomMaterialDe
 
   const ctx: Ctx = { config, profile, parts: [], issues, room: options.room ?? null };
   if (def.filler) {
-    for (const panel of fillerPanels(config, profile, layout)) addPanel(ctx, panel);
+    for (const panel of fillerPanels(config, def.category, profile, layout)) addPanel(ctx, panel);
+    if (config.filler?.kind === "dishwasher") addHandle(ctx, layout, def, dishwasherFront(config, profile, layout), "dishwasher-front", "Dishwasher front");
     issues.push(...validatePartDimensions(ctx.parts));
     if (issues.length) return { ok: false, errors: issues };
     return {

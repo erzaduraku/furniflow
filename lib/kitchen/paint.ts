@@ -1,7 +1,7 @@
 import { resolveFinishColor, resolveMaterial, type CabinetConfig } from "@/engines/cabinet";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 
-import { frontSlot } from "./fillers";
+import { frontSlot } from "./filler-config";
 import { handleOf, withHandle, type HandleId } from "./finishes";
 import { isFillerItem } from "./units";
 

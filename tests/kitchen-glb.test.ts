@@ -117,7 +117,8 @@ describe("the kitchen as a .glb", () => {
         [span("x"), span("y"), span("z")].forEach((real, k) => expect(size[k]).toBeCloseTo(real, 0));
         expect(cabinet.children).toHaveLength(parts.length);
         // A filler hangs above the plinth, so only its width fills its box.
-        expect(size[0]).toBeCloseTo(c.config.width, 0);
+        // The front of a dishwasher leaves the gap of a door on both sides.
+        if (c.config.filler?.kind !== "dishwasher") expect(size[0]).toBeCloseTo(c.config.width, 0);
         if (!isFillerItem(c)) expect(size[1]).toBeCloseTo(dimensions.external.height, 0);
       });
       layout.countertops.forEach((t, i) => {

@@ -38,6 +38,9 @@ export const CATEGORY_LIMITS: Record<CabinetCategory, { width: Range; height: Ra
 
 /** Widths of a filler strip (the gap); height and depth follow its category. */
 export const FILLER_WIDTH_RANGE: Range = [20, 300];
+/** Width an end panel takes at the end of a row: the thickness of its board. */
+export const END_PANEL_WIDTH_RANGE: Range = [10, 50];
+export const DISHWASHER_FRONT_WIDTH_RANGE: Range = [450, 600];
 
 const CATEGORY_DEFAULTS: Record<CabinetCategory, { base: CabinetConfig["base"]; height: number; depth: number }> = {
   base: { base: { type: "plinth", height: 150 }, height: 870, depth: 560 },
@@ -190,6 +193,9 @@ export const CABINET_DEFINITIONS: Record<CabinetTypeId, CabinetDefinition> = {
 export const CABINET_TYPES = Object.values(CABINET_DEFINITIONS).filter((d) => !d.filler);
 
 export const isFiller = (config: Pick<CabinetConfig, "type">) => CABINET_DEFINITIONS[config.type].filler;
+
+/** An end panel or a dishwasher front: made like a filler, but it closes no gap. */
+export const isPanel = (config: Pick<CabinetConfig, "filler">) => config.filler?.kind === "end" || config.filler?.kind === "dishwasher";
 
 export const CONFIG_DEFAULTS = {
   boardThickness: 18,

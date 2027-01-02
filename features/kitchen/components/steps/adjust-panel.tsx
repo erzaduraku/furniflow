@@ -18,6 +18,7 @@ import { FillerPanel } from "../filler-panel";
 import { useWizard } from "../kitchen-wizard";
 import { Choices, FieldLabel, MmField } from "../wizard-ui";
 import { ApplianceModels } from "./appliance-models";
+import { PanelToggles } from "./panel-toggles";
 import { AddToSelection, ColorChoice, CopyAndRemove, PanelMessage, PlaceButtons, RowHeight } from "./panel-parts";
 import { SaveComponent } from "./save-component";
 
@@ -112,6 +113,7 @@ export function AdjustPanel({ layout, unit, filler }: Props) {
         </div>
       )}
       {cabinet && <ApplianceModels layout={layout} cabinet={cabinet} disabled={disabled} />}
+      <PanelToggles layout={layout} id={unit.id} disabled={disabled} />
       {unit.kind === "drawer" && cabinet && hasDrawerCount(cabinet.config) && (
         <div>
           <FieldLabel>{L.drawers}</FieldLabel>

@@ -59,7 +59,8 @@ describe("appliances of the cabinets", () => {
     const black = edit(layout, { type: "appliance", id: tower.id, from: "furre-60", to: "furre-zeze-60" })!;
     expect(hostedAppliances(black).get(tower.id)).toEqual(["furre-zeze-60", "mikrovale-60"]);
     expect(validateLayout(ctx, black)).toEqual([]);
-    expect(black.cabinets).toEqual(layout.cabinets);
+    const byId = (l: LayoutDocument) => [...l.cabinets].sort((x, y) => x.id.localeCompare(y.id));
+    expect(byId(black)).toEqual(byId(layout));
     expect(kitchenSignature(black)).not.toBe(kitchenSignature(layout));
     const hob = cabinetWith(black, "pllake-gatimi-60");
     const later = edit(black, { type: "resize", id: hob.id, widthMm: 900 })!;
