@@ -8,6 +8,7 @@ import { isDishwasher, itemLevel, type KitchenItem } from "./library-item";
 import { placeGroup, placeSaved, type Placed } from "./place-group";
 import { dropPlace, placeItem, placeObject, wallKeys, type PlaceOptions } from "./places";
 import { whyRefused } from "./refusals";
+import { pointAt } from "./run-frame";
 import { savedParts, type SavedComponent } from "./saved-components";
 import { kitchenRuns } from "./units";
 
@@ -40,7 +41,7 @@ export function placeCard(ctx: RoomContext, layout: LayoutDocument, card: Librar
 export function dropCard(ctx: RoomContext, layout: LayoutDocument, card: LibraryCard, runKey: string, atMm: number, { makeId, rules }: Pick<PlaceOptions, "makeId" | "rules">): Placed | { reason: string } {
   const frame = kitchenRuns(ctx, layout).find((r) => r.key === runKey)?.frame ?? wallKeys(ctx).find((w) => w.key === runKey)?.frame;
   const item = itemOf(card);
-  if (!frame || !item) return placeCard(ctx, layout, card, { makeId, rules, prefer: frame ? (frame.wallId ?? "island") : null, nearMm: atMm });
+  if (!frame || !item) return placeCard(ctx, layout, card, { makeId, rules, prefer: frame ? (frame.wallId ?? "island") : null, nearMm: atMm, ...(frame ? { near: pointAt(frame, atMm) } : {}) });
   const edit: KitchenEdit = { type: "insert", runKey, s: dropPlace(ctx, layout, { key: runKey, frame }, item, atMm, rules), item };
   const result = editKitchen(ctx, layout, edit, makeId, rules);
   return result ? { layout: result.layout, ids: result.selectId ? [result.selectId] : [], dropped: [] } : { reason: whyRefused(ctx, layout, edit) };

@@ -137,6 +137,6 @@ export const LIBRARY_LABELS = {
   needsCabinet: "Pjatalarësja duhet një kabinet në të njëjtin mur. Shto më parë lavamanin.",
   needsHood: "Ky grup duhet një aspirator në mur. Shto më parë furrën ose pllakën e gatimit.",
   needsUppers: "Rreshti i dytë duhet një rresht të sipërm poshtë tij dhe 36 cm deri në tavan.",
-  seats: (n: number) => (n === 1 ? "1 karrige" : `${n} karrige`),
+  seats: (n: number) => `${n} ulëse`,
   dropped: (names: readonly string[]) => `U la jashtë, s’kishte vend: ${names.join(", ")}.`,
 } as const;

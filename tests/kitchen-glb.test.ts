@@ -72,6 +72,8 @@ const group = (scene: Object3D, name: string) => scene.children.find((o) => o.us
 beforeAll(async () => {
   extend({ Group, Mesh, LineSegments });
   vi.stubGlobal("FileReader", NodeFileReader);
+  // The loader reads textures through it; they are left out here.
+  vi.stubGlobal("self", globalThis);
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   for (const { glb } of OBJECT_CATALOG) {
     const file = readFileSync(join(process.cwd(), "public", glb));
