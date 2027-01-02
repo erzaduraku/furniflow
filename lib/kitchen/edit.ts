@@ -13,6 +13,7 @@ import { classifyGap, DEFAULT_FILLER_RULES, type FillerRules } from "./filler-ru
 import { addFiller, kitchenGaps, refitFillers, withoutFillers } from "./fillers";
 import { componentInWidth, fitsIsland, heightOfBase, isDishwasher, itemLevel, makeItem, type KitchenItem } from "./library-item";
 import { withEdging } from "./new-cabinets";
+import { withClearWorktops } from "./on-worktop";
 import { passedBy, reordered, standAt, stepAside, wayOf } from "./reorder";
 import { floating } from "./second-row";
 import { alongOf, inwardOf, placementAt, wallRunFrame, type Interval } from "./run-frame";
@@ -263,6 +264,10 @@ function swapAppliance(ctx: RoomContext, layout: LayoutDocument, { id, from, to 
 
 /** One change of the kitchen; fillers follow it, and a gap it opens is filled when a filler fits. */
 export function editKitchen(ctx: RoomContext, layout: LayoutDocument, edit: KitchenEdit, makeId: MakeId = () => crypto.randomUUID(), rules: FillerRules = DEFAULT_FILLER_RULES): EditResult | null {
+  return withClearWorktops<EditResult | null>(ctx, layout, (clear) => editCleared(ctx, clear, edit, makeId, rules), (made) => made?.layout ?? null, (made, next) => made && { ...made, layout: next });
+}
+
+function editCleared(ctx: RoomContext, layout: LayoutDocument, edit: KitchenEdit, makeId: MakeId, rules: FillerRules): EditResult | null {
   if (edit.type === "filler") {
     const added = addFiller(ctx, layout, edit, { rules, makeId });
     return added && { layout: withWorktops(ctx, added.layout, makeId), selectId: added.id };

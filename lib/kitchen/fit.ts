@@ -20,6 +20,7 @@ import { FIT_LABELS } from "./labels";
 import { wallLetter } from "./room-shapes";
 import { paintFronts } from "./paint";
 import { freeFrame, placementAt, pointAt } from "./run-frame";
+import { withClearWorktops } from "./on-worktop";
 import { SEAT_DEPTH_MM, seatsAtIslands, withSeats } from "./seats";
 import { planUppers, type UpperOptions } from "./uppers";
 import { assignments, modulesFor, runRequest, sidesOf, wallSets, type Pins, type WallSet, type WallSide } from "./wall-sets";
@@ -158,6 +159,18 @@ export function upperOptions(set: WallSet, uppers: Pick<ReadonlyMap<WallSide, Up
  * Openings and fixed points come with the room document. The same input always gives the same kitchen.
  */
 export function fitTemplateToRoom(template: KitchenTemplate, room: RoomDocument, options: FitOptions = {}): KitchenFit | KitchenNoFit {
+  const { current } = options;
+  if (!current) return fitCleared(template, room, options);
+  return withClearWorktops<KitchenFit | KitchenNoFit>(
+    roomContext(room),
+    current,
+    (clear) => fitCleared(template, room, { ...options, current: clear }),
+    (fit) => (fit.ok ? fit.layout : null),
+    (fit, layout) => ({ ...fit, layout }),
+  );
+}
+
+function fitCleared(template: KitchenTemplate, room: RoomDocument, options: FitOptions): KitchenFit | KitchenNoFit {
   if (room.walls.length < 3) return { ok: false, reason: FIT_LABELS.noWall };
   if (options.pins?.hob && !hasWallHob(template)) return { ok: false, reason: FIT_LABELS.hobOnIsland };
   const makeId = options.makeId ?? (() => crypto.randomUUID());

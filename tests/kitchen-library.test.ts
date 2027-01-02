@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { roomContext, validateLayout } from "@/features/furniture/layout/collision";
-import { objectBox, objectsOf } from "@/features/furniture/layout/objects";
+import { roomContext, validateItem, validateLayout } from "@/features/furniture/layout/collision";
+import { objectBox, objectsOf, supportingCountertop } from "@/features/furniture/layout/objects";
 import { boxCenter, countertopBox } from "@/features/furniture/layout/placement";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { OBJECT_CATALOG } from "@/features/furniture/objects/catalog";
@@ -9,13 +9,17 @@ import { componentOf, KITCHEN_COMPONENTS, widthsOf } from "@/lib/kitchen/compone
 import { KITCHEN_GROUPS } from "@/lib/kitchen/components/groups";
 import { editKitchen } from "@/lib/kitchen/edit";
 import { DEFAULT_FILLER_RULES } from "@/lib/kitchen/filler-rules";
+import { settleDecor } from "@/lib/kitchen/on-worktop";
 import { dropCard, placeCard, type LibraryCard } from "@/lib/kitchen/place-card";
 import { wallKeys } from "@/lib/kitchen/places";
+import { runEdits } from "@/lib/kitchen/edit-many";
+import { fitTemplateToRoom } from "@/lib/kitchen/fit";
 import { whyRefused } from "@/lib/kitchen/refusals";
 import { alongOf, inwardOf, sameDirection } from "@/lib/kitchen/run-frame";
 import { itemsToSave, savedItemsSchema } from "@/lib/kitchen/saved-components";
 import { findUnit, kitchenRuns, unitEnd } from "@/lib/kitchen/units";
 import { freeObjects } from "@/lib/kitchen/wall-view";
+import { KITCHEN_TEMPLATES } from "@/lib/templates";
 
 import { idFactory, kitchenRoom } from "./helpers/kitchen-room";
 
@@ -221,6 +225,84 @@ describe("at an island with two rows", () => {
       const other = island().k;
       other.drop(object("llambe-kon-gri"), 100, run.key);
       expect(alongOf(run.frame, boxCenter(last(other)))).toBeLessThan(700);
+    }
+  });
+});
+
+describe("chairs, tables and vases", () => {
+  const VASES = ["vazo-zeze", "vazo-bardhe-pala"];
+  const row = () => {
+    const k = kitchen();
+    k.add(group("larje"));
+    k.add(card("pllake-sirtare", 800));
+    return k;
+  };
+  const vase = (layout: LayoutDocument, id = "vazo-zeze") => objectsOf(layout).filter((o) => o.catalogId === id);
+
+  it.each(OBJECT_CATALOG.filter((o) => /^(karrige|tavoline|saksi|vazo)-/.test(o.id)).map((o) => o.id))("%s finds a place", (id) => {
+    const k = row();
+    k.add(object(id));
+    expect(vase(k.now(), id)).toHaveLength(1);
+  });
+
+  it.each(VASES)("%s stands on the worktop, also of an island, and needs one", (id) => {
+    const k = row();
+    k.add(object(id));
+    expect(supportingCountertop(vase(k.now(), id)[0], k.now())).not.toBeNull();
+    k.add(group("ishull-gatimi"));
+    k.drop(object(id), 200, kitchenRuns(ctx, k.now()).find((r) => r.frame.wallId === null)!.key);
+    const top = supportingCountertop(vase(k.now(), id)[1], k.now());
+    expect(k.now().countertops.find((t) => t.id === top)!.placement.yMm).not.toBe(k.now().countertops[0].placement.yMm);
+    expect(kitchen().tryDrop(object(id), 1000)).toHaveProperty("reason");
+  });
+
+  it("a vase never stops a change of the kitchen", () => {
+    const bare = row();
+    const k = row();
+    for (let i = 0; i < 4; i++) k.add(object("vazo-zeze"));
+    const edits = (layout: LayoutDocument) =>
+      kitchenRuns(ctx, layout).flatMap((r) => r.units.flatMap((u, i) => [{ type: "remove" as const, id: u.id }, { type: "move" as const, id: u.id, ids: [u.id], toIndex: i ? 0 : 1 }, { type: "resize" as const, id: u.id, widthMm: 600 }]));
+    const plain = edits(bare.now()).map((e) => editKitchen(ctx, bare.now(), e, () => crypto.randomUUID()));
+    const changes = edits(k.now());
+    const dressed = changes.map((e) => editKitchen(ctx, k.now(), e, () => crypto.randomUUID()));
+    expect(plain.some(Boolean)).toBe(true);
+    dressed.forEach((d, i) => {
+      expect(d === null, `edit ${i}`).toBe(plain[i] === null);
+      if (d) expect(validateLayout(ctx, d.layout)).toEqual([]);
+      // Without one cabinet or the dishwasher the worktop may be too short for them.
+      if (d && changes[i].type !== "remove") expect(vase(d.layout)).toHaveLength(4);
+      if (d) expect(d.layout.cabinets.length).toBe(plain[i]!.layout.cabinets.length);
+    });
+  });
+
+  it("a vase that has to move does not take the place of another one", () => {
+    const k = row();
+    for (let i = 0; i < 4; i++) k.add(object("vazo-zeze"));
+    const [first, ...others] = vase(k.now());
+    const clear = { ...first, placement: { ...first.placement, elevationMm: first.placement.elevationMm + 400 } };
+    const before = k.now();
+    const after = settleDecor(ctx, before, { ...before, objects: objectsOf(before).filter((o) => o.id !== first.id).concat(first), countertops: [] });
+    expect(vase(after)).toHaveLength(0);
+    expect(settleDecor(ctx, before, { ...before, objects: objectsOf(before).map((o) => (o.id === first.id ? clear : o)) }).objects).toContain(clear);
+    const edits = kitchenRuns(ctx, before).flatMap((r) => r.units.map((u) => ({ type: "resize" as const, id: u.id, widthMm: 900 })));
+    const result = edits.map((e) => runEdits(ctx, before, [e, { ...e, widthMm: 800 }], () => crypto.randomUUID()).result).find(Boolean)!;
+    for (const o of others) {
+      const now = vase(result.layout).find((v) => v.id === o.id)!;
+      const alone = validateItem(ctx, { ...result.layout, objects: objectsOf(result.layout).filter((v) => v.catalogId !== "vazo-zeze").concat(o) }, o.id).length === 0;
+      if (alone) expect(now.placement).toEqual(o.placement);
+    }
+  });
+
+  it("vases stay when a ready-made kitchen comes, and every appliance finds its place", () => {
+    const k = row();
+    for (let i = 0; i < 4; i++) k.add(object("vazo-zeze"));
+    for (const template of KITCHEN_TEMPLATES.slice(0, 8)) {
+      const plain = fitTemplateToRoom(template, room, { makeId: () => crypto.randomUUID(), current: empty });
+      const fit = fitTemplateToRoom(template, room, { makeId: () => crypto.randomUUID(), current: k.now() });
+      if (!plain.ok || !fit.ok) throw new Error(template.id);
+      expect(vase(fit.layout)).toHaveLength(4);
+      expect(objectsOf(fit.layout)).toHaveLength(objectsOf(plain.layout).length + 4);
+      expect(validateLayout(ctx, fit.layout).map((i) => `${template.id}: ${i.message}`)).toEqual([]);
     }
   });
 });
