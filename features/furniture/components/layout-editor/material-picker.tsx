@@ -4,7 +4,6 @@ import { Check, Search } from "lucide-react";
 import { useState } from "react";
 
 import { Input } from "@/components/ui/input";
-import { UNIT_LABELS, type QuotationUnit } from "@/features/quotations/status";
 import { cn } from "@/lib/utils";
 
 import { findMaterial, groupOf, searchMaterials, type CatalogMaterial, type MaterialCatalog, type MaterialGroup } from "../../materials/catalog";
@@ -49,14 +48,6 @@ export function MaterialSwatch({ material, color, className }: { material: Catal
   );
 }
 
-function money(value: number, currency: string) {
-  try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(value);
-  } catch {
-    return `${value.toFixed(2)} ${currency}`;
-  }
-}
-
 export function MaterialDetails({ catalog, material }: { catalog: MaterialCatalog; material: CatalogMaterial }) {
   const group = catalog.categories.find((c) => c.id === groupOf(material))?.label;
   const rows: [string, string][] = [
@@ -69,7 +60,6 @@ export function MaterialDetails({ catalog, material }: { catalog: MaterialCatalo
     ["Masa e pllakës", material.sheet ? `${material.sheet.lengthMm} × ${material.sheet.widthMm} mm${material.hasGrain ? ", me fije" : ""}` : "—"],
     ["Tekstura", material.textureUrl ? "Foto e furnitorit" : "Nuk ka në katalog (3D përdor një teksturë të përgjithshme)"],
   ];
-  if (material.prices.length > 0) rows.push(["Çmimi", material.prices.map((p) => `${money(p.unitCost, p.currency)} / ${UNIT_LABELS[p.unit as QuotationUnit] ?? p.unit}`).join(", ")]);
   return (
     <div className="grid gap-2 rounded-md bg-muted/50 p-2 text-xs">
       <div className="flex items-center gap-2">
@@ -179,8 +169,8 @@ export function MaterialPicker({
       {shown && <MaterialDetails catalog={catalog} material={shown} />}
       {!catalog.isComplete && (
         <p className="text-xs text-muted-foreground">
-          Katalogu i materialeve ende nuk ka produkte, prandaj shfaqen vetëm sipërfaqet provë. Shto materiale në katalog që këtu të dalin prodhuesit, kodet,
-          teksturat dhe çmimet.
+          Katalogu i materialeve ende nuk ka produkte, prandaj shfaqen vetëm sipërfaqet provë. Shto materiale në katalog që këtu të dalin prodhuesit, kodet
+          dhe teksturat.
         </p>
       )}
     </div>

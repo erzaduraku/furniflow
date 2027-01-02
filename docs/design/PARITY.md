@@ -106,7 +106,7 @@ Differences that only come from the seed data (names, dates, amounts, room size)
 | Perdoruesit | /admin, tab Përdoruesit | 🔴 | "Ekipi · 5 veta" table with last login and status; "Ndrysho", "Dërgo prapë", "Aktivizo"; **form "Shto punëtor"** with role and "Krijo ftesën"; **table "Çka sheh secili rol"**. The app has a read-only list and only two roles (Administrator, Punëtor) instead of four (Admin, Dizajner, Punëtor në punëtori, Montues) | 5 |
 | FtesaPunetorit | none | ❌ | **Whole screen:** welcome with name and role, choose password twice, "Çka do të shohësh", "Ruaje dhe hyr". `/invite/[token]` is for clients and opens the login page when signed out | 5 |
 
-`Harta` is a flow map, not a screen. `Cmimet` is no longer in the design; `/admin/pricing` stays in the code.
+`Harta` is a flow map, not a screen. `Cmimet` is no longer in the design; `/admin/pricing` stays in the code. It holds workshop settings only: FurniFlow calculates no prices, the admin types every offer total (decision 2027-01-02).
 
 ## Found on the way, not a design difference
 

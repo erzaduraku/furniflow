@@ -8,7 +8,6 @@ import { getProject } from "@/features/projects/queries/project-queries";
 import { CreateQuotationForm } from "@/features/quotations/components/create-quotation-form";
 import { OpenOffer } from "@/features/quotations/components/open-offer";
 import { liveQuotationId } from "@/features/quotations/offer-href";
-import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { LIST_LABELS as L } from "@/features/quotations/labels";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -47,7 +46,6 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
     .order("created_at", { ascending: false })
     .limit(300);
 
-  const auto = await isAutoPricing(supabase);
   const found = projectId ? await getProject(supabase, projectId) : null;
   const project = found?.deleted_at ? null : found;
 
@@ -59,19 +57,14 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
       <Card className="max-w-2xl">
         <CardHeader>
           <CardTitle>{L.new}</CardTitle>
-          <CardDescription>
-            {auto
-              ? "Çmimet e rreshtave dalin nga të dhënat e tanishme të prodhimit dhe lista e çmimeve të punëtorisë. Të dhënat e vjetruara ose të bllokuara nuk përdoren kurrë."
-              : "Çka përfshihet vjen nga të dhënat e tanishme të prodhimit. Çmimin total e shkruan ti."}
-          </CardDescription>
+          <CardDescription>Çka përfshihet vjen nga të dhënat e tanishme të prodhimit. Çmimin total e shkruan ti.</CardDescription>
         </CardHeader>
         <CardContent>
           <CreateQuotationForm
-            // Another project starts fresh: its tick depends on its own manufacturing data.
+            // Another project starts fresh, without the previous one's error.
             key={project?.id ?? ""}
             projects={(projects ?? []).map((p) => ({ id: p.id, label: `${p.code} · ${p.name}${p.customer ? ` (${p.customer.name})` : ""}` }))}
             projectId={project ? project.id : ""}
-            auto={auto}
           />
         </CardContent>
       </Card>

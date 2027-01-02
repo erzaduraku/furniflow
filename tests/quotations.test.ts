@@ -15,10 +15,10 @@ vi.mock("@/features/manufacturing/queries/ensure", () => workshop);
 const queries = vi.hoisted(() => ({
   getQuotation: vi.fn(),
   getWorkshopSettings: vi.fn(),
-  listCatalogPrices: vi.fn(),
   defaultPricingConfig: vi.fn(),
 }));
 vi.mock("@/features/quotations/queries/quotation-queries", () => queries);
+vi.mock("@/features/manufacturing/queries/manufacturing-queries", () => ({ loadManufacturingInput: vi.fn(async () => ({ input: { cabinets: [] } })) }));
 
 import type { BomItem, ManufacturingResult } from "@/engines/manufacturing";
 import { add, dec, formatMoney, mul, round2, toFixed } from "@/lib/money/decimal";
@@ -32,7 +32,7 @@ import {
 } from "@/features/quotations/actions/quotation-actions";
 import { buildQuotationPayload, diffVersions } from "@/features/quotations/payload";
 import { IncompletePricingError, renderQuotationPdf, toCustomerDocument } from "@/features/quotations/pdf/quotation-pdf";
-import { calculateTotals, customerUnitPrice, generateQuotationLines, type CatalogPrice, type PricingConfig } from "@/features/quotations/pricing/engine";
+import { calculateTotals, type PricingConfig } from "@/features/quotations/pricing/engine";
 import type { QuotationDetails, WorkshopSettings } from "@/features/quotations/queries/quotation-queries";
 import { TOTAL_SOURCE } from "@/features/quotations/manual";
 import { quotationDraftSchema } from "@/features/quotations/schemas";
@@ -69,16 +69,6 @@ const BOM: BomItem[] = [
 
 const summary = { cabinets: 4, countertops: 1, parts: 40 } as ManufacturingResult["summary"];
 
-const PRICES: CatalogPrice[] = [
-  { id: "p1", materialId: "white18", hardwareId: null, unit: "sheet", unitCost: "45.5", currency: "EUR" },
-  { id: "p2", materialId: "mdf16", hardwareId: null, unit: "m2", unitCost: "12.3333", currency: "EUR" },
-  { id: "p3", materialId: "oak-top", hardwareId: null, unit: "m2", unitCost: "180", currency: "EUR" },
-  { id: "p4", materialId: "edge-white", hardwareId: null, unit: "m", unitCost: "0.35", currency: "EUR" },
-  { id: "p5", materialId: null, hardwareId: "hinge-110", unit: "pcs", unitCost: "2.1", currency: "EUR" },
-  { id: "p6", materialId: null, hardwareId: "runner-500", unit: "pair", unitCost: "14.99", currency: "EUR" },
-  { id: "p7", materialId: null, hardwareId: "bar-160", unit: "pcs", unitCost: "3.75", currency: "EUR" },
-];
-
 const CONFIG: PricingConfig = {
   currency: "EUR",
   marginPct: "25",
@@ -91,12 +81,6 @@ const CONFIG: PricingConfig = {
   includeTransport: true,
   transportCost: "80",
   extras: [{ description: "Waste disposal", amount: "15" }],
-};
-
-const line = (lines: ReturnType<typeof generateQuotationLines>["lines"], ref: string) => {
-  const found = lines.find((l) => l.sourceReference === ref);
-  if (!found) throw new Error(`missing line ${ref}`);
-  return found;
 };
 
 // ------------------------------------------------------------------------------------------------ decimal
@@ -119,80 +103,6 @@ describe("decimal money", () => {
     expect(formatMoney("1234567.5", "EUR")).toBe("1.234.567,50 €");
     expect(formatMoney("0.1", "CHF")).toBe("0,10 CHF");
     expect(formatMoney(null, "EUR")).toBe("—");
-  });
-});
-
-// ------------------------------------------------------------------------------------------------ pricing engine
-
-describe("quotation pricing engine", () => {
-  const { lines, issues } = generateQuotationLines({ bom: BOM, summary }, PRICES, CONFIG);
-
-  it("prices boards per sheet when a cutting layout exists, otherwise per m², with the margin applied", () => {
-    const sheet = line(lines, "bom:board|white18");
-    expect(sheet).toMatchObject({ unit: "sheet", quantity: "2.000", unitCost: "45.5000", unitPrice: "56.88", category: "boards" });
-    const mdf = line(lines, "bom:board|mdf16");
-    expect(mdf).toMatchObject({ unit: "m2", quantity: "1.250", unitCost: "12.3333", unitPrice: "15.42", category: "panels" });
-    expect(line(lines, "bom:board|oak-top")).toMatchObject({ category: "countertops", unitPrice: "225.00" });
-  });
-
-  it("falls back to an m² price for sheet BOM rows using the area with waste", () => {
-    const prices = PRICES.filter((p) => p.id !== "p1").concat({ id: "p8", materialId: "white18", hardwareId: null, unit: "m2", unitCost: "8", currency: "EUR" });
-    const result = generateQuotationLines({ bom: BOM, summary }, prices, CONFIG);
-    expect(line(result.lines, "bom:board|white18")).toMatchObject({ unit: "m2", quantity: "9.123", unitPrice: "10.00" });
-  });
-
-  it("prices edge banding per metre and hardware per unit by category", () => {
-    expect(line(lines, "bom:banding|white|1")).toMatchObject({ unit: "m", quantity: "24.346", unitCost: "0.3500", unitPrice: "0.44", category: "edge_banding" });
-    expect(line(lines, "bom:hardware|hinge|hinge-110|pcs")).toMatchObject({ category: "hinges", unitPrice: "2.63", quantity: "8.000" });
-    expect(line(lines, "bom:hardware|runner|runner-500|pair")).toMatchObject({ category: "drawer_systems", unit: "pair", unitPrice: "18.74" });
-    expect(line(lines, "bom:hardware|handle|bar-160|pcs")).toMatchObject({ category: "handles", unitPrice: "4.69" });
-  });
-
-  it("calculates labor hours from parts and cabinets, plus installation, transport and extras", () => {
-    // (40 parts × 6 min + 4 cabinets × 30 min) / 60 = 6 h
-    expect(line(lines, "labor:workshop")).toMatchObject({ unit: "h", quantity: "6.000", unitCost: "40.0000", unitPrice: "50.00" });
-    expect(line(lines, "installation:cabinets")).toMatchObject({ quantity: "4.000", unitPrice: "43.75" });
-    expect(line(lines, "installation:countertops")).toMatchObject({ quantity: "1.000", unitPrice: "75.00" });
-    expect(line(lines, "transport")).toMatchObject({ unit: "lump", unitPrice: "100.00" });
-    expect(line(lines, "extra:0")).toMatchObject({ description: "Waste disposal", unitPrice: "18.75" });
-    expect(issues).toEqual([]);
-  });
-
-  it("omits installation and transport when excluded", () => {
-    const result = generateQuotationLines({ bom: BOM, summary }, PRICES, { ...CONFIG, includeInstallation: false, includeTransport: false });
-    expect(result.lines.some((l) => l.category === "installation" || l.category === "transport")).toBe(false);
-  });
-
-  it("reports missing prices instead of guessing", () => {
-    const prices = PRICES.filter((p) => p.id !== "p5" && p.id !== "p2");
-    const result = generateQuotationLines(
-      { bom: [...BOM, bom({ key: "hardware|legs|-|pcs", kind: "hardware", itemId: null, name: "Legs", category: "legs", quantity: 16, unit: "pcs" })], summary },
-      prices,
-      { ...CONFIG, laborHourlyRate: null, transportCost: null },
-    );
-    expect(line(result.lines, "bom:hardware|hinge|hinge-110|pcs")).toMatchObject({ unitPrice: null, missingReason: expect.stringMatching(/Pa çmim për copë/) });
-    expect(line(result.lines, "bom:board|mdf16").unitPrice).toBeNull();
-    expect(line(result.lines, "bom:hardware|legs|-|pcs").missingReason).toBe("Produkti i hekurishtes nuk është caktuar");
-    expect(line(result.lines, "labor:workshop").missingReason).toMatch(/për orë/);
-    expect(line(result.lines, "transport").missingReason).toMatch(/transportit/);
-    expect(result.issues.filter((i) => i.code === "price_missing")).toHaveLength(5);
-  });
-
-  it("treats a price in another currency as missing", () => {
-    const prices = PRICES.map((p) => (p.id === "p7" ? { ...p, currency: "USD" } : p));
-    expect(line(generateQuotationLines({ bom: BOM, summary }, prices, CONFIG).lines, "bom:hardware|handle|bar-160|pcs").missingReason).toMatch(/USD/);
-  });
-
-  it("blocks every customer price when the profit margin is not configured", () => {
-    const result = generateQuotationLines({ bom: BOM, summary }, PRICES, { ...CONFIG, marginPct: null });
-    expect(result.lines.every((l) => l.unitPrice === null)).toBe(true);
-    expect(result.issues[0]).toMatchObject({ code: "margin_missing", severity: "error" });
-  });
-
-  it("applies the margin to costs exactly", () => {
-    expect(customerUnitPrice("10", "33.333")).toBe("13.33");
-    expect(customerUnitPrice("0.35", "0")).toBe("0.35");
-    expect(customerUnitPrice("99.995", "0")).toBe("100.00");
   });
 });
 
@@ -225,7 +135,7 @@ describe("quotation totals", () => {
   it("builds the stored payload from recomputed totals only", () => {
     const draft = quotationDraftSchema.parse({
       items: [
-        { id: crypto.randomUUID(), description: "Hinge", category: "hinges", quantity: "8", unit: "pcs", unitPrice: "2.63", unitCost: "2.1", sourceReference: "bom:x", costSource: { kind: "catalog" } },
+        { id: crypto.randomUUID(), description: "Hinge", category: "hinges", quantity: "8", unit: "pcs", unitPrice: "2.63", unitCost: "2.1", sourceReference: "bom:x", costSource: null },
       ],
       discountType: "none",
       discountValue: "99",
@@ -239,6 +149,8 @@ describe("quotation totals", () => {
     const p = buildQuotationPayload(draft, { manufacturingSnapshotId: SNAP, sourceProjectVersion: 3 });
     expect(p.header).toMatchObject({ subtotal: "21.04", discount: "0.00", discount_value: "0", tax_rate: null, total_amount: "21.04", pricing_complete: true, manufacturing_snapshot_id: SNAP, source_project_version: 3 });
     expect(p.items[0]).toMatchObject({ total_price: "21.04", cost_total: "16.80" });
+    // An unknown cost source is left out: JSON null would fail the column's check.
+    expect(p.items[0]).not.toHaveProperty("cost_source");
     expect(p.internal).toMatchObject({ cost_total: "16.80", internal_notes: "Supplier rebate 5 %" });
     expect(JSON.stringify(p.header)).not.toMatch(/rebate|margin|unit_cost/);
   });
@@ -281,14 +193,6 @@ const settings: WorkshopSettings = {
   companyPhone: "+383 44 000 000",
   companyTaxId: "VAT-1",
   currency: "EUR",
-  defaultMarginPct: "25",
-  defaultTaxRate: "18",
-  laborHourlyRate: "40",
-  laborMinutesPerPart: "6",
-  laborMinutesPerCabinet: "30",
-  installationPerCabinet: "35",
-  installationPerCountertop: "60",
-  transportCost: "80",
   quotationValidityDays: 30,
   quotationTerms: "50 % deposit on acceptance.",
   updatedAt: "2026-12-16T00:00:00Z",
@@ -393,7 +297,7 @@ describe("quotation PDF", () => {
 
 // ------------------------------------------------------------------------------------------------ actions
 
-function mockSupabase(rpcResult: { data?: unknown; error?: { code: string; message: string } | null } = { data: Q_ID }, autoPricing = true) {
+function mockSupabase(rpcResult: { data?: unknown; error?: { code: string; message: string } | null } = { data: Q_ID }) {
   const rpc = vi.fn(async () => ({ data: rpcResult.data ?? null, error: rpcResult.error ?? null }));
   const updates: unknown[] = [];
   const chain: Record<string, unknown> = {};
@@ -402,14 +306,13 @@ function mockSupabase(rpcResult: { data?: unknown; error?: { code: string; messa
     updates.push(row);
     return chain;
   });
-  // The same row answers the settings read (`auto_pricing`) and the status update.
-  chain.maybeSingle = vi.fn(async () => ({ data: { id: Q_ID, auto_pricing: autoPricing }, error: null }));
+  chain.maybeSingle = vi.fn(async () => ({ data: { id: Q_ID }, error: null }));
   const supabase = { rpc, from: vi.fn(() => chain) };
   supabaseServer.createClient.mockResolvedValue(supabase);
   return { rpc, updates };
 }
 
-const usableSnapshot = { snapshot: { id: SNAP, projectVersion: 3, result: { bom: BOM, summary, issues: [] } }, current: true, usable: true, reason: null };
+const usableSnapshot = { snapshot: { id: SNAP, projectVersion: 3, result: { bom: BOM, summary, parts: [], issues: [], settings: {} } }, current: true, usable: true, reason: null };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -418,7 +321,6 @@ beforeEach(() => {
   projects.getProject.mockResolvedValue({ id: PROJECT, name: "Kitchen", code: "P26-0001", deleted_at: null });
   queries.getWorkshopSettings.mockResolvedValue(settings);
   queries.defaultPricingConfig.mockReturnValue(CONFIG);
-  queries.listCatalogPrices.mockResolvedValue(PRICES);
   freshness.getSnapshotFreshness.mockResolvedValue(usableSnapshot);
 });
 
@@ -430,26 +332,16 @@ describe("quotation actions", () => {
     expect(await saveQuotationDraft(Q_ID, "t", {})).toMatchObject({ ok: false });
   });
 
-  it("creates a quotation from current manufacturing data with server-side totals", async () => {
+  it("creates a draft with an empty total and what the manufacturing data includes", async () => {
     const { rpc } = mockSupabase();
-    const res = await createQuotation(PROJECT, true);
-    expect(res).toMatchObject({ ok: true, id: Q_ID, issues: [] });
+    expect(await createQuotation(PROJECT, true)).toEqual({ ok: true, id: Q_ID });
     const [name, args] = rpc.mock.calls[0] as unknown as [string, { p_header: Record<string, unknown>; p_items: Record<string, unknown>[] }];
     expect(name).toBe("create_quotation");
-    expect(args.p_header).toMatchObject({ manufacturing_snapshot_id: SNAP, source_project_version: 3, tax_rate: "18", pricing_complete: true, currency: "EUR" });
+    expect(args.p_header).toMatchObject({ manufacturing_snapshot_id: SNAP, source_project_version: 3, tax_rate: null, total_amount: "0.00", pricing_complete: false, currency: "EUR" });
     expect(args.p_header).not.toHaveProperty("change_summary");
-    expect(args.p_items).toHaveLength(BOM.length + 5);
-    const subtotal = args.p_items.reduce((s, i) => add(s, dec(i.total_price as string)), dec(0));
-    expect(args.p_header.subtotal).toBe(toFixed(subtotal, 2));
-  });
-
-  it("leaves out an unknown cost source instead of sending JSON null", async () => {
-    const { rpc } = mockSupabase();
-    queries.listCatalogPrices.mockResolvedValue([]);
-    expect(await createQuotation(PROJECT, true)).toMatchObject({ ok: true });
-    const { p_items: items } = (rpc.mock.calls[0] as unknown as [string, { p_items: Record<string, unknown>[] }])[1];
-    expect(items.some((i) => !("cost_source" in i))).toBe(true);
-    expect(items.every((i) => !("cost_source" in i) || i.cost_source !== null)).toBe(true);
+    expect(args.p_items[0]).toMatchObject({ source_reference: TOTAL_SOURCE, unit_price: null });
+    expect(args.p_items.slice(1).map((i) => i.description)).toContain("Kabinete: 4");
+    expect(args.p_items.slice(1).every((i) => i.unit_price === "0")).toBe(true);
   });
 
   it("hides the database error of a failed creation and logs it", async () => {
@@ -501,15 +393,20 @@ describe("quotation actions", () => {
     expect(await saveQuotationDraft(Q_ID, "t", draft)).toMatchObject({ ok: false, error: expect.stringMatching(/version të ri/) });
   });
 
+  const typed = (amount: string | null) => quotation().items.map((i, n) => (n === 0 ? { ...i, sourceReference: TOTAL_SOURCE, unitPrice: amount, totalPrice: amount } : i));
+  const draftWith = (over: Partial<QuotationDetails> = {}) => quotation({ status: "draft", validUntil: "2099-01-01", items: typed("4000"), ...over });
+
   it("releases only complete, current quotations and validates transitions", async () => {
     const { updates } = mockSupabase();
-    queries.getQuotation.mockResolvedValue(quotation({ status: "draft", pricingComplete: false }));
+    queries.getQuotation.mockResolvedValue(draftWith({ pricingComplete: false }));
     expect(await changeQuotationStatus(Q_ID, "t", "sent")).toMatchObject({ ok: false, error: expect.stringMatching(/çmim/) });
-    queries.getQuotation.mockResolvedValue(quotation({ status: "draft", validUntil: "2020-01-01" }));
+    queries.getQuotation.mockResolvedValue(draftWith({ validUntil: "2020-01-01" }));
     expect(await changeQuotationStatus(Q_ID, "t", "sent")).toMatchObject({ ok: false, error: expect.stringMatching(/vlefshmërie/) });
-    queries.getQuotation.mockResolvedValue(quotation({ status: "draft", validUntil: "2099-01-01" }));
+    queries.getQuotation.mockResolvedValue(draftWith());
     freshness.getSnapshotFreshness.mockResolvedValue({ snapshot: null, usable: false, reason: "Ka të dhëna prodhimi më të reja." });
     expect(await changeQuotationStatus(Q_ID, "t", "sent")).toMatchObject({ ok: false, error: expect.stringMatching(/vjetruara/) });
+    freshness.getSnapshotFreshness.mockResolvedValue({ ...usableSnapshot, snapshot: { ...usableSnapshot.snapshot, result: { issues: [{ code: "cabinet_invalid" }] } } });
+    expect(await changeQuotationStatus(Q_ID, "t", "sent")).toMatchObject({ ok: false, error: expect.stringMatching(/kabinet/) });
     freshness.getSnapshotFreshness.mockResolvedValue(usableSnapshot);
     expect(await changeQuotationStatus(Q_ID, "t", "sent")).toEqual({ ok: true });
     expect(updates).toEqual([{ status: "sent" }]);
@@ -517,17 +414,13 @@ describe("quotation actions", () => {
     expect(await changeQuotationStatus(Q_ID, "t", "draft")).toMatchObject({ ok: false, error: expect.stringMatching(/nuk lejohet/) });
   });
 
-  it("with a typed price, releases only when the total is filled in", async () => {
-    const items = (amount: string | null) => quotation().items.map((i, n) => (n === 0 ? { ...i, sourceReference: TOTAL_SOURCE, unitPrice: amount, totalPrice: amount } : i));
-    const { updates } = mockSupabase(undefined, false);
+  it("releases only when the total is typed", async () => {
+    mockSupabase();
     // No typed total at all, an empty one, and zero.
-    for (const q of [{ items: quotation().items }, { items: items(null) }, { items: items("0") }]) {
-      queries.getQuotation.mockResolvedValue(quotation({ status: "draft", validUntil: "2099-01-01", ...q }));
+    for (const items of [quotation().items, typed(null), typed("0")]) {
+      queries.getQuotation.mockResolvedValue(draftWith({ items }));
       expect(await changeQuotationStatus(Q_ID, "t", "sent")).toMatchObject({ ok: false, error: expect.stringMatching(/çmimin total/) });
     }
-    queries.getQuotation.mockResolvedValue(quotation({ status: "draft", validUntil: "2099-01-01", items: items("4000") }));
-    expect(await changeQuotationStatus(Q_ID, "t", "sent")).toEqual({ ok: true });
-    expect(updates).toEqual([{ status: "sent" }]);
   });
 
   it("creates a new version instead of overwriting a sent quotation", async () => {

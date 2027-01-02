@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { diffDesignVersions, type DesignSnapshot, type PricedDesign } from "@/features/changes/diff";
+import { diffDesignVersions, type DesignSnapshot } from "@/features/changes/diff";
 
 const config = (over: Record<string, unknown> = {}) => ({
   id: "c",
@@ -32,25 +32,14 @@ const snapshot = (furniture: ReturnType<typeof cabinet>[], countertops = [workto
   rooms: [{ room: { id: "r" }, walls: [], openings: [], obstacles: [], furniture, countertops }],
 });
 
-/** 100 per cabinet, +5 per bar handle, +30 per drawer, 10 per metre of worktop. */
-const price = (design: PricedDesign) => {
-  let total = 0;
-  for (const c of design.cabinets) {
-    const cfg = c.config as ReturnType<typeof config>;
-    total += 100 + (cfg.handle.type === "bar" ? 5 : 0) + cfg.sections.reduce((s, x) => s + x.drawerCount * 30, 0);
-  }
-  for (const t of design.countertops) total += Number(t.length_mm) / 100;
-  return total.toFixed(2);
-};
-
 describe("diffDesignVersions", () => {
   it("reports nothing for identical designs, whatever the key order", () => {
     const a = snapshot([cabinet("1")]);
     const b = snapshot([cabinet("1", {}, { materials: { front: "white" } })]);
-    expect(diffDesignVersions(a, b, { price })).toMatchObject({ changes: [], delta: "0.00" });
+    expect(diffDesignVersions(a, b)).toEqual({ changes: [] });
   });
 
-  it("types the changes, groups equal handle changes and adds the deltas up to the total difference", () => {
+  it("types the changes, groups equal handle changes", () => {
     const handle = { handle: { type: "bar", length: 160 } };
     const a = snapshot([cabinet("1"), cabinet("2"), cabinet("3")]);
     const b = snapshot(
@@ -61,22 +50,19 @@ describe("diffDesignVersions", () => {
       ],
       [worktop(4200)],
     );
-    const diff = diffDesignVersions(a, b, { price });
+    const diff = diffDesignVersions(a, b);
     expect(diff.changes.map((c) => c.kind).sort()).toEqual(["added", "hardware", "layout", "removed", "worktop"]);
-    expect(diff.changes.find((c) => c.kind === "hardware")).toMatchObject({ part: "Dorezat", before: "Pa doreza", after: "Shufër 160 mm × 2", delta: "10.00" });
-    expect(diff.changes.find((c) => c.kind === "layout")).toMatchObject({ before: "Derë", after: "3 sirtarë", delta: "90.00" });
-    expect(diff.changes.reduce((s, c) => s + Number(c.delta), 0)).toBeCloseTo(Number(diff.totalAfter) - Number(diff.totalBefore), 2);
-    expect(diff.totalAfter).toBe(price({ cabinets: b.rooms[0].furniture.map((f) => ({ ...f, roomMaterials: null })), countertops: b.rooms[0].countertops.map((t) => ({ ...t, roomMaterials: null })) }));
+    expect(diff.changes.find((c) => c.kind === "hardware")).toMatchObject({ part: "Dorezat", before: "Pa doreza", after: "Shufër 160 mm × 2" });
+    expect(diff.changes.find((c) => c.kind === "layout")).toMatchObject({ before: "Derë", after: "3 sirtarë" });
   });
 
-  it("reports a resize and other details without prices", () => {
+  it("reports a resize and other details", () => {
     const a = snapshot([cabinet("1")]);
     const b = snapshot([cabinet("1", { width_mm: 800 }, { width: 800, boardThickness: 19 })]);
     const diff = diffDesignVersions(a, b);
     expect(diff.changes).toEqual([
-      { kind: "size", part: "Kutia 1", before: "600 × 820 × 560 mm", after: "800 × 820 × 560 mm", delta: null },
-      { kind: "other", part: "Detaje të tjera", before: "—", after: "Kutia 1", delta: null },
+      { kind: "size", part: "Kutia 1", before: "600 × 820 × 560 mm", after: "800 × 820 × 560 mm" },
+      { kind: "other", part: "Detaje të tjera", before: "—", after: "Kutia 1" },
     ]);
-    expect(diff.delta).toBeNull();
   });
 });

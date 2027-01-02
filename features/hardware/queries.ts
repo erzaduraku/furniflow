@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { CatalogPrice } from "@/features/quotations/pricing/engine";
 import { PRICE_CATEGORIES, PRICE_UNITS, type PriceAttrs, type PriceItem } from "@/lib/hardware/price-item";
 import { readHardwareRules } from "@/lib/hardware/rules";
 import type { Database } from "@/types/database";

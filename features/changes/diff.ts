@@ -1,11 +1,9 @@
 import { drawerCount, TERMS } from "@/lib/i18n/terms";
-import { dec, sub, toFixed } from "@/lib/money/decimal";
 import { HANDLE_FINISH_OPTIONS, HANDLE_OPTIONS, type HandleFinishId, type HandleStyle } from "@/lib/hardware/options";
 
 /*
  * What changed between two design snapshots (`private.project_design_snapshot`). Pure: no database, no React.
- * Changes are applied to the older design one by one; each price delta is the difference that step makes, so the
- * deltas always add up to the difference between the two totals.
+ * Changes are applied to the older design one by one; whatever they do not cover is listed as other details.
  */
 
 type Row = Record<string, unknown>;
@@ -20,10 +18,9 @@ export type DesignSnapshot = {
   }[];
 };
 
-export type PricedCabinet = Row & { id: string; roomMaterials: Row | null };
-export type PricedCountertop = Row & { id: string; roomMaterials: Row | null };
-/** The part of a design that has a price. */
-export type PricedDesign = { cabinets: PricedCabinet[]; countertops: PricedCountertop[] };
+export type DesignCabinet = Row & { id: string; roomMaterials: Row | null };
+export type DesignCountertop = Row & { id: string; roomMaterials: Row | null };
+export type DesignParts = { cabinets: DesignCabinet[]; countertops: DesignCountertop[] };
 
 export type ChangeKind = "added" | "removed" | "size" | "layout" | "material" | "hardware" | "worktop" | "room" | "moved" | "other";
 
@@ -33,13 +30,11 @@ export type DesignChange = {
   part: string;
   before: string;
   after: string;
-  /** Null when prices are unknown or not shown to this user. */
-  delta: string | null;
 };
 
-export type DesignDiff = { changes: DesignChange[]; totalBefore: string | null; totalAfter: string | null; delta: string | null };
+export type DesignDiff = { changes: DesignChange[] };
 
-export type DiffOptions = { price?: (design: PricedDesign) => string | null; materialName?: (id: string) => string };
+export type DiffOptions = { materialName?: (id: string) => string };
 
 const NONE = "—";
 /** Stable text of a value: jsonb round trips reorder object keys. */
@@ -49,8 +44,8 @@ const same = (a: unknown, b: unknown) => stable(a) === stable(b);
 const config = (row: Row) => (row.config ?? {}) as Row;
 const pick = (row: Row, keys: readonly string[]) => Object.fromEntries(keys.map((k) => [k, row[k]]));
 
-export function pricedDesign(snapshot: DesignSnapshot): PricedDesign {
-  const design: PricedDesign = { cabinets: [], countertops: [] };
+export function designParts(snapshot: DesignSnapshot): DesignParts {
+  const design: DesignParts = { cabinets: [], countertops: [] };
   for (const room of snapshot.rooms) {
     const roomMaterials = (room.room.material_defaults ?? null) as Row | null;
     for (const f of room.furniture) design.cabinets.push({ ...f, roomMaterials });
@@ -112,22 +107,22 @@ function worktopText(list: Row[], name: (id: string) => string): string {
   return `${names.join(", ")} · ${metres.toFixed(2)} m`;
 }
 
-type Step = { kind: ChangeKind; part: string; before: string; after: string; ids: string[]; apply: (design: PricedDesign) => void };
+type Step = { kind: ChangeKind; part: string; before: string; after: string; ids: string[]; apply: (design: DesignParts) => void };
 
 const WORKTOP_FIELDS = ["position_x_mm", "position_y_mm", "elevation_mm", "rotation_deg", "length_mm", "depth_mm", "thickness_mm", "overhang_front_mm", "overhang_back_mm", "overhang_left_mm", "overhang_right_mm", "material_id"] as const;
 
 export function diffDesignVersions(previous: DesignSnapshot, next: DesignSnapshot, options: DiffOptions = {}): DesignDiff {
   const name = options.materialName ?? ((id: string) => id);
-  const a = pricedDesign(previous);
-  const b = pricedDesign(next);
+  const a = designParts(previous);
+  const b = designParts(next);
   const before = new Map(a.cabinets.map((c) => [c.id, c]));
   const after = new Map(b.cabinets.map((c) => [c.id, c]));
   const steps: Step[] = [];
 
-  const edit = (design: PricedDesign, id: string, change: (c: PricedCabinet) => PricedCabinet) => {
+  const edit = (design: DesignParts, id: string, change: (c: DesignCabinet) => DesignCabinet) => {
     design.cabinets = design.cabinets.map((c) => (c.id === id ? change(c) : c));
   };
-  const copy = (id: string, rowKeys: readonly string[], configKeys: readonly string[]) => (design: PricedDesign) => {
+  const copy = (id: string, rowKeys: readonly string[], configKeys: readonly string[]) => (design: DesignParts) => {
     const target = after.get(id)!;
     edit(design, id, (c) => ({ ...c, ...pick(target, rowKeys), config: { ...config(c), ...pick(config(target), configKeys) } }));
   };
@@ -179,35 +174,19 @@ export function diffDesignVersions(previous: DesignSnapshot, next: DesignSnapsho
   steps.push(...grouped.values());
 
   // Whatever the specific steps did not copy (board thickness, edge banding …) closes the gap to the newer design.
-  const working: PricedDesign = { cabinets: [...a.cabinets], countertops: [...a.countertops] };
-  const price = options.price;
-  const totalBefore = price ? price(working) : null;
-  let current = totalBefore;
-  const measure = (apply: Step["apply"]) => {
-    apply(working);
-    const total = price ? price(working) : null;
-    const delta = total === null || current === null ? null : toFixed(sub(dec(total), dec(current)), 2);
-    current = total;
-    return delta;
-  };
-  const changes: DesignChange[] = steps.map((step) => ({
-    kind: step.kind,
-    part: step.part,
-    before: step.before,
-    after: step.ids.length > 1 ? `${step.after} × ${step.ids.length}` : step.after,
-    delta: measure(step.apply),
-  }));
+  const working: DesignParts = { cabinets: [...a.cabinets], countertops: [...a.countertops] };
+  const changes: DesignChange[] = steps.map((step) => {
+    step.apply(working);
+    return { kind: step.kind, part: step.part, before: step.before, after: step.ids.length > 1 ? `${step.after} × ${step.ids.length}` : step.after };
+  });
 
   const rest = [...after.values()].filter((cabinet) => {
     const done = working.cabinets.find((c) => c.id === cabinet.id);
     return !!done && !same({ ...config(done), id: null }, { ...config(cabinet), id: null });
   });
   if (rest.length) {
-    const delta = measure((d) => rest.forEach((cabinet) => edit(d, cabinet.id, () => cabinet)));
-    changes.push({ kind: "other", part: "Detaje të tjera", before: NONE, after: rest.map((c) => String(c.name)).join(", "), delta });
+    changes.push({ kind: "other", part: "Detaje të tjera", before: NONE, after: rest.map((c) => String(c.name)).join(", ") });
   }
 
-  const totalAfter = current;
-  const delta = totalBefore === null || totalAfter === null ? null : toFixed(sub(dec(totalAfter), dec(totalBefore)), 2);
-  return { changes, totalBefore, totalAfter, delta };
+  return { changes };
 }

@@ -1,14 +1,12 @@
 import "server-only";
 
-import { loadActivePriceList } from "@/features/hardware/queries";
-import { withListPrices } from "@/lib/hardware/prices";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ilikeContains } from "@/features/customers/queries/customer-queries";
 import { uuidSchema } from "@/lib/validation/common";
 import type { Database } from "@/types/database";
 
-import type { CatalogPrice, CostSource, PricingConfig } from "../pricing/engine";
+import type { CostSource, PricingConfig } from "../pricing/engine";
 import { QUOTATION_PAGE_SIZE, type QuotationSearchParams } from "../schemas";
 import type { DiscountType, QuotationCategory, QuotationStatus, QuotationUnit } from "../status";
 
@@ -30,14 +28,6 @@ export type WorkshopSettings = {
   companyPhone: string | null;
   companyTaxId: string | null;
   currency: string;
-  defaultMarginPct: string | null;
-  defaultTaxRate: string | null;
-  laborHourlyRate: string | null;
-  laborMinutesPerPart: string | null;
-  laborMinutesPerCabinet: string | null;
-  installationPerCabinet: string | null;
-  installationPerCountertop: string | null;
-  transportCost: string | null;
   quotationValidityDays: number;
   quotationTerms: string | null;
   updatedAt: string;
@@ -55,103 +45,27 @@ export async function getWorkshopSettings(supabase: Client): Promise<WorkshopSet
     companyPhone: data.company_phone,
     companyTaxId: data.company_tax_id,
     currency: data.currency,
-    defaultMarginPct: numText(data.default_margin_pct),
-    defaultTaxRate: numText(data.default_tax_rate),
-    laborHourlyRate: numText(data.labor_hourly_rate),
-    laborMinutesPerPart: numText(data.labor_minutes_per_part),
-    laborMinutesPerCabinet: numText(data.labor_minutes_per_cabinet),
-    installationPerCabinet: numText(data.installation_per_cabinet),
-    installationPerCountertop: numText(data.installation_per_countertop),
-    transportCost: numText(data.transport_cost),
     quotationValidityDays: data.quotation_validity_days,
     quotationTerms: data.quotation_terms,
     updatedAt: data.updated_at,
   };
 }
 
-/** Pricing defaults for a new quotation, taken from the workshop settings. */
+/** The internal record stored with a new quotation: only the currency matters, nothing is calculated. */
 export function defaultPricingConfig(settings: WorkshopSettings): PricingConfig {
   return {
     currency: settings.currency,
-    marginPct: settings.defaultMarginPct,
-    laborHourlyRate: settings.laborHourlyRate,
-    laborMinutesPerPart: settings.laborMinutesPerPart,
-    laborMinutesPerCabinet: settings.laborMinutesPerCabinet,
-    includeInstallation: true,
-    installationPerCabinet: settings.installationPerCabinet,
-    installationPerCountertop: settings.installationPerCountertop,
-    includeTransport: true,
-    transportCost: settings.transportCost,
+    marginPct: null,
+    laborHourlyRate: null,
+    laborMinutesPerPart: null,
+    laborMinutesPerCabinet: null,
+    includeInstallation: false,
+    installationPerCabinet: null,
+    installationPerCountertop: null,
+    includeTransport: false,
+    transportCost: null,
     extras: [],
   };
-}
-
-/** Manual catalog prices, with the active supplier list on top for hardware. */
-export async function listCatalogPrices(supabase: Client): Promise<CatalogPrice[]> {
-  const [{ data, error }, list] = await Promise.all([
-    supabase.from("catalog_prices").select("id, material_id, hardware_id, unit, unit_cost, currency"),
-    loadActivePriceList(supabase),
-  ]);
-  if (error) throw new Error("Failed to load catalog prices", { cause: error });
-  const manual = data.map((r) => ({
-    id: r.id,
-    materialId: r.material_id,
-    hardwareId: r.hardware_id,
-    unit: r.unit as CatalogPrice["unit"],
-    unitCost: String(r.unit_cost),
-    currency: r.currency,
-  }));
-  if (!list) return manual;
-  const [products, settings] = await Promise.all([supabase.from("hardware_items").select("id, product_code, unit"), getWorkshopSettings(supabase)]);
-  if (products.error) throw new Error("Failed to load hardware products", { cause: products.error });
-  return withListPrices(manual, list.items, products.data.map((p) => ({ id: p.id, productCode: p.product_code, unit: p.unit })), settings?.currency ?? "EUR");
-}
-
-export type CatalogPriceRow = {
-  kind: "material" | "hardware";
-  itemId: string;
-  name: string;
-  category: string;
-  /** Board size in mm, "2800 × 2070"; null for everything else. */
-  size: string | null;
-  units: readonly CatalogPrice["unit"][];
-  prices: { id: string; unit: string; unitCost: string; currency: string; supplier: string | null; updatedAt: string }[];
-};
-
-/** Every active catalog item with its prices (admin price list). */
-export async function listPriceList(supabase: Client): Promise<CatalogPriceRow[]> {
-  const [materials, hardware, prices] = await Promise.all([
-    supabase.from("materials").select("id, name, category, sheet_length_mm, sheet_width_mm").eq("is_active", true).order("name"),
-    supabase.from("hardware_items").select("id, name, category, unit").eq("is_active", true).order("name"),
-    supabase.from("catalog_prices").select("id, material_id, hardware_id, unit, unit_cost, currency, supplier, updated_at"),
-  ]);
-  const failed = materials.error ?? hardware.error ?? prices.error;
-  if (failed) throw new Error("Failed to load the price list", { cause: failed });
-  const priceRows = prices.data ?? [];
-  const pricesFor = (kind: "material" | "hardware", id: string) =>
-    priceRows
-      .filter((p) => (kind === "material" ? p.material_id : p.hardware_id) === id)
-      .map((p) => ({ id: p.id, unit: p.unit, unitCost: String(p.unit_cost), currency: p.currency, supplier: p.supplier, updatedAt: p.updated_at }));
-  return [
-    ...(materials.data ?? []).map((m) => ({
-      kind: "material" as const,
-      itemId: m.id,
-      name: m.name,
-      category: m.category,
-      size: m.sheet_length_mm && m.sheet_width_mm ? `${m.sheet_length_mm} × ${m.sheet_width_mm}` : null,
-      units: (m.category === "edge_banding" ? ["m"] : ["sheet", "m2"]) as CatalogPrice["unit"][],
-      prices: pricesFor("material", m.id),
-    })),
-    ...(hardware.data ?? []).map((h) => ({
-      kind: "hardware" as const,
-      itemId: h.id,
-      name: h.name,
-      category: h.category,
-      size: null,
-      units: [h.unit as CatalogPrice["unit"]],
-      prices: pricesFor("hardware", h.id),
-    })),
-  ];
 }
 
 // ------------------------------------------------------------------------------------------------- list

@@ -24,7 +24,6 @@ import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { PREVIEW_CATALOG, findMaterial } from "@/features/furniture/materials/catalog";
 import { isMaterialValidFor, readRoomMaterialDefaults, roomMaterialDefaultsSchema } from "@/features/furniture/materials/validity";
 import { designMaterialIds, parseDesignSnapshot } from "@/features/portal/snapshot";
-import { generateQuotationLines, type PricingConfig } from "@/features/quotations/pricing/engine";
 
 // ---------------------------------------------------------------------------- fixtures
 
@@ -56,20 +55,6 @@ const CATALOG: ManufacturingCatalog = {
   hardware: [],
 };
 
-const PRICING: PricingConfig = {
-  currency: "EUR",
-  marginPct: "25",
-  laborHourlyRate: null,
-  laborMinutesPerPart: null,
-  laborMinutesPerCabinet: null,
-  includeInstallation: false,
-  installationPerCabinet: null,
-  installationPerCountertop: null,
-  includeTransport: false,
-  transportCost: null,
-  extras: [],
-};
-
 const ROOM: RoomMaterialDefaults = { front: "room-front", body: "room-body", plinth: "room-plinth", countertop: "room-top" };
 
 function cabinet(patch: Partial<CabinetConfig> = {}, materials: Partial<CabinetConfig["materials"]> = {}): CabinetConfig {
@@ -92,7 +77,7 @@ type Seen = { door: string | null; side: string | null; plinth: string | null; b
 
 /**
  * The material of each part as every consumer sees it: 2D/3D preview (generateCached → part.materialId), cut list
- * (manufacturing parts), production order (cutting list rows of the snapshot) and quotation (priced BOM lines).
+ * (manufacturing parts), production order (cutting list rows of the snapshot) and offer (board rows of the BOM).
  */
 function everywhere(config: CabinetConfig, room: RoomMaterialDefaults | undefined, countertopMaterial: string | null): Record<string, Seen> {
   const preview = generateCached(config, room);
@@ -109,7 +94,7 @@ function everywhere(config: CabinetConfig, room: RoomMaterialDefaults | undefine
   });
   const cut = byType(result.parts);
   const production = byType(result.cuttingList.map((r) => ({ type: r.partType, materialId: r.materialId })));
-  const quoted = new Set(generateQuotationLines(result, [], PRICING).lines.flatMap((l) => result.bom.filter((b) => `bom:${b.key}` === l.sourceReference).map((b) => b.itemId)));
+  const quoted = new Set(result.bom.filter((b) => b.kind === "board").map((b) => b.itemId));
   const quotation = (type: string) => {
     const id = cut(type);
     return id && quoted.has(id) ? id : null;

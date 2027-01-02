@@ -90,7 +90,7 @@ Every screen was compared with the design in the browser on 2026-12-27; the full
 | Materialet | /projects/[id]/rooms/[roomId]/furniture | partly | "Anësoret e dukshme" sets the side board of every cabinet, not only exposed ones; drawer/upper groups pick all fronts of those cabinets |
 | Hekurishtet | /projects/[id]/rooms/[roomId]/furniture | partly | Option cards without pictures; 3D shows bar/knob handles only (no gola or edge profile); no prices in the panel |
 | Cmimet | /admin/pricing | n/a | No longer in the design; route and code are kept |
-| Oferta | /quotations/[id] | partly | Editor split into smaller components; "Hap ofertën" from a project creates the draft at once, also with incomplete data, and the editor says which rows are empty (prompt 11.2) |
+| Oferta | /quotations/[id] | partly | Editor split into smaller components; "Hap ofertën" from a project creates the draft at once, also with incomplete data, and the editor says which rows are empty (prompt 11.2). No automatic prices anywhere (decision 2027-01-02): the admin types the total; where an artboard shows a computed price or difference, it is not built |
 | Porosia | /production/[id] | partly | ticks follow the stage; the way back is to the project (prompt 11.1) |
 | Ndryshimi | /projects/[id]/ndryshimi | partly | Needs the prompt 4 migration; no 3D side-by-side compare (opens the editor); no new installation date |
 | KontrolliPara | /projects/[id]/kontrolli | partly | Six checks (design five + materials); needs the prompt 4 migration; portal shows requests as notifications only |

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { Chip, designButton, Hint } from "@/components/layout/design";
-import { estimateKitchen, type KitchenPricing } from "@/features/kitchen/price";
+import { kitchenHardware, type KitchenPricing } from "@/features/kitchen/price";
 import { itemName } from "@/features/manufacturing/engine-text";
 import { applyHardware, choicesOf, type HardwarePatch } from "@/lib/hardware/apply";
 import { handleChoiceOf } from "@/lib/hardware/choose";
@@ -100,14 +100,14 @@ export function HardwareHeader({ onlyPicked, setOnlyPicked, onClose }: { onlyPic
 /** "Për gjithë kuzhinën · N kuti" over the 3D view. */
 export function HardwareSummary({ pricing }: { pricing: KitchenPricing }) {
   const doc = useLayoutEditor((s) => s.doc);
-  const estimate = useMemo(() => (doc ? estimateKitchen(doc, pricing) : null), [doc, pricing]);
-  if (!doc || !estimate) return null;
+  const hardware = useMemo(() => (doc ? kitchenHardware(doc, pricing) : null), [doc, pricing]);
+  if (!doc || !hardware) return null;
 
   return (
     <section className="absolute right-3 bottom-3 z-20 max-h-[60%] w-80 overflow-y-auto rounded-card border bg-card/95 p-4 text-sm shadow-lg">
       <h2 className="font-bold">Për gjithë kuzhinën · {doc.cabinets.filter((c) => !c.config.filler).length} kuti</h2>
       <ul className="divide-y divide-line-soft">
-        {estimate.hardware.map((b) => (
+        {hardware.map((b) => (
           <li key={b.key} className="flex justify-between gap-3 py-1.5">
             <span>{itemName(b.name)}</span>
             <span className="shrink-0 tabular-nums">{formatQuantity(String(b.quantity))} {UNIT_LABELS[b.unit as PriceUnit] ?? b.unit}</span>

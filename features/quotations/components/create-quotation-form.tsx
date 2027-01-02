@@ -14,10 +14,9 @@ import { LIST_LABELS as L } from "../labels";
 type Props = {
   projects: { id: string; label: string }[];
   projectId: string;
-  auto: boolean;
 };
 
-export function CreateQuotationForm({ projects, projectId, auto }: Props) {
+export function CreateQuotationForm({ projects, projectId }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
@@ -46,7 +45,7 @@ export function CreateQuotationForm({ projects, projectId, auto }: Props) {
 
       {projectId && (
         <>
-          <p className="text-sm text-muted-foreground">{auto ? L.includeAuto : L.include}</p>
+          <p className="text-sm text-muted-foreground">{L.include}</p>
           <Button onClick={create} disabled={pending}>
             {pending && <Loader2 className="animate-spin" aria-hidden />}
             {L.create}

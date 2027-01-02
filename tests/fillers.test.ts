@@ -8,7 +8,6 @@ import { roomContext, validateLayout } from "@/features/furniture/layout/collisi
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 import { PREVIEW_CATALOG } from "@/features/furniture/materials/catalog";
 import { includedLines } from "@/features/quotations/manual";
-import { generateQuotationLines, type PricingConfig } from "@/features/quotations/pricing/engine";
 import { buildComponents, componentHardware } from "@/features/workshop/logic/parts";
 import { woodScrew } from "@/lib/hardware/choose";
 import type { PriceItem } from "@/lib/hardware/price-item";
@@ -484,13 +483,8 @@ describe("in the workshop", () => {
       expect([unitOf("kuti", "tjeter"), unitOf("copë", "tjeter")]).toEqual(["set", "pcs"]);
     });
 
-    it("prices them on the offer", () => {
-      const made = withList([...others, right]);
-      expect(screwLine(made)).toMatchObject({ itemId: "list:V30", name: "Vidë druri 4x30", quantity: 4 });
-      const config: PricingConfig = { currency: "EUR", marginPct: "0", laborHourlyRate: null, laborMinutesPerPart: null, laborMinutesPerCabinet: null, installationPerCabinet: null, installationPerCountertop: null, transportCost: null, includeInstallation: false, includeTransport: false, extras: [] };
-      const { lines } = generateQuotationLines(made, [{ id: "p1", materialId: null, hardwareId: "list:V30", unit: "pcs", unitCost: "0.03", currency: "EUR" }], config);
-      expect(lines.find((l) => l.description === "Vidë druri 4x30")).toMatchObject({ quantity: "4.000", unitPrice: "0.03" });
-      expect(generateQuotationLines(result, [], config).lines.some((l) => l.description.startsWith("Vid"))).toBe(false);
+    it("puts them on the cut list", () => {
+      expect(screwLine(withList([...others, right]))).toMatchObject({ itemId: "list:V30", name: "Vidë druri 4x30", quantity: 4 });
     });
 
     it("says so when the list has none, without a line on the offer", () => {

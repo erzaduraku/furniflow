@@ -81,30 +81,10 @@ export const workshopSettingsSchema = z.object({
   companyPhone: optionalText(50),
   companyTaxId: optionalText(100),
   currency,
-  defaultMarginPct: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), decimalText(2, 4).nullable()),
-  defaultTaxRate: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), percent(2).nullable()),
-  laborHourlyRate: optionalDecimal(4),
-  laborMinutesPerPart: optionalDecimal(2, 6),
-  laborMinutesPerCabinet: optionalDecimal(2, 6),
-  installationPerCabinet: optionalDecimal(4),
-  installationPerCountertop: optionalDecimal(4),
-  transportCost: optionalDecimal(4),
   quotationValidityDays: z.coerce.number().int().min(1).max(365),
   quotationTerms: optionalText(10000),
 });
 export type WorkshopSettingsInput = z.input<typeof workshopSettingsSchema>;
-
-export const catalogPriceSchema = z
-  .object({
-    materialId: z.string().min(1).max(100).nullable(),
-    hardwareId: z.string().min(1).max(100).nullable(),
-    unit: z.enum(["sheet", "m2", "m", "pcs", "pair", "set"]),
-    unitCost: optionalDecimal(4),
-    currency,
-    supplier: optionalText(200),
-  })
-  .refine((v) => (v.materialId === null) !== (v.hardwareId === null), "Zgjidh saktësisht një artikull të katalogut.")
-  .refine((v) => (v.materialId ? ["sheet", "m2", "m"] : ["pcs", "pair", "set"]).includes(v.unit), "Njësia nuk i përshtatet artikullit.");
 
 // ---------------------------------------------------------------------------------------------------- list search
 

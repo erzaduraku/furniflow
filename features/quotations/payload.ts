@@ -1,7 +1,7 @@
 import { dec } from "@/lib/money/decimal";
 import type { Json } from "@/types/database";
 
-import { calculateTotals, type PricedLine, type QuotationTotals } from "./pricing/engine";
+import { calculateTotals, type QuotationTotals } from "./pricing/engine";
 import type { QuotationDraft, QuotationItemInput } from "./schemas";
 
 /*
@@ -63,21 +63,7 @@ export function buildQuotationPayload(
   };
 }
 
-export function lineToItem(line: PricedLine, id: string): QuotationItemInput {
-  return {
-    id,
-    description: line.description,
-    category: line.category,
-    quantity: line.quantity,
-    unit: line.unit,
-    unitPrice: line.unitPrice,
-    unitCost: line.unitCost,
-    sourceReference: line.sourceReference,
-    costSource: line.costSource,
-  };
-}
-
-/** Generated lines come from manufacturing/pricing (`bom:`, `labor:` …); manual lines have no source reference. */
+/** Lines of older, calculated quotations (`bom:`, `labor:` …); typed lines have no source reference or a `manual` one. */
 export const isGeneratedItem = (item: { sourceReference: string | null }) => item.sourceReference !== null && !item.sourceReference.startsWith("manual");
 
 // ------------------------------------------------------------------------------------------------ version diff

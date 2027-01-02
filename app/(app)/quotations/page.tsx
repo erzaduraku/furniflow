@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertCircle, Plus, Settings2 } from "lucide-react";
+import { AlertCircle, Plus } from "lucide-react";
 
 import { ListPagination } from "@/components/layout/list-pagination";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { QuotationFilters } from "@/features/quotations/components/quotation-filters";
 import { QuotationTable } from "@/features/quotations/components/quotation-list";
 import { LIST_LABELS as L } from "@/features/quotations/labels";
@@ -22,7 +21,6 @@ export const metadata: Metadata = { title: L.title };
 export default async function QuotationsPage({ searchParams }: PageProps<"/quotations">) {
   await requireUser(["admin"]);
   const params = parseQuotationSearch(await searchParams);
-  const auto = await isAutoPricing(await createClient());
 
   return (
     <>
@@ -32,12 +30,6 @@ export default async function QuotationsPage({ searchParams }: PageProps<"/quota
           <p className="text-sm text-muted-foreground">{L.hint}</p>
         </div>
         <div className="flex gap-2">
-          {auto && (
-            <Link href="/admin?tab=materials" className={buttonVariants({ variant: "outline" })}>
-              <Settings2 aria-hidden />
-              Materialet & çmimet
-            </Link>
-          )}
           <Link href={params.project ? newQuotationHref(params.project) : "/quotations/new"} className={buttonVariants()}>
             <Plus aria-hidden />
             {L.new}

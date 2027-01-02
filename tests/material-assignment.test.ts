@@ -40,7 +40,6 @@ const dbMaterial = (m: Partial<CatalogMaterial> & Pick<CatalogMaterial, "id" | "
   thicknessMm: 18,
   sheet: { lengthMm: 2800, widthMm: 2070 },
   hasGrain: false,
-  prices: [],
   source: "database",
   ...m,
 });
@@ -264,22 +263,17 @@ describe("material catalog", () => {
     expect(buildCatalog([]).isComplete).toBe(false);
   });
 
-  it("loads rows and admin prices from Supabase; others get no prices", async () => {
+  it("loads material rows from Supabase", async () => {
     const rows = [
       { id: "egger-w980", name: "Egger W980", category: "melamine", manufacturer: "Egger", product_code: "W980 ST2", color: "#F2F2EE", roughness: 0.55, texture_url: null, thickness_mm: 18, sheet_length_mm: 2800, sheet_width_mm: 2070, has_grain: false },
       { id: "no-colour", name: "Raw MDF", category: "mdf", manufacturer: null, product_code: null, color: null, roughness: null, texture_url: null, thickness_mm: 19, sheet_length_mm: null, sheet_width_mm: null, has_grain: false },
     ];
-    const client = (prices: { data: unknown; error: unknown }) => {
-      const chain = (result: unknown) => ({ eq: () => Promise.resolve(result), not: () => Promise.resolve(result) });
-      return { from: (t: string) => ({ select: () => (t === "materials" ? chain({ data: rows, error: null }) : chain(prices)) }) } as never;
-    };
-    const admin = await loadMaterialCatalog(client({ data: [{ material_id: "egger-w980", unit: "m2", unit_cost: "12.5", currency: "EUR" }], error: null }));
+    const client = { from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: rows, error: null }) }) }) } as never;
+    const admin = await loadMaterialCatalog(client);
     const w980 = findMaterial(admin, "egger-w980")!;
-    expect(w980).toMatchObject({ color: "#f2f2ee", productCode: "W980 ST2", sheet: { lengthMm: 2800, widthMm: 2070 }, prices: [{ unit: "m2", unitCost: 12.5, currency: "EUR" }] });
+    expect(w980).toMatchObject({ color: "#f2f2ee", productCode: "W980 ST2", sheet: { lengthMm: 2800, widthMm: 2070 } });
     expect(findMaterial(admin, "no-colour")!.roughness).toBe(0.6);
     expect(findMaterial(admin, "preview:oak")).not.toBeNull(); // stored preview references keep resolving
-    const employee = await loadMaterialCatalog(client({ data: [], error: null }));
-    expect(findMaterial(employee, "egger-w980")!.prices).toEqual([]);
   });
 });
 

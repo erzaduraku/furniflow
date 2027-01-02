@@ -15,19 +15,16 @@ import type { Json } from "@/types/database";
 import { loadManufacturingInput, type ManufacturingSnapshot } from "@/features/manufacturing/queries/manufacturing-queries";
 
 import { liveQuotationId } from "../offer-href";
-import { isAutoPricing } from "../auto-pricing";
 import { ACTION_ERRORS as E, MANUAL_LABELS } from "../labels";
 import { hasManualTotal, includedItems, includedLines, totalItem } from "../manual";
-import { buildQuotationPayload, lineToItem } from "../payload";
-import { generateQuotationLines, type PricingIssue } from "../pricing/engine";
+import { buildQuotationPayload } from "../payload";
 import {
   defaultPricingConfig,
   getQuotation,
   getWorkshopSettings,
-  listCatalogPrices,
   type QuotationDetails,
 } from "../queries/quotation-queries";
-import { pricingConfigSchema, quotationDraftSchema, type QuotationDraft, type QuotationItemInput } from "../schemas";
+import { quotationDraftSchema, type QuotationDraft, type QuotationItemInput } from "../schemas";
 import { canTransitionQuotation, QUOTATION_STATUSES, RELEASE_STATUSES, type QuotationStatus } from "../status";
 
 export type QuotationActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -113,10 +110,10 @@ async function includedFrom(supabase: Awaited<ReturnType<typeof createClient>>, 
 // ------------------------------------------------------------------------------------------------------ create
 
 /**
- * New draft for a project. With `fromManufacturing`, items are generated from today's workshop data, calculated first
- * when needed; blocking errors leave those rows without a price or out of the list. Otherwise the draft starts empty.
+ * New draft for a project; the admin types the total. With `fromManufacturing`, "Çka përfshihet" is listed from today's
+ * workshop data, calculated first when needed. Otherwise only the empty total line is there.
  */
-export async function createQuotation(projectId: string, fromManufacturing: boolean, reuseLive = false): Promise<QuotationActionResult<{ id: string; issues: PricingIssue[] }>> {
+export async function createQuotation(projectId: string, fromManufacturing: boolean, reuseLive = false): Promise<QuotationActionResult<{ id: string }>> {
   if (!(await requireAdmin())) return { ok: false, error: NOT_ALLOWED };
   if (!uuidSchema.safeParse(projectId).success) return { ok: false, error: E.unknownProject };
   const supabase = await createClient();
@@ -127,35 +124,29 @@ export async function createQuotation(projectId: string, fromManufacturing: bool
   const settings = await getWorkshopSettings(supabase);
   if (!settings) return { ok: false, error: E.noSettings };
   const pricing = defaultPricingConfig(settings);
-  const auto = await isAutoPricing(supabase);
 
-  let items: QuotationItemInput[] = [];
-  let issues: PricingIssue[] = [];
+  let included: QuotationItemInput[] = [];
   let snapshotId: string | null = null;
   let projectVersion: number | null = null;
   if (fromManufacturing) {
     const made = await ensureManufacturing(supabase, project);
     if (!made.ok) return made;
-    // No cabinets yet: the draft starts empty.
+    // No cabinets yet: nothing is listed as included.
     if (made.snapshot) {
-      if (auto) {
-        const generated = generateQuotationLines(made.snapshot.result, await listCatalogPrices(supabase), pricing);
-        items = generated.lines.map((line) => lineToItem(line, crypto.randomUUID()));
-        issues = generated.issues;
-      } else items = await includedFrom(supabase, project, made.snapshot);
+      included = await includedFrom(supabase, project, made.snapshot);
       snapshotId = made.snapshot.id;
       projectVersion = made.snapshot.projectVersion;
     }
   }
 
   // The typed total is empty until the admin enters it; it is final, so no tax is added on top.
-  if (!auto) items = [totalItem(null, crypto.randomUUID()), ...items];
+  const items = [totalItem(null, crypto.randomUUID()), ...included];
 
   const draft = quotationDraftSchema.parse({
     items,
     discountType: "none",
     discountValue: "0",
-    taxRate: auto ? settings.defaultTaxRate : null,
+    taxRate: null,
     validUntil: addDays(today(), settings.quotationValidityDays),
     notes: null,
     terms: settings.quotationTerms,
@@ -165,7 +156,7 @@ export async function createQuotation(projectId: string, fromManufacturing: bool
   const payload = buildQuotationPayload(draft, { manufacturingSnapshotId: snapshotId, sourceProjectVersion: projectVersion });
   // Calculating takes a while; another tab may have created the offer meanwhile.
   const other = reuseLive ? await liveQuotationId(supabase, project.id) : null;
-  if (other) return { ok: true, id: other, issues: [] };
+  if (other) return { ok: true, id: other };
   const { data, error } = await supabase.rpc("create_quotation", {
     p_project_id: project.id,
     p_header: payload.header,
@@ -174,7 +165,7 @@ export async function createQuotation(projectId: string, fromManufacturing: bool
   });
   if (error) return createFailed(error);
   revalidate();
-  return { ok: true, id: data, issues };
+  return { ok: true, id: data };
 }
 
 /** "Hap ofertën": the project's offer, else a new draft created at once. Pressing it again opens the same one. */
@@ -223,21 +214,7 @@ export async function saveQuotationDraft(id: string, expectedUpdatedAt: string, 
   return { ok: true, updatedAt: data };
 }
 
-/** Lines generated from the project's current manufacturing data with the given pricing (nothing is saved). */
-export async function previewGeneratedLines(id: string, pricingInput: unknown): Promise<QuotationActionResult<{ items: QuotationItemInput[]; issues: PricingIssue[]; snapshotId: string }>> {
-  if (!(await requireAdmin())) return { ok: false, error: NOT_ALLOWED };
-  const pricing = pricingConfigSchema.safeParse(pricingInput);
-  if (!pricing.success) return { ok: false, error: pricing.error.issues[0]?.message ?? E.checkPricing };
-  const supabase = await createClient();
-  const q = await getQuotation(supabase, id);
-  if (!q) return { ok: false, error: NOT_FOUND };
-  const made = await ensureManufacturing(supabase, q.project);
-  if (!made.ok || !made.snapshot) return { ok: false, error: made.ok ? E.noManufacturing : made.error };
-  const generated = generateQuotationLines(made.snapshot.result, await listCatalogPrices(supabase), pricing.data);
-  return { ok: true, items: generated.lines.map((line) => lineToItem(line, crypto.randomUUID())), issues: generated.issues, snapshotId: made.snapshot.id };
-}
-
-/** Manual pricing: the included lines of the project's current manufacturing data (nothing is saved). */
+/** The included lines of the project's current manufacturing data (nothing is saved). */
 export async function previewIncludedLines(id: string): Promise<QuotationActionResult<{ items: QuotationItemInput[]; snapshotId: string }>> {
   if (!(await requireAdmin())) return { ok: false, error: NOT_ALLOWED };
   const supabase = await createClient();
@@ -260,9 +237,7 @@ export async function changeQuotationStatus(id: string, expectedUpdatedAt: strin
   if (!canTransitionQuotation(q.status, status)) return { ok: false, error: E.statusNotAllowed };
 
   if (RELEASE_STATUSES.includes(status) && q.status !== status) {
-    if (!(await isAutoPricing(supabase))) {
-      if (!q.pricingComplete || !hasManualTotal(q.items)) return { ok: false, error: MANUAL_LABELS.totalRequired };
-    } else if (!q.pricingComplete || q.items.length === 0) return { ok: false, error: E.pricesMissing };
+    if (!q.pricingComplete || !hasManualTotal(q.items)) return { ok: false, error: MANUAL_LABELS.totalRequired };
     if (!q.validUntil || q.validUntil < today()) return { ok: false, error: E.validity };
     if (q.manufacturingSnapshotId) {
       const freshness = await getSnapshotFreshness(supabase, q.project, q.manufacturingSnapshotId);

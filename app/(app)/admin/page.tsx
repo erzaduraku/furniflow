@@ -8,9 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { findMaterial } from "@/features/furniture/materials/catalog";
 import { loadMaterialCatalog } from "@/features/furniture/materials/load-catalog";
 import { PRICE_LIST_LABELS } from "@/features/hardware/labels";
-import { isAutoPricing } from "@/features/quotations/auto-pricing";
-import { PriceList, WorkshopSettingsForm } from "@/features/quotations/components/pricing-settings";
-import { getWorkshopSettings, listPriceList } from "@/features/quotations/queries/quotation-queries";
+import { WorkshopSettingsForm } from "@/features/quotations/components/pricing-settings";
+import { getWorkshopSettings } from "@/features/quotations/queries/quotation-queries";
 import { MaterialsCard } from "@/features/settings/components/materials-card";
 import { ModelCredits, SettingsCard, SpaceCard, StaffList, StandardRows } from "@/features/settings/components/settings-cards";
 import { StandardCard } from "@/features/settings/components/standard-card";
@@ -83,27 +82,25 @@ async function TabContent({ tab }: { tab: SettingsTab }) {
     );
   }
 
-  const auto = await isAutoPricing(supabase);
   if (tab === "materials") {
     const [materials, standard] = await Promise.all([listMaterials(supabase), getWorkshopStandard(supabase)]);
     return (
       <div className="grid items-start gap-5.5 xl:grid-cols-[1fr_300px]">
         <div className="min-w-0 space-y-5.5">
           <MaterialsCard materials={materials} />
-          {/* The supplier list also picks the hardware of the cut list; only automatic pricing uses the material prices. */}
-          <SettingsCard title={auto ? L.materialsTitle : L.hardwareTitle} hint={auto ? L.materialsHint : L.hardwareHint}>
+          {/* The supplier list picks the hardware of the cut list. */}
+          <SettingsCard title={L.hardwareTitle} hint={L.hardwareHint}>
             <Link href="/admin/pricing" className={designButton("secondary")}>{PRICE_LIST_LABELS.title}</Link>
-            {auto && <PriceList rows={await listPriceList(supabase)} currency={settings.currency} />}
           </SettingsCard>
         </div>
-        <StandardCard standard={standard} materials={materials} auto={auto} />
+        <StandardCard standard={standard} materials={materials} />
       </div>
     );
   }
 
   return (
-    <SettingsCard title={L.quotationTitle} hint={auto ? L.quotationHintAuto : L.quotationHint}>
-      <WorkshopSettingsForm settings={settings} auto={auto} />
+    <SettingsCard title={L.quotationTitle} hint={L.quotationHint}>
+      <WorkshopSettingsForm settings={settings} />
     </SettingsCard>
   );
 }

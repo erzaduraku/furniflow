@@ -159,14 +159,6 @@ export const KITCHEN_LABELS = {
   },
 } as const;
 
-export const PRICE_LABELS = {
-  estimate: (total: string) => `rreth ${total}`,
-  partial: (total: string, n: number) => `${total} · ${n === 1 ? "1 rresht" : `${n} rreshta`} pa çmim`,
-  none: "Pa çmim: plotëso çmimet te Cilësimet",
-  title: "Çmimi i parashikuar",
-  note: "Me materiale, punë, montim dhe transport.",
-} as const;
-
 export const ADJUST_LABELS = {
   title: "Rregullo",
   tabs: "Pamjet",
@@ -330,8 +322,7 @@ export const ADD_LABELS = {
 
 export const DONE_LABELS = {
   title: "Kuzhina është gati",
-  hint: "Gjithçka u llogarit në sfond: pjesët, prerja, kantimi, pajisjet dhe çmimi.",
-  hintNoPrice: "Gjithçka u llogarit në sfond: pjesët, prerja, kantimi dhe pajisjet.",
+  hint: "Gjithçka u llogarit në sfond: pjesët, prerja, kantimi dhe pajisjet.",
   kitchen: "Kuzhina",
   shapes: { row: "Në rresht", l: "Forma L", u: "Forma U", island: "Me ishull" },
   size: (shape: string, w: number, d: number) => `${shape} · ${w} × ${d}`,
@@ -366,7 +357,6 @@ export const DONE_LABELS = {
     adminFixes: "E plotëson admini.",
   },
   offer: "Oferta",
-  validity: (days: number) => `Me materiale, punë, montim dhe transport. Vlen ${days} ditë.`,
   adminPrice: "Çmimin e sheh vetëm administratori.",
   typePrice: "Shkruaj çmimin",
   typePriceHint: "Çka përfshihet mbushet vetë nga dizajni; çmimin total e shkruan admini.",
@@ -379,10 +369,7 @@ export const DONE_LABELS = {
   noWorktopMaterial: "Banaku nuk ka material. Klienti nuk do ta shohë cili është.",
   toKitchen: "Zgjidh banakun te Kuzhina",
   open3d: "Shiko në 3D",
-  downloadOffer: "Shkarko ofertën (PDF)",
-  makeOffer: "Krijo ofertën",
   openOffer: "Hap ofertën",
-  offerStale: "Oferta është bërë para ndryshimeve të fundit. Rishikojeni para se t’ia dërgoni klientit.",
   unsaved: "Ka ndryshime ende të paruajtura. Faqet tjera tregojnë versionin e fundit të ruajtur.",
   cutting: "Hap listën e prerjes",
   production: "Dërgo në prodhim",
