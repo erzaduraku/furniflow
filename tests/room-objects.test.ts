@@ -104,9 +104,9 @@ describe("object catalog", () => {
 
   const imported = JSON.parse(readFileSync(join(process.cwd(), "scripts/models/decor.json"), "utf8")) as { id: string; name: string; source: string }[];
 
-  it("has the 38 generated and 23 imported objects with unique ids, Albanian names and files on disk", () => {
-    expect(OBJECT_CATALOG).toHaveLength(38 + 23);
-    expect(new Set(OBJECT_CATALOG.map((o) => o.id)).size).toBe(38 + 23);
+  it("has the 38 generated and 42 imported objects with unique ids, Albanian names and files on disk", () => {
+    expect(OBJECT_CATALOG).toHaveLength(38 + 42);
+    expect(new Set(OBJECT_CATALOG.map((o) => o.id)).size).toBe(38 + 42);
     for (const o of OBJECT_CATALOG) {
       expect(existsSync(join(process.cwd(), "public", o.glb)), o.glb).toBe(true);
       expect(existsSync(join(process.cwd(), "public", o.thumbnail)), o.thumbnail).toBe(true);
@@ -428,6 +428,22 @@ describe("editor: objects", () => {
     expect(editor().doc!.objects).toHaveLength(2);
     editor().deleteSelected();
     expect(editor().doc!.objects).toHaveLength(1);
+  });
+
+  it("a vase follows the worktop when the cabinet under it goes", () => {
+    load();
+    const doc = withTops(layout([cabinet("base_drawer", 1000), cabinet("base_drawer", 1600)]));
+    expect(editor().apply(() => doc)).toBe(true);
+    const top = countertopBox(editor().doc!.countertops[0]);
+    const vase = object("vazo-zeze", top.origin.x + 900, 100, { elevationMm: top.topMm });
+    expect(editor().apply((d) => ({ ...d, objects: [vase] }))).toBe(true);
+    expect(editor().doc!.objects![0].placement).toEqual(vase.placement);
+    editor().select({ kind: "cabinet", id: doc.cabinets[1].id });
+    editor().deleteSelected();
+    expect(editor().doc!.cabinets).toHaveLength(1);
+    expect(editor().doc!.objects).toHaveLength(1);
+    expect(editor().doc!.objects![0].placement.xMm).toBeLessThan(1600);
+    expect(validateLayout(roomContext(room()), editor().doc!)).toEqual([]);
   });
 
   it("rejects placing an object where it collides", () => {

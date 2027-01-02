@@ -5,6 +5,7 @@ import type { KitchenGroup } from "./components/groups";
 import { editKitchen, type KitchenEdit } from "./edit";
 import { LIBRARY_LABELS as L } from "./labels";
 import { isDishwasher, itemLevel, type KitchenItem } from "./library-item";
+import { withClearWorktops } from "./on-worktop";
 import { placeGroup, placeSaved, type Placed } from "./place-group";
 import { dropPlace, placeItem, placeObject, wallKeys, type PlaceOptions } from "./places";
 import { whyRefused } from "./refusals";
@@ -28,6 +29,11 @@ const itemOf = (card: LibraryCard): KitchenItem | null => {
 
 /** Into the first place that fits. */
 export function placeCard(ctx: RoomContext, layout: LayoutDocument, card: LibraryCard, options: PlaceOptions): Placed | { reason: string } {
+  if (card.kind === "object") return placeCleared(ctx, layout, card, options);
+  return withClearWorktops<Placed | { reason: string }>(ctx, layout, (clear) => placeCleared(ctx, clear, card, options), (placed) => ("reason" in placed ? null : placed.layout), (placed, next) => ({ ...placed, layout: next }));
+}
+
+function placeCleared(ctx: RoomContext, layout: LayoutDocument, card: LibraryCard, options: PlaceOptions): Placed | { reason: string } {
   if (card.kind === "group") return placeGroup(ctx, layout, card.group, options);
   const item = itemOf(card);
   if (card.kind === "saved" && !item) return placeSaved(ctx, layout, card.name, savedParts(card.saved.items), options);

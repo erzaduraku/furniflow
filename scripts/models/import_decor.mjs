@@ -78,6 +78,9 @@ async function convert(model) {
     movePoints(doc, ([x, y, z]) => [x, y + cut * Math.min(1, Math.max(0, (-y - from) / (to - from))), z]);
   }
 
+  // Woven seats and the like: holes instead of see-through glass, and seen from both sides.
+  if (model.cutout) for (const material of root.listMaterials()) material.setAlphaMode("MASK").setAlphaCutoff(0.5).setDoubleSided(true);
+
   // Names in the files are the shop's own product codes.
   for (const part of [...root.listNodes(), ...root.listMeshes(), ...root.listMaterials(), ...root.listTextures(), ...root.listAccessors()]) part.setName("");
   for (const texture of root.listTextures()) texture.setURI("");

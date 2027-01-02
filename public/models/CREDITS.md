@@ -35,3 +35,22 @@ Written by `scripts/models/import_decor.mjs`. Models that are not listed here we
 | `objekte/llambe-bardhe-dru.glb` | Llambë e bardhë me dru | B0825CXG9G |
 | `objekte/llambe-thurur.glb` | Llambë e thurur | B082JH9VVD |
 | `objekte/llambe-3-koka.glb` | Llambë me 3 koka, gri | B07374QGD8 |
+| `objekte/karrige-plastike-gri.glb` | Karrige plastike gri, këmbë druri | B085554J7Q |
+| `objekte/karrige-lekure-krahe.glb` | Karrige lëkure me krahë | B07B7B244W |
+| `objekte/karrige-gri-metal.glb` | Karrige e çelët, këmbë metalike | B07B7BGYVB |
+| `objekte/karrige-krahe-bezhe.glb` | Karrige me krahë, bezhë | B07TZRKLXL |
+| `objekte/karrige-thurje.glb` | Karrige druri me thurje | B084RZVHD2 |
+| `objekte/karrige-druri-zeze.glb` | Karrige druri e zezë | B07QGWM3CY |
+| `objekte/karrige-plastike-bezhe.glb` | Karrige plastike bezhë | B0856G1638 |
+| `objekte/karrige-kafe-metal.glb` | Karrige kafe, këmbë metalike | B075Z8THZJ |
+| `objekte/tavoline-dru-celet.glb` | Tavolinë dru i çelët, këmbë të zeza | B07QGWMTDY |
+| `objekte/tavoline-rrumbullaket-dru.glb` | Tavolinë e rrumbullakët druri | B07B82WF6G |
+| `objekte/tavoline-gjate-dru.glb` | Tavolinë e gjatë druri 260 | B07HSJXP8D |
+| `objekte/tavoline-kornize-metal.glb` | Tavolinë me kornizë metalike | B07HSJJF2X |
+| `objekte/tavoline-rrumbullaket-bardhe.glb` | Tavolinë e rrumbullakët e bardhë | B0853Q3Z93 |
+| `objekte/tavoline-dru-metal-220.glb` | Tavolinë druri 220, këmbë metalike | B075Z9QB8P |
+| `objekte/vazo-zeze.glb` | Vazo e zezë | B07QD6ZV9Q |
+| `objekte/vazo-bardhe-pala.glb` | Vazo e bardhë me pala | B075HWDTMM |
+| `objekte/saksi-bardhe-dru.glb` | Saksi e bardhë me këmbë druri | B07JM6HFW3 |
+| `objekte/saksi-gur-dru.glb` | Saksi guri me këmbë druri | B0831Q111L |
+| `objekte/saksi-bardhe-metal.glb` | Saksi e bardhë, këmbë metalike | B07CF7B5S2 |

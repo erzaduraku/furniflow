@@ -11,6 +11,7 @@ import type { FillerRules } from "./filler-rules";
 import { withoutFillers } from "./fillers";
 import type { MakeId } from "./fittings";
 import { fitsIsland, isCornerItem, isDishwasher, itemLevel, itemWidth, makeItem, type KitchenItem } from "./library-item";
+import { atFirstPlace, isWorktopDecor, worktopPlaces } from "./on-worktop";
 import { wallsByName } from "./room-shapes";
 import { boxInterval, freeSegments, pointAt, wallRunFrame, type Interval, type RunFrame } from "./run-frame";
 import { carriedBy } from "./second-row";
@@ -107,11 +108,14 @@ export function placeObject(ctx: RoomContext, layout: LayoutDocument, catalogId:
   const entry = getCatalogObject(catalogId);
   const start = entry && newRoomObject(catalogId, makeId(), nextObjectName(layout, entry), ctx.doc.ceilingHeightMm);
   if (!entry || !start) return null;
+  if (isWorktopDecor(entry)) {
+    const first = prefer ? worktopPlaces(ctx, layout, entry, near, prefer) : [];
+    const next = atFirstPlace(ctx, layout, start, nearMm === undefined ? [...first, ...worktopPlaces(ctx, layout, entry)] : first);
+    return next && { layout: next, selectId: null };
+  }
   if (entry.atIsland && (nearMm === undefined || prefer === "island")) {
-    for (const placement of islandPlaces(ctx, layout, entry, start.placement.elevationMm, near)) {
-      const next = addObject(layout, { ...start, placement });
-      if (validateItem(ctx, next, start.id).length === 0) return { layout: next, selectId: null };
-    }
+    const next = atFirstPlace(ctx, layout, start, islandPlaces(ctx, layout, entry, start.placement.elevationMm, near));
+    if (next) return { layout: next, selectId: null };
   }
   const { width, depth } = objectSize(entry);
   const walls = wallKeys(ctx, prefer, nearMm !== undefined);

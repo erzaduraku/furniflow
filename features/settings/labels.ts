@@ -53,7 +53,7 @@ export const SETTINGS_LABELS = {
 
   creditsTitle: "Modelet 3D",
   credits: {
-    before: "Stolat dhe llambat e dekorit vijnë nga ",
+    before: "Stolat, karriget, tavolinat, llambat, vazot dhe saksitë e dekorit vijnë nga ",
     source: { label: "Amazon Berkeley Objects", url: "https://amazon-berkeley-objects.s3.amazonaws.com/index.html" },
     between: ", autor: Amazon.com, licenca ",
     licence: { label: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },

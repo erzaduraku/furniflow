@@ -4,6 +4,7 @@ import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { editKitchen, type EditResult, type KitchenEdit } from "./edit";
 import { DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import type { MakeId } from "./fittings";
+import { withClearWorktops } from "./on-worktop";
 import { whyRefused } from "./refusals";
 import { findUnit, isFillerItem, kitchenRuns } from "./units";
 
@@ -15,6 +16,16 @@ export type Batch = { result: EditResult | null; /** Copies made on the way. */ 
 
 /** Applies the edits one after the other and stops at the first one that is refused. */
 export function runEdits(ctx: RoomContext, layout: LayoutDocument, edits: readonly KitchenEdit[], makeId: MakeId = newId, rules: FillerRules = DEFAULT_FILLER_RULES): Batch {
+  return withClearWorktops<Batch>(
+    ctx,
+    layout,
+    (clear) => runCleared(ctx, clear, edits, makeId, rules),
+    (batch) => batch.result?.layout ?? null,
+    (batch, next) => ({ ...batch, result: batch.result && { ...batch.result, layout: next } }),
+  );
+}
+
+function runCleared(ctx: RoomContext, layout: LayoutDocument, edits: readonly KitchenEdit[], makeId: MakeId, rules: FillerRules): Batch {
   let result: EditResult = { layout, selectId: null };
   const made: string[] = [];
   for (const edit of edits) {
@@ -52,6 +63,10 @@ export type Copies = { layout: LayoutDocument; /** How often the cabinets were c
 
 /** Up to `times` copies: as many as fit. Null when not even one does. */
 export function copyTimes(ctx: RoomContext, layout: LayoutDocument, ids: readonly string[], times: number, makeId: MakeId = newId, rules: FillerRules = DEFAULT_FILLER_RULES): Copies | null {
+  return withClearWorktops<Copies | null>(ctx, layout, (clear) => copyCleared(ctx, clear, ids, times, makeId, rules), (copies) => copies?.layout ?? null, (copies, next) => copies && { ...copies, layout: next });
+}
+
+function copyCleared(ctx: RoomContext, layout: LayoutDocument, ids: readonly string[], times: number, makeId: MakeId, rules: FillerRules): Copies | null {
   let done = null as Copies | null;
   let from = new Set(ids);
   for (let i = 0; i < times; i++) {

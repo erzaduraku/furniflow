@@ -14,6 +14,7 @@ import { DEFAULT_FILLER_RULES, type FillerRules } from "@/lib/kitchen/filler-rul
 import { withNewCabinetDefaults } from "@/lib/kitchen/new-cabinets";
 import { followFillers, upgradeFillers, withoutFillers } from "@/lib/kitchen/fillers";
 import { FILLER_LABELS } from "@/lib/kitchen/labels";
+import { settleDecor } from "@/lib/kitchen/on-worktop";
 import { isFillerItem } from "@/lib/kitchen/units";
 
 import { newLayoutIssues, roomContext, validateItem, validateLayout, type RoomContext } from "../layout/collision";
@@ -301,7 +302,9 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       if (next === doc) return false;
       // Not the countertops when that would add a problem.
       const withTops = withAutoCountertops(doc, next, newId, settings.snap.spacingMm);
-      if (withTops !== next && introducedIssues(room, doc, withTops).length === 0) next = withTops;
+      const settled = settleDecor(room, doc, withTops);
+      if (withTops !== next && introducedIssues(room, doc, settled).length === 0) next = settled;
+      else next = settleDecor(room, doc, next);
       const introduced = introducedIssues(room, doc, next);
       if (introduced.length > 0) {
         set({ notice: introduced[0].message });
@@ -315,7 +318,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       const { doc, canEdit, fillers, settings, room: roomBefore } = get();
       let next = doc && canEdit ? followFillers(room, doc, doc, { rules: fillers, makeId: newId, roomBefore: roomBefore ?? room }) : doc;
       // The old edge of a worktop means nothing once the wall has moved.
-      if (next && next !== doc) next = { ...next, countertops: generateCountertops(next, newId, settings.snap.spacingMm) };
+      if (next && doc && next !== doc) next = settleDecor(room, doc, { ...next, countertops: generateCountertops(next, newId, settings.snap.spacingMm) });
       set((s) => ({ room, doc: next, revision: next === doc ? s.revision : s.revision + 1 }));
     },
 
