@@ -48,7 +48,7 @@ Differences that only come from the seed data (names, dates, amounts, room size)
 | Gatshme | → …/kuzhina | – | Merged into Kuzhina; the old address redirects | – | – | – | 2 |
 | Pershtate | → …/kuzhina | – | Merged into Kuzhina; the old address redirects | – | – | – | 2 |
 | Rregullo | …/rregullo | 🟡 | "AI · Groq" chip and the line "Rregullat i kontrollon FurniFlow, Groq i shpjegon." | "Vazhdo: përfundo →" → "Vazhdo: 3D dhe materialet →"; tab "Muri C" for the right wall (G1) | Opens on "Plani", must open on "Muri A" with a cabinet selected; advice order must be MIRË, KUJDES, MË MIRË; hood and oven not drawn on the wall. Direct tools (prompt 8, part 1) go beyond the artboard: see INDEX.md; "Shto" (part 2A) too; full appliances came with part 2B; end panels, the dishwasher front and the L-shaped corner with a folding door and floating shelves with part 2C | – | 2 |
-| Perfundo | …/perfundo | 🟡 | Këshilltari line in "Kontrolli" | "kantimi dhe hekurishtet" → "kantimi dhe pajisjet" | – | Warning for a worktop without a material; "Dërgoja klientit për miratim" saves first and is off without cabinets | 2 |
+| Perfundo | …/perfundo | 🟡 | Këshilltari line in "Kontrolli" | "kantimi dhe hekurishtet" → "kantimi dhe pajisjet" | – | Warning for a worktop without a material; "Dërgoja klientit për miratim" saves first and is off without cabinets; workshop rows from the saved data (prompt 11.2) | 2 |
 
 ## Prompt 3 · Editor and 3D (`/projects/[id]/rooms/[roomId]/furniture`)
 

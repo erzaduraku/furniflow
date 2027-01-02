@@ -38,7 +38,13 @@ function mockSupabase(tables: TableData) {
     chain.then = (resolve: (v: unknown) => void) => resolve(res());
     return chain;
   });
-  const supabase = { from, rpc: async () => ({ data: null, error: null }) };
+  // The only function that writes: storing a snapshot. Its row counts as an insert.
+  const rpc = async (name: string, args?: { p_row: unknown }) => {
+    if (name !== "store_manufacturing_snapshot") return { data: null, error: null };
+    (inserts.manufacturing_snapshots ??= []).push(args!.p_row);
+    return { data: "snap-1", error: tables.manufacturing_snapshots?.error ?? null };
+  };
+  const supabase = { from, rpc };
   supabaseServer.createClient.mockResolvedValue(supabase);
   return { supabase, inserts };
 }

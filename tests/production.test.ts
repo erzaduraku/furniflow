@@ -10,6 +10,8 @@ const projects = vi.hoisted(() => ({ getProject: vi.fn(), getProjectPermissions:
 vi.mock("@/features/projects/queries/project-queries", () => projects);
 const freshness = vi.hoisted(() => ({ getSnapshotFreshness: vi.fn() }));
 vi.mock("@/features/manufacturing/queries/freshness", () => freshness);
+const workshop = vi.hoisted(() => ({ ensureManufacturing: vi.fn() }));
+vi.mock("@/features/manufacturing/queries/ensure", () => workshop);
 const prodQueries = vi.hoisted(() => ({ getProductionOrder: vi.fn() }));
 vi.mock("@/features/production/queries/production-queries", () => prodQueries);
 
@@ -72,6 +74,7 @@ beforeEach(() => {
   projects.getProject.mockResolvedValue({ id: PROJECT, name: "Kitchen", code: "P26-0001", status: "approved", deleted_at: null });
   projects.getProjectPermissions.mockResolvedValue({ isAdmin: true, canEdit: true });
   freshness.getSnapshotFreshness.mockResolvedValue({ snapshot: { id: SNAP, inputHash: "abcdef1234", projectVersion: 5 }, usable: true, reason: null });
+  workshop.ensureManufacturing.mockResolvedValue({ ok: true, snapshot: null, materials: [] });
   prodQueries.getProductionOrder.mockResolvedValue(order());
 });
 

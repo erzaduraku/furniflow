@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ensureManufacturing } from "@/features/manufacturing/queries/ensure";
 import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness";
 import { StatusBadge } from "@/features/manufacturing/components/reports";
 import { CreateOrderForm } from "@/features/production/components/create-order-form";
@@ -40,6 +41,8 @@ export default async function NewProductionOrderPage({ searchParams }: PageProps
   const project = projectId ? await getProject(supabase, projectId) : null;
   let body: React.ReactNode = null;
   if (project) {
+    // Calculated first, so an outdated result never hides the button; a blocked one still does.
+    await ensureManufacturing(supabase, project);
     const [permissions, freshness, assignees, quotations, block] = await Promise.all([
       getProjectPermissions(supabase, user, project.id),
       getSnapshotFreshness(supabase, project),

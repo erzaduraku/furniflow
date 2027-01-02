@@ -3,6 +3,7 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 
+import { ensureManufacturing } from "@/features/manufacturing/queries/ensure";
 import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness";
 import { getProject } from "@/features/projects/queries/project-queries";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -13,6 +14,7 @@ import type { Json } from "@/types/database";
 
 import { loadManufacturingInput, type ManufacturingSnapshot } from "@/features/manufacturing/queries/manufacturing-queries";
 
+import { liveQuotationId } from "../offer-href";
 import { isAutoPricing } from "../auto-pricing";
 import { ACTION_ERRORS as E, MANUAL_LABELS } from "../labels";
 import { hasManualTotal, includedItems, includedLines, totalItem } from "../manual";
@@ -111,10 +113,10 @@ async function includedFrom(supabase: Awaited<ReturnType<typeof createClient>>, 
 // ------------------------------------------------------------------------------------------------------ create
 
 /**
- * New draft for a project. With `fromManufacturing`, items are generated from the latest manufacturing snapshot, which
- * must be current and free of blocking errors; otherwise the draft starts empty (manual items only).
+ * New draft for a project. With `fromManufacturing`, items are generated from today's workshop data, calculated first
+ * when needed; blocking errors leave those rows without a price or out of the list. Otherwise the draft starts empty.
  */
-export async function createQuotation(projectId: string, fromManufacturing: boolean): Promise<QuotationActionResult<{ id: string; issues: PricingIssue[] }>> {
+export async function createQuotation(projectId: string, fromManufacturing: boolean, reuseLive = false): Promise<QuotationActionResult<{ id: string; issues: PricingIssue[] }>> {
   if (!(await requireAdmin())) return { ok: false, error: NOT_ALLOWED };
   if (!uuidSchema.safeParse(projectId).success) return { ok: false, error: E.unknownProject };
   const supabase = await createClient();
@@ -132,15 +134,18 @@ export async function createQuotation(projectId: string, fromManufacturing: bool
   let snapshotId: string | null = null;
   let projectVersion: number | null = null;
   if (fromManufacturing) {
-    const freshness = await getSnapshotFreshness(supabase, project);
-    if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? E.noManufacturing };
-    if (auto) {
-      const generated = generateQuotationLines(freshness.snapshot.result, await listCatalogPrices(supabase), pricing);
-      items = generated.lines.map((line) => lineToItem(line, crypto.randomUUID()));
-      issues = generated.issues;
-    } else items = await includedFrom(supabase, project, freshness.snapshot);
-    snapshotId = freshness.snapshot.id;
-    projectVersion = freshness.snapshot.projectVersion;
+    const made = await ensureManufacturing(supabase, project);
+    if (!made.ok) return made;
+    // No cabinets yet: the draft starts empty.
+    if (made.snapshot) {
+      if (auto) {
+        const generated = generateQuotationLines(made.snapshot.result, await listCatalogPrices(supabase), pricing);
+        items = generated.lines.map((line) => lineToItem(line, crypto.randomUUID()));
+        issues = generated.issues;
+      } else items = await includedFrom(supabase, project, made.snapshot);
+      snapshotId = made.snapshot.id;
+      projectVersion = made.snapshot.projectVersion;
+    }
   }
 
   // The typed total is empty until the admin enters it; it is final, so no tax is added on top.
@@ -158,6 +163,9 @@ export async function createQuotation(projectId: string, fromManufacturing: bool
     pricing,
   });
   const payload = buildQuotationPayload(draft, { manufacturingSnapshotId: snapshotId, sourceProjectVersion: projectVersion });
+  // Calculating takes a while; another tab may have created the offer meanwhile.
+  const other = reuseLive ? await liveQuotationId(supabase, project.id) : null;
+  if (other) return { ok: true, id: other, issues: [] };
   const { data, error } = await supabase.rpc("create_quotation", {
     p_project_id: project.id,
     p_header: payload.header,
@@ -167,6 +175,14 @@ export async function createQuotation(projectId: string, fromManufacturing: bool
   if (error) return createFailed(error);
   revalidate();
   return { ok: true, id: data, issues };
+}
+
+/** "Hap ofertën": the project's offer, else a new draft created at once. Pressing it again opens the same one. */
+export async function openProjectOffer(projectId: string): Promise<QuotationActionResult<{ id: string }>> {
+  if (!(await requireAdmin())) return { ok: false, error: NOT_ALLOWED };
+  if (!uuidSchema.safeParse(projectId).success) return { ok: false, error: E.unknownProject };
+  const existing = await liveQuotationId(await createClient(), projectId);
+  return existing ? { ok: true, id: existing } : createQuotation(projectId, true, true);
 }
 
 // ------------------------------------------------------------------------------------------------------ edit
@@ -180,14 +196,14 @@ export async function saveQuotationDraft(id: string, expectedUpdatedAt: string, 
   if (!q) return { ok: false, error: NOT_FOUND };
   if (q.status !== "draft") return { ok: false, error: E.onlyDrafts };
 
-  // A changed manufacturing source must be the project's current, usable snapshot.
+  // A changed manufacturing source must be the project's current snapshot; a blocked one only leaves rows empty.
   let snapshotId = q.manufacturingSnapshotId;
   let projectVersion = q.sourceProjectVersion;
   if (manufacturingSnapshotId !== undefined && manufacturingSnapshotId !== q.manufacturingSnapshotId) {
     if (manufacturingSnapshotId === null) snapshotId = null;
     else {
       const freshness = await getSnapshotFreshness(supabase, q.project, manufacturingSnapshotId);
-      if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? E.noManufacturing };
+      if (!freshness.current || !freshness.snapshot) return { ok: false, error: freshness.reason ?? E.noManufacturing };
       snapshotId = freshness.snapshot.id;
       projectVersion = freshness.snapshot.projectVersion;
     }
@@ -215,10 +231,10 @@ export async function previewGeneratedLines(id: string, pricingInput: unknown): 
   const supabase = await createClient();
   const q = await getQuotation(supabase, id);
   if (!q) return { ok: false, error: NOT_FOUND };
-  const freshness = await getSnapshotFreshness(supabase, q.project);
-  if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? E.noManufacturing };
-  const generated = generateQuotationLines(freshness.snapshot.result, await listCatalogPrices(supabase), pricing.data);
-  return { ok: true, items: generated.lines.map((line) => lineToItem(line, crypto.randomUUID())), issues: generated.issues, snapshotId: freshness.snapshot.id };
+  const made = await ensureManufacturing(supabase, q.project);
+  if (!made.ok || !made.snapshot) return { ok: false, error: made.ok ? E.noManufacturing : made.error };
+  const generated = generateQuotationLines(made.snapshot.result, await listCatalogPrices(supabase), pricing.data);
+  return { ok: true, items: generated.lines.map((line) => lineToItem(line, crypto.randomUUID())), issues: generated.issues, snapshotId: made.snapshot.id };
 }
 
 /** Manual pricing: the included lines of the project's current manufacturing data (nothing is saved). */
@@ -227,9 +243,9 @@ export async function previewIncludedLines(id: string): Promise<QuotationActionR
   const supabase = await createClient();
   const q = await getQuotation(supabase, id);
   if (!q) return { ok: false, error: NOT_FOUND };
-  const freshness = await getSnapshotFreshness(supabase, q.project);
-  if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? E.noManufacturing };
-  return { ok: true, items: await includedFrom(supabase, q.project, freshness.snapshot), snapshotId: freshness.snapshot.id };
+  const made = await ensureManufacturing(supabase, q.project);
+  if (!made.ok || !made.snapshot) return { ok: false, error: made.ok ? E.noManufacturing : made.error };
+  return { ok: true, items: await includedFrom(supabase, q.project, made.snapshot), snapshotId: made.snapshot.id };
 }
 
 // ------------------------------------------------------------------------------------------------------ status
@@ -250,7 +266,9 @@ export async function changeQuotationStatus(id: string, expectedUpdatedAt: strin
     if (!q.validUntil || q.validUntil < today()) return { ok: false, error: E.validity };
     if (q.manufacturingSnapshotId) {
       const freshness = await getSnapshotFreshness(supabase, q.project, q.manufacturingSnapshotId);
-      if (!freshness.usable) return { ok: false, error: E.outdated(freshness.reason) };
+      if (!freshness.current) return { ok: false, error: E.outdated(freshness.reason) };
+      // A cabinet that cannot be calculated is left out entirely, so the offer would be too low without showing it.
+      if (freshness.snapshot?.result.issues.some((i) => i.code === "cabinet_invalid")) return { ok: false, error: E.cabinetLeftOut };
     }
   }
 

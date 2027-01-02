@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { AlertTriangle, ChevronRight } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { workshopBlockers } from "@/features/kitchen/blockers";
 import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness";
+import { loadManufacturingCatalog } from "@/features/manufacturing/queries/manufacturing-queries";
 import { personName } from "@/features/projects/format";
 import { isAutoPricing } from "@/features/quotations/auto-pricing";
 import { ManualQuotationEditor } from "@/features/quotations/components/manual-quotation-editor";
@@ -106,10 +108,26 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
           <AlertDescription>{MANUAL_LABELS.backToDraft}</AlertDescription>
         </Alert>
       )}
-      {freshness && !freshness.usable && (
+      {freshness && !freshness.current && (
         <Alert>
           <AlertTriangle aria-hidden />
           <AlertDescription>{L.designChanged(freshness.reason ?? "")}</AlertDescription>
+        </Alert>
+      )}
+      {freshness?.current && freshness.snapshot?.status === "blocked" && (
+        <Alert>
+          <AlertTriangle aria-hidden />
+          <AlertDescription>
+            {L.blockedRows}
+            <ul className="list-disc pl-4">
+              {workshopBlockers(freshness.snapshot.result.issues, (await loadManufacturingCatalog(supabase)).catalog.materials).map((b) => (
+                <li key={b.text}>{b.text}</li>
+              ))}
+            </ul>
+            <Link href={`/projects/${q.project.id}/manufacturing`} className="underline">
+              {L.openList}
+            </Link>
+          </AlertDescription>
         </Alert>
       )}
       {q.approvedAt && (

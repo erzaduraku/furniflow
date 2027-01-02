@@ -10,6 +10,8 @@ const projects = vi.hoisted(() => ({ getProject: vi.fn(), getProjectPermissions:
 vi.mock("@/features/projects/queries/project-queries", () => projects);
 const freshness = vi.hoisted(() => ({ getSnapshotFreshness: vi.fn() }));
 vi.mock("@/features/manufacturing/queries/freshness", () => freshness);
+const workshop = vi.hoisted(() => ({ ensureManufacturing: vi.fn() }));
+vi.mock("@/features/manufacturing/queries/ensure", () => workshop);
 const queries = vi.hoisted(() => ({
   getQuotation: vi.fn(),
   getWorkshopSettings: vi.fn(),
@@ -407,11 +409,12 @@ function mockSupabase(rpcResult: { data?: unknown; error?: { code: string; messa
   return { rpc, updates };
 }
 
-const usableSnapshot = { snapshot: { id: SNAP, projectVersion: 3, result: { bom: BOM, summary } }, usable: true, reason: null };
+const usableSnapshot = { snapshot: { id: SNAP, projectVersion: 3, result: { bom: BOM, summary, issues: [] } }, current: true, usable: true, reason: null };
 
 beforeEach(() => {
   vi.clearAllMocks();
   session.getCurrentUser.mockResolvedValue(admin);
+  workshop.ensureManufacturing.mockResolvedValue({ ok: true, snapshot: usableSnapshot.snapshot, materials: [] });
   projects.getProject.mockResolvedValue({ id: PROJECT, name: "Kitchen", code: "P26-0001", deleted_at: null });
   queries.getWorkshopSettings.mockResolvedValue(settings);
   queries.defaultPricingConfig.mockReturnValue(CONFIG);
@@ -458,11 +461,14 @@ describe("quotation actions", () => {
     log.mockRestore();
   });
 
-  it("refuses outdated or blocked manufacturing results", async () => {
+  it("calculates the workshop data first, accepts blocked data and refuses when it cannot be calculated", async () => {
     const { rpc } = mockSupabase();
-    freshness.getSnapshotFreshness.mockResolvedValue({ snapshot: null, usable: false, reason: "Dizajni ndryshoi pasi u krijuan të dhënat e prodhimit. Krijoji përsëri." });
-    expect(await createQuotation(PROJECT, true)).toMatchObject({ ok: false, error: expect.stringMatching(/Dizajni ndryshoi/) });
+    workshop.ensureManufacturing.mockResolvedValue({ ok: false, error: "Nuk u ruajt." });
+    expect(await createQuotation(PROJECT, true)).toEqual({ ok: false, error: "Nuk u ruajt." });
     expect(rpc).not.toHaveBeenCalled();
+    // Blocked data still makes a draft; only the order stays blocked.
+    workshop.ensureManufacturing.mockResolvedValue({ ok: true, snapshot: { ...usableSnapshot.snapshot, status: "blocked" }, materials: [] });
+    expect(await createQuotation(PROJECT, true)).toMatchObject({ ok: true });
     // Manual-only drafts are still possible.
     expect(await createQuotation(PROJECT, false)).toMatchObject({ ok: true });
   });

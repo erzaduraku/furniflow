@@ -4,6 +4,7 @@ import { DEFAULT_MANUFACTURING_SETTINGS, generateManufacturing } from "@/engines
 import type { ManufacturingMaterial } from "@/engines/manufacturing/types";
 import { PREVIEW_MATERIALS } from "@/features/furniture/preview-materials";
 import { workshopBlockers } from "@/features/kitchen/blockers";
+import { includedLines } from "@/features/quotations/manual";
 import { fitTemplateToRoom } from "@/lib/kitchen/fit";
 import { templateById } from "@/lib/templates";
 
@@ -44,13 +45,14 @@ describe("the starter catalog of a new firm", () => {
 
     const known = new Set(STARTER.map((m) => m.id));
     const preview = PREVIEW_MATERIALS.filter((p) => !known.has(p.id)).map((p) => ({ ...row(p.id, "other", 18, null), name: p.name, source: "preview" as const }));
-    const result = generateManufacturing({
+    const input = {
       project: { id: "p", name: "Kuzhina", code: null, version: 1 },
       cabinets: layout.cabinets.map((c) => ({ instanceId: c.id, name: c.name, config: c.config, engineVersion: 1, roomMaterials: layout.materialDefaults ?? {} })),
       countertops: layout.countertops.map((t) => ({ id: t.id, name: t.name, lengthMm: t.lengthMm, depthMm: t.depthMm, thicknessMm: t.thicknessMm, overhang: t.overhang, materialId: t.materialId, roomMaterials: layout.materialDefaults ?? {} })),
       catalog: { materials: [...STARTER, ...preview], hardware: [] },
       settings: DEFAULT_MANUFACTURING_SETTINGS,
-    });
+    };
+    const result = generateManufacturing(input);
 
     expect(result.status).toBe("blocked");
     expect(workshopBlockers(result.issues, STARTER).map((b) => [b.fix, b.text])).toEqual([
@@ -58,5 +60,9 @@ describe("the starter catalog of a new firm", () => {
       ["list", "Trashësia e pjesëve nuk përputhet me materialin: punetoria:iverica-bardhe, punetoria:lesonit, punetoria:evora-marvel."],
       ["list", "Mungon përmasa e pllakës: punetoria:evora-marvel."],
     ]);
+    // The offer still says what the kitchen is made of; hardware nobody chose is left out, not invented.
+    const included = includedLines(result, input);
+    expect(included[0]).toMatch(/^Kabinete: /);
+    expect(included.join(" ")).not.toMatch(/not selected|Mentesha|Shinat/);
   });
 });

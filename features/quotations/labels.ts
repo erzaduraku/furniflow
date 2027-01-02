@@ -13,6 +13,8 @@ export const OFFER_LABELS = {
   superseded: "Ky version është zëvendësuar.",
   openVersion: (n: number) => `Hap versionin ${n}`,
   pricesMissing: "Disa rreshta nuk kanë çmim. Totali nuk është i plotë dhe oferta nuk mund të dërgohet ose shkarkohet derisa çdo rresht të ketë çmim.",
+  blockedRows: "Disa rreshta janë bosh ose mungojnë, sepse mungojnë të dhëna. Porosia mbetet e bllokuar derisa të plotësohen:",
+  openList: "Shiko listën",
   designChanged: (reason: string) => `Dizajni ndryshoi pasi u krijuan këta rreshta: ${reason} Rillogarit para se ta dërgosh ofertën.`,
   approvedBy: (who: string, when: string) => `Miratuar nga ${who} më ${when}`,
   acceptedOn: (when: string) => ` · pranuar më ${when}`,
@@ -201,6 +203,7 @@ export const ACTION_ERRORS = {
   archived: "Projekti është i arkivuar.",
   noSettings: "Mungojnë cilësimet e çmimeve të punëtorisë.",
   noManufacturing: "Të dhënat e prodhimit mungojnë.",
+  cabinetLeftOut: "Një kabinet nuk llogaritet dot, ndaj oferta do të dilte më e lirë se duhet. Rregulloje para se ta dërgosh.",
   checkQuotation: "Kontrollo ofertën.",
   onlyDrafts: "Vetëm draftet mund të ndryshohen. Krijo një version të ri.",
   checkPricing: "Kontrollo cilësimet e llogaritjes.",
@@ -233,12 +236,15 @@ export const LIST_LABELS = {
   noMatch: { title: "Nuk u gjet asnjë ofertë", hint: "Provo një kërkim tjetër ose hiqi filtrat." },
   projectEmpty: "Ky projekt ende nuk ka ofertë.",
   createForProject: "Krijo ofertën për këtë projekt",
+  backToProject: "Projekti",
+  opening: "Po hapet oferta…",
+  retry: "Provo përsëri",
+  openFailed: "Oferta nuk u hap. Provo përsëri.",
 
   project: "Projekti",
   chooseProject: "Zgjidh një projekt",
   includeAuto: "Krijo rreshtat nga të dhënat e prodhimit (pllaka, kantim, hekurishte, punë, montim, transport)",
   include: "Shto çka përfshihet nga të dhënat e prodhimit (pa çmime)",
-  manualPossible: "Mund ta krijosh ofertën edhe pa to dhe t’i shtosh rreshtat vetë.",
   create: "Krijo ofertën",
 } as const;
 

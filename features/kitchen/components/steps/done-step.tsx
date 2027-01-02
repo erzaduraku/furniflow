@@ -18,7 +18,7 @@ import { useKitchenWizard } from "../../store";
 import { useWizard } from "../kitchen-wizard";
 import { priceText } from "../price-text";
 import { Card, StepLayout } from "../wizard-ui";
-import { WorkshopBlockers } from "./workshop-blockers";
+import { WorkshopRows } from "./workshop-rows";
 
 function Tile({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -62,7 +62,6 @@ export function DoneStep() {
   const xs = room.walls.map((w) => w.start.x);
   const ys = room.walls.map((w) => w.start.y);
   const offer = pricing?.offer ?? null;
-  const status = estimate?.workshop ?? "blocked";
   const savedAt = [roomVersion, ...[baseline.cabinets, baseline.countertops, baseline.objects ?? {}].flatMap((rows) => Object.values(rows).map((r) => r.updatedAt))];
   const stale = edited || roomEdited || savedAt.some((at) => Date.parse(at) > Date.parse(offer?.quotedAt ?? ""));
   const quotationsHref = pricing?.offerHref ?? newQuotationHref(project.id);
@@ -160,13 +159,7 @@ export function DoneStep() {
             )}
           </Tile>
           <Tile title={L.workshop}>
-            {L.workshopRows.map((row) => (
-              <p key={row} className="flex justify-between gap-3 text-sm">
-                {row}
-                <span className={status === "ready" ? "font-semibold text-success" : "font-semibold text-attention-foreground"}>{L.workshopStatus[status]}</span>
-              </p>
-            ))}
-            <WorkshopBlockers blockers={estimate?.blockers ?? []} projectId={project.id} isAdmin={project.isAdmin} toKitchen={() => go("kuzhina")} />
+            <WorkshopRows projectId={project.id} isAdmin={project.isAdmin} toKitchen={() => go("kuzhina")} />
           </Tile>
           <Tile title={L.offer}>
             {pricing?.manual?.canQuote ? (

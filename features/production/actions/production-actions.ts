@@ -3,6 +3,7 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 
+import { ensureManufacturing } from "@/features/manufacturing/queries/ensure";
 import { getSnapshotFreshness } from "@/features/manufacturing/queries/freshness";
 import { getProject, getProjectPermissions } from "@/features/projects/queries/project-queries";
 import { STAFF_ROLES, hasAnyRole } from "@/lib/auth/roles";
@@ -84,6 +85,8 @@ export async function createProductionOrder(input: unknown): Promise<ProductionA
   if (!permissions.isAdmin && !permissions.canEdit) return { ok: false, error: NOT_ALLOWED };
   if (project.status !== "approved" && project.status !== "in_production") return { ok: false, error: "Projekti duhet të miratohet para se të nisë prodhimi." };
 
+  const made = await ensureManufacturing(supabase, project);
+  if (!made.ok) return made;
   const freshness = await getSnapshotFreshness(supabase, project);
   if (!freshness.usable || !freshness.snapshot) return { ok: false, error: freshness.reason ?? "Të dhënat e prodhimit mungojnë." };
 

@@ -224,7 +224,3 @@ export async function listSnapshots(supabase: Client, projectId: string) {
     .array(z.object({ id: z.string(), created_at: z.string(), status: z.string(), project_version: z.number().nullable(), calculation_version: z.number(), error_count: z.number(), warning_count: z.number() }))
     .parse(data ?? []);
 }
-
-export function insertSnapshot(supabase: Client, row: Database["public"]["Tables"]["manufacturing_snapshots"]["Insert"]) {
-  return supabase.from("manufacturing_snapshots").insert(row).select("id").single();
-}

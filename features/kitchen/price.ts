@@ -7,8 +7,6 @@ import type { ChoiceRules } from "@/lib/hardware/rules";
 import type { FillerRules } from "@/lib/kitchen/filler-rules";
 import { formatMoney } from "@/lib/money/decimal";
 
-import { workshopBlockers, type Blocker } from "./blockers";
-
 /*
  * Estimate of a kitchen that need not be saved, by the same engines and price list as a quotation. `offer` is null for
  * employees, who do not see prices.
@@ -37,9 +35,6 @@ export type KitchenEstimate = {
   hardware: ManufacturingResult["bom"];
   /** Customer lines; empty when prices are not shown. */
   lines: PricedLine[];
-  workshop: ManufacturingResult["status"];
-  /** What is missing for the cut list, grouped. */
-  blockers: Blocker[];
 };
 
 export function estimateKitchen(layout: LayoutDocument, pricing: KitchenPricing): KitchenEstimate {
@@ -60,8 +55,7 @@ export function estimateKitchen(layout: LayoutDocument, pricing: KitchenPricing)
   });
   const offer = pricing.offer;
   const hardware = made.bom.filter((b) => b.kind === "hardware");
-  const blockers = workshopBlockers(made.issues, pricing.catalog.materials);
-  if (!offer) return { total: null, missing: 0, hardware, lines: [], workshop: made.status, blockers };
+  if (!offer) return { total: null, missing: 0, hardware, lines: [] };
   const { lines } = generateQuotationLines(made, offer.prices, offer.config);
   const totals = calculateTotals({ items: lines, discountType: "none", discountValue: "0", taxRate: offer.taxRate });
   const priced = lines.length - totals.missingPrices;
@@ -70,7 +64,5 @@ export function estimateKitchen(layout: LayoutDocument, pricing: KitchenPricing)
     missing: totals.missingPrices,
     hardware,
     lines,
-    workshop: made.status,
-    blockers,
   };
 }

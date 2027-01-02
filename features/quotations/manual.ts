@@ -76,7 +76,7 @@ export function includedLines(result: ManufacturingResult, input: Pick<Manufactu
   push(TERMS.countertop, unique(result.parts.filter((p) => p.source === "countertop").map((p) => (p.materialId ? materialName.get(p.materialId) : null))));
 
   const hardware = new Map<string, string[]>();
-  for (const line of result.bom.filter((b) => b.kind === "hardware")) {
+  for (const line of result.bom.filter((b) => b.kind === "hardware" && b.itemId)) {
     const group = HARDWARE_GROUPS[line.category];
     if (!group) continue;
     hardware.set(group, [...(hardware.get(group) ?? []), itemName(line.name)]);
