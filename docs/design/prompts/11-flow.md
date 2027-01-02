@@ -1,6 +1,6 @@
 # Prompt 11 · One flow, from the measurement to the handover
 
-Save this file as `docs/design/prompts/11-flow.md`. It has 8 parts. Each part is one session, one branch and one PR.
+Save this file as `docs/design/prompts/11-flow.md`. It has 7 parts. Each part is one session, one branch and one PR.
 Do only the part I name, then stop.
 
 Read `docs/design/prompts/00-rules.md` first. The code was read on `main` at b50022c (PR #41); the app was not opened. Confirm each point in
@@ -168,18 +168,6 @@ Design: Dizajni3D, Prezantimi, EcBrenda. If Part 6 of prompt 10 already built so
 - Versions A and B only if a project can really hold two designs. Check first. If not, show me a plan and leave the switch out.
 
 **Done when** I show a kitchen to a client on a large screen and send it without going back to the office pages.
-
-## Part 8 · The two ends: measuring and handover (`feat/flow-phone-ends`)
-
-Design: MatjaTelefon, Dorezimi. Follow `6-telefoni-matja-dorezimi.md` for the details.
-
-- A measurement in the calendar opens the phone page of that project. "Dërgo në zyrë" fills Dhoma and Dyer and ticks the check "Rimatja në vend" only when it is a
-  second measurement.
-- The handover opens from today's installation. "Përfundo dorëzimin" finishes the order and the project. A damaged part stays open as a task.
-
-**Done when** a project goes from the first measurement to "Projekti përfundoi" without anybody setting a status by hand.
-
----
 
 ## At the end of every part
 
