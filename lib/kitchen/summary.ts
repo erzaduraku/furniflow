@@ -1,4 +1,4 @@
-import { isPanel } from "@/engines/cabinet";
+import { isFloatingShelf, isPanel } from "@/engines/cabinet";
 import { objectsOf } from "@/features/furniture/layout/objects";
 import { categoryOf } from "@/features/furniture/layout/placement";
 import type { RoomContext } from "@/features/furniture/layout/collision";
@@ -11,7 +11,7 @@ import { isFillerItem, kitchenRuns } from "./units";
 export type KitchenSummary = { base: number; tall: number; uppers: number; dishwashers: number; hood: boolean; fillers: number; worktopM: number };
 
 export function kitchenSummary(layout: LayoutDocument): KitchenSummary {
-  const count = (category: "base" | "wall" | "tall") => layout.cabinets.filter((c) => !isFillerItem(c) && categoryOf(c.config) === category).length;
+  const count = (category: "base" | "wall" | "tall") => layout.cabinets.filter((c) => !isFillerItem(c) && !isFloatingShelf(c.config) && categoryOf(c.config) === category).length;
   const worktopMm = layout.countertops.reduce((s, t) => s + t.lengthMm + t.overhang.left + t.overhang.right, 0);
   return {
     base: count("base"),

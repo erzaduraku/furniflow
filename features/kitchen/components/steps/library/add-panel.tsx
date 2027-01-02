@@ -8,7 +8,7 @@ import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { OBJECT_CATALOG } from "@/features/furniture/objects/catalog";
 import { KITCHEN_COMPONENTS, ROW_HEIGHTS_MM } from "@/lib/kitchen/components";
 import { DISHWASHER_ITEM, KITCHEN_GROUPS } from "@/lib/kitchen/components/groups";
-import { inUpperRow } from "@/lib/kitchen/library-item";
+import { setsRowHeight } from "@/lib/kitchen/library-item";
 import type { LibraryCard } from "@/lib/kitchen/place-card";
 
 import { setTool } from "../../../editor/actions";
@@ -45,7 +45,7 @@ export function AddPanel({ layout, view, onAdded }: Props) {
   const common = { view, onAdded };
   const found = (name: string, of: Section) => matchesSearch(`${name} ${L.section[of]}`, query);
   // The first upper cabinet sets the height of the row; later ones follow it.
-  const noUppers = !layout.cabinets.some((c) => inUpperRow(c) && c.config.height >= ROW_HEIGHTS_MM[0] / 2);
+  const noUppers = !layout.cabinets.some(setsRowHeight);
 
   const plain = (cards: readonly LibraryCard[], of: Section) => cards.filter((c) => found(c.name, of)).map((c) => <CardBox key={c.name} card={c} {...common} />);
   const cardsOf = (of: Section): ReactNode[] => {

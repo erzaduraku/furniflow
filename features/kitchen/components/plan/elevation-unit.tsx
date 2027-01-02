@@ -2,7 +2,8 @@
 
 import type { PointerEvent } from "react";
 
-import { isLCorner } from "@/engines/cabinet";
+import { isFloatingShelf, isLCorner } from "@/engines/cabinet";
+import { floatingShelfThickness, shelfLevels } from "@/engines/cabinet/floating-shelf";
 import type { PlacedCabinet } from "@/features/furniture/layout/types";
 import { BASE_BOX_MM, kindOf } from "@/lib/kitchen/cabinets";
 import type { Shown } from "@/lib/kitchen/wall-view";
@@ -46,6 +47,8 @@ export function ElevationUnit({ unit, cabinet, heightMm: height, y, selected, co
   const top = y(bottom + height);
   const frontHeight = height - plinth;
   const section = cabinet?.config.sections[0];
+  const shelves = cabinet && isFloatingShelf(cabinet.config) ? shelfLevels(cabinet.config) : [];
+  const thick = cabinet ? floatingShelfThickness(cabinet.config) : 0;
   const kind = unit.kind === "dishwasher" || !cabinet ? "dishwasher" : kindOf(cabinet.config);
   const drawers = kind === "drawer" || kind === "cooktop" ? (section?.drawerCount ?? 3) : 0;
   // Of an L-shaped corner this wall shows one leaf; the handle is on the leaf of its own wall.
@@ -66,7 +69,13 @@ export function ElevationUnit({ unit, cabinet, heightMm: height, y, selected, co
       aria-pressed={onSelect ? selected : undefined}
       className={cn(onSelect && "cursor-pointer outline-none focus-visible:opacity-70")}
     >
-      <rect x={x} y={top} width={w} height={frontHeight} style={color ? { fill: color } : undefined} className={cn("fill-surface-2/60 stroke-ink-2", selected && "stroke-primary", selected && !color && "fill-accent")} strokeWidth={selected ? 30 : 8} />
+      {shelves.map((level) => (
+        <rect key={level} x={x} y={y(bottom + level + thick)} width={w} height={thick} style={color ? { fill: color } : undefined} className={cn("fill-surface-2/60 stroke-ink-2", selected && "stroke-primary", selected && !color && "fill-accent")} strokeWidth={selected ? 30 : 8} />
+      ))}
+      {/* Between floating shelves the wall is seen, but a press there still means them. */}
+      {shelves.length > 0 ? <rect x={x} y={top - Math.max(0, MIN_HIT_MM - height) / 2} width={w} height={Math.max(height, MIN_HIT_MM)} fill="none" pointerEvents="all" /> : (
+        <rect x={x} y={top} width={w} height={frontHeight} style={color ? { fill: color } : undefined} className={cn("fill-surface-2/60 stroke-ink-2", selected && "stroke-primary", selected && !color && "fill-accent")} strokeWidth={selected ? 30 : 8} />
+      )}
       {plinth > 0 && <rect x={x} y={y(bottom + plinth)} width={w} height={plinth} className="fill-ink-2" />}
       <g className={cn("pointer-events-none", isDark(color) ? "stroke-card" : selected ? "stroke-primary" : "stroke-ink-2")} strokeWidth={12} fill="none">
         {Array.from({ length: drawers }, (_, i) => {
@@ -86,7 +95,7 @@ export function ElevationUnit({ unit, cabinet, heightMm: height, y, selected, co
         {(kind === "hob" || kind === "oven") && <rect x={x + 60} y={top + (kind === "oven" ? frontHeight * 0.35 : 80)} width={w - 120} height={Math.min(420, frontHeight - 240)} className="fill-foreground/80" />}
         {kind === "cooktop" && <rect x={x + 60} y={top - 30} width={w - 120} height={30} className="fill-foreground/80" />}
         {kind === "fridge" && <line x1={x} x2={x + w} y1={top + frontHeight * 0.3} y2={top + frontHeight * 0.3} strokeWidth={8} />}
-        {kind === "open" && <line x1={x} x2={x + w} y1={top + frontHeight / 2} y2={top + frontHeight / 2} strokeWidth={8} />}
+        {kind === "open" && !shelves.length && <line x1={x} x2={x + w} y1={top + frontHeight / 2} y2={top + frontHeight / 2} strokeWidth={8} />}
       </g>
       {kind === "filler" && onSelect && <rect x={x + w / 2 - Math.max(w, MIN_HIT_MM) / 2} y={top} width={Math.max(w, MIN_HIT_MM)} height={height} fill="none" pointerEvents="all" />}
       {named && (

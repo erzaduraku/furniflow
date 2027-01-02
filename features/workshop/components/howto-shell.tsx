@@ -62,7 +62,7 @@ export async function HowToPage({
   const { drawing, changed } = await loadDrawing(await createClient(), order, component);
   const dims = drawing?.cabinet.config;
   const side = component.parts.find((p) => p.type === "side_left");
-  const front = component.parts.find((p) => p.type === "door" || p.type === "drawer_front" || p.type === "flap" || p.type === "filler" || p.type === "end_panel" || p.type === "dishwasher_front");
+  const front = component.parts.find((p) => p.type === "door" || p.type === "drawer_front" || p.type === "flap" || p.type === "filler" || p.type === "end_panel" || p.type === "dishwasher_front" || p.type === "floating_shelf");
   const facts = [
     dims && !dims.filler && L.dims(dims.width, dims.height, dims.depth),
     side && L.carcass(materialText(side.materialName, side.thickness)),

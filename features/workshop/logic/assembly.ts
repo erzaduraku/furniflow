@@ -72,6 +72,14 @@ const PANEL_STEPS: Partial<Record<PartType, Omit<AssemblyStep, "nr" | "types">>>
     tip: "Kontrollo që vida të mos dalë në faqen e jashtme: duhet të jetë më e shkurtër se dy pllakat bashkë.",
     minutes: 10,
   },
+  floating_shelf: {
+    title: "Rafti i varur",
+    text: "Ngjiti dërrasat dy nga dy, shtrëngoji me morseta dhe kantoji pasi të thahen. Shpo vrimat e mbajtëseve në buzën e prapme. Shëno lartësinë në mur, fiksoji mbajtëset në nivel dhe shtyje raftin mbi to.",
+    hardware: ["shelf_support"],
+    tool: "morseta, trapan, nivelues",
+    tip: "Kontrollo murin para se të shposh: gips-kartoni do përforcim pas mbajtëseve.",
+    minutes: 30,
+  },
   dishwasher_front: {
     title: "Fronti i pjatalarëses",
     text: "Vendose pjatalarësen në vend dhe nivelizoje. Fiksoje frontin te dera e saj me pjesët që vijnë me makinën, në një lartësi me frontet pranë.",
@@ -128,7 +136,7 @@ function lCornerSteps(standard: Omit<AssemblyStep, "nr">[], groovedBack: boolean
 
 export function assemblySteps({ category, types, groovedBack, scribed, lShaped }: CabinetKind): AssemblyStep[] {
   if (types.has("filler")) return fillerSteps(!!scribed);
-  for (const type of ["end_panel", "dishwasher_front"] as const) {
+  for (const type of ["end_panel", "dishwasher_front", "floating_shelf"] as const) {
     if (types.has(type)) return [{ ...PANEL_STEPS[type]!, nr: 1, types: types.has("handle") ? [type, "handle"] : [type] }];
   }
   const has = (...list: PartType[]) => list.some((t) => types.has(t));

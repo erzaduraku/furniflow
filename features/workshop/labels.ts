@@ -93,6 +93,7 @@ export const PART_NAMES: Record<Exclude<CuttingListRow["partType"], "leg" | "han
   filler_batten: "Listelë mbajtëse",
   end_panel: "Paneli anësor",
   dishwasher_front: "Fronti i pjatalarëses",
+  floating_shelf: "Dërrasë e raftit të varur",
   countertop: TERMS.countertop,
 };
 
@@ -133,6 +134,7 @@ export const PARTS_LABELS = {
   drawing: "Pjesët e kutisë",
   fillerDrawing: "Pjesët e mbushësit",
   panelDrawing: "Paneli",
+  shelfDrawing: "Rafti i varur",
   drawingHint: "numrat = rreshtat në tabelë",
   drawingAlt: (code: string, n: number) => `Kutia ${code} e shpërbërë në ${n} pjesë, me numra`,
   hardware: TERMS.hardware,

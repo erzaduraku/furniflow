@@ -47,6 +47,7 @@ export type PartType =
   | "filler_batten"
   | "end_panel"
   | "dishwasher_front"
+  | "floating_shelf"
   | "leg"
   | "handle";
 

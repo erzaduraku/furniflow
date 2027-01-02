@@ -1,4 +1,4 @@
-import { FILLER_WIDTH_RANGE, isPanel } from "@/engines/cabinet";
+import { FILLER_WIDTH_RANGE, isFloatingShelf, isPanel } from "@/engines/cabinet";
 import { stableStringify } from "@/engines/manufacturing";
 import { validateItem, type RoomContext } from "@/features/furniture/layout/collision";
 import { underWorktopObjects } from "@/features/furniture/layout/countertops";
@@ -13,7 +13,7 @@ import type { MakeId } from "./fittings";
 import { PANEL_LABELS as L } from "./labels";
 import { wallLetter } from "./room-shapes";
 import { alongOf, inwardOf, placementAt, sameDirection } from "./run-frame";
-import { findUnit, gapsOf, gapWidth, isFillerItem, isTallKind, kitchenRuns, TOUCH_MM, unitEnd, type KitchenRun, type Unit } from "./units";
+import { findUnit, gapsOf, gapWidth, isFillerItem, isShelfUnit, isTallKind, kitchenRuns, TOUCH_MM, unitEnd, type KitchenRun, type Unit } from "./units";
 
 /*
  * End panels and dishwasher fronts. An end panel covers the visible side at the free end of a row and stays with that
@@ -29,7 +29,7 @@ const sideOf = ({ config }: PlacedCabinet): PanelSide => (config.filler?.kind ==
 export const unchanged = (a: PlacedCabinet, b: PlacedCabinet) => a.name === b.name && stableStringify([a.placement, a.config]) === stableStringify([b.placement, b.config]);
 
 /** The unit whose side or front a panel covers. */
-function placeOf(runs: readonly KitchenRun[], panel: PlacedCabinet): Place | null {
+export function placeOf(runs: readonly KitchenRun[], panel: PlacedCabinet): Place | null {
   const side = sideOf(panel);
   const at = { x: panel.placement.xMm, y: panel.placement.yMm };
   const level = categoryOf(panel.config) === "wall" ? "upper" : "base";
@@ -43,14 +43,14 @@ function placeOf(runs: readonly KitchenRun[], panel: PlacedCabinet): Place | nul
   return null;
 }
 
-/** The last unit of the row on this side, going from unit to unit while they touch. */
-function rowEnd({ run, unit, side }: Place): Unit {
-  const next = run.units.find((u) => u !== unit && Math.abs(side === "left" ? unitEnd(u) - unit.s : u.s - unitEnd(unit)) <= TOUCH_MM);
-  return next ? rowEnd({ run, unit: next, side }) : unit;
+/** The last unit of the row on this side, going from unit to unit while they touch; a floating shelf covers no side. */
+function rowEnd(layout: LayoutDocument, { run, unit, side }: Place): Unit {
+  const next = run.units.find((u) => u !== unit && !isShelfUnit(layout, u) && Math.abs(side === "left" ? unitEnd(u) - unit.s : u.s - unitEnd(unit)) <= TOUCH_MM);
+  return next ? rowEnd(layout, { run, unit: next, side }) : unit;
 }
 
 /** Where the panel of `was` goes in the changed kitchen. */
-function placeAfter(runs: readonly KitchenRun[], was: Place): Place | null {
+export function placeAfter(layout: LayoutDocument, runs: readonly KitchenRun[], was: Place): Place | null {
   const { side } = was;
   if (side === "front") {
     const found = findUnit(runs, was.unit.id);
@@ -65,7 +65,7 @@ function placeAfter(runs: readonly KitchenRun[], was: Place): Place | null {
   const row = found?.run ?? runs.find((r) => r.key === was.run.key);
   // Uppers that were hung anew have other ids.
   const unit = found?.unit ?? row?.units.reduce((a, b) => (Math.abs(b.s - was.unit.s) < Math.abs(a.s - was.unit.s) ? b : a));
-  return row && unit ? { run: row, side, unit: rowEnd({ run: row, unit, side }) } : null;
+  return row && unit ? { run: row, side, unit: rowEnd(layout, { run: row, unit, side }) } : null;
 }
 
 /** The cabinet a panel looks like: the covered one, or for a dishwasher the nearest low one, if possible with a front. */
@@ -84,8 +84,10 @@ function sourceOf(layout: LayoutDocument, { run, unit }: Place): PlacedCabinet |
 /** Nothing covers this side, and no filler belongs there. */
 function isFree(ctx: RoomContext, layout: LayoutDocument, { run, unit, side }: Place, widthMm: number): boolean {
   if (side === "front") return unit.kind === "dishwasher";
-  if ((run.level !== "base" && run.level !== "upper") || rowEnd({ run, unit, side }) !== unit) return false;
-  if (layout.cabinets.find((c) => c.id === unit.id)?.config.blindCorner?.side === side) return false;
+  if ((run.level !== "base" && run.level !== "upper") || rowEnd(layout, { run, unit, side }) !== unit) return false;
+  const config = layout.cabinets.find((c) => c.id === unit.id)?.config;
+  // A floating shelf has no side to cover.
+  if (config?.blindCorner?.side === side || (config && isFloatingShelf(config))) return false;
   const gap = gapsOf(ctx, layout, run).find((g) => (side === "left" ? g.right : g.left)?.id === unit.id);
   // What is left beside the panel must not be a gap that the worktop or a filler closes.
   return !gap || gap.open || gapWidth(gap) - widthMm > FILLER_WIDTH_RANGE[1];
@@ -141,7 +143,7 @@ export function refitPanels(ctx: RoomContext, { before, after, bare, runs, runsB
   const now = new Map(after.cabinets.map((c) => [c.id, c]));
   for (const panel of had) {
     const was = placeOf(runsBefore, panel);
-    put(was && placeAfter(runs, was), () => panel.id, [panel, now.get(panel.id) ?? panel]);
+    put(was && placeAfter(bare, runs, was), () => panel.id, [panel, now.get(panel.id) ?? panel]);
   }
   for (const panel of added) put(placeOf(runs, panel), () => panel.id, [panel]);
   for (const run of runs) for (const unit of run.units) if (isNew(unit)) put({ run, unit, side: "front" }, makeId, []);
