@@ -42,7 +42,7 @@ describe("library components", () => {
   it("has the workshop's own first, unique ids and about 40 more cards", () => {
     expect(KITCHEN_COMPONENTS.slice(0, WORKSHOP_PRESETS.length).map((c) => c.id)).toEqual(WORKSHOP_PRESETS.map((p) => p.id));
     expect(new Set(KITCHEN_COMPONENTS.map((c) => c.id)).size).toBe(KITCHEN_COMPONENTS.length);
-    expect(KITCHEN_COMPONENTS.length - WORKSHOP_PRESETS.length).toBe(43);
+    expect(KITCHEN_COMPONENTS.length - WORKSHOP_PRESETS.length).toBe(44);
   });
 
   it.each(SIZES)("$title is made without new blocking errors", ({ c, widthMm, heightMm }) => {

@@ -36,6 +36,7 @@ const GENERIC_TYPES: CabinetTypeId[] = [
   "base_oven",
   "base_open_shelf",
   "base_corner",
+  "base_l_corner",
   "wall_single_door",
   "wall_double_door",
   "wall_lift_up",

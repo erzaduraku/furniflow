@@ -18,6 +18,7 @@ function translate(rules: Rule[], text: string): string | null {
 
 const SIDES: Record<string, string> = { left: "majtas", right: "djathtas", front: "para", rear: "prapa" };
 
+const ARMS: Record<string, string> = { first: "krahu i parë", second: "krahu i dytë" };
 const PART_RULES: Rule[] = [
   [/^Left side$/i, () => "Anësore majtas"],
   [/^Right side$/i, () => "Anësore djathtas"],
@@ -31,6 +32,15 @@ const PART_RULES: Rule[] = [
   [/^Filler batten$/i, () => "Listelë mbajtëse"],
   [/^Fixed divider (\d+)$/i, (n) => `Ndarëse e shtrirë ${n}`],
   [/^Partition (\d+)$/i, (n) => `Ndarëse në këmbë ${n}`],
+  [/^Side, (first|second) arm$/i, (arm) => `Anësorja, ${ARMS[arm]}`],
+  [/^Bottom, L-shaped$/i, () => "Fundi L"],
+  [/^(Front|Rear) rail, (first|second) arm$/i, (row, arm) => `Shina sipër, ${row.toLowerCase() === "front" ? "para" : "prapa"}, ${ARMS[arm]}`],
+  [/^Back, (first|second) arm$/i, (arm) => `Shpina, ${ARMS[arm]}`],
+  [/^Plinth, (first|second) arm$/i, (arm) => `Bazamenti, ${ARMS[arm]}`],
+  [/^Shelf (\d+), L-shaped$/i, (n) => `Rafti L ${n}`],
+  [/^Folding leaf$/i, () => "Dera, fleta me dorezë"],
+  [/^Leaf on the cabinet$/i, () => "Dera, fleta te trupi"],
+  [/^Leg (\d+)$/i, (n) => `Këmba ${n}`],
   [/^Shelf (\d+)$/i, (n) => `Rafti ${n}`],
   [/^Shelf (\d+), column (\d+)$/i, (n, column) => `Rafti ${n}, kolona ${column}`],
   [/^Door (\d+)$/i, (n) => `Dera ${n}`],
@@ -108,6 +118,8 @@ const ISSUE_RULES: Rule[] = [
   [/^The blind width leaves no room for a door\.$/, () => "Gjerësia e verbër nuk lë vend për derë."],
   [/^A .+ cannot have a "\w+" section\.$/, () => "Kjo kuti nuk mund të ketë këtë lloj fronti."],
   [/^Choose one or two fronts, or make the section open\.$/, () => "Zgjidh një ose dy fronte, ose lëre seksionin të hapur."],
+  [/^An L-shaped corner has one folding door in front of the box\.$/, () => "Këndi L ka një derë të palosshme para trupit."],
+  [/^The arms are too short for the folding door\.$/, () => "Krahët janë tepër të shkurtër për derën e palosshme."],
   [/^Blind corner cabinets have one door\.$/, () => "Kutitë e këndit të verbër kanë një derë."],
   [/^A drawer section needs at least one drawer\.$/, () => "Seksioni me sirtarë duhet të ketë së paku një sirtar."],
   [/^Drawer sections cannot have shelves\.$/, () => "Seksionet me sirtarë nuk mund të kenë rafte."],

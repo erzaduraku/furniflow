@@ -74,6 +74,9 @@ export type PartEdge = { edge: EdgeName; position: EdgePosition; band: EdgeBand 
 
 export type GrainConstraint = "length" | "none";
 
+/** Rectangle cut out of a flat board at its front edge, on the left or right: what is left is L-shaped. */
+export type PartNotch = { x: number; z: number; side: "left" | "right" };
+
 export type CabinetPart = {
   /** Unique within the whole project: `${cabinetId}:${key}`. */
   id: string;
@@ -105,6 +108,10 @@ export type CabinetPart = {
   /** Box extents along x/y/z, derived from length/width/thickness and the orientation. */
   size: Vec3Mm;
   orientation: { plane: Plane; lengthAxis: Axis };
+  /** Length and width are those of the whole rectangle; the bands at the front and at that side run along the notch. */
+  notch?: PartNotch;
+  /** Outer side of a board on the second arm of an L-shaped cabinet, when it is not the back or the front. */
+  facing?: "left" | "right";
   sectionIndex: number | null;
   /** Keys of parts this part is intentionally let into (grooves); overlaps with them are not collisions. */
   housedIn: string[];

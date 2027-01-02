@@ -1,7 +1,8 @@
 "use client";
 
 import type { ThreeEvent } from "@react-three/fiber";
-import { memo } from "react";
+import { memo, useEffect, useMemo } from "react";
+import { EdgesGeometry } from "three";
 
 import { resolveMaterial, type CabinetPart, type RoomMaterialDefaults } from "@/engines/cabinet";
 import { partToBox } from "@/engines/cabinet/geometry";
@@ -12,6 +13,7 @@ import { cabinetExtents, countertopBox, generateCached } from "../../layout/plac
 import { placementToWorld } from "../../layout/scene";
 import type { Countertop, PlacedCabinet } from "../../layout/types";
 import type { MaterialCatalog } from "../../materials/catalog";
+import { hasNotch, notchedBoard } from "../../visualization/notched-board";
 import { finishOfCountertop, finishOfPart, useCabinetResources } from "./cabinet-resources";
 
 export type ItemPointerHandler = (id: string, event: ThreeEvent<PointerEvent>) => void;
@@ -26,11 +28,18 @@ function Part({ part, explode, highlighted, picked, catalog, line }: { part: Cab
   const b = partToBox(part, explode);
   const finish = finishOfPart(part, catalog);
   // Real-size geometry with real-world texture coordinates: textures keep their scale when the part is resized.
-  const geometry = r.sizedBox([part.size.x, part.size.y, part.size.z], part.grain === "length" ? part.orientation.lengthAxis : null, finish.tileMm);
+  const grain = part.grain === "length" ? part.orientation.lengthAxis : null;
+  const board = useMemo(() => {
+    if (!hasNotch(part)) return null;
+    const shape = notchedBoard(part, grain, finish.tileMm);
+    return { shape, edges: new EdgesGeometry(shape) };
+  }, [part, grain, finish.tileMm]);
+  useEffect(() => () => { board?.shape.dispose(); board?.edges.dispose(); }, [board]);
+  const geometry = board?.shape ?? r.sizedBox([part.size.x, part.size.y, part.size.z], grain, finish.tileMm);
   return (
     <group position={b.center} name={`part:${part.key}`}>
       <mesh geometry={geometry} material={highlighted ? r.highlight : r.material(finish)} castShadow receiveShadow />
-      {line && <lineSegments geometry={r.edges} material={r.lines[highlighted || picked ? "selected" : line]} scale={b.size} raycast={() => null} />}
+      {line && <lineSegments geometry={board?.edges ?? r.edges} material={r.lines[highlighted || picked ? "selected" : line]} scale={board ? 1 : b.size} raycast={() => null} />}
     </group>
   );
 }
@@ -110,13 +119,17 @@ export const PlacedCabinetMesh = memo(function PlacedCabinetMesh({
 export function GhostCabinet({ cabinet, valid, room }: { cabinet: PlacedCabinet; valid: boolean; room?: RoomMaterialDefaults }) {
   const r = useCabinetResources();
   const result = generateCached(cabinet.config, room);
-  if (!result.ok) return null;
+  const parts = result.ok ? result.cabinet.parts : null;
+  const boards = useMemo(() => new Map((parts ?? []).filter(hasNotch).map((p) => [p.key, notchedBoard(p)])), [parts]);
+  useEffect(() => () => boards.forEach((g) => g.dispose()), [boards]);
+  if (!parts) return null;
   const t = placementToWorld(cabinet.placement);
   return (
     <group position={t.position} rotation={[0, t.rotationY, 0]} name="ghost">
-      {result.cabinet.parts.map((part) => {
+      {parts.map((part) => {
         const b = partToBox(part);
-        return <mesh key={part.key} geometry={r.box} material={valid ? r.ghost.valid : r.ghost.invalid} position={b.center} scale={b.size} raycast={() => null} />;
+        const board = boards.get(part.key);
+        return <mesh key={part.key} geometry={board ?? r.box} material={valid ? r.ghost.valid : r.ghost.invalid} position={b.center} scale={board ? 1 : b.size} raycast={() => null} />;
       })}
     </group>
   );

@@ -130,7 +130,8 @@ export function computeLayout(config: CabinetConfig, profile: ConstructionProfil
 export function layoutDimensions(config: CabinetConfig, layout: Layout): CabinetDimensions {
   const frontDepth = config.frontMounting === "overlay" && config.sections.some((s) => s.front !== "open" && s.front !== "niche") ? layout.ft : 0;
   return {
-    external: { width: config.width, height: config.height, depth: r(config.depth + frontDepth) },
+    // An L-shaped corner reaches as far along the second wall as along the first.
+    external: { width: config.width, height: config.height, depth: config.type === "base_l_corner" ? config.width : r(config.depth + frontDepth) },
     carcass: { width: config.width, height: r(layout.carcassH), depth: config.depth, bottomY: layout.baseH },
     internal: { width: layout.innerW, height: r(layout.interiorY1 - layout.interiorY0), depth: r(layout.interiorZ1 - layout.interiorZ0) },
     sections: layout.sections,

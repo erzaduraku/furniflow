@@ -11,6 +11,7 @@ import { mmToWorld, type Vec3 } from "@/features/rooms/three/units";
 
 import { EDITOR_LABELS } from "../labels";
 import { DEFAULT_PREVIEW_COLORS, HARDWARE_PREVIEW_COLOR, previewMaterial } from "../preview-materials";
+import { hasNotch, notchedBoard } from "../visualization/notched-board";
 
 type Props = {
   cabinet: GeneratedCabinet;
@@ -48,6 +49,7 @@ function colorOf(part: CabinetPart) {
 /** One material per distinct appearance; materials and the shared unit box are disposed when no longer used. */
 function useResources(parts: CabinetPart[]) {
   const box = useMemo(() => new BoxGeometry(1, 1, 1), []);
+  const boards = useMemo(() => new Map(parts.filter(hasNotch).map((p) => [p.key, notchedBoard(p)])), [parts]);
   const appearanceKey = [...new Set(parts.map((p) => JSON.stringify(colorOf(p))))].sort().join(";");
   const materials = useMemo(() => {
     const map = new Map<string, MeshStandardMaterial>();
@@ -60,11 +62,12 @@ function useResources(parts: CabinetPart[]) {
   }, [appearanceKey]);
   useEffect(() => () => materials.forEach((m) => m.dispose()), [materials]);
   useEffect(() => () => box.dispose(), [box]);
-  return { box, materials };
+  useEffect(() => () => boards.forEach((g) => g.dispose()), [boards]);
+  return { box, boards, materials };
 }
 
 function Parts({ cabinet, hidden, explode, selectedKey, onSelect }: Omit<Props, "viewKey">) {
-  const { box, materials } = useResources(cabinet.parts);
+  const { box, boards, materials } = useResources(cabinet.parts);
   return (
     <group>
       {cabinet.parts.map((part) => {
@@ -74,10 +77,10 @@ function Parts({ cabinet, hidden, explode, selectedKey, onSelect }: Omit<Props, 
         return (
           <mesh
             key={part.key}
-            geometry={box}
+            geometry={boards.get(part.key) ?? box}
             material={selected ? materials.get("selected") : materials.get(JSON.stringify(colorOf(part)))}
             position={b.center}
-            scale={b.size}
+            scale={boards.has(part.key) ? 1 : b.size}
             castShadow
             receiveShadow
             onClick={(e: ThreeEvent<MouseEvent>) => {

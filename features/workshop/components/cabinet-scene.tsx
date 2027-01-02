@@ -5,9 +5,10 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { Component, useEffect, useMemo, type ReactNode } from "react";
 import { BoxGeometry, MeshStandardMaterial } from "three";
 
-import type { CabinetPart, GeneratedCabinet, PartType } from "@/engines/cabinet";
+import { isLCorner, type CabinetPart, type GeneratedCabinet, type PartType } from "@/engines/cabinet";
 import { partToBox } from "@/engines/cabinet/geometry";
 import { DEFAULT_PREVIEW_COLORS, HARDWARE_PREVIEW_COLOR, previewMaterial } from "@/features/furniture/preview-materials";
+import { hasNotch, notchedBoard } from "@/features/furniture/visualization/notched-board";
 import { mmToWorld, type Vec3 } from "@/features/rooms/three/units";
 
 import { HOWTO_LABELS as L } from "../labels";
@@ -61,10 +62,12 @@ function placement(part: CabinetPart, added: boolean, step: SceneStep | undefine
 
 function Parts({ cabinet, numbers, step }: Pick<Props, "cabinet" | "numbers" | "step">) {
   const box = useMemo(() => new BoxGeometry(1, 1, 1), []);
+  const boards = useMemo(() => new Map(cabinet.parts.filter(hasNotch).map((p) => [p.key, notchedBoard(p)])), [cabinet.parts]);
   const highlight = token("--primary");
   const colors = [...new Set([highlight, ...cabinet.parts.map(colorOf)])].join(" ");
   const materials = useMemo(() => new Map(colors.split(" ").map((color) => [color, new MeshStandardMaterial({ color, roughness: 0.7 })])), [colors]);
   useEffect(() => () => box.dispose(), [box]);
+  useEffect(() => () => boards.forEach((g) => g.dispose()), [boards]);
   useEffect(() => () => materials.forEach((m) => m.dispose()), [materials]);
   return cabinet.parts.map((part) => {
     const added = !!step?.added.includes(part.type);
@@ -72,7 +75,7 @@ function Parts({ cabinet, numbers, step }: Pick<Props, "cabinet" | "numbers" | "
     const { center, size } = placement(part, added, step, cabinet.dimensions.external.height);
     const nr = numbers?.[part.key];
     return (
-      <mesh key={part.key} geometry={box} material={materials.get(added ? highlight : colorOf(part))} position={center} scale={size}>
+      <mesh key={part.key} geometry={boards.get(part.key) ?? box} material={materials.get(added ? highlight : colorOf(part))} position={center} scale={boards.has(part.key) ? 1 : size}>
         <Edges color={token("--ink-2")} />
         {nr !== undefined && (
           <Html center zIndexRange={[10, 0]}>
@@ -111,7 +114,9 @@ function Shot({ target, position, nr, onCapture }: { target: Vec3; position: Vec
 export default function CabinetScene({ cabinet, numbers, step, onCapture, onError }: Props) {
   const { width, height, depth } = cabinet.dimensions.external;
   const target: Vec3 = [mmToWorld(width / 2), mmToWorld(height / 2), mmToWorld(depth / 2)];
-  const view = step ? VIEWS[step.nr] : EXPLODED_VIEW;
+  const [side, ...rest] = step ? VIEWS[step.nr] : EXPLODED_VIEW;
+  // Seen from where the door of an L-shaped corner opens.
+  const view: Vec3 = [isLCorner(cabinet.config) && cabinet.config.blindCorner?.side === "right" ? -side : side, ...rest];
   const distance = (mmToWorld(Math.max(width, height, depth)) + 0.5) * 1.6;
   const length = Math.hypot(...view);
   const position = target.map((t, i) => t + (view[i] / length) * distance) as Vec3;

@@ -128,7 +128,15 @@ export const CABINET_DEFINITIONS: Record<CabinetTypeId, CabinetDefinition> = {
     "Base, blind corner",
     "Blind corner unit: a fixed blind panel where the adjoining run covers it, one door.",
     { width: 1000, sections: [doors(1, 1)], blindCornerWidth: 550 },
-    { blindCorner: true, note: "Blind-corner construction only; L-shaped and diagonal corner units are not implemented." },
+    { blindCorner: true, note: "Blind-corner construction only; diagonal corner units are not implemented." },
+  ),
+  base_l_corner: def(
+    "base_l_corner",
+    "base",
+    "Base, L-shaped corner",
+    "Two arms in the corner of two walls, a folding door of two leaves and an L-shaped shelf.",
+    { width: 900, sections: [doors(1, 1)], blindCornerWidth: 900 },
+    { blindCorner: true, top: "rails", allowedFronts: ["doors"] },
   ),
   base_oven: def(
     "base_oven",

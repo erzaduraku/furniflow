@@ -1,4 +1,4 @@
-import { CABINET_DEFINITIONS, createDefaultConfig, generateCabinet, WORKSHOP_PROFILE_ID, type CabinetConfig } from "@/engines/cabinet";
+import { CABINET_DEFINITIONS, createDefaultConfig, generateCabinet, isLCorner, WORKSHOP_PROFILE_ID, type CabinetConfig } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
@@ -32,6 +32,8 @@ export function itemLevel(item: KitchenItem): RunLevel {
 }
 
 export const isCornerItem = (item: KitchenItem) => ("config" in item ? item.config.blindCorner !== null : findComponent(item.componentId)?.group === "corner");
+
+export const isLCornerItem = (item: KitchenItem) => ("config" in item ? item.config.type : findComponent(item.componentId)?.type(item.widthMm)) === "base_l_corner";
 
 /** Low cabinets only: nothing tall, hanging or made for a corner. */
 export function fitsIsland(item: KitchenItem): boolean {
@@ -88,7 +90,7 @@ export function makeItem(ctx: RoomContext, layout: LayoutDocument, item: Kitchen
   }
 
   if (elevationMm + config.height > ceiling) return null;
-  if (config.blindCorner) config = { ...config, blindCorner: { side: cornerSide, width: category === "wall" ? upperCornerOffset(rules.cornerMm) : cornerOffset(rules.cornerMm) } };
+  if (config.blindCorner) config = { ...config, blindCorner: { side: cornerSide, width: isLCorner(config) ? config.width : category === "wall" ? upperCornerOffset(rules.cornerMm) : cornerOffset(rules.cornerMm) } };
   const handle = "config" in item ? null : currentFinishes(layout).handle;
   if (handle && config.handle.type !== "none") config = withHandle(config, handle);
   return generateCabinet(config).ok ? { config, name, elevationMm } : null;

@@ -3,7 +3,7 @@
 import { useMemo, type PointerEvent, type ReactNode, type Ref } from "react";
 
 import { objectBox } from "@/features/furniture/layout/objects";
-import { boxCenter, boxCorners, cabinetBox, categoryOf } from "@/features/furniture/layout/placement";
+import { boxCenter, boxCorners, cabinetBox, cabinetOutline, categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlanBox } from "@/features/furniture/layout/types";
 import { add, inwardNormal, orientation, pointAlongWall, roomBounds, scale, sub, wallAngleDeg, wallOutline, wallLength } from "@/features/rooms/calculations/geometry";
 import type { Point, RoomDocument } from "@/features/rooms/types";
@@ -54,7 +54,7 @@ export function KitchenPlan({ room, layout, compact = false, wallLabels = false,
     return b ? [{ id: o.id, box: b }] : [];
   });
   const items = [
-    ...cabinets.map((c) => ({ id: c.id, box: cabinetBox(c), name: c.name, kind: kindOf(c.config), appliances: view.hosted.get(c.id) ?? [] })),
+    ...cabinets.map((c) => ({ id: c.id, box: cabinetBox(c), outline: cabinetOutline(c), name: c.name, kind: kindOf(c.config), appliances: view.hosted.get(c.id) ?? [] })),
     ...dishwashers.map((d) => ({ id: d.id, box: d.box, name: `${KITCHEN_WORDS.kinds.dishwasher} 60`, kind: "dishwasher" as const, appliances: [] as string[] })),
   ];
 
@@ -116,7 +116,7 @@ export function KitchenPlan({ room, layout, compact = false, wallLabels = false,
   );
 }
 
-type Item = { id: string; box: PlanBox; name: string; kind: ReturnType<typeof kindOf> | "dishwasher"; appliances: string[] };
+type Item = { id: string; box: PlanBox; outline?: Point[]; name: string; kind: ReturnType<typeof kindOf> | "dishwasher"; appliances: string[] };
 
 function PlanItem({ item, changed, selected, onSelect, onGrab }: { item: Item; changed: boolean; selected: boolean } & Pick<PlanProps, "onSelect" | "onGrab">) {
   const c = boxCenter(item.box);
@@ -136,7 +136,7 @@ function PlanItem({ item, changed, selected, onSelect, onGrab }: { item: Item; c
       aria-pressed={onSelect ? selected : undefined}
       className={onSelect ? "cursor-pointer outline-none focus-visible:opacity-70" : undefined}
     >
-      <path d={path(boxCorners(item.box))} className={cn(fill, selected && "fill-accent stroke-primary")} strokeWidth={selected ? 34 : changed ? 18 : 10} />
+      <path d={path(item.outline ?? boxCorners(item.box))} className={cn(fill, selected && "fill-accent stroke-primary")} strokeWidth={selected ? 34 : changed ? 18 : 10} />
       {/* A strip is too narrow to hit. */}
       {filler && onSelect && <path d={path(boxCorners(item.box))} fill="none" pointerEvents="all" className="stroke-transparent" strokeWidth={120} />}
       {(sink || hob) && (

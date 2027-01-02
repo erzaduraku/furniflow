@@ -1,9 +1,9 @@
-import { isFiller } from "@/engines/cabinet";
+import { isFiller, isLCorner } from "@/engines/cabinet";
 import { dot, normalizeDegrees } from "@/features/rooms/calculations/geometry";
 import { KITCHEN_WORDS } from "@/lib/kitchen/labels";
 
 import { objectBox, objectsOf } from "./objects";
-import { cabinetBox, categoryOf, frame, localToPlan, roundPlacement } from "./placement";
+import { categoryOf, frame, localToPlan, rowBox, roundPlacement, secondArmBox } from "./placement";
 import type { Countertop, CountertopOverhang, LayoutDocument, PlacedCabinet, PlanBox } from "./types";
 
 /*
@@ -21,7 +21,7 @@ const RUN_GAP_MM = 2;
 /** Built-in dishwasher without a cabinet of its own: it stands under the worktop between base cabinets. */
 export const UNDER_WORKTOP_ID = "pjatalarese-60";
 
-type Member = { cabinet: PlacedCabinet | null; box: PlanBox; a: number; b: number; width: number };
+type Member = { cabinet: PlacedCabinet | null; /** Second arm of this L-shaped corner. */ arm?: PlacedCabinet; box: PlanBox; a: number; b: number; width: number };
 
 const rotationKey = (deg: number) => Math.round(normalizeDegrees(deg) * 10) / 10;
 
@@ -36,8 +36,14 @@ function worktopRuns(layout: LayoutDocument, spacingMm: number): Member[][] {
   const groups = new Map<string, Member[]>();
   for (const cabinet of layout.cabinets) {
     if (categoryOf(cabinet.config) !== "base" || cabinet.config.filler?.kind === "corner") continue;
-    const m = member(cabinet, cabinetBox(cabinet));
+    const m = member(cabinet, rowBox(cabinet));
     const key = `${rotationKey(m.box.rotationDeg)}:${Math.round(m.b)}:${m.box.topMm}`;
+    groups.set(key, [...(groups.get(key) ?? []), m]);
+  }
+  // The second arm of an L-shaped corner belongs to the row of the other wall, in front of the worktop of the first one.
+  for (const arm of layout.cabinets.filter((c) => isLCorner(c.config))) {
+    const m = { ...member(null, secondArmBox(arm, rowBox(arm).depthMm + COUNTERTOP_DEFAULTS.overhang.front)), arm };
+    const key = [...groups].find(([, [g]]) => rotationKey(g.box.rotationDeg) === rotationKey(m.box.rotationDeg) && Math.abs(g.b - m.b) <= 1 && g.box.topMm === m.box.topMm)?.[0] ?? `arm:${arm.id}`;
     groups.set(key, [...(groups.get(key) ?? []), m]);
   }
   const dishwashers = underWorktopObjects(layout).flatMap((o) => {
@@ -64,14 +70,14 @@ function worktopRuns(layout: LayoutDocument, spacingMm: number): Member[][] {
     }
     runs.push(run);
   }
-  return runs.filter((run) => run.some((m) => m.cabinet && !isFiller(m.cabinet.config)));
+  return runs.filter((run) => run.some((m) => m.arm || (m.cabinet && !isFiller(m.cabinet.config))));
 }
 
 const cabinetsOf = (run: Member[]) => run.flatMap((m) => (m.cabinet ? [m.cabinet] : []));
 
 /** Groups base cabinets into straight runs; each run is ordered left to right (seen from the front). */
 export function cabinetRuns(layout: LayoutDocument, spacingMm = 0): PlacedCabinet[][] {
-  return worktopRuns(layout, spacingMm).map(cabinetsOf);
+  return worktopRuns(layout, spacingMm).map(cabinetsOf).filter((run) => run.length > 0);
 }
 
 /** One countertop per run. Settings (thickness, overhang, material, name) of a previous top over the same cabinets are kept. */
@@ -79,16 +85,17 @@ export function generateCountertops(layout: LayoutDocument, makeId: () => string
   const used = new Set<string>();
   return worktopRuns(layout, spacingMm).map((run, i) => {
     const cabinets = cabinetsOf(run);
-    const first = cabinetBox(cabinets[0]);
+    const first = (run.find((m) => m.cabinet || m.arm) ?? run[0]).box;
     const { u } = frame(first.rotationDeg);
     const start = run[0].a;
     const last = run[run.length - 1];
     const length = last.a + last.width - start;
-    const depth = Math.max(...cabinets.map((c) => cabinetBox(c).depthMm));
-    const ids = cabinets.map((c) => c.id);
+    const depth = Math.max(...run.filter((m) => m.cabinet || m.arm).map((m) => m.box.depthMm));
+    // A slab over nothing but the arm belongs to the corner cabinet.
+    const ids = (cabinets.length ? cabinets : run.flatMap((m) => m.arm ?? [])).map((c) => c.id);
     const previous = layout.countertops.find((t) => !used.has(t.id) && t.cabinetIds.some((id) => ids.includes(id)));
     if (previous) used.add(previous.id);
-    const origin = localToPlan(cabinets[0].placement, start - dot(first.origin, u), 0);
+    const origin = localToPlan({ xMm: first.origin.x, yMm: first.origin.y, rotationDeg: first.rotationDeg }, start - dot(first.origin, u), 0);
     return {
       id: previous?.id ?? makeId(),
       name: previous?.name ?? KITCHEN_WORDS.worktop(i + 1),

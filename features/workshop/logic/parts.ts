@@ -1,6 +1,8 @@
 import type { CuttingListRow, EdgeBandingGroup, HardwareLine, ManufacturingResult } from "@/engines/manufacturing";
 import type { CabinetCategory, EdgeName, EdgePosition } from "@/engines/cabinet";
 
+import { CUT_CORNER } from "@/engines/cabinet/l-corner";
+
 import { cabinetName, hardwareName, PART_NAMES } from "../labels";
 
 /*
@@ -88,7 +90,7 @@ export function buildParts(code: string, rows: CuttingListRow[]): WorkshopPart[]
       quantity: row.quantity,
       partIds: row.partIds,
       // Notes of carcass parts are engine remarks, not instructions for the workshop.
-      note: row.partType === "filler" ? row.notes.join(" · ") || null : null,
+      note: (row.partType === "filler" ? row.notes : row.notes.filter((n) => n.startsWith(CUT_CORNER))).join(" · ") || null,
     }));
 }
 

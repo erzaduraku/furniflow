@@ -1,4 +1,4 @@
-import { isFiller, isPanel } from "@/engines/cabinet";
+import { isFiller, isLCorner, isPanel } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { underWorktopObjects } from "@/features/furniture/layout/countertops";
 import { objectBox, objectsOf } from "@/features/furniture/layout/objects";
@@ -71,7 +71,8 @@ export function kitchenRuns(ctx: RoomContext, layout: LayoutDocument): KitchenRu
   const onWall = new Set<string>();
   const unitsOf = (cabinets: LayoutDocument["cabinets"], f: RunFrame): Unit[] =>
     cabinets.map((c) => {
-      const widths = widthsOf(c.config);
+      // One that is not from the library stays as wide as it is: both walls follow its width.
+      const widths = widthsOf(c.config) ?? (isLCorner(c.config) ? [c.config.width] : null);
       return { id: c.id, kind: kindOf(c.config) as UnitKind, s: Math.round(alongOf(f, { x: c.placement.xMm, y: c.placement.yMm })), widthMm: c.config.width, ...(widths ? { widths } : {}), ...(c.config.type === "wall_corner" ? { corner: true as const } : {}) };
     });
 

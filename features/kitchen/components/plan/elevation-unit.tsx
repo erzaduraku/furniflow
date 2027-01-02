@@ -2,6 +2,7 @@
 
 import type { PointerEvent } from "react";
 
+import { isLCorner } from "@/engines/cabinet";
 import type { PlacedCabinet } from "@/features/furniture/layout/types";
 import { BASE_BOX_MM, kindOf } from "@/lib/kitchen/cabinets";
 import type { Shown } from "@/lib/kitchen/wall-view";
@@ -47,7 +48,10 @@ export function ElevationUnit({ unit, cabinet, heightMm: height, y, selected, co
   const section = cabinet?.config.sections[0];
   const kind = unit.kind === "dishwasher" || !cabinet ? "dishwasher" : kindOf(cabinet.config);
   const drawers = kind === "drawer" || kind === "cooktop" ? (section?.drawerCount ?? 3) : 0;
-  const doors = section?.front === "doors" && !cabinet?.config.filler ? section.doorCount : 0;
+  // Of an L-shaped corner this wall shows one leaf; the handle is on the leaf of its own wall.
+  const arm = cabinet && isLCorner(cabinet.config) ? { side: cabinet.config.blindCorner?.side, depth: cabinet.config.depth + cabinet.config.frontThickness } : null;
+  const leaf = arm && unit.kind !== "filler" ? { side: arm.side, x: arm.side === "right" ? x + w - arm.depth : x + arm.depth } : null;
+  const doors = section?.front === "doors" && !cabinet?.config.filler && !(arm && unit.kind === "filler") ? section.doorCount : 0;
   const name = (unit.kind !== "dishwasher" && cabinet?.name) || "";
   const label = name || L.kinds.appliance;
   const labelWidth = Math.max(460, label.length * 40 + 80);
@@ -74,9 +78,10 @@ export function ElevationUnit({ unit, cabinet, heightMm: height, y, selected, co
             </g>
           );
         })}
+        {leaf && <line x1={leaf.x} x2={leaf.x} y1={top} y2={top + frontHeight} strokeWidth={8} />}
         {doors === 2 && <line x1={x + w / 2} x2={x + w / 2} y1={top} y2={top + frontHeight} strokeWidth={8} />}
         {doors > 0 &&
-          (doors === 2 ? [w / 2 - 50, w / 2 + 50] : [w - 70]).map((dx) => <line key={dx} x1={x + dx} x2={x + dx} y1={top + 80} y2={top + 260} />)}
+          (doors === 2 ? [w / 2 - 50, w / 2 + 50] : [leaf?.side === "right" ? 70 : w - 70]).map((dx) => <line key={dx} x1={x + dx} x2={x + dx} y1={top + 80} y2={top + 260} />)}
         {kind === "dishwasher" && <line x1={x + w * 0.2} x2={x + w * 0.8} y1={top + 90} y2={top + 90} />}
         {(kind === "hob" || kind === "oven") && <rect x={x + 60} y={top + (kind === "oven" ? frontHeight * 0.35 : 80)} width={w - 120} height={Math.min(420, frontHeight - 240)} className="fill-foreground/80" />}
         {kind === "cooktop" && <rect x={x + 60} y={top - 30} width={w - 120} height={30} className="fill-foreground/80" />}

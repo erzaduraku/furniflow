@@ -1,4 +1,4 @@
-import { boxCorners, cabinetBox, categoryOf, countertopBox } from "@/features/furniture/layout/placement";
+import { boxCorners, cabinetOutline, categoryOf, countertopBox } from "@/features/furniture/layout/placement";
 import type { StoredLayout } from "@/features/furniture/layout/persistence";
 import { add, inwardNormal, orientation, pointAlongWall, roomBounds, scale, wallOutline } from "@/features/rooms/calculations/geometry";
 import type { Point, RoomDocument } from "@/features/rooms/types";
@@ -40,7 +40,7 @@ export function RoomPlanSvg({ room, layout, compact = false, className }: { room
         return (
           <path
             key={cabinet.id}
-            d={path(boxCorners(cabinetBox(cabinet)))}
+            d={path(cabinetOutline(cabinet))}
             className={wall ? "fill-sky-200/40 stroke-sky-700" : "fill-amber-100 stroke-amber-800"}
             strokeWidth={wall ? 6 : 10}
             strokeDasharray={wall ? "40 30" : undefined}

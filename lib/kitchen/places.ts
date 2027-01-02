@@ -10,7 +10,8 @@ import { editKitchen, rowKey, type EditResult } from "./edit";
 import type { FillerRules } from "./filler-rules";
 import { withoutFillers } from "./fillers";
 import type { MakeId } from "./fittings";
-import { fitsIsland, isCornerItem, isDishwasher, itemLevel, itemWidth, makeItem, type KitchenItem } from "./library-item";
+import { lCornerPlaces } from "./l-corner";
+import { fitsIsland, isCornerItem, isDishwasher, isLCornerItem, itemLevel, itemWidth, makeItem, type KitchenItem } from "./library-item";
 import { atFirstPlace, isWorktopDecor, worktopPlaces } from "./on-worktop";
 import { wallsByName } from "./room-shapes";
 import { boxInterval, freeSegments, pointAt, wallRunFrame, type Interval, type RunFrame } from "./run-frame";
@@ -55,6 +56,13 @@ export function placeItem(ctx: RoomContext, layout: LayoutDocument, item: Kitche
   const bare = withoutFillers(layout);
   const runs = kitchenRuns(ctx, bare);
   const width = itemWidth(item);
+  if (isLCornerItem(item)) {
+    for (const at of lCornerPlaces(bare, wallKeys(ctx, prefer))) {
+      const result = editKitchen(ctx, layout, { type: "insert", runKey: at.key, s: at.s, item }, makeId, rules);
+      if (result) return result;
+    }
+    return null;
+  }
   const walls = wallKeys(ctx, prefer).flatMap((wall) => {
     const { free, units } = freeFor(ctx, bare, runs, wall, item, rules);
     const fits = free.filter(([a, b]) => b - a >= width - TOUCH_MM);

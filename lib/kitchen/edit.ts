@@ -1,4 +1,4 @@
-import { FILLER_WIDTH_RANGE, section, type CabinetConfig } from "@/engines/cabinet";
+import { FILLER_WIDTH_RANGE, isLCorner, section, type CabinetConfig } from "@/engines/cabinet";
 import { newLayoutIssues, validateLayout, type RoomContext } from "@/features/furniture/layout/collision";
 import { objectsOf } from "@/features/furniture/layout/objects";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
@@ -11,6 +11,7 @@ import { currentFinishes, withHandle } from "./finishes";
 import { alternatives, defaultAppliances, DISHWASHER_WIDTH_MM, dishwasherAt, hostedAppliances, keptModels, missingAppliances, withAppliances, withWorktops, type HostedMap, type MakeId } from "./fittings";
 import { classifyGap, DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import { addFiller, kitchenGaps, refitFillers, withoutFillers } from "./fillers";
+import { withLCorner } from "./l-corner";
 import { componentInWidth, fitsIsland, heightOfBase, isDishwasher, itemLevel, makeItem, type KitchenItem } from "./library-item";
 import { withEdging } from "./new-cabinets";
 import { withClearWorktops } from "./on-worktop";
@@ -92,7 +93,7 @@ function newConfig(ctx: RoomContext, layout: LayoutDocument, kind: CabinetKind, 
 }
 
 /** Writes the positions and widths of a row back to its cabinets and dishwashers. */
-function writeRun(layout: LayoutDocument, run: KitchenRun, units: readonly Unit[]): LayoutDocument {
+export function writeRun(layout: LayoutDocument, run: KitchenRun, units: readonly Unit[]): LayoutDocument {
   const was = new Map(run.units.map((u) => [u.id, u]));
   const now = new Map(units.map((u) => [u.id, u]));
   const shift = (u: Unit, p: PlacedCabinet["placement"]) => placementAt(run.frame, u.s, p.elevationMm, inwardOf(run.frame, { x: p.xMm, y: p.yMm }));
@@ -422,9 +423,15 @@ function insertItem(ctx: RoomContext, layout: LayoutDocument, runs: KitchenRun[]
 
   const atEnd = edit.s + 1 > frame.lengthMm / 2;
   const id = makeId();
+  const lCorner = (cabinet: PlacedCabinet) => {
+    const placed = withLCorner(ctx, layout, run, cabinet);
+    const next = placed && finishEdit(ctx, layout, placed, makeId);
+    return next?.cabinets.some((c) => c.id === id) ? { layout: next, selectId: id } : null;
+  };
   const made = makeItem(ctx, layout, item, id, frame, rules, atEnd ? "right" : "left");
   if (!made) return null;
   const { config, name, elevationMm } = made;
+  if (isLCorner(config)) return lCorner(placedCabinet(config, name, placementAt(frame, atEnd ? frame.lengthMm - config.width : 0, elevationMm)));
   const row = { ...run, span: { bottomMm: elevationMm, topMm: elevationMm + config.height } };
   const corner = config.blindCorner !== null;
   const s = corner ? (atEnd ? frame.lengthMm - config.width : 0) : edit.s;

@@ -4,7 +4,7 @@ import { useMemo, useRef, type PointerEvent } from "react";
 
 import { useLayoutEditor } from "@/features/furniture/editor/layout-store";
 import type { RoomContext } from "@/features/furniture/layout/collision";
-import { boxCorners, cabinetBox } from "@/features/furniture/layout/placement";
+import { boxCorners, cabinetOutline } from "@/features/furniture/layout/placement";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 import { roomBounds } from "@/features/rooms/calculations/geometry";
 import { draggedRows } from "@/lib/kitchen/direct";
@@ -79,7 +79,7 @@ export function AdjustPlan({ ctx, layout, selected, allSizes }: Props) {
             .map((c) => (
               <polygon
                 key={c.id}
-                points={boxCorners(cabinetBox(c)).map((p) => `${p.x},${p.y}`).join(" ")}
+                points={cabinetOutline(c).map((p) => `${p.x},${p.y}`).join(" ")}
                 transform={`translate(${frame.u.x * moving.deltaMm} ${frame.u.y * moving.deltaMm})`}
                 strokeDasharray={`${6 * px} ${4 * px}`}
                 className={refused ? "fill-destructive/20 stroke-destructive" : "fill-primary/10 stroke-primary"}

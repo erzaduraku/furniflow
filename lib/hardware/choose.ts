@@ -1,3 +1,4 @@
+import { isLCorner, L_CORNER_LEGS } from "@/engines/cabinet/l-corner";
 import type { CabinetPart, GeneratedCabinet } from "@/engines/cabinet";
 
 import {
@@ -88,6 +89,8 @@ function handleNeeds(cabinet: GeneratedCabinet, rules: ChooseRules, list: readon
   const choice = handleChoiceOf(cabinet);
   const fronts = cabinet.parts.filter((p) => p.type === "door" || p.type === "drawer_front" || p.type === "flap" || p.type === "dishwasher_front");
   if (!choice || !fronts.length) return [];
+  // Of the two leaves of a folding door only the free one has a handle.
+  const handled = isLCorner(cabinet.config) ? fronts.filter((p) => p.key === "door-fold") : fronts;
 
   const { style, finish } = choice;
   // Gola may be sold by the metre or by the piece.
@@ -106,13 +109,13 @@ function handleNeeds(cabinet: GeneratedCabinet, rules: ChooseRules, list: readon
       item,
       fallbackName: label,
       fallbackUnit: "m",
-      quantity: metres ? Math.round(cabinet.config.width) / 1000 : fronts.length,
+      quantity: metres ? Math.round(isLCorner(cabinet.config) ? 2 * (cabinet.config.width - cabinet.config.depth) : cabinet.config.width) / 1000 : fronts.length,
       rule: "Profil gola: sipas gjerësisë së kutisë",
       partKeys: fronts.map((p) => p.key),
     }];
   }
 
-  return fronts.map((p) => {
+  return handled.map((p) => {
     const length = style === "bar" ? handleLengthFor(frontWidth(p), rules) : undefined;
     return {
       slot: "handle",
@@ -155,6 +158,20 @@ function runnerNeeds(cabinet: GeneratedCabinet, list: readonly PriceItem[]): Nee
   }];
 }
 
+/** An L-shaped corner hangs on wide hinges; its two leaves are joined by hinges the supplier list does not describe. */
+function cornerHinges(door: CabinetPart, quantity: number, list: readonly PriceItem[]): Need {
+  const fold = door.key === "door-fold";
+  return {
+    slot: "hinge",
+    item: fold ? undefined : article(list, "mentesha", "pcs", (i) => i.attrs.style === "wide"),
+    fallbackName: fold ? "Mentesha mes dy fletëve të derës së palosshme" : HINGE_OPTIONS.wide.lineName,
+    fallbackUnit: "pcs",
+    quantity,
+    rule: "Mentesha: sipas lartësisë së derës",
+    partKeys: [door.key],
+  };
+}
+
 function hingeNeeds(cabinet: GeneratedCabinet, rules: ChooseRules, list: readonly PriceItem[]): Need[] {
   const choice = cabinet.config.hardwareStyle?.hinge ?? DEFAULT_HINGE;
   const item = article(list, "mentesha", "pcs", (i) => i.attrs.style === choice.type && !(choice.softClose && i.attrs.softClose === false), (i) => fit(i.attrs.softClose, choice.softClose));
@@ -164,6 +181,7 @@ function hingeNeeds(cabinet: GeneratedCabinet, rules: ChooseRules, list: readonl
     .flatMap((door) => {
       const rule = rules.hinges.find((r) => r.maxDoorHeight === null || door.length <= r.maxDoorHeight);
       if (!rule) return [];
+      if (isLCorner(cabinet.config)) return [cornerHinges(door, rule.count, list)];
       return [{
         slot: "hinge" as const,
         item,
@@ -184,7 +202,7 @@ function legNeeds(cabinet: GeneratedCabinet, rules: ChooseRules, list: readonly 
     item: article(list, "kembe", "pcs", (i) => i.attrs.style === choice.type),
     fallbackName: LEG_OPTIONS[choice.type].lineName,
     fallbackUnit: "pcs",
-    quantity: legsFor(cabinet.config.width, rules),
+    quantity: isLCorner(cabinet.config) ? L_CORNER_LEGS : legsFor(cabinet.config.width, rules),
     rule: "Këmbë: sipas gjerësisë së kutisë",
     partKeys: cabinet.parts.filter((p) => p.type === "leg").map((p) => p.key),
   }];

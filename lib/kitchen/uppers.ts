@@ -1,4 +1,4 @@
-import { isFiller } from "@/engines/cabinet";
+import { isFiller, isLCorner } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { objectBox, objectsOf } from "@/features/furniture/layout/objects";
 import { cabinetBox, categoryOf } from "@/features/furniture/layout/placement";
@@ -55,7 +55,9 @@ export function planUppers(ctx: RoomContext, layout: LayoutDocument, f: RunFrame
   const top = elevation + height;
   const base = cabinetsOn(layout, f).filter((c) => categoryOf(c.config) === "base");
   if (base.length === 0) return [];
-  const spans = base.flatMap((c) => boxInterval(f, cabinetBox(c), UPPER_DEPTH_MM, 0, top) ?? []);
+  // The second arm of an L-shaped corner on the next wall is part of this row.
+  const arms = layout.cabinets.filter((c) => isLCorner(c.config) && !base.includes(c));
+  const spans = [...base, ...arms].flatMap((c) => boxInterval(f, cabinetBox(c), UPPER_DEPTH_MM, 0, top) ?? []);
   const { insetStartMm = 0, insetEndMm = 0, cornerOffsetMm = UPPER_CORNER_OFFSET_MM } = options;
   const cornerStart = options.cornerAt === "start" || options.cornerAt === "both";
   const cornerEnd = options.cornerAt === "end" || options.cornerAt === "both";
