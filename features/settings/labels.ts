@@ -63,6 +63,9 @@ export const SETTINGS_LABELS = {
   materialsTitle: "Çmimet e materialeve",
   materialsHint: "Pllakat: çmimi për pllakë ose për m². Kantimi: për metër. Hekurishtet: për copë, palë ose set.",
 
+  hardwareTitle: "Hekurishtet",
+  hardwareHint: "Mentesha, shina, këmbë dhe doreza për listën e prerjes zgjidhen nga lista e furnitorit.",
+
   materials: {
     title: "Materialet",
     import: "Importo nga Excel",

@@ -18,6 +18,7 @@ import { useKitchenWizard } from "../../store";
 import { useWizard } from "../kitchen-wizard";
 import { priceText } from "../price-text";
 import { Card, StepLayout } from "../wizard-ui";
+import { WorkshopBlockers } from "./workshop-blockers";
 
 function Tile({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -165,6 +166,7 @@ export function DoneStep() {
                 <span className={status === "ready" ? "font-semibold text-success" : "font-semibold text-attention-foreground"}>{L.workshopStatus[status]}</span>
               </p>
             ))}
+            <WorkshopBlockers blockers={estimate?.blockers ?? []} projectId={project.id} isAdmin={project.isAdmin} toKitchen={() => go("kuzhina")} />
           </Tile>
           <Tile title={L.offer}>
             {pricing?.manual?.canQuote ? (

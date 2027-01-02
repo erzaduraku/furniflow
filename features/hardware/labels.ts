@@ -4,6 +4,13 @@ export const PRICE_LIST_LABELS = {
   title: "Lista e çmimeve të furnitorit",
   subtitle: "Çmimet që përdoren vetë në ofertë për doreza, shina, mentesha dhe këmbë.",
   back: "← Cilësimet",
+  /** Texts that differ when the offer price is typed by hand: the list then only picks the hardware. */
+  manual: {
+    subtitle: "Nga kjo listë zgjidhen dorezat, shinat, menteshat dhe këmbët për listën e prerjes. Çmimin e ofertës e shkruan admini.",
+    noListHint: "Ngarkoni listën e parë; deri atëherë lista e prerjes nuk ka hekurishte.",
+    missingHint: "çmimi nuk është i nevojshëm: ofertën e shkruani vetë",
+    reminderHint: "që kodet dhe artikujt të mbeten të saktë",
+  },
   upload: "Ngarko listën e re (Excel)",
   supplier: "Furnitori",
   noList: "Asnjë listë aktive",
