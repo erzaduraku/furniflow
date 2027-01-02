@@ -298,7 +298,7 @@ export const useLayoutEditor = create<LayoutState>()((set, get) => {
       const edited = edit(doc);
       if (edited === doc) return false;
       // Fillers and countertops follow the cabinets in the same undo step.
-      let next = followFillers(room, doc, edited, { rules: get().fillers, makeId: newId });
+      let next = followFillers(room, doc, edited, { rules: get().fillers, makeId: newId, addFronts: room.doc.roomType === "kitchen" });
       if (next === doc) return false;
       // Not the countertops when that would add a problem.
       const withTops = withAutoCountertops(doc, next, newId, settings.snap.spacingMm);

@@ -1,8 +1,9 @@
+import { isPanel } from "@/engines/cabinet";
 import { dot } from "@/features/rooms/calculations/geometry";
 
 import { generateCountertops, underWorktopObjects } from "../layout/countertops";
 import { cabinetBox, categoryOf, frame } from "../layout/placement";
-import type { Countertop, LayoutDocument } from "../layout/types";
+import type { Countertop, LayoutDocument, PlacedCabinet } from "../layout/types";
 
 /*
  * Countertops follow the base cabinets automatically: whenever an edit adds, removes, moves, turns or resizes a base
@@ -24,6 +25,9 @@ export function baseCabinetSignature(layout: LayoutDocument): string {
     .join("|");
 }
 
+/** Panels are part of the row itself: the slab ends with them. */
+const isStrip = (c: PlacedCabinet) => Boolean(c.config.filler) && !isPanel(c.config);
+
 /** A filler that comes or goes at the end of a run moves the end of the slab, not the edge at the wall. */
 function keepEdges(before: LayoutDocument, after: LayoutDocument, top: Countertop): Countertop {
   const previous = before.countertops.find((t) => t.id === top.id);
@@ -38,8 +42,8 @@ function keepEdges(before: LayoutDocument, after: LayoutDocument, top: Counterto
   for (const side of ["left", "right"] as const) {
     const at = side === "left" ? 0 : -1;
     const [was, now] = [previous.cabinetIds.at(at), top.cabinetIds.at(at)];
-    const added = !previous.cabinetIds.includes(now ?? "") && after.cabinets.find((c) => c.id === now && c.config.filler);
-    const removed = !top.cabinetIds.includes(was ?? "") && before.cabinets.find((c) => c.id === was && c.config.filler);
+    const added = !previous.cabinetIds.includes(now ?? "") && after.cabinets.find((c) => c.id === now && isStrip(c));
+    const removed = !top.cabinetIds.includes(was ?? "") && before.cabinets.find((c) => c.id === was && isStrip(c));
     const filler = added || removed;
     if (!filler) continue;
     const rest = ends(previous)[side] + previous.overhang[side] - ends(top)[side];

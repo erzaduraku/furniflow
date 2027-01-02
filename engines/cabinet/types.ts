@@ -45,6 +45,8 @@ export type PartType =
   | "plinth"
   | "filler"
   | "filler_batten"
+  | "end_panel"
+  | "dishwasher_front"
   | "leg"
   | "handle";
 

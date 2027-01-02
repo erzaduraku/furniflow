@@ -1,3 +1,4 @@
+import { isPanel } from "@/engines/cabinet";
 import { objectsOf } from "@/features/furniture/layout/objects";
 import { categoryOf } from "@/features/furniture/layout/placement";
 import type { RoomContext } from "@/features/furniture/layout/collision";
@@ -18,7 +19,7 @@ export function kitchenSummary(layout: LayoutDocument): KitchenSummary {
     uppers: count("wall"),
     dishwashers: objectsOf(layout).filter((o) => o.catalogId === DISHWASHER_ID).length,
     hood: objectsOf(layout).some((o) => o.catalogId.startsWith("aspirator") || o.catalogId.startsWith("pllake-me-aspirator")),
-    fillers: layout.cabinets.filter(isFillerItem).length,
+    fillers: layout.cabinets.filter((c) => isFillerItem(c) && !isPanel(c.config)).length,
     worktopM: Math.round(worktopMm / 10) / 100,
   };
 }

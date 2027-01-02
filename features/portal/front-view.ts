@@ -5,7 +5,7 @@ import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/
 import type { RoomDocument } from "@/features/rooms/types";
 import { kindOf } from "@/lib/kitchen/cabinets";
 import { alongOf, inwardOf, sameDirection } from "@/lib/kitchen/run-frame";
-import { gapsOf, kitchenRuns, type KitchenRun } from "@/lib/kitchen/units";
+import { gapsOf, kitchenRuns, panelsOn, type KitchenRun } from "@/lib/kitchen/units";
 
 /*
  * The kitchen from the front, as the client's pages draw it (pure): the wall with the most cabinets, in millimetres,
@@ -37,9 +37,9 @@ function frontUnit(cabinet: PlacedCabinet, s: number): FrontUnit {
     y: -(placement.elevationMm + config.height),
     width: config.width,
     height: config.height,
-    plinth: baseHeight(config),
+    plinth: config.filler?.kind === "end" ? 0 : baseHeight(config),
     drawers: kind === "drawer" || kind === "cooktop" ? (section?.drawerCount ?? 3) : 0,
-    doors: section?.front === "doors" ? section.doorCount : 0,
+    doors: section?.front === "doors" && !config.filler ? section.doorCount : 0,
   };
 }
 
@@ -58,6 +58,7 @@ export function kitchenFront(doc: RoomDocument, layout: LayoutDocument): Kitchen
       return cabinet ? [frontUnit(cabinet, u.s)] : [];
     }),
     ...gapsOf(ctx, layout, run).flatMap(({ filler, from }) => (filler ? [frontUnit(filler, from)] : [])),
+    ...panelsOn(layout, run).map(({ panel, s }) => frontUnit(panel, s)),
   ]);
   if (units.length === 0) return null;
 

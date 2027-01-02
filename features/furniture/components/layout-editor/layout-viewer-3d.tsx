@@ -15,6 +15,7 @@ import { roomDimensions } from "@/features/rooms/three/dimensions";
 import { buildRoomModel, type RoomModel } from "@/features/rooms/three/room-model";
 import { planToWorld, worldToPlan } from "@/features/rooms/three/units";
 import type { Point } from "@/features/rooms/types";
+import { itemBehind } from "@/lib/kitchen/panels";
 
 import { itemKind, selectIsPlacing, useLayoutEditor } from "../../editor/layout-store";
 import { EDITOR_LABELS } from "../../labels";
@@ -281,11 +282,12 @@ function Furniture({ highlightIds }: { highlightIds?: readonly string[] }) {
     return ids;
   }, [room, committedDoc]);
 
-  const onPointerDown = useCallback<ItemPointerHandler>((id, e) => {
+  const onPointerDown = useCallback<ItemPointerHandler>((hitId, e) => {
     if (e.button !== 0) return;
     const s = useLayoutEditor.getState();
     if (selectIsPlacing(s) || !s.doc) return;
     e.stopPropagation();
+    const id = itemBehind(s.doc, hitId);
     const kind = itemKind(s.doc, id);
     if (!kind) return;
     // Ctrl/Cmd + click adds or removes one part (front, body) or a countertop; Shift + click a whole cabinet.
@@ -306,7 +308,7 @@ function Furniture({ highlightIds }: { highlightIds?: readonly string[] }) {
     if (e.delta > CLICK_TOLERANCE_PX) return;
     e.stopPropagation();
     const s = useLayoutEditor.getState();
-    if (s.tool === "rotate" && s.selection?.id === id) s.rotateSelected(90);
+    if (s.tool === "rotate" && s.doc && s.selection?.id === itemBehind(s.doc, id)) s.rotateSelected(90);
   }, []);
 
   const selectedCabinet = selection?.kind === "cabinet" ? doc?.cabinets.find((c) => c.id === selection.id) : undefined;

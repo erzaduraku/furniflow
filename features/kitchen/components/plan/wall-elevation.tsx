@@ -9,7 +9,7 @@ import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 import { findMaterial } from "@/features/furniture/materials/catalog";
 import { pullableEdges, type Drag } from "@/lib/kitchen/direct";
-import { frontSlot } from "@/lib/kitchen/fillers";
+import { frontSlot } from "@/lib/kitchen/filler-config";
 import { frontMaterial, hasFront } from "@/lib/kitchen/paint";
 import { wallName } from "@/lib/kitchen/room-shapes";
 import { sameDirection, type RunFrame } from "@/lib/kitchen/run-frame";

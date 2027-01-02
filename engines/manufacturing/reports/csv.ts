@@ -24,6 +24,7 @@ function table(doc: CsvDocument, r: ManufacturingResult, code: (value: string) =
         ["Statusi", code(r.status)],
         ["Kutitë", r.summary.cabinets],
         ...(r.summary.fillers ? [["Mbushësit", r.summary.fillers]] : []),
+        ...(r.summary.panels ? [["Panelet dhe frontet e pajisjeve", r.summary.panels]] : []),
         ["Banakët", r.summary.countertops],
         ["Pjesët", r.summary.parts],
         ["Materialet e pllakave", r.summary.boardMaterials],

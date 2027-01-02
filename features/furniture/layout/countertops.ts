@@ -19,7 +19,7 @@ export const COUNTERTOP_DEFAULTS = { thicknessMm: 38, overhang: { front: 20, bac
 const RUN_GAP_MM = 2;
 
 /** Built-in dishwasher without a cabinet of its own: it stands under the worktop between base cabinets. */
-const UNDER_WORKTOP_ID = "pjatalarese-60";
+export const UNDER_WORKTOP_ID = "pjatalarese-60";
 
 type Member = { cabinet: PlacedCabinet | null; box: PlanBox; a: number; b: number; width: number };
 

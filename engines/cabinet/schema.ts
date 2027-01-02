@@ -107,9 +107,12 @@ export const cabinetConfigSchema = z.object({
   /** Filler types only; `width` is the gap the filler closes. */
   filler: z
     .object({
-      /** wall: cabinet to wall (or to the next cabinet); corner: where two runs meet. */
-      kind: z.enum(["wall", "corner"]),
-      /** Side of the filler the wall or corner is on; "between" = cabinets on both sides. */
+      /**
+       * wall: cabinet to wall (or to the next cabinet); corner: where two runs meet. Panels use the same types:
+       * end: board over the visible side at the end of a row; dishwasher: front of a built-in dishwasher.
+       */
+      kind: z.enum(["wall", "corner", "end", "dishwasher"]),
+      /** Side of the filler the wall or corner is on; "between" = cabinets on both sides. For an end panel, the side of the row it covers. */
       side: z.enum(["left", "right", "between"]),
       /** Extra width on the wall side, cut off on site along the wall. */
       scribe: length(0, 100),

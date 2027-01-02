@@ -47,6 +47,17 @@ export const FILLER_LABELS = {
   upgraded: (n: number) => (n === 1 ? "Hapësira bosh u bë mbushës. Kthehet me Zhbëj." : `${n} hapësira bosh u bënë mbushës. Kthehen me Zhbëj.`),
 } as const;
 
+export const PANEL_LABELS = {
+  /** "Panel anësor lart majtas te muri A" */
+  endName: ({ wall, upper, side }: { wall: string | null; upper: boolean; side: "left" | "right" | "front" }) => `Panel anësor ${upper ? "lart " : ""}${side === "left" ? "majtas" : "djathtas"} ${wall ? `te muri ${wall}` : "te ishulli"}`,
+  frontName: (wall: string | null) => `Fronti i pjatalarëses ${wall ? `te muri ${wall}` : "te ishulli"}`,
+  heading: "Paneli i zgjedhur",
+  title: "Panel anësor",
+  front: "Front si kutitë",
+  sides: { left: "Majtas", right: "Djathtas" },
+  follows: "Masat dhe materiali merren nga kutia ngjitur.",
+} as const;
+
 export const FIT_LABELS = {
   hobOnIsland: "Nuk hyn: soba e kësaj kuzhine qëndron në ishull.",
   pinsApart: "Nuk hyn: kjo kuzhinë nuk arrin te të gjitha muret që zgjodhe.",

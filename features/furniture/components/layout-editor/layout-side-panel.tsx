@@ -10,6 +10,7 @@ import { FillerPanel } from "@/features/kitchen/components/filler-panel";
 import { drawerCount, TERMS } from "@/lib/i18n/terms";
 import { gapFindings } from "@/lib/kitchen/advice-rules";
 import { FILLER_LABELS } from "@/lib/kitchen/labels";
+import { isPanel } from "@/engines/cabinet";
 import { isFillerItem } from "@/lib/kitchen/units";
 import { cn } from "@/lib/utils";
 
@@ -71,6 +72,7 @@ function fixFor(issue: LayoutIssue, doc: LayoutDocument, openPro: (id: string) =
   const s = useLayoutEditor.getState();
   const cabinet = doc.cabinets.find((c) => c.id === issue.itemId);
   if (cabinet) {
+    if (isPanel(cabinet.config)) return { label: FILLER_LABELS.remove, run: () => s.editRow({ type: "remove", id: cabinet.id }) };
     if (isFillerItem(cabinet)) return { label: FILLER_LABELS.refit, run: () => s.apply((d) => ({ ...d })) || s.editRow({ type: "remove", id: cabinet.id }) };
     if (issue.kind === "config") return { label: "Hap panelin profesional", run: () => openPro(issue.itemId) };
     return { label: "Zhvendose në vend të lirë", run: () => s.moveToFreeSpot(issue.itemId) };

@@ -14,6 +14,7 @@ import { addFiller, kitchenGaps, refitFillers, withoutFillers } from "./fillers"
 import { componentInWidth, fitsIsland, heightOfBase, isDishwasher, itemLevel, makeItem, type KitchenItem } from "./library-item";
 import { withEdging } from "./new-cabinets";
 import { withClearWorktops } from "./on-worktop";
+import { setPanel, type PanelSide } from "./panels";
 import { passedBy, reordered, standAt, stepAside, wayOf } from "./reorder";
 import { floating } from "./second-row";
 import { alongOf, inwardOf, placementAt, wallRunFrame, type Interval } from "./run-frame";
@@ -47,7 +48,9 @@ export type KitchenEdit =
   /** Another model for an appliance of this cabinet; `from` is null for one that it should have and does not. */
   | { type: "appliance"; id: string; from: string | null; to: string }
   /** Closes the gap that starts at `s` with a filler. */
-  | { type: "filler"; runKey: string; s: number };
+  | { type: "filler"; runKey: string; s: number }
+  /** End panel on a free side of this unit, or the front of a dishwasher. */
+  | { type: "panel"; id: string; side: PanelSide; on: boolean };
 
 export type EditResult = { layout: LayoutDocument; selectId: string | null };
 
@@ -272,6 +275,11 @@ function editCleared(ctx: RoomContext, layout: LayoutDocument, edit: KitchenEdit
     const added = addFiller(ctx, layout, edit, { rules, makeId });
     return added && { layout: withWorktops(ctx, added.layout, makeId), selectId: added.id };
   }
+  if (edit.type === "panel") {
+    const changed = setPanel(ctx, layout, edit, makeId);
+    const next = changed && withWorktops(ctx, changed, makeId);
+    return next && newLayoutIssues(validateLayout(ctx, layout), validateLayout(ctx, next)).length === 0 ? { layout: next, selectId: edit.id } : null;
+  }
   if (edit.type === "appliance") return swapAppliance(ctx, layout, edit, makeId, rules);
   const filler = edit.type === "insert" ? undefined : layout.cabinets.find((c) => c.id === edit.id && isFillerItem(c));
   if (filler) {
@@ -283,7 +291,7 @@ function editCleared(ctx: RoomContext, layout: LayoutDocument, edit: KitchenEdit
   return next ? { layout: next, selectId: result.selectId } : null;
 }
 
-function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<KitchenEdit, { type: "filler" | "appliance" }>, makeId: MakeId, rules: FillerRules): EditResult | null {
+function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<KitchenEdit, { type: "filler" | "appliance" | "panel" }>, makeId: MakeId, rules: FillerRules): EditResult | null {
   const runs = kitchenRuns(ctx, layout);
   if (edit.type === "insert") return "item" in edit ? insertItem(ctx, layout, runs, edit, makeId, rules) : insert(ctx, layout, runs, edit, makeId, rules);
   const found = findUnit(runs, edit.id);

@@ -62,6 +62,10 @@ export function includedLines(result: ManufacturingResult, input: Pick<Manufactu
 
   if (result.summary.cabinets) lines.push(`Kabinete: ${result.summary.cabinets}`);
   if (result.summary.fillers) lines.push(`${result.summary.fillers} mbushës`);
+  const count = (type: string) => result.parts.filter((p) => p.type === type).length;
+  const [ends, dishwashers] = [count("end_panel"), count("dishwasher_front")];
+  if (ends) lines.push(ends === 1 ? "1 panel anësor" : `${ends} panele anësore`);
+  if (dishwashers) lines.push(dishwashers === 1 ? "Fronti i pjatalarëses" : `${dishwashers} fronte pjatalarëseje`);
   push(TERMS.fronts, materialsOf("front", "door", "drawerFront"));
   push(TERMS.carcass, materialsOf("body", "side"));
   push(TERMS.countertop, unique(result.parts.filter((p) => p.source === "countertop").map((p) => (p.materialId ? materialName.get(p.materialId) : null))));
