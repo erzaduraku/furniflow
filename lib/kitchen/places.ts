@@ -76,7 +76,7 @@ export function placeItem(ctx: RoomContext, layout: LayoutDocument, item: Kitche
 /** Hoods of a wall. */
 export const hoodsOn = (layout: LayoutDocument, frame: RunFrame): Interval[] =>
   objectsOf(layout).flatMap((o) => {
-    const box = o.catalogId.startsWith("aspirator") ? objectBox(o) : null;
+    const box = o.catalogId.startsWith("aspirator") && getCatalogObject(o.catalogId)?.mounting === "wall" ? objectBox(o) : null;
     const at = box && boxInterval(frame, box, 300, box.bottomMm, box.topMm);
     return at ? [at] : [];
   });
@@ -120,7 +120,7 @@ export function placeObject(ctx: RoomContext, layout: LayoutDocument, catalogId:
   const from = (p: Point) => (wanted ? Math.hypot(p.x - wanted.x, p.y - wanted.y) : away(p));
   grid.sort((a, b) => from(a.at) - from(b.at));
   if (wanted) along.sort((a, b) => from(a.at) - from(b.at));
-  const toWall = entry.mounting === "wall" || entry.category === "appliance";
+  const toWall = entry.mounting === "wall" || (entry.category === "appliance" && entry.mounting !== "ceiling");
   for (const { at, rotationDeg } of toWall ? along : grid) {
     const turned = { ...start, placement: { ...start.placement, rotationDeg } };
     const object = { ...turned, placement: snapObject(ctx, layout, turned, at, DEFAULT_SNAP).placement };

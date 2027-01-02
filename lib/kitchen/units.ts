@@ -4,6 +4,7 @@ import { underWorktopObjects } from "@/features/furniture/layout/countertops";
 import { objectBox, objectsOf } from "@/features/furniture/layout/objects";
 import { cabinetBox, categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet, PlanBox } from "@/features/furniture/layout/types";
+import { getCatalogObject } from "@/features/furniture/objects/catalog";
 
 import { BASE_DEPTH_MM, CORNER_OFFSET_MM, kindOf, UPPER_CORNER_OFFSET_MM, UPPER_DEPTH_MM, WORKTOP_THICKNESS_MM, type CabinetKind } from "./cabinets";
 import { componentOf, widthsOf, type HighRow } from "./components";
@@ -38,8 +39,11 @@ export type KitchenRun = {
 /** Free length around a unit. `joinStart`/`joinEnd`: other cabinets stand right there, so the row must stay against them. */
 export type Reach = { from: number; to: number; joinStart: boolean; joinEnd: boolean };
 
-/** A fridge that stands on its own between the cabinets. */
-const isFreeFridge = (o: { catalogId: string }) => o.catalogId.startsWith("frigorifer-");
+/** A fridge or another machine that stands on its own between the cabinets. */
+const isFreeMachine = (o: { catalogId: string }) => {
+  const entry = getCatalogObject(o.catalogId);
+  return entry?.category === "appliance" && entry.mounting === "floor";
+};
 
 /** Units closer than this touch each other. */
 export const TOUCH_MM = 3;
@@ -138,7 +142,7 @@ function surroundings(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun)
         .filter((c) => !own.has(c.id) && !isFillerItem(c))
         // A corner cabinet says itself how far it is covered, so runs of older designs stay where they are.
         .flatMap((c) => at(cabinetBox(c), sameDirection(c.placement.rotationDeg, f.rotationDeg) ? "cabinet" : "corner", c.config.blindCorner?.width)),
-      ...objectsOf(layout).filter((o) => run.level !== "base" || isFreeFridge(o)).flatMap((o) => {
+      ...objectsOf(layout).filter((o) => run.level !== "base" || isFreeMachine(o)).flatMap((o) => {
         const box = objectBox(o);
         return box ? at(box, "stop") : [];
       }),

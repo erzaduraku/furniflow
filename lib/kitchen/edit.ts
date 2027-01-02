@@ -8,7 +8,7 @@ import { arrange, canBeWide, canTake, widthLimits, type Edge } from "./arrange";
 import { BASE_DEPTH_MM, doorsFor, kindOf, kitchenConfig, moduleName, placedCabinet, upperConfig, type CabinetKind } from "./cabinets";
 import { componentName, componentOf, drawersComponent } from "./components";
 import { currentFinishes, withHandle } from "./finishes";
-import { defaultAppliances, DISHWASHER_WIDTH_MM, dishwasherAt, hostedAppliances, withAppliances, withWorktops, type MakeId } from "./fittings";
+import { alternatives, defaultAppliances, DISHWASHER_WIDTH_MM, dishwasherAt, hostedAppliances, keptModels, missingAppliances, withAppliances, withWorktops, type HostedMap, type MakeId } from "./fittings";
 import { classifyGap, DEFAULT_FILLER_RULES, type FillerRules } from "./filler-rules";
 import { addFiller, kitchenGaps, refitFillers, withoutFillers } from "./fillers";
 import { componentInWidth, fitsIsland, heightOfBase, isDishwasher, itemLevel, makeItem, type KitchenItem } from "./library-item";
@@ -43,6 +43,8 @@ export type KitchenEdit =
   | { type: "insert"; runKey: string; s: number; widthMm: number; kind: EditKind | "upper" }
   /** A cabinet of the library; the wall is taken from `runKey`, the row from the cabinet. Corner cabinets go to the nearer end. */
   | { type: "insert"; runKey: string; s: number; item: KitchenItem }
+  /** Another model for an appliance of this cabinet; `from` is null for one that it should have and does not. */
+  | { type: "appliance"; id: string; from: string | null; to: string }
   /** Closes the gap that starts at `s` with a filler. */
   | { type: "filler"; runKey: string; s: number };
 
@@ -152,29 +154,29 @@ function replanUppers(ctx: RoomContext, layout: LayoutDocument, old: KitchenRun,
 }
 
 /** Appliances of `after` that found no place although their cabinet should have them. */
-function missesAppliance(ctx: RoomContext, before: LayoutDocument, after: LayoutDocument): boolean {
-  const had = hostedAppliances(before);
+function missesAppliance(ctx: RoomContext, before: LayoutDocument, after: LayoutDocument, hosted?: HostedMap): boolean {
+  const had = hosted ?? hostedAppliances(before);
   const has = hostedAppliances(after);
   const typeBefore = new Map(before.cabinets.map((c) => [c.id, c.config.type]));
   return after.cabinets.some((c) => {
-    const wanted = typeBefore.get(c.id) === c.config.type ? (had.get(c.id) ?? []) : defaultAppliances(ctx, c);
+    const wanted = typeBefore.get(c.id) === c.config.type ? keptModels(c, had.get(c.id) ?? []) : defaultAppliances(ctx, c);
     return wanted.some((a) => !has.get(c.id)?.includes(a));
   });
 }
 
-/** Worktop, appliances and upper cabinets after a change; null when the result would not be a valid kitchen. */
-export function finishEdit(ctx: RoomContext, before: LayoutDocument, changed: LayoutDocument, makeId: MakeId): LayoutDocument | null {
+/** Worktop, appliances and upper cabinets after a change; null when the result would not be a valid kitchen. `hosted`: the appliances each cabinet gets, when they change. */
+export function finishEdit(ctx: RoomContext, before: LayoutDocument, changed: LayoutDocument, makeId: MakeId, hosted?: HostedMap): LayoutDocument | null {
   const known = validateLayout(ctx, before);
   const loose = new Set(floating(ctx, before));
-  const valid = (l: LayoutDocument) => newLayoutIssues(known, validateLayout(ctx, l)).length === 0 && !missesAppliance(ctx, before, l) && floating(ctx, l).every((id) => loose.has(id));
+  const valid = (l: LayoutDocument) => newLayoutIssues(known, validateLayout(ctx, l)).length === 0 && !missesAppliance(ctx, before, l, hosted) && floating(ctx, l).every((id) => loose.has(id));
   const topped = withWorktops(ctx, changed, makeId);
-  const next = withAppliances(ctx, before, topped, makeId);
+  const next = withAppliances(ctx, before, topped, makeId, hosted);
   if (valid(next)) return next;
 
   // The hood or a tall unit now stands where upper cabinets hang: hang them again around it.
   const upperRuns = kitchenRuns(ctx, topped).filter((r) => r.level === "upper");
   const isUpper = new Set(upperRuns.flatMap((r) => r.units.map((u) => u.id)));
-  let bare = withAppliances(ctx, before, { ...topped, cabinets: topped.cabinets.filter((c) => !isUpper.has(c.id)) }, makeId);
+  let bare = withAppliances(ctx, before, { ...topped, cabinets: topped.cabinets.filter((c) => !isUpper.has(c.id)) }, makeId, hosted);
   if (!valid(bare)) return null;
   const uppers = topped.cabinets.filter((c) => isUpper.has(c.id));
   for (const run of upperRuns) {
@@ -245,12 +247,27 @@ function resizeFiller(ctx: RoomContext, layout: LayoutDocument, filler: PlacedCa
   return null;
 }
 
+function swapAppliance(ctx: RoomContext, layout: LayoutDocument, { id, from, to }: Extract<KitchenEdit, { type: "appliance" }>, makeId: MakeId, rules: FillerRules): EditResult | null {
+  const cabinet = layout.cabinets.find((c) => c.id === id);
+  const hosted = new Map<string, readonly string[]>(hostedAppliances(layout));
+  const mine = hosted.get(id) ?? [];
+  if (!cabinet || from === to) return null;
+  const models = (from === null ? missingAppliances(ctx, cabinet, mine) : mine.filter((a) => a === from)).flatMap((a) => alternatives(a, cabinet.config.width));
+  if (!models.includes(to)) return null;
+  hosted.set(id, from === null ? [...mine, to] : mine.map((a, i) => (i === mine.indexOf(from) ? to : a)));
+  const bare = withoutFillers(layout);
+  const changed = finishEdit(ctx, bare, bare, makeId, hosted);
+  const next = changed && withFillers(ctx, layout, changed, makeId, rules);
+  return next && hostedAppliances(next).get(id)?.includes(to) ? { layout: next, selectId: id } : null;
+}
+
 /** One change of the kitchen; fillers follow it, and a gap it opens is filled when a filler fits. */
 export function editKitchen(ctx: RoomContext, layout: LayoutDocument, edit: KitchenEdit, makeId: MakeId = () => crypto.randomUUID(), rules: FillerRules = DEFAULT_FILLER_RULES): EditResult | null {
   if (edit.type === "filler") {
     const added = addFiller(ctx, layout, edit, { rules, makeId });
     return added && { layout: withWorktops(ctx, added.layout, makeId), selectId: added.id };
   }
+  if (edit.type === "appliance") return swapAppliance(ctx, layout, edit, makeId, rules);
   const filler = edit.type === "insert" ? undefined : layout.cabinets.find((c) => c.id === edit.id && isFillerItem(c));
   if (filler) {
     if (edit.type === "resize") return resizeFiller(ctx, layout, filler, edit.widthMm, makeId, rules);
@@ -261,7 +278,7 @@ export function editKitchen(ctx: RoomContext, layout: LayoutDocument, edit: Kitc
   return next ? { layout: next, selectId: result.selectId } : null;
 }
 
-function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<KitchenEdit, { type: "filler" }>, makeId: MakeId, rules: FillerRules): EditResult | null {
+function editUnits(ctx: RoomContext, layout: LayoutDocument, edit: Exclude<KitchenEdit, { type: "filler" | "appliance" }>, makeId: MakeId, rules: FillerRules): EditResult | null {
   const runs = kitchenRuns(ctx, layout);
   if (edit.type === "insert") return "item" in edit ? insertItem(ctx, layout, runs, edit, makeId, rules) : insert(ctx, layout, runs, edit, makeId, rules);
   const found = findUnit(runs, edit.id);

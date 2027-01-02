@@ -22,7 +22,7 @@ import { OwnCard } from "./own-cards";
 type Section = keyof typeof L.section;
 const SECTIONS = Object.keys(L.section) as Section[];
 /** Appliances that stand on their own; the others come with their cabinet. */
-const FREE_APPLIANCES = ["frigorifer-60", "frigorifer-amerikan"];
+const FREE_APPLIANCES = ["frigorifer-60", "frigorifer-70", "frigorifer-amerikan", "verore-15", "verore-30", "verore-60", "lavatrice-60", "aspirator-tavani-90"];
 
 const objectCard = (catalogId: string, name: string): LibraryCard => ({ kind: "object", catalogId, name });
 const APPLIANCES = [itemCard(DISHWASHER_ITEM, 600)!, ...OBJECT_CATALOG.filter((o) => FREE_APPLIANCES.includes(o.id)).map((o) => objectCard(o.id, o.name))];

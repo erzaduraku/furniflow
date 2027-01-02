@@ -190,6 +190,8 @@ export const ADJUST_LABELS = {
   kind: "Lloji",
   kinds: { door: "Dyer", drawer: "Sirtarë", open: "Raft i hapur", appliance: "Pajisje" },
   appliance: "Cila pajisje?",
+  model: "Modeli i pajisjes",
+  noModel: "Mungon: zgjidhe",
   appliances: { hob: "Sobë me furrë", dishwasher: "Pjatalarëse" },
   drawers: "Sa sirtarë?",
   color: "Ngjyra",

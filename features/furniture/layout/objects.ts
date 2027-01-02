@@ -175,11 +175,7 @@ function footprintInside(points: Point[], box: PlanBox): boolean {
 export type ObjectSnapResult = { placement: Placement; guides: Guide[]; wallId: string | null };
 
 /** Base cabinets an on-worktop object prefers to be centred over. */
-const WORKTOP_HOSTS: Record<string, string[]> = {
-  "lavaman-rubinet": ["base_sink"],
-  "pllake-gatimi-60": ["base_oven"],
-  "pllake-me-aspirator-80": ["base_oven"],
-};
+const worktopHost = (catalogId: string) => (catalogId.startsWith("lavaman") ? "base_sink" : /^(pllake|induksion)-/.test(catalogId) ? "base_oven" : null);
 
 function inBox(box: PlanBox, p: Point): boolean {
   const l = toLocal({ xMm: box.origin.x, yMm: box.origin.y, rotationDeg: box.rotationDeg }, p);
@@ -198,7 +194,10 @@ export function snapObject(ctx: RoomContext, layout: LayoutDocument, object: Roo
   if (settings.enabled && c.mounting === "built-in-niche") {
     for (const cab of layout.cabinets) {
       if (!inBox(cabinetBox(cab), desiredCenter)) continue;
-      for (const n of cabinetNiches(cab)) {
+      // A tower has several: the lowest free one it fits in, so a microwave leaves the oven its place.
+      const taken = objectsOf(layout).filter((o) => o.id !== object.id && fitsCabinetNiche(o, cab)).map((o) => o.placement.elevationMm - cab.placement.elevationMm);
+      const isTaken = (n: { y0: number; y1: number }) => taken.some((y) => y >= n.y0 - NICHE_SLACK_MM && y < n.y1 - NICHE_SLACK_MM);
+      for (const n of [...cabinetNiches(cab)].sort((a, b) => Number(isTaken(a)) - Number(isTaken(b)) || a.y1 - a.y0 - (b.y1 - b.y0))) {
         if (n.y1 - n.y0 + 2 * NICHE_SLACK_MM < size.height || n.x1 - n.x0 < size.width - TOLERANCE_MM) continue;
         const x = (n.x0 + n.x1 - size.width) / 2 - c.bounds.min[0];
         const origin = localToPlan(cab.placement, x, -c.bounds.min[2]);
@@ -215,7 +214,7 @@ export function snapObject(ctx: RoomContext, layout: LayoutDocument, object: Roo
       const rotationDeg = t.placement.rotationDeg;
       const { u, v } = frame(rotationDeg);
       // Along the run: centred over a matching cabinet below, else where the pointer is. Across: centred on the slab.
-      const host = layout.cabinets.find((cab) => (WORKTOP_HOSTS[c.id] ?? []).includes(cab.config.type) && sameRotation(cab.placement.rotationDeg, rotationDeg) && inBox(cabinetBox(cab), desiredCenter));
+      const host = layout.cabinets.find((cab) => worktopHost(c.id) === cab.config.type && sameRotation(cab.placement.rotationDeg, rotationDeg) && inBox(cabinetBox(cab), desiredCenter));
       const along = host ? dot(boxCenter(cabinetBox(host)), u) : dot(desiredCenter, u);
       const across = dot(boxCenter(slab), v);
       const center = add(scale(u, along), scale(v, across));

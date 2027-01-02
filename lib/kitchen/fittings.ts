@@ -2,7 +2,7 @@ import { isFiller } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { validateItem } from "@/features/furniture/layout/collision";
 import { cabinetRuns, COUNTERTOP_DEFAULTS, generateCountertops } from "@/features/furniture/layout/countertops";
-import { newRoomObject, objectBox, objectsOf, placementForBox, snapObject } from "@/features/furniture/layout/objects";
+import { fitsCabinetNiche, newRoomObject, objectBox, objectsOf, placementForBox, snapObject } from "@/features/furniture/layout/objects";
 import { boxCenter, boxCorners, cabinetBox, frame, localToPlan } from "@/features/furniture/layout/placement";
 import { DEFAULT_SNAP } from "@/features/furniture/layout/snapping";
 import type { LayoutDocument, PlacedCabinet, PlanBox, RoomObject } from "@/features/furniture/layout/types";
@@ -23,19 +23,47 @@ export type MakeId = () => string;
 
 export const DISHWASHER_ID = "pjatalarese-60";
 export const DISHWASHER_WIDTH_MM = 600;
-const SINK = "lavaman-rubinet";
-const HOB = "pllake-gatimi-60";
-const OVEN = "furre-60";
-const HOOD = "aspirator-60";
 export const EXTRACTOR_HOB = "pllake-me-aspirator-80";
-export const HOBS: readonly string[] = [HOB, EXTRACTOR_HOB];
-const HOSTED: ReadonlySet<string> = new Set([SINK, HOB, OVEN, HOOD, EXTRACTOR_HOB]);
+/** Models that can stand in for each other; the first one is what a cabinet comes with. */
+const MODELS = {
+  sink: ["lavaman-rubinet", "lavaman-nen-banak", "lavaman-i-zi", "lavaman-1", "lavaman-1-5", "lavaman-2"],
+  hob: ["pllake-gatimi-60", "induksion-60", "induksion-80", "induksion-90", EXTRACTOR_HOB],
+  hood: ["aspirator-60", "aspirator-90"],
+  oven: ["furre-60", "furre-zeze-60"],
+  compact: ["makine-kafeje-45", "furre-kompakte-45"],
+  microwave: ["mikrovale-60"],
+} as const satisfies Record<string, readonly string[]>;
+const [SINK, HOB, HOOD, OVEN] = [MODELS.sink[0], MODELS.hob[0], MODELS.hood[0], MODELS.oven[0]];
+export const HOBS: readonly string[] = MODELS.hob;
+const HOSTED: ReadonlySet<string> = new Set(Object.values(MODELS).flat());
+
+const groupOf = (catalogId: string): readonly string[] => Object.values(MODELS).find((ids: readonly string[]) => ids.includes(catalogId)) ?? [];
+const fitsWidth = (catalogId: string, widthMm: number) => objectSize(getCatalogObject(catalogId)!).width <= widthMm;
+
+/** The models that this appliance of a cabinet can be changed for, itself included; none is wider than the cabinet. */
+export const alternatives = (catalogId: string, widthMm: number) => groupOf(catalogId).filter((id) => id === catalogId || fitsWidth(id, widthMm));
+
+/** A model that no cabinet comes with by itself, so somebody chose it. */
+export const isChosenModel = (catalogId: string) => catalogId !== EXTRACTOR_HOB && groupOf(catalogId).indexOf(catalogId) > 0;
+
+/** Appliances this cabinet should have and does not: none was placed when it was made, or there was no room for it. */
+export function missingAppliances(ctx: RoomContext, cabinet: PlacedCabinet, hosted: readonly string[]): readonly string[] {
+  return defaultAppliances(ctx, cabinet).filter((id) => !hosted.some((h) => groupOf(id).includes(h)) && !(id === HOOD && hosted.includes(EXTRACTOR_HOB)));
+}
+
+/** What a cabinet keeps when its width changes: a model that got too wide gives way to the ordinary one. */
+export const keptModels = (cabinet: PlacedCabinet, ids: readonly string[]): readonly string[] =>
+  ids.map((id) => (fitsWidth(id, cabinet.config.width) || id === EXTRACTOR_HOB ? id : (groupOf(id)[0] ?? id)));
 
 export type HostedMap = ReadonlyMap<string, readonly string[]>;
+
+const NICHE_MODELS: Record<number, string> = { 595: OVEN, 450: MODELS.compact[0], 380: MODELS.microwave[0] };
 
 const byType = (cabinet: PlacedCabinet): readonly string[] => {
   if (cabinet.config.type === "base_sink") return [SINK];
   if (cabinet.config.type === "base_oven") return [HOB, OVEN, HOOD];
+  // What each niche is made for.
+  if (cabinet.config.type === "tall_oven") return cabinet.config.sections.flatMap((s) => (s.front === "niche" ? (NICHE_MODELS[s.height ?? 0] ?? []) : []));
   return [];
 };
 
@@ -58,17 +86,19 @@ function contains(box: PlanBox, p: Point): boolean {
   return x >= -1 && x <= box.widthMm + 1 && z >= -1 && z <= box.depthMm + 1;
 }
 
-/** The base cabinet an appliance belongs to: the one it stands on, in or above. */
-function hostOf(layout: LayoutDocument, object: RoomObject): PlacedCabinet | null {
+/** The cabinet an appliance belongs to: the base cabinet it stands on, in or above, or the one it is built into. */
+function hostOf(layout: Pick<LayoutDocument, "cabinets">, object: RoomObject): PlacedCabinet | null {
   if (!HOSTED.has(object.catalogId)) return null;
   const box = objectBox(object);
   if (!box) return null;
-  return layout.cabinets.find((c) => c.config.type.startsWith("base_") && !isFiller(c.config) && contains(cabinetBox(c), boxCenter(box))) ?? null;
+  const builtIn = getCatalogObject(object.catalogId)?.mounting === "built-in-niche";
+  const holds = (c: PlacedCabinet) => (c.config.type.startsWith("base_") && (!builtIn || object.catalogId === OVEN)) || (builtIn && fitsCabinetNiche(object, c));
+  return layout.cabinets.find((c) => !isFiller(c.config) && contains(cabinetBox(c), boxCenter(box)) && holds(c)) ?? null;
 }
 
-export function hostedAppliances(layout: LayoutDocument): Map<string, string[]> {
+export function hostedAppliances(layout: Pick<LayoutDocument, "cabinets" | "objects">): Map<string, string[]> {
   const out = new Map<string, string[]>();
-  for (const o of objectsOf(layout)) {
+  for (const o of layout.objects ?? []) {
     const host = hostOf(layout, o);
     if (host) out.set(host.id, [...(out.get(host.id) ?? []), o.catalogId]);
   }
@@ -147,7 +177,7 @@ export function withAppliances(ctx: RoomContext, before: LayoutDocument, layout:
 
   for (const cabinet of layout.cabinets) {
     const sameKind = typeBefore.get(cabinet.id) === cabinet.config.type;
-    const wanted = hosted?.get(cabinet.id) ?? (sameKind ? (previous.get(cabinet.id) ?? []) : defaultAppliances(ctx, cabinet));
+    const wanted = hosted?.get(cabinet.id) ?? (sameKind ? keptModels(cabinet, previous.get(cabinet.id) ?? []) : defaultAppliances(ctx, cabinet));
     for (const catalogId of wanted) {
       const reuse = spare.findIndex((o) => o.catalogId === catalogId);
       const id = reuse >= 0 ? spare.splice(reuse, 1)[0].id : makeId();
