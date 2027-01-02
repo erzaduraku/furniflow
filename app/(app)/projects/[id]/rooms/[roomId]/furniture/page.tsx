@@ -46,7 +46,7 @@ export default async function FurnitureEditorPage({ params }: PageProps<"/projec
       catalog={catalog}
       canEdit={canEdit}
       filmAction={walkin && <CreateFilmButton projectId={project.id} status={walkin} />}
-      backHref={`/projects/${project.id}/rooms/${room.doc.id}?view=3d`}
+      backHref={`/projects/${project.id}`}
       configuratorHref={`/projects/${project.id}/furniture`}
       title={`${project.name} / ${room.doc.name} / Mobiliet`}
       pricing={pricing}

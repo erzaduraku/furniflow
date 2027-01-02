@@ -8,6 +8,7 @@ import { formatDateSq, formatDateTimeSq } from "@/lib/format/date-sq";
 import { cn } from "@/lib/utils";
 
 import { designHref, measureHref } from "../../hub";
+import { nextDesignAction, PRODUCTION_STEP } from "../../journey";
 import { HUB_LABELS } from "../../labels";
 import type { ProjectHubData } from "../../queries/hub-queries";
 import { SendToWorkshopForm } from "./send-to-workshop-form";
@@ -41,6 +42,77 @@ export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff, orderBlo
   const { journey, facts } = hub;
   if (journey.cancelled) return <Shell title={N.cancelled.title} body={N.cancelled.body} />;
 
+  const request = hub.clientRequest;
+  const replyHref = `/projects/${projectId}/client#change-requests`;
+
+  if (request?.unanswered && journey.current < PRODUCTION_STEP) {
+    // A phone note's title starts with the stop of the film it is about; other titles are the client's own words.
+    const place = request.about?.includes(" · ") ? request.about.split(" · ")[0] : null;
+    return (
+      <Shell title={N.changeRequested.title} body={request.words || N.changeRequested.noWords}>
+        {place && <p className="text-sm font-medium">{N.changeRequested.about(place)}</p>}
+        <div className="flex flex-wrap gap-3">
+          <WizardLink href={designHref(facts)} className={PRIMARY}>{N.changeRequested.primary}</WizardLink>
+          {request.canReply && <Link href={replyHref} className={SECONDARY}>{N.changeRequested.secondary}</Link>}
+        </div>
+      </Shell>
+    );
+  }
+
+  // What else the client or a newer version is waiting for, on any later card.
+  const notes = (
+    <>
+      {hub.newerVersionWaiting !== null && <p className="text-sm font-medium text-attention-foreground">{N.newerWaiting(hub.newerVersionWaiting)}</p>}
+      {request && (request.about || request.unanswered) && (
+        <p className="text-sm text-attention-foreground">
+          {request.about ? N.openRequest(request.about) : `${N.changeRequested.title}: ${request.words || N.changeRequested.noWords}`}{" "}
+          {request.canReply && <Link href={replyHref} className="inline-flex min-h-11 items-center font-semibold underline">{N.changeRequested.secondary}</Link>}
+        </p>
+      )}
+    </>
+  );
+
+  const action = journey.current === 1 || journey.current === 2 ? nextDesignAction({ isKitchen: Boolean(facts.isKitchen), furnitureCount: facts.furnitureCount, isAdmin, offer: hub.offer }) : null;
+  const offerHref = facts.quotation ? `/quotations/${facts.quotation.id}` : null;
+  const clientHref = `/projects/${projectId}/client`;
+
+  if (action === "kitchen" && facts.isKitchen) {
+    return (
+      <Shell title={N.kitchen.title} body={N.kitchen.body}>
+        <div className="flex flex-wrap gap-3">
+          <WizardLink href={designHref(facts)} className={PRIMARY}>{N.kitchen.primary}</WizardLink>
+          {offerHref && <Link href={offerHref} className={SECONDARY}>{N.kitchen.secondary}</Link>}
+        </div>
+        {notes}
+      </Shell>
+    );
+  }
+  if (action === "create_offer") {
+    return (
+      <Shell title={N.createOffer.title} body={N.createOffer.body}>
+        <div className="flex flex-wrap gap-3">
+          <Link href={`/quotations/new?project=${projectId}`} className={PRIMARY}>{N.createOffer.primary}</Link>
+          <WizardLink href={designHref(facts)} className={SECONDARY}>{N.createOffer.secondary}</WizardLink>
+        </div>
+        {notes}
+      </Shell>
+    );
+  }
+  if ((action === "price" || action === "send") && offerHref) {
+    const text = action === "price" ? N.price : N.send;
+    // An offer the client already accepted has only the design left to send.
+    const primaryHref = action === "send" && hub.offer?.status === "accepted" ? clientHref : offerHref;
+    return (
+      <Shell title={text.title} body={text.body}>
+        <div className="flex flex-wrap gap-3">
+          <Link href={primaryHref} className={PRIMARY}>{text.primary}</Link>
+          {primaryHref !== clientHref && <Link href={clientHref} className={SECONDARY}>{text.secondary}</Link>}
+        </div>
+        {notes}
+      </Shell>
+    );
+  }
+
   switch (journey.current) {
     case 0:
       return (
@@ -49,6 +121,7 @@ export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff, orderBlo
             <WizardLink href={measureHref(facts)} className={PRIMARY}>{N.measure.primary}</WizardLink>
             {canEdit && <Link href={`/calendar?add=${projectId}&kind=measurement`} className={SECONDARY}>{N.measure.secondary}</Link>}
           </div>
+          {notes}
         </Shell>
       );
     case 1:
@@ -56,17 +129,8 @@ export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff, orderBlo
         <Shell title={N.design.title} body={N.design.body}>
           <div className="flex flex-wrap gap-3">
             <WizardLink href={designHref(facts)} className={PRIMARY}>{N.design.primary}</WizardLink>
-            {isAdmin && <Link href={`/quotations/new?project=${projectId}`} className={SECONDARY}>{N.design.secondary}</Link>}
           </div>
-        </Shell>
-      );
-    case 2:
-      return (
-        <Shell title={N.quotation.title} body={N.quotation.body}>
-          <div className="flex flex-wrap gap-3">
-            {facts.quotation && <Link href={`/quotations/${facts.quotation.id}`} className={PRIMARY}>{N.quotation.primary}</Link>}
-            <Link href={`/projects/${projectId}/client`} className={facts.quotation ? SECONDARY : PRIMARY}>{N.quotation.secondary}</Link>
-          </div>
+          {notes}
         </Shell>
       );
     case 3:
@@ -78,6 +142,7 @@ export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff, orderBlo
           <div>
             <Link href={`/projects/${projectId}/client`} className={SECONDARY}>{N.approval.primary}</Link>
           </div>
+          {notes}
         </Shell>
       );
     case 4:
@@ -87,6 +152,7 @@ export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff, orderBlo
             <div>
               <Link href={`/production/${hub.order.id}`} className={PRIMARY}>{N.inWorkshop.primary}</Link>
             </div>
+            {notes}
           </Shell>
         );
       }
@@ -102,6 +168,7 @@ export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff, orderBlo
               <Link href={`/projects/${projectId}/manufacturing`} className={SECONDARY}>{N.production.cuttingList}</Link>
             </div>
           )}
+          {notes}
         </Shell>
       );
     case 5:
@@ -112,9 +179,10 @@ export function NextStepCard({ projectId, hub, canEdit, isAdmin, staff, orderBlo
               <Link href={`/production/${hub.order.id}`} className={PRIMARY}>{N.installation.primary}</Link>
             </div>
           )}
+          {notes}
         </Shell>
       );
     default:
-      return <Shell title={N.done.title} body={N.done.body} />;
+      return <Shell title={N.done.title} body={N.done.body}>{notes}</Shell>;
   }
 }

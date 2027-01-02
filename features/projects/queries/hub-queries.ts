@@ -10,7 +10,7 @@ import { formatMoney } from "@/lib/money/decimal";
 import type { Database } from "@/types/database";
 
 import { isKitchenProject, kitchenRoomOf, kitchenShapeOf, roomSize, type HubFacts, type HubRoom } from "../hub";
-import { deriveJourney, type Journey } from "../journey";
+import { asksForChange, deriveJourney, isUnanswered, latestReviewStatus, newestReview, pendingRequests, type Journey } from "../journey";
 
 type Client = SupabaseClient<Database>;
 
@@ -27,6 +27,11 @@ export type ProjectHubData = {
   designCard: { number: number; status: string; design: PublishedDesign | null } | null;
   awaitingReview: { number: number; publishedAt: string } | null;
   order: { id: string; status: string; stageLabel: string } | null;
+  offer: { status: string; pricingComplete: boolean } | null;
+  /** The client's newest open request; `unanswered` means no newer version has replaced what they asked about. */
+  clientRequest: { words: string; about: string | null; unanswered: boolean; canReply: boolean } | null;
+  /** A version waiting for the client while the order goes on. */
+  newerVersionWaiting: number | null;
   appointments: HubAppointment[];
   timeline: { occurredAt: string; title: string; detail: string | null }[];
   hasManufacturingSnapshot: boolean;
@@ -48,7 +53,7 @@ async function loadRenders(supabase: Client, projectId: string): Promise<Project
 }
 
 export async function loadProjectHub(supabase: Client, projectId: string, status: string, isAdmin: boolean): Promise<ProjectHubData> {
-  const [project, rooms, furniture, quotations, reviews, orders, appointments, timeline, designState, snapshot] = await Promise.all([
+  const [project, rooms, furniture, quotations, reviews, orders, appointments, timeline, designState, snapshot, requests] = await Promise.all([
     supabase.from("projects").select("site_address, project_type").eq("id", projectId).maybeSingle(),
     supabase
       .from("rooms")
@@ -61,7 +66,7 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
     isAdmin
       ? supabase
           .from("quotations")
-          .select("id, quotation_number, version_number, status, total_amount, currency")
+          .select("id, quotation_number, version_number, status, total_amount, pricing_complete, currency")
           .eq("project_id", projectId)
           .is("superseded_at", null)
           .is("archived_at", null)
@@ -90,12 +95,20 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
     supabase.rpc("project_timeline", { p_project_id: projectId }),
     supabase.rpc("project_design_state", { p_project_id: projectId }),
     supabase.from("manufacturing_snapshots").select("id", { count: "exact", head: true }).eq("project_id", projectId),
+    supabase
+      .from("change_requests")
+      .select("title, description, status, created_at")
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: false })
+      .limit(50),
   ]);
 
   const reviewRows = reviews.data ?? [];
-  const latestReview = reviewRows[0] ?? null;
+  const latestReview = newestReview(reviewRows);
+  const requestRows = requests.data ?? [];
+  const reviewStatus = latestReviewStatus(reviewRows, requestRows);
   const approved = reviewRows.find((review) => review.status === "approved") ?? null;
-  const awaiting = latestReview?.status === "awaiting_approval" ? latestReview : null;
+  const awaiting = reviewStatus === "awaiting_approval" ? latestReview : null;
   const order = orders.data?.[0] ?? null;
   const installationList = order?.installations ? (Array.isArray(order.installations) ? order.installations : [order.installations]) : [];
   const installation = installationList.find((item) => item.status !== "cancelled") ?? null;
@@ -129,7 +142,7 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
     status,
     roomCount: roomList.length,
     quotationStatuses: quotation ? [quotation.status] : [],
-    reviewStatuses: reviewRows.map((review) => review.status),
+    latestReviewStatus: reviewStatus,
     productionStatus: order?.status ?? null,
   });
 
@@ -143,6 +156,22 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
       status: cardReview.status,
       design: data ? parseDesignSnapshot(data.design_snapshot, data.published_at) : null,
     };
+  }
+
+  const pending = pendingRequests(requestRows, latestReview)[0] ?? null;
+  const openRequest = pending ?? requestRows.find(isUnanswered) ?? null;
+  let clientRequest: ProjectHubData["clientRequest"] = openRequest
+    ? { words: openRequest.description, about: openRequest.title, unanswered: pending !== null, canReply: true }
+    : null;
+  // Changes asked with the decision itself: the words are on the approval record, and there is nothing to reply to.
+  if (!pending && latestReview && asksForChange(reviewStatus)) {
+    const { data } = await supabase
+      .from("design_approvals")
+      .select("comment")
+      .eq("design_review_id", latestReview.id)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    clientRequest = { words: data?.[0]?.comment ?? "", about: null, unanswered: true, canReply: false };
   }
 
   const state = designState.data?.[0];
@@ -166,7 +195,7 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
         ? { id: quotation.id, number: quotation.quotation_number, version: quotation.version_number, total: formatMoney(String(quotation.total_amount), quotation.currency) }
         : null,
       latestReview: latestReview
-        ? { number: latestReview.review_number, status: latestReview.status, publishedAt: latestReview.published_at, decidedAt: latestReview.decided_at }
+        ? { number: latestReview.review_number, status: reviewStatus ?? latestReview.status, publishedAt: latestReview.published_at, decidedAt: latestReview.decided_at }
         : null,
       order: order ? { id: order.id, stageLabel } : null,
       installationAt: installation?.planned_start ?? agreedInstallation?.startsAt ?? null,
@@ -177,6 +206,9 @@ export async function loadProjectHub(supabase: Client, projectId: string, status
     designCard,
     awaitingReview: awaiting ? { number: awaiting.review_number, publishedAt: awaiting.published_at } : null,
     order: order ? { id: order.id, status: order.status, stageLabel } : null,
+    offer: quotation ? { status: quotation.status, pricingComplete: quotation.pricing_complete } : null,
+    clientRequest,
+    newerVersionWaiting: order && awaiting ? awaiting.review_number : null,
     appointments: appointmentRows,
     timeline: (timeline.data ?? [])
       .map((row) => ({ occurredAt: row.occurred_at, title: dbTextSq(row.title), detail: row.detail ? dbDetailSq(row.event_type, row.detail) : null }))

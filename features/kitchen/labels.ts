@@ -199,7 +199,7 @@ export const ADJUST_LABELS = {
   duplicate: "Dyfisho",
   remove: "Fshi",
   noRoom: "Nuk ka vend për këtë ndryshim.",
-  next: "Vazhdo: 3D dhe materialet →",
+  next: "Vazhdo: përfundo →",
   empty: "Ende nuk ka kabinete. Kthehu te hapi 3 dhe mbushe kuzhinën.",
   toKitchen: "← Hapi 3: Kuzhina",
 } as const;

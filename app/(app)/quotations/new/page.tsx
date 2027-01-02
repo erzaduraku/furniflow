@@ -39,8 +39,8 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
 
   return (
     <>
-      <Link href="/quotations" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
-        <ArrowLeft className="size-4" aria-hidden /> {L.title}
+      <Link href={project ? `/projects/${project.id}` : "/quotations"} className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:underline">
+        <ArrowLeft className="size-4" aria-hidden /> {project ? project.name : L.title}
       </Link>
       <Card className="max-w-2xl">
         <CardHeader>

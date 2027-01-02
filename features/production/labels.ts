@@ -8,7 +8,6 @@ import type { ProductionStage } from "./status";
 
 export const ORDER_LABELS = {
   pageTitle: "Porosia",
-  back: "← Punëtoria",
   title: (number: string, project: string) => `Porosia ${number} · ${project}`,
   responsible: (name: string) => `Përgjegjës: ${name}`,
   installationOn: (date: string) => `Montimi ${date}`,

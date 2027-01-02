@@ -7,7 +7,7 @@ import { PRODUCTION_STATUS_LABELS, type ProductionStatus } from "@/features/prod
 import { formatDateSq, formatDateTimeSq } from "@/lib/format/date-sq";
 import type { Database } from "@/types/database";
 
-import { deriveJourney, describeNextStep, type Journey, type NextStep } from "../journey";
+import { asksForChange, deriveJourney, describeNextStep, latestReviewStatus, type Journey, type NextStep } from "../journey";
 
 type Client = SupabaseClient<Database>;
 
@@ -16,8 +16,9 @@ type Client = SupabaseClient<Database>;
 const OVERVIEW_SELECT = `id, code, name, description, project_type, status, site_address, updated_at, deleted_at, customer_id,
   customers(id, first_name, last_name, city),
   rooms(id, deleted_at),
-  quotations(id, status, superseded_at),
-  design_reviews(status),
+  quotations(id, status, superseded_at, archived_at, created_at),
+  design_reviews(status, review_number, published_at),
+  change_requests(status, created_at),
   production_orders(id, status, created_at, installations(planned_start, status))` as const;
 
 export type ProjectOverview = {
@@ -59,8 +60,9 @@ type OverviewRow = {
   updated_at: string;
   customers: { id: string; first_name: string; last_name: string; city: string | null } | null;
   rooms: { id: string; deleted_at: string | null }[];
-  quotations: { id: string; status: string; superseded_at: string | null }[];
-  design_reviews: { status: string }[];
+  quotations: { id: string; status: string; superseded_at: string | null; archived_at: string | null; created_at: string }[];
+  design_reviews: { status: string; review_number: number; published_at: string }[];
+  change_requests: { status: string; created_at: string }[];
   production_orders: { id: string; status: string; created_at: string; installations: { planned_start: string; status: string } | { planned_start: string; status: string }[] | null }[];
 };
 
@@ -74,11 +76,16 @@ function toOverview(row: OverviewRow, measurementAt: string | null): ProjectOver
   const orders = [...row.production_orders].filter((order) => order.status !== "cancelled").sort((a, b) => b.created_at.localeCompare(a.created_at));
   const order = orders[0];
   const installation = firstInstallation(order);
+  const reviewStatus = latestReviewStatus(row.design_reviews, row.change_requests);
+  // The same offer the project page counts: the newest live one.
+  const offer = row.quotations
+    .filter((q) => !q.superseded_at && !q.archived_at && q.status !== "cancelled" && q.status !== "rejected")
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const journey = deriveJourney({
     status: row.status,
     roomCount: row.rooms.filter((room) => !room.deleted_at).length,
-    quotationStatuses: row.quotations.filter((quotation) => !quotation.superseded_at).map((quotation) => quotation.status),
-    reviewStatuses: row.design_reviews.map((review) => review.status),
+    quotationStatuses: offer ? [offer.status] : [],
+    latestReviewStatus: reviewStatus,
     productionStatus: order?.status ?? null,
   });
   const stageLabel = order ? (PRODUCTION_STATUS_LABELS[order.status as ProductionStatus] ?? order.status) : null;
@@ -98,6 +105,7 @@ function toOverview(row: OverviewRow, measurementAt: string | null): ProjectOver
       measurementAt: measurementAt ? formatDateTimeSq(measurementAt) : null,
       productionStageLabel: stageLabel,
       installationAt: installation ? formatDateSq(installation.planned_start) : null,
+      changeRequested: asksForChange(reviewStatus),
     }),
     productionOrderId: order?.id ?? null,
     installationAt: installation?.planned_start ?? null,

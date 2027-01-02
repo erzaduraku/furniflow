@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { PRODUCTION_STAGE_GROUPS } from "@/features/production/status";
+import { latestReviewStatus } from "@/features/projects/journey";
 import { formatDateSq, formatDateTimeSq, localDayKey } from "@/lib/format/date-sq";
 import type { Database } from "@/types/database";
 
@@ -12,7 +13,8 @@ type Client = SupabaseClient<Database>;
 
 // Reads use the caller's session: RLS limits employees to their projects and hides quotations from them.
 
-const OPEN_REQUEST_STATUSES = ["submitted", "under_review"];
+const NEW_REQUEST_STATUSES = ["submitted", "under_review"];
+const OPEN_REQUEST_STATUSES = [...NEW_REQUEST_STATUSES, "in_progress"];
 const MEASUREMENT_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 const EXPIRY_WINDOW_DAYS = 3;
 const MAX_STATE_CHECKS = 50;
@@ -37,11 +39,11 @@ export async function loadTodoInput(supabase: Client, isAdmin: boolean, now: Dat
       .limit(500),
     supabase
       .from("change_requests")
-      .select("id, project_id, title, created_at, projects!inner(name, deleted_at)")
+      .select("id, project_id, title, status, created_at, projects!inner(name, deleted_at)")
       .in("status", OPEN_REQUEST_STATUSES)
       .is("projects.deleted_at", null)
       .order("created_at")
-      .limit(20),
+      .limit(200),
     supabase
       .from("project_appointments")
       .select("id, project_id, starts_at, projects!inner(name, deleted_at)")
@@ -98,7 +100,10 @@ export async function loadTodoInput(supabase: Client, isAdmin: boolean, now: Dat
     }
   });
   const awaitingApproval: AwaitingApproval[] = [...latest.values()]
-    .filter((review) => review.status === "awaiting_approval")
+    .filter((review) => {
+      const own = (requests.data ?? []).filter((request) => request.project_id === review.project_id);
+      return latestReviewStatus([review], own) === "awaiting_approval";
+    })
     .map((review) => ({ projectId: review.project_id, projectName: review.projects.name, version: review.review_number, publishedAt: review.published_at }))
     .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
 
@@ -112,7 +117,7 @@ export async function loadTodoInput(supabase: Client, isAdmin: boolean, now: Dat
       projectName: row.projects.name,
       updatedAt: row.updated_at,
     })),
-    openRequests: (requests.data ?? []).map((row) => ({
+    openRequests: (requests.data ?? []).filter((row) => NEW_REQUEST_STATUSES.includes(row.status)).slice(0, 20).map((row) => ({
       id: row.id,
       projectId: row.project_id,
       projectName: row.projects.name,
