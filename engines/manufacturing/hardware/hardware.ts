@@ -1,3 +1,4 @@
+import { bracketsPerShelf, isFloatingShelf } from "@/engines/cabinet/floating-shelf";
 import { HARDWARE_SLOT_LABELS, isFiller, type HardwareSlot } from "@/engines/cabinet";
 import { chooseHardware, woodScrew } from "@/lib/hardware/choose";
 import type { PriceItem } from "@/lib/hardware/price-item";
@@ -31,6 +32,8 @@ export const listHardwareId = (code: string | null, name: string) => (code === n
 
 /** Screws of a filler when neither the settings nor the supplier list name one. */
 const FILLER_SCREWS = { name: "Vida për mbushës", code: null };
+const SHELF_BRACKETS = { name: "Mbajtëse e fshehur për raft", code: null };
+const SHELF_BRACKETS_ID = listHardwareId(SHELF_BRACKETS.code, SHELF_BRACKETS.name);
 export const FILLER_SCREWS_ID = listHardwareId(FILLER_SCREWS.code, FILLER_SCREWS.name);
 
 /** Replaces the slots the list covers. A product picked by hand stays unless a choice was made for its slot. */
@@ -97,6 +100,15 @@ function needsFor({ source, cabinet }: GeneratedInstance, rules: HardwareRules, 
   const shelves = partIds("shelf");
   if (shelves.length && rules.shelfSupports)
     out.push({ category: "shelf_support", slot: null, hardwareId: rules.shelfSupports.hardwareId, quantity: shelves.length * rules.shelfSupports.perShelf, unit: "pcs", rule: `Shelf supports: ${rules.shelfSupports.perShelf} per adjustable shelf`, partIds: shelves });
+
+  if (isFloatingShelf(cfg)) {
+    const perShelf = bracketsPerShelf(cfg.width);
+    out.push({
+      category: "shelf_support", slot: null, hardwareId: SHELF_BRACKETS_ID, quantity: cfg.sections[0].shelfCount * perShelf, unit: "pcs",
+      rule: `Hidden brackets: ${perShelf} per floating shelf`, partIds: partIds("floating_shelf"), listed: SHELF_BRACKETS,
+    });
+    return out;
+  }
 
   // What holds a dishwasher front comes with the machine.
   if (cfg.filler?.kind === "dishwasher") return out;

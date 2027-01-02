@@ -61,6 +61,7 @@ const PART_ORDER: CuttingListRow["partType"][] = [
   "filler_batten",
   "end_panel",
   "dishwasher_front",
+  "floating_shelf",
   "countertop",
 ];
 
@@ -90,7 +91,7 @@ export function buildParts(code: string, rows: CuttingListRow[]): WorkshopPart[]
       quantity: row.quantity,
       partIds: row.partIds,
       // Notes of carcass parts are engine remarks, not instructions for the workshop.
-      note: (row.partType === "filler" ? row.notes : row.notes.filter((n) => n.startsWith(CUT_CORNER))).join(" · ") || null,
+      note: (row.partType === "filler" || row.partType === "floating_shelf" ? row.notes : row.notes.filter((n) => n.startsWith(CUT_CORNER))).join(" · ") || null,
     }));
 }
 

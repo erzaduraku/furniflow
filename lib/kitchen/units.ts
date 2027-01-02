@@ -1,4 +1,4 @@
-import { isFiller, isLCorner, isPanel } from "@/engines/cabinet";
+import { isFiller, isFloatingShelf, isLCorner, isPanel } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { underWorktopObjects } from "@/features/furniture/layout/countertops";
 import { objectBox, objectsOf } from "@/features/furniture/layout/objects";
@@ -192,6 +192,9 @@ export type Gap = {
   filler: PlacedCabinet | null;
 };
 
+/** Beside a floating shelf the wall stays visible. */
+export const isShelfUnit = (layout: LayoutDocument, unit: Unit | null) => layout.cabinets.some((c) => c.id === unit?.id && isFloatingShelf(c.config));
+
 export const gapWidth = (g: Gap) => Math.round(g.to - g.from);
 /** Its filler still has the width of the gap; after a change of the walls it may not. */
 export const isClosed = (g: Gap) => g.filler !== null && Math.abs(g.filler.config.width - gapWidth(g)) < TOUCH_MM;
@@ -237,6 +240,6 @@ export function gapsOf(ctx: RoomContext, layout: LayoutDocument, run: KitchenRun
     if (!left && !right) return [];
     const [start, end] = [endAt(from, 1, left), endAt(to, 0, right)];
     if ((start === "wall" && covered(right, "left")) || (end === "wall" && covered(left, "right"))) return [];
-    return [{ run, from, to, left, right, start, end, open: start === "stop" || end === "stop", filler: fillers.find((x) => x.at > from && x.at < to)?.filler ?? null }];
+    return [{ run, from, to, left, right, start, end, open: start === "stop" || end === "stop" || [left, right].some((u) => isShelfUnit(layout, u)), filler: fillers.find((x) => x.at > from && x.at < to)?.filler ?? null }];
   });
 }

@@ -1,3 +1,5 @@
+import { isFloatingShelf } from "@/engines/cabinet";
+import { floatingShelfThickness, shelfLevels } from "@/engines/cabinet/floating-shelf";
 import { baseHeight } from "@/engines/cabinet/layout";
 import { roomContext } from "@/features/furniture/layout/collision";
 import { countertopBox } from "@/features/furniture/layout/placement";
@@ -55,7 +57,11 @@ export function kitchenFront(doc: RoomDocument, layout: LayoutDocument): Kitchen
   const units = runs.flatMap((run) => [
     ...run.units.flatMap((u) => {
       const cabinet = layout.cabinets.find((c) => c.id === u.id);
-      return cabinet ? [frontUnit(cabinet, u.s)] : [];
+      if (!cabinet) return [];
+      const unit = frontUnit(cabinet, u.s);
+      if (!isFloatingShelf(cabinet.config)) return [unit];
+      const thick = floatingShelfThickness(cabinet.config);
+      return shelfLevels(cabinet.config).map((level) => ({ ...unit, id: `${unit.id}:${level}`, y: -(cabinet.placement.elevationMm + level + thick), height: thick }));
     }),
     ...gapsOf(ctx, layout, run).flatMap(({ filler, from }) => (filler ? [frontUnit(filler, from)] : [])),
     ...panelsOn(layout, run).map(({ panel, s }) => frontUnit(panel, s)),

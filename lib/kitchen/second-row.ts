@@ -1,18 +1,18 @@
-import { FILLER_WIDTH_RANGE } from "@/engines/cabinet";
+import { FILLER_WIDTH_RANGE, isFloatingShelf } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import type { LayoutDocument } from "@/features/furniture/layout/types";
 
 import type { Interval } from "./run-frame";
 import { kitchenRuns, TOUCH_MM, unitEnd, type KitchenRun } from "./units";
 
-/** The second row stands on the upper one, never in the air. */
+/** The second row stands on the upper one, never in the air or on a floating shelf. */
 
 /** Stretches of the upper row whose top is at this height; a gap a filler closes does not interrupt them. */
 export function carriedBy(layout: LayoutDocument, upper: KitchenRun | undefined, topMm: number): Interval[] {
   const out: Interval[] = [];
   for (const u of upper?.units ?? []) {
     const c = layout.cabinets.find((x) => x.id === u.id);
-    if (!c || Math.abs(c.placement.elevationMm + c.config.height - topMm) > TOUCH_MM) continue;
+    if (!c || isFloatingShelf(c.config) || Math.abs(c.placement.elevationMm + c.config.height - topMm) > TOUCH_MM) continue;
     const last = out.at(-1);
     if (last && u.s - last[1] <= FILLER_WIDTH_RANGE[1]) last[1] = Math.max(last[1], unitEnd(u));
     else out.push([u.s, unitEnd(u)]);

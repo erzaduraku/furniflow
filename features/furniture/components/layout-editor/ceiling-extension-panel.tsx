@@ -4,6 +4,7 @@ import { AlertCircle, AlertTriangle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { isFloatingShelf } from "@/engines/cabinet";
 import { formatMm } from "@/features/rooms/format";
 
 import { useLayoutEditor } from "../../editor/layout-store";
@@ -62,7 +63,7 @@ export function CeilingExtensionPanel({ cabinet, disabled }: { cabinet: PlacedCa
   const [ids, setIds] = useState<string[]>([cabinet.id]);
   const [clearance, setClearance] = useState(extension?.clearance ?? 0);
 
-  const wallCabinets = useMemo(() => doc?.cabinets.filter((c) => categoryOf(c.config) === "wall" && !c.config.filler) ?? [], [doc]);
+  const wallCabinets = useMemo(() => doc?.cabinets.filter((c) => categoryOf(c.config) === "wall" && !c.config.filler && !isFloatingShelf(c.config)) ?? [], [doc]);
   const plan = useMemo(() => (open && room && doc ? planCeilingExtension(room, doc, ids, clearance) : null), [open, room, doc, ids, clearance]);
 
   useEffect(() => {

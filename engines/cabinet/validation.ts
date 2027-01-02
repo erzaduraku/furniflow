@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import { CABINET_DEFINITIONS, CATEGORY_LIMITS, DISHWASHER_FRONT_WIDTH_RANGE, END_PANEL_WIDTH_RANGE, FILLER_WIDTH_RANGE, type CabinetDefinition } from "./definitions";
+import { floatingShelfIssues, isFloatingShelf } from "./floating-shelf";
 import { getProfile, type ConstructionProfile } from "./profiles";
 import { cabinetConfigSchema } from "./schema";
 import type { CabinetCategory, CabinetConfig, CabinetIssue, CabinetPart } from "./types";
@@ -64,7 +65,7 @@ export function validateRules(config: CabinetConfig, def: CabinetDefinition, pro
   }
   const out: CabinetIssue[] = [
     ...validateWidth(def.category, config.width),
-    ...validateHeight(def.category, config.height),
+    ...(isFloatingShelf(config) ? floatingShelfIssues(config) : validateHeight(def.category, config.height)),
     ...validateDepth(def.category, config.depth),
     ...validateBoardThickness(config),
   ];

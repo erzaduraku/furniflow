@@ -1,3 +1,4 @@
+import { isFloatingShelf } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { planCeilingExtension } from "@/features/furniture/layout/ceiling-extension";
 import { categoryOf } from "@/features/furniture/layout/placement";
@@ -38,7 +39,7 @@ function fixFor(ctx: RoomContext, layout: LayoutDocument, all: Finding[], proble
 }
 
 function ceilingIdea(ctx: RoomContext, layout: LayoutDocument, makeId: MakeId, rules: FillerRules): Advice[] {
-  const uppers = layout.cabinets.filter((c) => categoryOf(c.config) === "wall" && !isFillerItem(c));
+  const uppers = layout.cabinets.filter((c) => categoryOf(c.config) === "wall" && !isFillerItem(c) && !isFloatingShelf(c.config));
   const free = (c: (typeof uppers)[number]) => ctx.doc.ceilingHeightMm - c.placement.elevationMm - c.config.height;
   const short = uppers.filter((c) => free(c) >= CEILING_WORTH_MM + CEILING_CLEARANCE_MM);
   if (short.length === 0) return [];

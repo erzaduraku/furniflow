@@ -19,6 +19,7 @@ export const CABINET_TYPE_LABELS: Record<CabinetTypeId, string> = {
   wall_single_door: "Kuti lart me një derë",
   wall_double_door: "Kuti lart me dy dyer",
   wall_open_shelf: "Kuti lart me raft të hapur",
+  wall_floating_shelf: "Raft i varur",
   wall_lift_up: "Kuti lart me derë ngritëse",
   wall_corner: "Kuti këndi lart",
   tall_pantry: "Kolonë për ushqime",
