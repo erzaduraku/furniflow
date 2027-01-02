@@ -1,5 +1,6 @@
 export { ENGINE_VERSION, HINGE_RULES, MANUFACTURING_DISCLAIMER, generateCabinet } from "./build";
 export { isLCorner } from "./l-corner";
+export { isFloatingShelf } from "./floating-shelf";
 export { CABINET_DEFINITIONS, CABINET_TYPES, CATEGORY_LIMITS, CONFIG_DEFAULTS, FILLER_WIDTH_RANGE, createDefaultConfig, isFiller, isPanel, section } from "./definitions";
 export { CONSTRUCTION_PROFILES, DEFAULT_PROFILE_ID, WORKSHOP_PROFILE_ID, getProfile, type ConstructionProfile } from "./profiles";
 export { WORKSHOP_PRESETS, WORKSHOP_PRESET_GROUPS, createPresetConfig, getWorkshopPreset, type WorkshopPreset, type WorkshopPresetGroup } from "./presets";

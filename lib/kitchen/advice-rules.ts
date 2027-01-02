@@ -16,7 +16,7 @@ import { canFill, isCorner } from "./fillers";
 import { ADVICE_LABELS as L, FILLER_LABELS as F } from "./labels";
 import { wallLetter } from "./room-shapes";
 import { pointAt } from "./run-frame";
-import { gapsOf, gapWidth, isClosed, isTallKind, kitchenRuns, reachAt, TOUCH_MM, unitEnd, type Gap, type KitchenRun, type Unit } from "./units";
+import { gapsOf, gapWidth, isClosed, isShelfUnit, isTallKind, kitchenRuns, reachAt, TOUCH_MM, unitEnd, type Gap, type KitchenRun, type Unit } from "./units";
 import { gapIsMakeable } from "./widths";
 
 /** The kitchen rules. Each one says what is good or wrong, and which changes could put it right. */
@@ -201,6 +201,7 @@ function gaps(v: View, maxMm = Infinity): Finding[] {
     if (!run.frame.wallId) return [];
     const wall = wallLetter(v.ctx.doc.walls, run.frame.wallId);
     return gapsOf(v.ctx, v.layout, run).flatMap((gap) => {
+      if ([gap.left, gap.right].some((u) => isShelfUnit(v.layout, u))) return [];
       const mm = gapWidth(gap);
       const size = classifyGap(mm, v.rules);
       const inside = gap.left !== null && gap.right !== null;

@@ -1,4 +1,4 @@
-import { CABINET_DEFINITIONS, createDefaultConfig, generateCabinet, isLCorner, WORKSHOP_PROFILE_ID, type CabinetConfig } from "@/engines/cabinet";
+import { CABINET_DEFINITIONS, createDefaultConfig, generateCabinet, isFloatingShelf, isLCorner, WORKSHOP_PROFILE_ID, type CabinetConfig } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { categoryOf } from "@/features/furniture/layout/placement";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
@@ -47,6 +47,8 @@ export const heightOfBase = (ctx: RoomContext, layout: LayoutDocument, rules: Fi
   layout.cabinets.find(({ config: c }) => categoryOf(c) === "base" && (c.height <= BASE_HEIGHT_MM || c.height - c.base.height === BASE_BOX_MM))?.config.height ?? baseHeightFor(ctx.doc, rules.newCabinets?.legHeightMm);
 
 export const inUpperRow = (c: PlacedCabinet) => categoryOf(c.config) === "wall" && !componentOf(c.config)?.row;
+/** A cabinet of the upper row whose height the next ones take; a floating shelf has a height of its own. */
+export const setsRowHeight = (c: PlacedCabinet) => inUpperRow(c) && !isFloatingShelf(c.config) && c.config.height >= ROW_HEIGHTS_MM[0] / 2;
 const tallest = (row: readonly PlacedCabinet[]) => (row.length ? row.reduce((a, b) => (b.config.height > a.config.height ? b : a)) : undefined);
 
 export type MadeItem = { config: CabinetConfig; name: string; elevationMm: number };
@@ -72,15 +74,17 @@ export function makeItem(ctx: RoomContext, layout: LayoutDocument, item: Kitchen
     config = generateCabinet(onLegs).ok ? onLegs : withEdging(made, rules.newCabinets);
   } else if (level === "upper") {
     const row = layout.cabinets.filter(inUpperRow);
-    const beside = tallest(row.filter((c) => cabinetsOn(layout, frame).includes(c))) ?? tallest(row);
+    const near = row.filter((c) => cabinetsOn(layout, frame).includes(c));
+    const beside = tallest(near) ?? tallest(row);
+    const high = tallest(near.filter(setsRowHeight)) ?? tallest(row.filter(setsRowHeight));
     elevationMm = beside?.placement.elevationMm ?? UPPER_ELEVATION_MM;
-    const follows = !component || component.heights === ROW_HEIGHTS_MM;
-    const wanted = (follows && beside && beside.config.height >= ROW_HEIGHTS_MM[0] / 2 ? beside.config.height : undefined) ?? ("config" in item ? item.config.height : item.heightMm) ?? component?.heights?.[0];
+    const follows = !isFloatingShelf(config) && (!component || component.heights === ROW_HEIGHTS_MM);
+    const wanted = (follows ? high?.config.height : undefined) ?? ("config" in item ? item.config.height : item.heightMm) ?? component?.heights?.[0];
     const room = Math.floor((ceiling - elevationMm - 10) / 10) * 10;
     const height = follows ? Math.min(wanted ?? ROW_HEIGHTS_MM[0], Math.max(room, LEAST_UPPER_MM)) : wanted;
     config = withEdging(at(height), rules.newCabinets);
   } else if (level === "second") {
-    const row = cabinetsOn(layout, frame).filter(inUpperRow);
+    const row = cabinetsOn(layout, frame).filter((c) => inUpperRow(c) && !isFloatingShelf(c.config));
     if (row.length === 0) return null;
     elevationMm = Math.max(...row.map((c) => c.placement.elevationMm + c.config.height));
     config = withEdging(config, rules.newCabinets);

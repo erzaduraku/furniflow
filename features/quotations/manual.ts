@@ -60,7 +60,12 @@ export function includedLines(result: ManufacturingResult, input: Pick<Manufactu
   const lines: string[] = [];
   const push = (label: string, values: string[]) => values.length && lines.push(`${label}: ${values.join(", ")}`);
 
-  if (result.summary.cabinets) lines.push(`Kabinete: ${result.summary.cabinets}`);
+  const boards = result.parts.filter((p) => p.type === "floating_shelf");
+  // Two boards make one shelf; a unit of floating shelves is no cabinet.
+  const shelves = boards.length / 2;
+  const cabinets = result.summary.cabinets - new Set(boards.map((p) => p.instanceId)).size;
+  if (cabinets > 0) lines.push(`Kabinete: ${cabinets}`);
+  if (shelves) lines.push(shelves === 1 ? "1 raft i varur" : `${shelves} rafte të varura`);
   if (result.summary.fillers) lines.push(`${result.summary.fillers} mbushës`);
   const count = (type: string) => result.parts.filter((p) => p.type === type).length;
   const [ends, dishwashers] = [count("end_panel"), count("dishwasher_front")];

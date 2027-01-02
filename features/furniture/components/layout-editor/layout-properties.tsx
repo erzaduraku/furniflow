@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   CABINET_DEFINITIONS,
+  isFloatingShelf,
   MATERIAL_FALLBACK,
   materialQuantities,
   resolveFinishColor,
@@ -391,7 +392,7 @@ export function CabinetProperties({ cabinet, issues, disabled }: { cabinet: Plac
         <>
           <div className="px-3 pt-3">
             <PlacementFields cabinet={cabinet} disabled={disabled} />
-            {def.category === "wall" && <CeilingExtensionPanel key={cabinet.id} cabinet={cabinet} disabled={disabled} />}
+            {def.category === "wall" && !isFloatingShelf(cabinet.config) && <CeilingExtensionPanel key={cabinet.id} cabinet={cabinet} disabled={disabled} />}
           </div>
           <ConfigPanel key={cabinet.id} config={cabinet.config} onChange={(edit) => editConfig(cabinet.id, edit)} disabled={disabled} hideMaterials />
         </>

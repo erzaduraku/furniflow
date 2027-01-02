@@ -41,6 +41,7 @@ const GENERIC_TYPES: CabinetTypeId[] = [
   "wall_double_door",
   "wall_lift_up",
   "wall_open_shelf",
+  "wall_floating_shelf",
   "wall_corner",
   "tall_pantry",
   "tall_fridge",

@@ -22,6 +22,7 @@ export const CABINET_TYPE_IDS = [
   "wall_single_door",
   "wall_double_door",
   "wall_open_shelf",
+  "wall_floating_shelf",
   "wall_lift_up",
   "wall_corner",
   "tall_pantry",

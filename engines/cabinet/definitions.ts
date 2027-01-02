@@ -148,6 +148,7 @@ export const CABINET_DEFINITIONS: Record<CabinetTypeId, CabinetDefinition> = {
   ),
   wall_single_door: def("wall_single_door", "wall", "Wall, single door", "One door with two shelves.", { width: 400, sections: [doors(1, 2)] }),
   wall_double_door: def("wall_double_door", "wall", "Wall, double door", "Two doors with two shelves.", { width: 800, sections: [doors(2, 2)] }),
+  wall_floating_shelf: def("wall_floating_shelf", "wall", "Wall, floating shelf", "Thick boards on hidden brackets.", { width: 900, height: 36, depth: 250, sections: [section({ front: "open", shelfCount: 1 })], handle: "none" }, { allowedFronts: ["open"] }),
   wall_open_shelf: def("wall_open_shelf", "wall", "Wall, open shelf", "No front, two shelves.", { width: 600, sections: [section({ front: "open", shelfCount: 2 })], handle: "none" }),
   wall_lift_up: def(
     "wall_lift_up",

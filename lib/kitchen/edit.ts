@@ -16,6 +16,7 @@ import { componentInWidth, fitsIsland, heightOfBase, isDishwasher, itemLevel, ma
 import { withEdging } from "./new-cabinets";
 import { withClearWorktops } from "./on-worktop";
 import { setPanel, type PanelSide } from "./panels";
+import { withPanelRoom } from "./panel-room";
 import { passedBy, reordered, standAt, stepAside, wayOf } from "./reorder";
 import { floating } from "./second-row";
 import { alongOf, inwardOf, placementAt, wallRunFrame, type Interval } from "./run-frame";
@@ -202,7 +203,8 @@ export function finishEdit(ctx: RoomContext, before: LayoutDocument, changed: La
 }
 
 /** Fillers and worktop once the cabinets stand where they should; null when that is not a valid kitchen. */
-function withFillers(ctx: RoomContext, before: LayoutDocument, changed: LayoutDocument, makeId: MakeId, rules: FillerRules, keepId?: string): LayoutDocument | null {
+function withFillers(ctx: RoomContext, before: LayoutDocument, edited: LayoutDocument, makeId: MakeId, rules: FillerRules, keepId?: string): LayoutDocument | null {
+  const changed = withPanelRoom(ctx, before, edited);
   const filled = refitFillers(ctx, before, changed, { rules, makeId, fill: true, keepId });
   if (filled === changed) return changed;
   const topped = withWorktops(ctx, filled, makeId);

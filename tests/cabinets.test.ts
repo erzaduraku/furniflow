@@ -7,6 +7,7 @@ import {
   findCollisions,
   generateCabinet,
   isFiller,
+  isFloatingShelf,
   materialQuantities,
   partList,
   validateShelfSpacing,
@@ -46,7 +47,7 @@ const CARCASS_TYPES = CABINET_TYPE_IDS.filter((type) => !isFiller({ type }));
 describe("cabinet definitions", () => {
   it.each(CARCASS_TYPES)("%s generates from its defaults without collisions", (type) => {
     const cabinet = build(type);
-    expect(cabinet.parts.length).toBeGreaterThan(5);
+    expect(cabinet.parts.length).toBeGreaterThan(isFloatingShelf(cabinet.config) ? 1 : 5);
     expect(findCollisions(cabinet.parts)).toEqual([]);
     expect(new Set(cabinet.parts.map((p) => p.id)).size).toBe(cabinet.parts.length);
   });

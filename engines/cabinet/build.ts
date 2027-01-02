@@ -2,6 +2,7 @@ import { handleLengthFor, handlesPerFront } from "@/lib/hardware/rules";
 
 import { dishwasherFront, fillerFrame, fillerPanels } from "./filler";
 import { computeFronts, computeLayout, layoutDimensions, r, type FrontRect, type Layout } from "./layout";
+import { floatingShelfDimensions, floatingShelfPanels, isFloatingShelf } from "./floating-shelf";
 import { cutCornerNote, foldingLeaf, isLCorner, lCornerLegs, lCornerPanels } from "./l-corner";
 import { resolveFinishColor, resolveMaterial, WORKSHOP_EDGE_BANDING, type RoomMaterialDefaults } from "./materials";
 import type { ConstructionProfile } from "./profiles";
@@ -60,6 +61,8 @@ export type PanelSpec = {
   slot: MaterialSlot;
   grain?: GrainConstraint;
   banded?: EdgePosition[];
+  /** Edges without a band of their own that lie under the band of the board glued on: cut back like banded ones. */
+  underBand?: EdgePosition[];
   section?: number | null;
   housedIn?: string[];
   notch?: PartNotch;
@@ -96,7 +99,7 @@ function addPanel(ctx: Ctx, s: PanelSpec) {
   ];
   const finishColor = resolveFinishColor(config, s.slot);
   const bandOn = (names: string[]) =>
-    profile.subtractBandingFromCutSize && !s.notch ? edges.filter((e) => names.includes(e.edge)).reduce((sum, e) => sum + (e.band?.thickness ?? 0), 0) : 0;
+    profile.subtractBandingFromCutSize && !s.notch ? edges.filter((e) => names.includes(e.edge)).reduce((sum, e) => sum + (e.band || s.underBand?.includes(e.position) ? bandThickness : 0), 0) : 0;
 
   ctx.parts.push({
     id: `${config.id}:${s.key}`,
@@ -606,6 +609,13 @@ export function generateCabinet(input: unknown, options: { room?: RoomMaterialDe
   if (ruleIssues.length) return { ok: false, errors: ruleIssues };
 
   const issues: CabinetIssue[] = [];
+  if (isFloatingShelf(config)) {
+    const ctx: Ctx = { config, profile, parts: [], issues, room: options.room ?? null };
+    for (const panel of floatingShelfPanels(config)) addPanel(ctx, panel);
+    issues.push(...validatePartDimensions(ctx.parts));
+    if (issues.length) return { ok: false, errors: issues };
+    return { ok: true, cabinet: { id: config.id, engineVersion: ENGINE_VERSION, config, category: def.category, profileId: profile.id, dimensions: floatingShelfDimensions(config), parts: ctx.parts, notes: [MANUFACTURING_DISCLAIMER] } };
+  }
   const layout = computeLayout(def.filler ? fillerFrame(config) : config, profile, def, issues);
   if (!layout) return { ok: false, errors: issues };
 

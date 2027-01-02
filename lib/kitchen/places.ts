@@ -1,3 +1,4 @@
+import { isFloatingShelf } from "@/engines/cabinet";
 import type { RoomContext } from "@/features/furniture/layout/collision";
 import { validateItem } from "@/features/furniture/layout/collision";
 import { addObject, newRoomObject, nextObjectName, objectBox, objectsOf, snapObject } from "@/features/furniture/layout/objects";
@@ -17,7 +18,7 @@ import { wallsByName } from "./room-shapes";
 import { boxInterval, freeSegments, pointAt, wallRunFrame, type Interval, type RunFrame } from "./run-frame";
 import { carriedBy } from "./second-row";
 import { islandPlaces } from "./seats";
-import { blockedOn, kitchenRuns, TOUCH_MM, unitEnd, type KitchenRun } from "./units";
+import { blockedOn, kitchenRuns, panelsOn, TOUCH_MM, unitEnd, type KitchenRun } from "./units";
 
 /** Where something from the library can go without moving what already stands there. */
 
@@ -30,15 +31,17 @@ export function wallKeys(ctx: RoomContext, prefer?: string | null, only = false)
   return walls.filter((f) => !only || f.wallId === prefer).sort((a, b) => Number(b.wallId === prefer) - Number(a.wallId === prefer)).map((frame) => ({ key: `${frame.wallId}:base`, frame }));
 }
 
-/** Free stretches of the row this item belongs to, for its own height. `layout` is without fillers. */
-export function freeFor(ctx: RoomContext, layout: LayoutDocument, runs: readonly KitchenRun[], wall: { key: string; frame: RunFrame }, item: KitchenItem, rules: FillerRules): { free: Interval[]; units: KitchenRun["units"] } {
+/** Free stretches of the row this item belongs to, for its own height. `layout` is without fillers, `full` with them. */
+export function freeFor(ctx: RoomContext, layout: LayoutDocument, runs: readonly KitchenRun[], wall: { key: string; frame: RunFrame }, item: KitchenItem, rules: FillerRules, full = layout): { free: Interval[]; units: KitchenRun["units"] } {
   const key = rowKey(wall.key, item);
   const level = itemLevel(item);
   const made = isDishwasher(item) ? null : makeItem(ctx, layout, item, "probe", wall.frame, rules);
   if (!made && !isDishwasher(item)) return { free: [], units: [] };
   const run = runs.find((r) => r.key === key) ?? { key, level, frame: wall.frame, units: [] };
   const span = made ? { bottomMm: made.elevationMm, topMm: made.elevationMm + made.config.height } : undefined;
-  const taken = [...blockedOn(ctx, layout, { ...run, span }), ...run.units.map((u): Interval => [u.s, unitEnd(u)])];
+  // A cabinet takes over the end panel of its row; a floating shelf has no side for it and hangs after it.
+  const panels = made && isFloatingShelf(made.config) ? panelsOn(full, run).map(({ s, panel }): Interval => [s, s + panel.config.width]) : [];
+  const taken = [...panels, ...blockedOn(ctx, layout, { ...run, span }), ...run.units.map((u): Interval => [u.s, unitEnd(u)])];
   const along: Interval[] = level === "second" ? carriedBy(layout, runs.find((r) => r.key === `${wall.frame.wallId}:upper`), made?.elevationMm ?? 0) : [[0, wall.frame.lengthMm]];
   return { free: along.flatMap(([from, to]) => freeSegments(from, to, taken)), units: run.units };
 }
@@ -64,7 +67,7 @@ export function placeItem(ctx: RoomContext, layout: LayoutDocument, item: Kitche
     return null;
   }
   const walls = wallKeys(ctx, prefer).flatMap((wall) => {
-    const { free, units } = freeFor(ctx, bare, runs, wall, item, rules);
+    const { free, units } = freeFor(ctx, bare, runs, wall, item, rules, layout);
     const fits = free.filter(([a, b]) => b - a >= width - TOUCH_MM);
     if (isCornerItem(item)) return [[0, 0], [wall.frame.lengthMm - width, wall.frame.lengthMm]].filter(([s]) => fits.some(([a, b]) => a <= s + 1 && b >= s + width - 1)).map(([, s]) => ({ key: wall.key, s }));
     return fits.flatMap(([a, b]) => {
@@ -97,7 +100,7 @@ const SNAP_MM = 150;
 export function dropPlace(ctx: RoomContext, layout: LayoutDocument, wall: { key: string; frame: RunFrame }, item: KitchenItem, atMm: number, rules: FillerRules): number {
   const bare = withoutFillers(layout);
   const width = itemWidth(item);
-  const { free, units } = freeFor(ctx, bare, kitchenRuns(ctx, bare), wall, item, rules);
+  const { free, units } = freeFor(ctx, bare, kitchenRuns(ctx, bare), wall, item, rules, layout);
   if (isCornerItem(item)) return atMm;
   const over = units.find((u) => atMm >= u.s && atMm <= unitEnd(u));
   if (over) return atMm < over.s + over.widthMm / 2 ? over.s : unitEnd(over);

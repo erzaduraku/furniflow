@@ -1,4 +1,4 @@
-import { resolveFinishColor, resolveMaterial, type CabinetConfig } from "@/engines/cabinet";
+import { isFloatingShelf, resolveFinishColor, resolveMaterial, type CabinetConfig } from "@/engines/cabinet";
 import type { LayoutDocument, PlacedCabinet } from "@/features/furniture/layout/types";
 
 import { frontSlot } from "./filler-config";
@@ -7,7 +7,7 @@ import { isFillerItem } from "./units";
 
 /** Colours of the fronts, cabinet by cabinet. A filler takes the front beside it by itself. */
 
-export const hasFront = (c: PlacedCabinet) => !isFillerItem(c) && c.config.sections.some((s) => s.front !== "open" && s.front !== "niche");
+export const hasFront = (c: PlacedCabinet) => !isFillerItem(c) && (isFloatingShelf(c.config) || c.config.sections.some((s) => s.front !== "open" && s.front !== "niche"));
 
 /** Material the fronts of a cabinet show now: its own or the one of the whole kitchen. */
 export const frontMaterial = (layout: LayoutDocument, c: PlacedCabinet) => resolveMaterial({ part: frontSlot(c.config) }, c.config, layout.materialDefaults);
